@@ -153,9 +153,19 @@ namespace Hlight.Debug.Hub
             var closed = Snapshot(used, texture);
             panel.ShowFromRoot(CommandsPage.Root());
             yield return Settle();
+            if (!panel.IsOpen)
+            {
+                Report("memory huỷ");
+                yield break;
+            }
             var root = Snapshot(used, texture);
             panel.Push(LogPage.Build());
             yield return Settle();
+            if (!panel.IsOpen)
+            {
+                Report("memory huỷ");
+                yield break;
+            }
             var log = Snapshot(used, texture);
             panel.Close();
             Report($"memory closed={closed} root={root} log={log}");
