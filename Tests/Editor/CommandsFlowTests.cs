@@ -202,7 +202,7 @@ namespace Hlight.Debug.Hub.Tests
 
             TestPanel.ClickRowContaining(panel, "reads");
             Assert.IsTrue(toast.activeSelf);
-            StringAssert.Contains("coins: 120", toast.GetComponentInChildren<TMP_Text>(true).text);
+            StringAssert.Contains("coins: 120", toast.GetComponent<DebugHubToast>().View.text);
 
             TestPanel.ClickRowContaining(panel, "changes");
             Assert.IsFalse(toast.activeSelf, "command đổi state thì im, dù trong lúc chạy có log");
@@ -222,7 +222,7 @@ namespace Hlight.Debug.Hub.Tests
             TestPanel.ClickRowContaining(panel, "boom");
 
             Assert.IsTrue(toast.activeSelf, "lỗi thì luôn phải hiện");
-            var text = toast.GetComponentInChildren<TMP_Text>(true).text;
+            var text = toast.GetComponent<DebugHubToast>().View.text;
             StringAssert.Contains("flowtest.boom", text);
             StringAssert.Contains("bùm", text);
         }

@@ -470,9 +470,10 @@ namespace Hlight.Debug.Hub.Tests
         {
             const float phoneScale = 360f / 1080f;
             var toast = (DebugHubToast)TestPanel.Field(panel, "toast");
-            var label = toast.GetComponentInChildren<TMP_Text>(true);
-            Assert.GreaterOrEqual(label.fontSize * phoneScale, 16f);
-            Assert.LessOrEqual(((RectTransform)toast.transform).rect.height * phoneScale, 96f);
+            toast.Show("x", false);
+            TestPanel.Layout(toast);
+            Assert.GreaterOrEqual(toast.View.resolvedStyle.fontSize * phoneScale, 16f);
+            Assert.LessOrEqual(toast.View.layout.height * phoneScale, 96f);
         }
 
         [Test]
@@ -574,7 +575,7 @@ namespace Hlight.Debug.Hub.Tests
             panel.ResultClicked += () => clicks++;
             panel.ShowResult("x", false);
 
-            TestPanel.ToastOf(panel).GetComponent<Button>().onClick.Invoke();
+            TestPanel.Click(((DebugHubToast)TestPanel.Field(panel, "toast")).View);
 
             Assert.AreEqual(1, clicks, "gọi WireToast hai lần vẫn chỉ một listener");
         }

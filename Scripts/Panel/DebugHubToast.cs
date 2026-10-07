@@ -1,46 +1,44 @@
 using System;
 using System.Collections;
-using TMPro;
 using UnityEngine;
-using UnityEngine.UI;
+using UnityEngine.UIElements;
 
 namespace Hlight.Debug.Hub
 {
     /// Dòng kết quả của command, nổi ở đáy màn hình.
     ///
-    /// Nằm ngoài panel (con của root hub, không phải của Panel) vì command mặc định đóng panel sau khi
-    /// chạy: để trong panel thì đóng xong là không thấy kết quả. Bấm vào nó = mở trang log tại vạch của
-    /// lần chạy đã tạo dòng này (không do command thì ở cuối log), nơi có toàn văn kèm stack trace — nên ở đây
-    /// chỉ cần cắt ngắn, không cần page "Result" riêng.
+    /// Nằm ngoài panel (lớp Toast, không phải lớp Panel) vì command mặc định đóng panel sau khi chạy: để trong panel thì
+    /// đóng xong là không thấy kết quả. Bấm vào nó = mở trang log tại vạch của lần chạy đã tạo dòng này (không do command
+    /// thì ở cuối log), nơi có toàn văn kèm stack trace — nên ở đây chỉ cần cắt ngắn.
     public class DebugHubToast : MonoBehaviour
     {
-        private static readonly Color ErrorColor = new Color(1f, 0.42f, 0.42f);
+        private const float BOTTOM = 40f;
 
-        [SerializeField] private TMP_Text label;
-        [SerializeField] private Button button;
+        [SerializeField] private HubDocument document;
         [Tooltip("Tự ẩn sau bao nhiêu giây.")]
         [SerializeField] private float duration = 6f;
         [Tooltip("Dài hơn thì cắt; toàn văn xem ở trang log.")]
         [SerializeField] private int characterLimit = 240;
 
-        private Color normalColor;
+        private Button view;
+        private Action clicked;
         private Coroutine hide;
-        private float baseBottom;
-        private bool wired;
 
-        private void Awake()
+        /// Dựng lười: prefab để object này tắt (Awake chỉ chạy ở lần Show đầu), EditMode test không gọi Awake.
+        internal Button View
         {
-            normalColor = label.color;
-            baseBottom = ((RectTransform)transform).anchoredPosition.y;
+            get
+            {
+                if (view != null) return view;
+                view = Ui.NewButton("Toast", "hub-toast", () => clicked?.Invoke());
+                view.Show(false);
+                document.Layer(HubLayer.Toast).Add(view);
+                return view;
+            }
         }
 
-        /// Gắn nút ở đây chứ không ở Awake: EditMode test không chắc gọi Awake. Gọi lại không gắn thêm.
-        internal void Wire(Action clicked)
-        {
-            if (wired) return;
-            wired = true;
-            button.onClick.AddListener(() => clicked());
-        }
+        /// Gán, không cộng dồn: gọi lại vẫn chỉ một người nghe.
+        internal void Wire(Action onClicked) => clicked = onClicked;
 
         public void Show(string text, bool error)
         {
@@ -50,23 +48,21 @@ namespace Hlight.Debug.Hub
                 return;
             }
 
-            // SetActive trước khi chạm field: prefab để object này tắt nên Awake chỉ chạy ở đây,
-            // và StartCoroutine cũng chỉ chạy được khi object đang bật.
+            // Bật object trước: StartCoroutine chỉ chạy khi object đang bật.
             gameObject.SetActive(true);
-            PositionAboveSafeArea();
-
-            label.text = Truncate(text, characterLimit);
-            label.color = error ? ErrorColor : normalColor;
+            View.text = Truncate(text, characterLimit);
+            View.EnableInClassList("hub-toast--error", error);
+            View.style.bottom = BOTTOM + SafeBottomInset(PanelHeight(), Screen.height, Screen.safeArea.yMin);
+            View.Show(true);
 
             if (hide != null) StopCoroutine(hide);
             hide = null;
-
             // EditMode test không tick player loop nên coroutine không bao giờ resume sau yield.
             if (Application.isPlaying && duration > 0f) hide = StartCoroutine(HideAfterDuration());
         }
 
-        /// Cắt ở giới hạn nhưng không cắt giữa một tag `<…>` (lỗi được tô bằng `<color>`): nửa tag hiện ra
-        /// thành chữ rác. Tag mở mà mất tag đóng thì TMP vẫn hiện đúng.
+        /// Cắt ở giới hạn nhưng không cắt giữa một tag `<…>` (lỗi được tô bằng `<color>`): nửa tag hiện ra thành chữ
+        /// rác. Tag mở mà mất tag đóng thì vẫn hiện đúng.
         internal static string Truncate(string text, int limit)
         {
             if (limit <= 0 || text.Length <= limit) return text;
@@ -81,26 +77,26 @@ namespace Hlight.Debug.Hub
         {
             if (hide != null) StopCoroutine(hide);
             hide = null;
+            view?.Show(false);
             gameObject.SetActive(false);
-        }
-
-        private void PositionAboveSafeArea()
-        {
-            var rect = (RectTransform)transform;
-            var canvas = GetComponentInParent<Canvas>();
-            var canvasHeight = canvas ? ((RectTransform)canvas.transform).rect.height : Screen.height;
-            rect.anchoredPosition = new Vector2(rect.anchoredPosition.x,
-                baseBottom + SafeBottomInset(canvasHeight, Screen.height, Screen.safeArea.yMin));
         }
 
         internal static float SafeBottomInset(float canvasHeight, float screenHeight, float safeAreaYMin) =>
             safeAreaYMin / Mathf.Max(1f, screenHeight) * canvasHeight;
+
+        /// Chưa có layout (lần Show đầu trước frame đầu) thì coi panel cao bằng màn hình — lệch vài px tới lần sau.
+        private float PanelHeight()
+        {
+            var height = View.panel?.visualTree.layout.height ?? float.NaN;
+            return float.IsNaN(height) ? Screen.height : height;
+        }
 
         private IEnumerator HideAfterDuration()
         {
             // Realtime: cheat set time scale = 0 thì WaitForSeconds không bao giờ xong.
             yield return new WaitForSecondsRealtime(duration);
             hide = null;
+            view.Show(false);
             gameObject.SetActive(false);
         }
     }

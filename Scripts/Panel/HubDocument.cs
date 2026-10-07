@@ -1,0 +1,106 @@
+using TMPro;
+using UnityEngine;
+using UnityEngine.TextCore.Text;
+using UnityEngine.UIElements;
+
+namespace Hlight.Debug.Hub
+{
+    /// Thứ tự vẽ của hub, dưới lên trên. UI Toolkit không có z-index: thứ tự con trong cây là thứ tự vẽ.
+    internal enum HubLayer
+    {
+        Bubble,
+        Toast,
+        Password,
+        Panel,
+    }
+
+    /// Cây element chung của cả hub: một UIDocument, bốn lớp theo HubLayer. Dựng lười ở lần hỏi đầu chứ không ở Awake:
+    /// EditMode test instantiate prefab không gọi Awake, và component nào hỏi trước thì thứ tự lớp vẫn đúng.
+    [RequireComponent(typeof(UIDocument))]
+    public class HubDocument : MonoBehaviour
+    {
+        [SerializeField] private UIDocument document;
+        [SerializeField] private StyleSheet style;
+        [Tooltip("So với sortingOrder của Canvas Overlay trong game: lớn hơn = nằm trên và nhận chạm trước.")]
+        [SerializeField] private float sortingOrder = 30000f;
+        [Tooltip("USS của project, thêm sau USS của package: ghi đè biến --hub-* mà không sửa package.")]
+        [SerializeField] private StyleSheet themeOverride;
+
+        /// Một FontAsset cho cả phiên, tạo từ TTF của font TMP mặc định (font game): package không mang font.
+        private static FontAsset font;
+        private static bool fontLoaded;
+
+        private readonly VisualElement[] layers = new VisualElement[4];
+        private PanelSettings shared;
+
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        private static void ResetStatics()
+        {
+            font = null;
+            fontLoaded = false;
+        }
+
+        internal VisualElement Layer(HubLayer layer)
+        {
+            Build();
+            return layers[(int)layer];
+        }
+
+        /// Bộ chụp (Tests/HubShots) vẽ hub vào RenderTexture thay vì màn hình; null = về màn hình.
+        internal void RenderTo(RenderTexture target)
+        {
+            Build();
+            Own().targetTexture = target;
+        }
+
+        private void Build()
+        {
+            if (layers[0] != null) return;
+            shared = document.panelSettings;
+            // Trùng asset thì dùng chung: khỏi một PanelSettings mỗi lần instantiate (test dựng prefab hàng trăm lần).
+            if (!Mathf.Approximately(sortingOrder, shared.sortingOrder)) Own().sortingOrder = sortingOrder;
+
+            var root = document.rootVisualElement;
+            root.pickingMode = PickingMode.Ignore;
+            root.AddToClassList("hub");
+            root.styleSheets.Add(style);
+            if (themeOverride) root.styleSheets.Add(themeOverride);
+            var hubFont = Font();
+            if (hubFont) root.style.unityFontDefinition = FontDefinition.FromSDFFont(hubFont);
+            for (var i = 0; i < layers.Length; i++)
+            {
+                var layer = new VisualElement { name = ((HubLayer)i).ToString(), pickingMode = PickingMode.Ignore };
+                layer.AddToClassList("hub-layer");
+                root.Add(layer);
+                layers[i] = layer;
+            }
+        }
+
+        /// Bản riêng của PanelSettings: đổi trên asset là sửa asset của package (Editor ghi xuống đĩa).
+        private PanelSettings Own()
+        {
+            if (document.panelSettings == shared) document.panelSettings = Instantiate(shared);
+            return document.panelSettings;
+        }
+
+        private void OnDestroy()
+        {
+            if (shared && document && document.panelSettings != shared) Destroy(document.panelSettings);
+        }
+
+        private static FontAsset Font()
+        {
+            if (fontLoaded) return font;
+            fontLoaded = true;
+            var tmp = TMP_Settings.defaultFontAsset;
+            var source = tmp ? tmp.sourceFontFile : null;
+            if (!source)
+            {
+                UnityEngine.Debug.LogWarning("[DebugHub] Font TMP mặc định không giữ TTF (không phải Dynamic) — hub dùng font của theme, có thể thiếu dấu tiếng Việt.");
+                return null;
+            }
+            font = FontAsset.CreateFontAsset(source);
+            return font;
+        }
+    }
+}

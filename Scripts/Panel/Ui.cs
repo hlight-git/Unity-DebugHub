@@ -1,0 +1,61 @@
+using System;
+using UnityEngine;
+using UnityEngine.UIElements;
+
+namespace Hlight.Debug.Hub
+{
+    /// Mấy viên gạch dựng element bằng code. Tên element là chỗ test tra; class là chỗ USS bám vào.
+    internal static class Ui
+    {
+        internal static Button NewButton(string name, string className, Action onClick, string text = null)
+        {
+            var button = new Button(onClick) { name = name, text = text ?? string.Empty };
+            button.AddToClassList(className);
+            return button;
+        }
+
+        internal static Button NewIconButton(string name, DebugHubIcon.Symbol symbol, Action onClick)
+        {
+            var button = NewButton(name, "hub-tool", onClick);
+            button.Add(new HubIcon(symbol));
+            return button;
+        }
+
+        internal static Label NewLabel(string className, string text = null)
+        {
+            var label = new Label(text ?? string.Empty);
+            label.AddToClassList(className);
+            return label;
+        }
+
+        /// Ẩn/hiện bằng display chứ không opacity: element ẩn không chiếm chỗ, không nhận chạm.
+        internal static void Show(this VisualElement element, bool shown) =>
+            element.style.display = shown ? DisplayStyle.Flex : DisplayStyle.None;
+
+        internal static bool Shown(this VisualElement element) => element.style.display.value != DisplayStyle.None;
+
+        /// "Chốt" ô nhập như onEndEdit của TMP: Enter, hoặc rời ô (bàn phím ảo bấm Xong là rời ô). Enter rồi rời ô là
+        /// hai lần chốt — chỗ gọi tự bỏ lần trùng giá trị.
+        internal static void OnSubmit(TextField field, Action<string> submit)
+        {
+            field.RegisterCallback<KeyDownEvent>(e =>
+            {
+                if (e.keyCode == KeyCode.Return || e.keyCode == KeyCode.KeypadEnter) submit(field.value);
+            }, TrickleDown.TrickleDown);
+            field.RegisterCallback<FocusOutEvent>(_ => submit(field.value));
+        }
+
+        /// Đặt tâm element (absolute, left/top 0) tại `center` trong hệ "gốc giữa cha, y hướng lên" — đúng hệ
+        /// anchoredPosition của bản uGUI, để toán của bubble giữ nguyên. Dùng translate: không layout lại. Chưa có layout
+        /// thì bỏ qua; chỗ gọi đặt lại ở GeometryChangedEvent.
+        internal static void PlaceCentered(VisualElement element, Vector2 center)
+        {
+            var parent = element.parent.layout.size;
+            var size = element.layout.size;
+            if (float.IsNaN(parent.x) || float.IsNaN(size.x)) return;
+            element.style.translate = new Translate(
+                parent.x * 0.5f + center.x - size.x * 0.5f,
+                parent.y * 0.5f - center.y - size.y * 0.5f);
+        }
+    }
+}

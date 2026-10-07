@@ -88,6 +88,24 @@ namespace Hlight.Debug.Hub.Tests
 
         public static GameObject ToastOf(DebugHubPanel panel) => ((DebugHubToast)Field("toast").GetValue(panel)).gameObject;
 
+        /// Bấm như người: Button của UI Toolkit nhận NavigationSubmitEvent và chạy clicked ngay (đồng bộ).
+        public static void Click(UnityEngine.UIElements.Button button)
+        {
+            using var submit = UnityEngine.UIElements.NavigationSubmitEvent.GetPooled();
+            submit.target = button;
+            button.SendEvent(submit);
+        }
+
+        /// Ép panel của UI Toolkit tính style + layout ngay. EditMode không có vòng lặp player nên không ai làm hộ;
+        /// API công khai không có nên gọi qua reflection (đã thử ở Unity 6000.3).
+        public static void Layout(Component any)
+        {
+            const BindingFlags ANY = BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic;
+            var panel = any.GetComponentInParent<UnityEngine.UIElements.UIDocument>(true).rootVisualElement.panel;
+            panel.GetType().GetMethod("ApplyStyles", ANY, null, System.Type.EmptyTypes, null)?.Invoke(panel, null);
+            panel.GetType().GetMethod("ValidateLayout", ANY, null, System.Type.EmptyTypes, null).Invoke(panel, null);
+        }
+
         public static RepeatButton BuildRepeatButton()
         {
             var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(PREFAB_PATH);
