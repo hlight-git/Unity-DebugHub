@@ -37,12 +37,14 @@ namespace Hlight.Debug.Hub.Tests
         }
 
         /// DebugHub.Update: đếm log Unity mới theo loại, chỉ khi máy đang ghi. Log native (MIUI, SDK…) không đếm.
+        /// Entry ẩn thì không đẩy số (đẩy là dựng UI); hiện ra thì bắt kịp ở frame kế.
         [Test]
         public void HubUpdate_CountsUnseenUnityLogsByType_OnlyWhileRecording()
         {
             var root = panel.transform.root;
             var hub = root.GetComponentInChildren<DebugHub>(true);
             var entry = root.GetComponentInChildren<DebugHubEntry>(true);
+            entry.Activating = true;
             string Count(LogGroup group) => entry.CountText(group);
             var update = typeof(DebugHub).GetMethod("Update",
                 System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance);

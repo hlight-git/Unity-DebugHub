@@ -18,15 +18,103 @@ namespace Hlight.Debug.Hub.Tests
         [TearDown]
         public void TearDown() => Object.DestroyImmediate(instance);
 
-        /// Thứ tự con = thứ tự vẽ: bubble dưới cùng, panel trên cùng. Chỗ trống không nuốt chạm của game.
+        private const BindingFlags PRIVATE = BindingFlags.Instance | BindingFlags.NonPublic;
+        private static readonly string[] DrawOrder = { "Bubble", "Password", "Panel", "Toast" };
+
+        /// Thứ tự con = thứ tự vẽ: bubble dưới cùng, toast trên cùng. Chỗ trống không nuốt chạm của game.
         [Test]
         public void Layers_StackInDrawOrder_AndLetTouchesThrough()
         {
             var root = instance.GetComponent<HubDocument>().Layer(HubLayer.Bubble).parent;
-            CollectionAssert.AreEqual(new[] { "Bubble", "Toast", "Password", "Panel" }, root.Children().Select(c => c.name).ToArray());
+            CollectionAssert.AreEqual(DrawOrder, root.Children().Select(c => c.name).ToArray());
             Assert.AreEqual(PickingMode.Ignore, root.pickingMode);
             Assert.IsTrue(root.Children().All(c => c.pickingMode == PickingMode.Ignore));
         }
+
+        /// Toast hiện cả lúc panel mở (copy, lỗi nhập, kết quả `Stay`): nó phải nằm trên nền tối — bấm vào là mở log,
+        /// không phải trúng nền rồi đóng panel.
+        [Test]
+        public void Toast_WhilePanelIsOpen_IsDrawnAndPickedAboveTheBackdrop()
+        {
+            var panel = instance.GetComponentInChildren<DebugHubPanel>(true);
+            panel.Show(new DebugPage("Mở", p => p.AddText("nội dung")));
+            panel.ShowResult("đã copy address", false);
+            TestPanel.Layout(panel);
+
+            var toast = ((DebugHubToast)TestPanel.Field(panel, "toast")).View;
+            var picked = toast.panel.Pick(toast.worldBound.center);
+            Assert.IsTrue(picked == toast || toast.Contains(picked), $"chạm vào toast trúng {picked?.name}");
+        }
+
+        /// Máy người chơi chưa mở khoá: DebugHub.Update mỗi frame và DebugHub.Visible = false (ẩn hub) không được dựng
+        /// UI nào — không element, không FontAsset. Chỉ còn component trên prefab.
+        [Test]
+        public void LockedHiddenHub_UpdateAndHide_BuildNothing()
+        {
+            LogRecorder.Reset();
+            var entry = instance.GetComponentInChildren<DebugHubEntry>(true);
+            var panel = instance.GetComponentInChildren<DebugHubPanel>(true);
+            Assert.IsFalse(entry.Activating);
+
+            Update();
+            // Thân của DebugHub.Visible = false: instance chỉ có sau Awake, EditMode không gọi.
+            entry.Activating = false;
+            instance.GetComponentInChildren<RepeatButton>(true).SetShown(false);
+            panel.HideResult();
+            panel.Close();
+
+            var layers = (VisualElement[])typeof(HubDocument).GetField("layers", PRIVATE).GetValue(instance.GetComponent<HubDocument>());
+            Assert.IsNull(layers[0], "hub đã dựng cây element");
+        }
+
+        /// UIDocument tắt rồi bật (tắt component, hay cả object) thì bỏ gốc cũ, dựng gốc rỗng mới. Lớp cũ — kèm element
+        /// mà các component đang giữ — phải về gốc mới: qua Layer, và qua DebugHub.Update khi không ai hỏi lại Layer.
+        [Test]
+        public void UIDocumentToggled_SameLayersRejoinTheNewRoot_WithTheirChildren()
+        {
+            var document = instance.GetComponent<HubDocument>();
+            var ui = instance.GetComponent<UIDocument>();
+            var layer = document.Layer(HubLayer.Toast);
+            var probe = new VisualElement { name = "Probe" };
+            layer.Add(probe);
+            var oldRoot = ui.rootVisualElement;
+
+            ui.enabled = false;
+            ui.enabled = true;
+            Assert.AreNotSame(oldRoot, ui.rootVisualElement, "UIDocument dựng gốc mới khi bật lại");
+            Assert.AreSame(layer, document.Layer(HubLayer.Toast));
+            var root = ui.rootVisualElement;
+            Assert.AreSame(root, layer.parent);
+            Assert.AreSame(layer, probe.parent);
+            CollectionAssert.AreEqual(DrawOrder, root.Children().Select(c => c.name).ToArray());
+            Assert.IsTrue(root.ClassListContains("hub"));
+            Assert.AreEqual(PickingMode.Ignore, root.pickingMode);
+            Assert.Greater(root.styleSheets.count, 0);
+            Assert.IsNotNull(root.style.unityFontDefinition.value.fontAsset);
+
+            ui.enabled = false;
+            ui.enabled = true;
+            Update();
+            Assert.AreSame(ui.rootVisualElement, layer.parent, "DebugHub.Update gắn lại lớp vào gốc mới");
+        }
+
+        /// Ký tự font không có thành `?` trước khi vẽ: tra trên chính font hub vẽ, không phải font TMP. Không dựng được font
+        /// (TMP không giữ TTF) thì font của theme vẽ — không biết trước nó có gì, coi như có hết.
+        [Test]
+        public void HasGlyph_AsksTheHubFont_AndAllowsEverythingWithoutOne()
+        {
+            Assert.IsTrue(HubDocument.HasGlyph('ứ'));
+            Assert.IsFalse(HubDocument.HasGlyph(0x1F634), "font game không có emoji");
+
+            var font = typeof(HubDocument).GetField("font", BindingFlags.Static | BindingFlags.NonPublic);
+            var saved = font.GetValue(null);
+            font.SetValue(null, null);
+            try { Assert.IsTrue(HubDocument.HasGlyph(0x1F634)); }
+            finally { font.SetValue(null, saved); }
+        }
+
+        private void Update() =>
+            typeof(DebugHub).GetMethod("Update", PRIVATE).Invoke(instance.GetComponent<DebugHub>(), null);
 
         [Test]
         public void Root_UsesAFontMadeFromTheGameTtf()

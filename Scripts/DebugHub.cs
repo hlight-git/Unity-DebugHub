@@ -3,7 +3,6 @@ using System.Collections;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
-using TMPro;
 using UnityEngine;
 using UnityEngine.Serialization;
 using UnityEngine.UIElements;
@@ -191,20 +190,9 @@ namespace Hlight.Debug.Hub
             if (unlocked && PlayerPrefs.GetInt(ENTRY_VISIBLE_KEY) == 1) Visible = true;
 
             // Log game có `→`, emoji… mà font không có: tra font của hub để đổi ra `?` trước khi vẽ. Chỉ khi Play — EditMode
-            // test không đụng font thật.
-            if (Application.isPlaying)
-            {
-                // Đúng thứ tự TMP tìm glyph: font mặc định (kèm fallback của chính nó), rồi fallback chung trong TMP Settings.
-                var fonts = new List<TMP_FontAsset> { TMP_Settings.defaultFontAsset };
-                fonts.AddRange(TMP_Settings.fallbackFontAssets);
-                LogText.HasGlyph = code => fonts.Exists(font => font && HasGlyph(font, code));
-            }
+            // test không đụng font thật. Font hub dựng lười ở lần tra đầu, tức lúc đã có chữ để vẽ.
+            if (Application.isPlaying) LogText.HasGlyph = HubDocument.HasGlyph;
         }
-
-        /// HasCharacter tra fallback chỉ nhận char; emoji (ngoài BMP) đi bản chuỗi.
-        private static bool HasGlyph(TMP_FontAsset font, int code) => code <= 0xFFFF
-            ? font.HasCharacter((char)code, true, true)
-            : font.HasCharacters(char.ConvertFromUtf32(code), out uint[] _, true, true);
 
         private void Start()
         {
@@ -251,18 +239,24 @@ namespace Hlight.Debug.Hub
 
         private void Update()
         {
+            document.KeepAttached();
+
             // Ô đếm trên entry = log Unity mới chưa xem theo loại. So số nguyên mỗi frame, chỉ gán chữ khi đổi. Máy không
-            // ghi (người chơi) thì không có gì để đếm: khỏi khoá Gate mỗi frame, cả ba 0.
-            var recording = LogRecorder.Recording;
-            var changed = false;
-            for (var group = 0; group < countsShown.Length; group++)
+            // ghi (người chơi) thì không có gì để đếm: khỏi khoá Gate mỗi frame, cả ba 0. Entry ẩn thì không đẩy — đẩy là
+            // dựng cả cây UI trên máy chưa mở khoá; countsShown giữ số cũ nên frame đầu entry hiện là bắt kịp.
+            if (entry.Activating)
             {
-                var unseen = recording ? LogRecorder.CountOf((LogGroup)group) - LogModel.Shared.Seen[group] : 0;
-                if (unseen == countsShown[group]) continue;
-                countsShown[group] = unseen;
-                changed = true;
+                var recording = LogRecorder.Recording;
+                var changed = false;
+                for (var group = 0; group < countsShown.Length; group++)
+                {
+                    var unseen = recording ? LogRecorder.CountOf((LogGroup)group) - LogModel.Shared.Seen[group] : 0;
+                    if (unseen == countsShown[group]) continue;
+                    countsShown[group] = unseen;
+                    changed = true;
+                }
+                if (changed) entry.SetCounts(countsShown[0], countsShown[1], countsShown[2]);
             }
-            if (changed) entry.SetCounts(countsShown[0], countsShown[1], countsShown[2]);
 
             switch (DecideAction(panel.IsOpen, entry.Activating, askingPassword, Unlocked, triggerPerformed))
             {

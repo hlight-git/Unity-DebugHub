@@ -216,6 +216,9 @@ namespace Hlight.Debug.Hub
         /// Giữ nguyên stack: mở lại là về đúng page đang xem.
         public void Close()
         {
+            // Chưa dựng = chưa mở lần nào, không có gì để đóng. DebugHub.Visible = false gọi cả trên máy chưa mở khoá: đừng
+            // dựng cả panel chỉ để ẩn nó.
+            if (!built) return;
             if (IsOpen) SavePageState();
             Clear();
             SetOpen(false);

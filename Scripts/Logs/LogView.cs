@@ -218,8 +218,11 @@ namespace Hlight.Debug.Hub
         }
 
         /// Danh sách đã cao đúng số hàng của mô hình. Lần layout đầu viewport có cỡ trước content: ScrollView kẹp vị trí
-        /// theo content còn 0 và bắn valueChanged — không phải người dùng cuộn, cũng chưa phải lúc đặt đích.
-        private bool Settled => Mathf.Abs(listScroll.contentContainer.layout.height - items.Count * ROW_HEIGHT) < 1f;
+        /// theo content còn 0 và bắn valueChanged — không phải người dùng cuộn, cũng chưa phải lúc đặt đích. Sai số nửa
+        /// hàng chứ không 1 pt: màn hẹp hơn 1080 px (pixels-per-point dưới 1) Yoga làm tròn theo pixel, chiều cao lệch
+        /// ~1.5 pt — sai số 1 pt thì OnListSized/OnScrolled bỏ qua mãi, bám đáy / thôi bám hỏng ở vài số hàng. Lệch thật
+        /// (thiếu/thừa hàng) luôn ≥ một hàng.
+        private bool Settled => Mathf.Abs(listScroll.contentContainer.layout.height - items.Count * ROW_HEIGHT) < ROW_HEIGHT * 0.5f;
 
         private void OnListSized()
         {

@@ -5,13 +5,15 @@ using UnityEngine.UIElements;
 
 namespace Hlight.Debug.Hub
 {
-    /// Thứ tự vẽ của hub, dưới lên trên. UI Toolkit không có z-index: thứ tự con trong cây là thứ tự vẽ.
+    /// Thứ tự vẽ của hub, dưới lên trên. UI Toolkit không có z-index: thứ tự con trong cây là thứ tự vẽ. Toast trên
+    /// cùng như Canvas bản uGUI: nó hiện cả lúc panel mở (copy, lỗi nhập, kết quả `Stay`) — nằm dưới thì nền tối che, và
+    /// bấm vào trúng nền là đóng panel.
     internal enum HubLayer
     {
         Bubble,
-        Toast,
         Password,
         Panel,
+        Toast,
     }
 
     /// Cây element chung của cả hub: một UIDocument, bốn lớp theo HubLayer. Dựng lười ở lần hỏi đầu chứ không ở Awake:
@@ -53,27 +55,47 @@ namespace Hlight.Debug.Hub
             Own().targetTexture = target;
         }
 
+        /// DebugHub gọi mỗi frame: component giữ sẵn element của mình, không hỏi lại Layer — gốc bị thay thì chỉ ở đây
+        /// mới gắn lại. Chưa dựng thì thôi: máy chưa mở khoá không dựng gì.
+        internal void KeepAttached()
+        {
+            if (layers[0] != null) Build();
+        }
+
+        /// Font của hub có code point này không — LogText đổi ký tự thiếu ra `?` trước khi vẽ. Tra đúng font hub vẽ; glyph
+        /// mới vào atlas động của chính nó, không đụng atlas TMP của game. Không dựng được font thì font của theme vẽ: không
+        /// biết trước nó có gì, coi như có hết.
+        internal static bool HasGlyph(int code)
+        {
+            var hubFont = Font();
+            return !hubFont || hubFont.HasCharacter((uint)code, false, true);
+        }
+
         private void Build()
         {
-            if (layers[0] != null) return;
-            shared = document.panelSettings;
-            // Trùng asset thì dùng chung: khỏi một PanelSettings mỗi lần instantiate (test dựng prefab hàng trăm lần).
-            if (!Mathf.Approximately(sortingOrder, shared.sortingOrder)) Own().sortingOrder = sortingOrder;
+            if (layers[0] == null)
+            {
+                shared = document.panelSettings;
+                // Trùng asset thì dùng chung: khỏi một PanelSettings mỗi lần instantiate (test dựng prefab hàng trăm lần).
+                if (!Mathf.Approximately(sortingOrder, shared.sortingOrder)) Own().sortingOrder = sortingOrder;
+                for (var i = 0; i < layers.Length; i++)
+                {
+                    layers[i] = new VisualElement { name = ((HubLayer)i).ToString(), pickingMode = PickingMode.Ignore };
+                    layers[i].AddToClassList("hub-layer");
+                }
+            }
 
+            // UIDocument tắt (component hay cả object) là bỏ gốc, bật lại dựng gốc rỗng mới: gắn lại đúng bốn lớp cũ, element
+            // mà các component đang giữ đi theo. Gốc còn đó thì chỉ một phép so tham chiếu; đang tắt (null) thì chờ bật lại.
             var root = document.rootVisualElement;
+            if (root == null || layers[0].parent == root) return;
             root.pickingMode = PickingMode.Ignore;
             root.AddToClassList("hub");
             root.styleSheets.Add(style);
             if (themeOverride) root.styleSheets.Add(themeOverride);
             var hubFont = Font();
             if (hubFont) root.style.unityFontDefinition = FontDefinition.FromSDFFont(hubFont);
-            for (var i = 0; i < layers.Length; i++)
-            {
-                var layer = new VisualElement { name = ((HubLayer)i).ToString(), pickingMode = PickingMode.Ignore };
-                layer.AddToClassList("hub-layer");
-                root.Add(layer);
-                layers[i] = layer;
-            }
+            foreach (var layer in layers) root.Add(layer);
         }
 
         /// Bản riêng của PanelSettings: đổi trên asset là sửa asset của package (Editor ghi xuống đĩa).
