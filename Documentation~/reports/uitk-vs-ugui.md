@@ -6,20 +6,43 @@ hai nhánh chạy trong cùng một phiên Editor. **Số Editor chỉ dùng đ�
 
 ## 1. Kết luận
 
-UI Toolkit thắng rõ ở hai tiêu chí, và đó chính là hai lý do để xét đổi. Thứ nhất, thêm một kiểu row (tiêu chí 4) chỉ
-cần sửa 2 file, +9 dòng, không đụng prefab. Bản uGUI cần +134 dòng YAML trong prefab cộng một script Editor để sửa
-prefab. Thứ hai, đổi màu accent và chiều cao row từ project (tiêu chí 5) chỉ cần 1 dòng USS của project và không sửa
-package. Bản uGUI không làm được việc này nếu không sửa package: phải sửa 23 chỗ trong 5 file. Về tốc độ, hai bản xấp xỉ
-nhau và mỗi bản hơn ở một chỗ. UI Toolkit dựng trang 170 row nhanh hơn khoảng 24% (98 so với 129 ms/frame), còn trang 55
-row thì ngang hoặc nhanh hơn. Đổi lại, UI Toolkit cuộn trang Log chậm hơn khoảng 16% (16.7 so với 14.3 ms/frame). Mỗi
-lần dựng lại trang, nó sinh rác gấp khoảng 7 lần vì không pool row (554 so với 82 KB ở 55 row). Nó cũng tốn thêm khoảng
-2.6 MB texture cho atlas font thứ hai. Hình của hai bản gần như trùng nhau ở cả 11 cảnh, và test xanh ở cả hai nhánh
-(439 và 457). **Khuyến nghị: chọn UI Toolkit, với điều kiện tiêu chí 8 trên Redmi K70 Pro không vướng gì.** Cụ thể có
-ba điều kiện. Một: bàn phím ảo bật lên và gõ được ở ô password, ô tìm và ô tham số. Đây là rủi ro lớn nhất, vì
-`TextField` lúc chạy trên Android từng có bug bàn phím. Hai: kéo bubble có cảm giác như bản cũ. Ba: số bench trên máy
-không đảo chiều. Trang Log phải cuộn không giật. Rác sinh ra lúc dựng lại không được làm khựng trang Live, vì trang này
-dựng lại 4 lần mỗi giây. Nếu bàn phím ảo hỏng thì giữ uGUI. Nếu chỉ có rác lúc dựng lại là đáng kể thì vẫn chọn UI
-Toolkit và thêm pool row sau (spec đã hoãn pool có chủ đích).
+Spec §1 nêu hai lý do để xét đổi. Một là thêm một kiểu row ở bản uGUI tốn kém: phải sửa prefab, template và toán
+RectTransform. Hai là đợt 2 (ảnh/video, progress) sẽ cần thêm widget. Tiêu chí 4 đo đúng chi phí này, và UI Toolkit thắng
+rõ. Với đường kẻ ngăn nhóm, bản UI Toolkit sửa 2 file, +9 dòng (8 dòng C# và 1 dòng USS), không đụng prefab. Bản uGUI
+cần +134 dòng YAML trong prefab cộng một script Editor. Có thêm một điểm cộng ngoài hai lý do trên: project đổi được
+accent và chiều cao row (tiêu chí 5) bằng 1 dòng USS của mình, không sửa package. Bản uGUI muốn làm vậy phải sửa 23 chỗ
+trong 5 file của package; con số này chưa gồm 11 chỗ phải đổi theo, mà bản nào cũng có. Về tốc độ trong Editor, kết quả
+lẫn lộn. Chỉ một kết quả ổn định giữa hai lần đo: UI Toolkit dựng trang 170 row nhanh hơn khoảng 24% (98 so với 129
+ms/frame). Trang 55 row và trang Log thì đổi chiều 15–25% giữa hai lần đo. Trang 55 row: lần A UI Toolkit nhanh hơn
+15%, lần B hoà ở trung vị (50.65 so với 50.54 ms) nhưng UI Toolkit có p95 cao hơn 16% (62.95 so với 54.36) và dao động
+rộng hơn (43.07–52.23 so với 50.52–50.61). Trang Log: lần A hoà, lần B UI Toolkit chậm hơn 16% (16.7 so với 14.3 ms).
+Hai kết quả này nhạy với nhiễu, phải chờ số máy. Có hai điểm chắc chắn hơn. Mỗi lần dựng lại trang, UI Toolkit sinh rác
+gấp khoảng 7 lần vì không pool row (554 so với 82 KB ở 55 row). Nó cũng tốn thêm khoảng 2.6 MB texture cho atlas font
+thứ hai. Về chức năng, bản UI Toolkit còn thua ở bốn chỗ: vùng chạm của thanh cuộn chỉ khoảng 13 dp (uGUI nới thêm 44
+px), ô số không lọc ký tự, không có Esc để huỷ, và khi hub focus ô bằng code thì có thể phải chạm vào ô bàn phím ảo mới
+bật. Hình hai bản gần như trùng ở 11 cảnh, test xanh ở cả hai nhánh (439 và 457). **Khuyến nghị: chọn UI Toolkit nếu
+các điều kiện ở §1.1 trên Redmi K70 Pro đạt. Bàn phím ảo hỏng thì giữ uGUI.**
+
+### 1.1 Điều kiện chọn
+
+Mọi điều kiện đều kiểm trên máy theo checklist §5. Số bench lấy trung vị của 3 lần chạy, so UITK với uGUI trên cùng
+máy.
+
+| Kiểm | Đạt | Không đạt thì |
+|---|---|---|
+| Bàn phím ảo ở ô password, ô tìm, ô tham số | Bàn phím bật khi chạm vào ô. Nếu hub focus ô bằng code mà bàn phím chưa bật, chạm một lần là bật, thì vẫn tính đạt. Gõ Telex có dấu, xoá, dán, Xong đều đúng | Chạm vào ô mà bàn phím vẫn không bật, hoặc Telex/xoá/dán/Xong hỏng ở bất kỳ ô nào → **giữ uGUI** |
+| Hub nằm trên popup của game và bấm được; header không bị tai thỏ che | Đúng ở mọi popup đã thử | Phải sửa được trước khi merge, không thì **giữ uGUI** |
+| Chữ: dấu tiếng Việt, `› ‹ … – — ×` | Không có ô vuông, logcat không có cảnh báo `[DebugHub] Font TMP` | Sửa font trước khi merge (§4) |
+| Kéo bubble, cuộn có quán tính, kéo thanh cuộn bằng ngón tay | **User tự cảm nhận**, cầm hai bản cạnh nhau: bản UITK không kém rõ rệt | User quyết. Thanh cuộn khó kéo thì vẫn kéo nội dung để cuộn được (giới hạn đã biết) |
+| `hub.bench.rows 170` | UITK ≤ uGUI | Không phải lý do để bỏ UITK, nhưng ưu thế tốc độ duy nhất của nó mất. Khi đó quyết định chỉ còn dựa vào tiêu chí 4 |
+| `hub.bench.log`, và cuộn trang Log bằng tay | UITK ≤ 1.25 × uGUI. Hoặc vượt mức đó mà cuộn bằng tay không thấy giật | Vượt 1.25 × và thấy giật khi cuộn → **giữ uGUI**, vì trang Log là trang dùng nhiều nhất |
+| `hub.bench.rows 55` (p95), và trang Live của game (`economy.booster`, `view.ui`) | p95 UITK ≤ 1.25 × uGUI, và trang Live không khựng mỗi 0.25 s | **Làm pool row trước khi merge**, rồi đo lại `rows` |
+
+Về pool row: spec để chính bộ đo này quyết định có cần pool hay không. §8 ghi "pool row (trừ khi bench đòi)", §9 ghi
+"không pool thì trang Live có thể sinh nhiều rác; bench trả lời". Số Editor nghiêng về phía cần pool: rác gấp 7 lần,
+p95 ở 55 row cao hơn 16%. Nhưng rác đó có gây khựng thật hay không thì chỉ máy trả lời, nên dòng cuối của bảng là cái
+quyết định. Pool chưa được làm, nên chưa ai đo nó cải thiện được bao nhiêu. Nếu pool rồi mà `rows 55` vẫn không đạt
+thì phải xét lại lựa chọn.
 
 ## 2. Bảng 8 tiêu chí
 
@@ -28,15 +51,15 @@ nhiễu GC của Editor đã tắt (xem §2.1). Cột "Trên máy" để trống
 
 | # | Tiêu chí | uGUI (`bench`) | UI Toolkit (`uitk`) | Bên hơn (Editor) | Trên máy uGUI / UITK |
 |---|---|---|---|---|---|
-| 1 | Dựng trang 55 row, ms/frame | 50.54 (50.52–50.61), p95 54.36 | 50.65 (43.07–52.23), p95 62.95 | hoà. Gộp mọi lần chạy: uGUI 50.4 (n=10), UITK 41.8 (n=12) | |
+| 1 | Dựng trang 55 row, ms/frame | 50.54 (50.52–50.61), p95 54.36 | 50.65 (43.07–52.23), p95 62.95 | hoà ở trung vị, nhưng p95 của UITK cao hơn 16% và dao động rộng hơn. Lần A: UITK −15%. Đổi chiều giữa hai lần đo nên nhạy nhiễu | |
 | 1 | Dựng trang 170 row, ms/frame | 128.79 (127.52–130.29), p95 148.93 | 98.17 (97.85–99.31), p95 105.24 | **UITK** −24%, p95 −29% | |
 | 1 | Rác mỗi frame dựng lại, 55 / 170 row | 81.9 / 223.8 KB | 553.9 / 1688.9 KB | **uGUI**: UITK gấp 6.8 / 7.5 lần (không pool) | |
-| 2 | Cuộn trang Log 15k dòng, ms/frame | 14.32 (14.31–14.37), p95 17.46 | 16.67 (16.27–17.76), p95 20.28 | **uGUI**: UITK +16%. Gộp mọi lần: 14.37 so với 17.1 | |
+| 2 | Cuộn trang Log 15k dòng, ms/frame | 14.32 (14.31–14.37), p95 17.46 | 16.67 (16.27–17.76), p95 20.28 | **uGUI**: UITK +16%. Lần A hoà (17.19 so với 17.29), nên nhạy nhiễu | |
 | 2 | Rác mỗi frame lúc cuộn Log | 24.5 KB | 27.8 KB | hoà | |
-| 3 | Texture: hub đóng → mở trang gốc → trang Log | 337.0 → 337.0 → 337.0 MB | 337.6 → 339.6 → 339.6 MB | **uGUI**: UITK +0.6 MB lúc hub còn đóng, +2.0 MB ở lần mở đầu, không trả lại khi đóng | |
-| 3 | Total Used Memory | 18–34 GB là cả process Editor; chênh vài MB nằm trong nhiễu | như bên trái | không kết luận được, chờ máy | |
-| 4 | Dễ mở rộng (đường kẻ ngăn nhóm `.Priority`) | phía panel 3 file +138 dòng, trong đó prefab +134; cần script Editor sửa prefab | phía panel 2 file +9 dòng; không prefab, không script | **UITK** | — |
-| 5 | Đổi accent + chiều cao row từ project | không làm được nếu không sửa package; 23 chỗ trong 5 file của package | 1 dòng USS của project, 0 sửa package | **UITK** | — |
+| 3 | Texture: hub đóng → mở trang gốc → trang Log (lần đầu sau Play, phiên 1) | 337.0 → 337.0 → 337.0 MB | 337.6 → 339.6 → 339.6 MB | **uGUI**: UITK +0.6 MB lúc hub còn đóng, +2.0 MB ở lần mở đầu, không trả lại khi đóng | |
+| 3 | Total Used Memory | 18–34 GB là cả process Editor; chênh giữa hai lần chụp liền nhau từ −57.6 tới +30.0 MB ở cả hai bản, toàn nhiễu | như bên trái | không kết luận được, chờ máy | |
+| 4 | Dễ mở rộng (đường kẻ ngăn nhóm `.Priority`) | phía panel 3 file +138 dòng, trong đó prefab +134; cần script Editor sửa prefab | phía panel 2 file +9 dòng (8 C#, 1 USS); không prefab, không script | **UITK** | — |
+| 5 | Đổi accent + chiều cao row từ project | không làm được nếu không sửa package; 23 chỗ trong 5 file của package (chưa gồm 11 chỗ kéo theo) | 1 dòng USS của project, 0 sửa package (chưa gồm 11 selector kéo theo, ghi đè được từ project) | **UITK** | — |
 | 6 | Nhìn (11 cảnh) | chuẩn | đủ phần tử, đúng dữ liệu; còn khác ở §3 và §4 | gần hoà; UITK thiếu bóng đổ và không tự co tiêu đề | |
 | 7 | Đúng: test EditMode | 439/439 | 457/457 | hoà (đều xanh) | — |
 | 8 | Trên máy (checklist §5) | | | chờ user | |
@@ -50,10 +73,13 @@ không đổi). Mỗi lệnh chờ dòng `[hub.bench]` của nó rồi mới ch�
 - **Lần A** chạy đúng theo brief, khoảng 1–2 phút sau khi vào Play. Lúc này Editor có nhiễu GC. Frame nền, lúc hub đóng,
   cấp 0.6–1.2 MB mỗi frame. Số GC lúc dựng trang cũng bị thổi lên theo số row ở **cả hai** bản (5–15 MB/frame). Trong
   lúc nhiễu, heap managed của Editor tăng khoảng 10 GB ở cả hai nhánh rồi đứng yên. Nhiễu tự tắt sau khoảng 5–7 phút
-  Play: frame nền về 22.9 KB ở cả hai bản. Nguồn nhiễu không phải code của hub, vì nó có ở cả hai nhánh và có cả lúc hub
-  đóng.
+  Play: frame nền về 22.9 KB ở cả hai bản. **Không rõ nguồn nhiễu.** Tôi chỉ loại trừ được code của hub, vì nhiễu có ở
+  cả hai nhánh và có cả lúc hub đóng; không tìm tiếp.
 - **Lần B** chờ nhiễu tắt rồi mới chạy lại cùng bộ lệnh. Cách dò: chạy `hub.bench.rows 55` tới khi gc nền dưới 100 KB.
-  Số ms của hai lần gần nhau. **Số GC chỉ tin lần B.**
+  **Số GC chỉ tin lần B.** Về số ms: chỉ `rows 170` khớp nhau giữa hai lần (uGUI 128.3/128.8, UITK 99.4/98.2). Kết
+  quả của `rows 55` và `log` dịch 15–25% giữa hai lần và đổi chiều. `rows 55` UITK từ 40.50 lên 50.65 (+25%): lần A
+  UITK −15%, lần B hoà. `log` uGUI từ 17.19 xuống 14.32 (−17%): lần A hoà, lần B UITK +16%. Hai kết quả này nhạy với
+  nhiễu của Editor, chỉ số máy mới chốt được.
 
 | Lệnh | Số | uGUI A | UITK A | uGUI B | UITK B |
 |---|---|---|---|---|---|
@@ -86,8 +112,8 @@ không đổi). Mỗi lệnh chờ dòng `[hub.bench]` của nó rồi mới ch�
 
 Kết luận phần bộ nhớ. Texture của UITK cao hơn khoảng 2.6 MB. Khoảng 0.6 MB có ngay lúc hub còn đóng, vì entry đã vẽ
 bằng UI Toolkit. Khoảng 2.0 MB thêm vào ở lần mở đầu: atlas font thứ hai và atlas động của UI Toolkit. Phần này không
-trả lại khi đóng hub. Trong Editor, `Total Used Memory` là bộ nhớ của cả process Editor. Chênh lệch giữa các lần đo lên tới
-vài chục MB và có cả số âm, nên không kết luận được gì. Số này phải lấy trên máy.
+trả lại khi đóng hub. Trong Editor, `Total Used Memory` là bộ nhớ của cả process Editor. Chênh lệch giữa hai lần chụp liền nhau
+chạy từ −57.6 tới +30.0 MB ở cả hai bản (tính mọi lần chạy, `Temp/debughub/all-*.txt`), có cả số âm, nên không kết luận được gì. Số này phải lấy trên máy.
 
 ### 2.2 Tiêu chí 4: dễ mở rộng
 
@@ -102,7 +128,7 @@ Tính năng dùng để đo: đường kẻ ngăn nhóm theo `.Priority`. Hai m�
   và phải chạy đúng thứ tự: code có field phải compile xong rồi mới chạy script.
 - **Phía panel, UITK**: 2 file, +9. Gồm `DebugHubPanel.Rows.cs` +8 (tạo `VisualElement` và gắn class) và
   `DebugHub.uss` +1 (dùng biến `--hub-divider` có sẵn). Toàn nhánh +41 −6. Không prefab, không script.
-- Nếu chỉ đếm code C#: uGUI +4 dòng, UITK +9 dòng. uGUI ít code hơn vì toàn bộ hình dạng nằm trong prefab. Ảnh kiểm của
+- Nếu chỉ đếm code: uGUI +4 dòng C#, UITK +8 dòng C# và +1 dòng USS. uGUI ít code hơn vì toàn bộ hình dạng nằm trong prefab. Ảnh kiểm của
   hai bản: `Temp/debughub/divider-ugui.png`, `divider-uitk.png`. Test: 440/440 và 457/457.
 
 ### 2.3 Tiêu chí 5: style từ project
@@ -140,7 +166,7 @@ Việc cần làm: đổi accent từ #99DED4 sang #FFB86B và chiều cao row t
 | `Logs/LogView.cs` · `Logs/LogRowView.cs` | 313 · 83 | 336 · 103 |
 | `FloatingBubble.cs` · `DebugHubEntry.cs` · `RepeatButton.cs` | 339 · 62 · 111 | 440 · 102 · 121 |
 | `UI/DebugHub.uss` | — | 280 |
-| **Cộng** | **16 file, 2776 dòng C#** | **18 file, 2849 dòng C# + 280 dòng USS = 3129** |
+| **Cộng** | **16 file C#, 2776 dòng** | **17 file C# 2849 dòng + 1 file USS 280 dòng = 3129** |
 
 - `git diff --shortstat bench..uitk -- Scripts`: 22 file đổi, +1372 −1281.
 - **Asset**: `Prefabs/DebugHub.prefab` bên uGUI là 16177 dòng / 483 KB, bên UITK là 457 dòng / 14.5 KB. uGUI có thêm
@@ -220,6 +246,16 @@ khác nhau.
 - **Không pool row.** Mỗi lần dựng lại sinh rác gấp khoảng 7 lần uGUI (tiêu chí 1). Ảnh hưởng nhiều nhất ở trang Live,
   vì trang này dựng lại 4 lần mỗi giây.
 - **Cảm giác kéo bubble.** Toán giống bản cũ, nhưng nhịp sự kiện pointer khác uGUI. Chỉ kiểm được trên máy.
+- **Tìm trên trang Log khi Follow đang tắt thì nhảy về đầu danh sách.** Đây là hành vi mới, bản uGUI giữ nguyên chỗ
+  đang đọc.
+- **Cần font TMP mặc định của game ở chế độ Dynamic.** Hub dựng font từ TTF mà font TMP mặc định đang giữ. Nếu font đó
+  không giữ TTF, hub log cảnh báo `[DebugHub] Font TMP mặc định không giữ TTF (không phải Dynamic) — hub dùng font của
+  theme, có thể thiếu dấu tiếng Việt.` rồi dùng font của theme. Font game hiện tại là Dynamic, nhưng đổi font sau này
+  có thể làm hỏng điều này.
+- **Dấu vết bên project khi chọn UITK.** `Packages/packages-lock.json` có thêm `com.unity.modules.uielements`. Unity tự
+  sinh thư mục `Assets/UI Toolkit/` (chứa `UnityDefaultRuntimeTheme.tss`), hiện chưa được track. Ngoài ra, mỗi lần đổi
+  nhánh package thì project thấy con trỏ submodule `Packages/com.hlight.debug-hub` bị đổi; con trỏ này không được
+  commit khi đang thử. Chọn xong thì quyết luôn: giữ hay xoá `Assets/UI Toolkit/`, và commit con trỏ mới.
 - **Bộ chụp `HubShots` phải chạy trong Play mode**, vì UI Toolkit không dựng chữ ở EditMode.
 
 ## 5. Checklist máy thật (tiêu chí 8)
@@ -235,15 +271,17 @@ xong rồi mới build. Khi chuyển sang `uitk`, Unity có thể tự ghi `com.
 | Trợ giúp: đủ dấu tiếng Việt, đủ `› ‹ … – — ×`, thụt lề treo đúng | | |
 | Ô tìm và ô nhập tham số: gõ Telex có dấu, xoá, dán, bấm Xong trên bàn phím | | |
 | Cuộn trang dài và trang Log: có quán tính, không giật | | |
+| Kéo thanh cuộn bằng ngón tay (trang dài và trang Log): bắt được, kéo theo tay | | |
+| Trang Live của game (`economy.booster`, `view.ui`): mở, cuộn, không khựng mỗi 0.25 s | | |
 | Kéo bubble: dính tay, ném được sang mép kia, kéo vào X để ẩn; bấm bubble mở được panel | | |
 | Mở một popup của game rồi gọi hub: hub nằm trên popup và bấm được | | |
 | Máy tai thỏ: header không bị che, toast nằm trên vạch home | | |
 | Chạy `hub.bench.rows 55`, `hub.bench.rows 170`, `hub.bench.log`, `hub.bench.memory`, mỗi lệnh 3 lần | | |
 
-Cách tôi đọc số trên máy (máy cắm USB, đã bật USB debugging):
+Cách tôi đọc số trên máy (máy cắm USB, đã bật USB debugging). Lọc cả cảnh báo font của hub:
 
 ```bash
-adb logcat -s Unity | grep "\[hub.bench\]"
+adb logcat -s Unity | grep -E "\[hub.bench\]|\[DebugHub\] Font TMP"
 ```
 
 Những việc tương tác chưa ai bấm tay, vì Editor không có chuột/phím thật trong suốt phiên làm. Thử luôn trên máy:
