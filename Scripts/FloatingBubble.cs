@@ -109,7 +109,9 @@ namespace Hlight.Debug.Hub
             view.RegisterCallback<PointerDownEvent>(OnPointerDown);
             view.RegisterCallback<PointerMoveEvent>(OnPointerMove);
             view.RegisterCallback<PointerUpEvent>(OnPointerUp);
-            view.RegisterCallback<PointerCaptureOutEvent>(_ => pressing = false);
+            // Mất pointer giữa chừng (Android vuốt cạnh/back, touch bị huỷ) thì không có PointerUp: kết thúc như thả thường.
+            view.RegisterCallback<PointerCaptureOutEvent>(e => CancelPress(e.pointerId));
+            view.RegisterCallback<PointerCancelEvent>(e => CancelPress(e.pointerId));
             // Cỡ đổi (ô đếm thành "99+", xoay màn hình) hay vừa có layout lần đầu: đặt lại theo tâm đang giữ.
             view.RegisterCallback<GeometryChangedEvent>(_ => Ui.PlaceCentered(view, position));
             dismissTarget.RegisterCallback<GeometryChangedEvent>(_ => Ui.PlaceCentered(dismissTarget, dismissPosition));
@@ -126,12 +128,16 @@ namespace Hlight.Debug.Hub
 
         private void OnDisable()
         {
+            // Panel vẫn giữ capture của ngón đang bấm: không thả thì pointer mồ côi, thả sau khi gỡ pressing để
+            // PointerCaptureOut không kết thúc kéo (và lưu mép) giữa lúc đang tắt.
+            var held = pressing;
             isDragging = false;
             captured = false;
             pressing = false;
             springVelocity = Vector2.zero;
             desiredScale = visualScale = 1f;
             if (view == null) return;
+            if (held) view.ReleasePointer(pressId);
             view.style.scale = new Scale(Vector3.one);
             dismissTarget.Show(false);
         }
@@ -192,6 +198,17 @@ namespace Hlight.Debug.Hub
             view.ReleasePointer(e.pointerId);
             if (isDragging) EndDrag();
             else Tapped?.Invoke();
+        }
+
+        /// Kết thúc kéo như một cú thả thường (chiếu đà, ghim mép), không phải thả vào X: không bắn Dismissed.
+        /// Chỉ nhận pointer đang bấm — ngón thứ hai bị huỷ không được kéo theo ngón thứ nhất.
+        private void CancelPress(int pointerId)
+        {
+            if (!pressing || pointerId != pressId) return;
+            pressing = false;
+            if (!isDragging) return;
+            captured = false;
+            EndDrag();
         }
 
         /// Toạ độ panel (gốc trên-trái, y hướng xuống) → hệ của toán bubble.

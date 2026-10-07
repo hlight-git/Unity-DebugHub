@@ -73,6 +73,74 @@ namespace Hlight.Debug.Hub.Tests
             Assert.AreEqual(1, drags);
         }
 
+        /// Mất pointer giữa chừng (vuốt cạnh/back của Android, touch bị huỷ) không có PointerUp: kéo vẫn phải kết thúc
+        /// như một cú thả thường — không kẹt ở trạng thái kéo, không bị tính là kéo vào X.
+        [Test]
+        public void CaptureLostMidDrag_EndsTheDrag_WithoutDismissing() =>
+            AssertPressEndsCleanly(view =>
+            {
+                view.ReleasePointer(PointerId.mousePointerId);
+                // PointerCaptureOutEvent do dispatcher bắn ở tick kế tiếp; EditMode không có tick nên gọi hộ.
+                typeof(VisualElement).Assembly.GetType("UnityEngine.UIElements.PointerCaptureHelper")
+                    .GetMethod("ProcessPointerCapture", BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic)
+                    .Invoke(null, new object[] { view.panel, PointerId.mousePointerId });
+            });
+
+        [Test]
+        public void PointerCancelledMidDrag_EndsTheDrag_WithoutDismissing() =>
+            AssertPressEndsCleanly(view =>
+            {
+                using var cancel = PointerCancelEvent.GetPooled(new Event { type = EventType.MouseUp, button = 0 });
+                cancel.target = view;
+                view.SendEvent(cancel);
+            });
+
+        /// Tắt bubble giữa lúc đang bấm: panel vẫn giữ capture của ngón đó, không thả thì pointer mồ côi.
+        [Test]
+        public void DisabledMidPress_ReleasesThePointerCapture()
+        {
+            var bubble = BuildBubble(FloatingBubble.Edge.Left);
+            var view = GetPrivate<VisualElement>(bubble, "view");
+            Send(view, EventType.MouseDown, view.worldBound.center);
+            Assert.IsTrue(view.HasPointerCapture(PointerId.mousePointerId));
+
+            typeof(FloatingBubble).GetMethod("OnDisable", PRIVATE).Invoke(bubble, null);
+
+            Assert.IsFalse(view.HasPointerCapture(PointerId.mousePointerId));
+        }
+
+        private void AssertPressEndsCleanly(System.Action<VisualElement> losePointer)
+        {
+            var bubble = BuildBubble(FloatingBubble.Edge.Left);
+            var view = GetPrivate<VisualElement>(bubble, "view");
+            var dismissTarget = GetPrivate<VisualElement>(bubble, "dismissTarget");
+            var taps = 0;
+            var dragEnds = 0;
+            var dismissed = false;
+            bubble.Tapped += () => taps++;
+            bubble.DragStateChanged += dragging => { if (!dragging) dragEnds++; };
+            bubble.Dismissed += () => dismissed = true;
+            var center = view.worldBound.center;
+
+            Send(view, EventType.MouseDown, center);
+            Send(view, EventType.MouseDrag, center + new Vector2(200f, 0f));
+            Assert.IsTrue(bubble.IsDragging, "đã kéo quá ngưỡng");
+            Assert.IsTrue(dismissTarget.Shown());
+
+            losePointer(view);
+
+            Assert.IsFalse(bubble.IsDragging, "mất pointer thì kết thúc kéo");
+            Assert.IsFalse(dismissTarget.Shown(), "vùng X ẩn lại");
+            Assert.AreEqual(1, dragEnds, "nút repeat nghe DragStateChanged(false) để hiện lại");
+            Assert.IsFalse(dismissed, "không phải thả vào X");
+            Assert.AreEqual(0, taps);
+
+            var again = view.worldBound.center;
+            Send(view, EventType.MouseDown, again);
+            Send(view, EventType.MouseUp, again);
+            Assert.AreEqual(1, taps, "chạm kế tiếp vẫn là một lần bấm, không bị nuốt");
+        }
+
         /// Kéo nhanh tới chỗ, dừng lại rồi mới nhấc tay: quãng đứng yên nằm trong cửa sổ đo nên vận tốc là 0.
         [Test]
         public void FingerRestingBeforeLift_HasNoVelocity()
