@@ -47,8 +47,7 @@ namespace Hlight.Debug.Hub
 
             scroll = new ScrollView(ScrollViewMode.Vertical) { name = "Scroll View" };
             scroll.horizontalScrollerVisibility = ScrollerVisibility.Hidden;
-            // Như ScrollRect bản uGUI: kéo lố rồi bật về. Vị trí đặt bằng code vì thế phải tự kẹp (Ui.ScrollClamped).
-            scroll.touchScrollBehavior = ScrollView.TouchScrollBehavior.Elastic;
+            Ui.Scrollable(scroll);
             scroll.AddToClassList("hub-scroll");
             window.Add(scroll);
             logView.Build(this, window, scroll);

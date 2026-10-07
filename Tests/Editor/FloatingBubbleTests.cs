@@ -60,15 +60,15 @@ namespace Hlight.Debug.Hub.Tests
             bubble.DragStateChanged += dragging => { if (dragging) drags++; };
             var center = view.worldBound.center;
 
-            Send(view, EventType.MouseDown, center);
-            Send(view, EventType.MouseUp, center);
+            TestPanel.Mouse(view, EventType.MouseDown, center);
+            TestPanel.Mouse(view, EventType.MouseUp, center);
             Assert.AreEqual(1, taps);
             Assert.AreEqual(0, drags);
 
             var away = center + new Vector2(200f, 0f);
-            Send(view, EventType.MouseDown, center);
-            Send(view, EventType.MouseDrag, away);
-            Send(view, EventType.MouseUp, away);
+            TestPanel.Mouse(view, EventType.MouseDown, center);
+            TestPanel.Mouse(view, EventType.MouseDrag, away);
+            TestPanel.Mouse(view, EventType.MouseUp, away);
             Assert.AreEqual(1, taps, "kéo không phải bấm");
             Assert.AreEqual(1, drags);
         }
@@ -101,7 +101,7 @@ namespace Hlight.Debug.Hub.Tests
         {
             var bubble = BuildBubble(FloatingBubble.Edge.Left);
             var view = GetPrivate<VisualElement>(bubble, "view");
-            Send(view, EventType.MouseDown, view.worldBound.center);
+            TestPanel.Mouse(view, EventType.MouseDown, view.worldBound.center);
             Assert.IsTrue(view.HasPointerCapture(PointerId.mousePointerId));
 
             typeof(FloatingBubble).GetMethod("OnDisable", PRIVATE).Invoke(bubble, null);
@@ -122,8 +122,8 @@ namespace Hlight.Debug.Hub.Tests
             bubble.Dismissed += () => dismissed = true;
             var center = view.worldBound.center;
 
-            Send(view, EventType.MouseDown, center);
-            Send(view, EventType.MouseDrag, center + new Vector2(200f, 0f));
+            TestPanel.Mouse(view, EventType.MouseDown, center);
+            TestPanel.Mouse(view, EventType.MouseDrag, center + new Vector2(200f, 0f));
             Assert.IsTrue(bubble.IsDragging, "đã kéo quá ngưỡng");
             Assert.IsTrue(dismissTarget.Shown());
 
@@ -136,8 +136,8 @@ namespace Hlight.Debug.Hub.Tests
             Assert.AreEqual(0, taps);
 
             var again = view.worldBound.center;
-            Send(view, EventType.MouseDown, again);
-            Send(view, EventType.MouseUp, again);
+            TestPanel.Mouse(view, EventType.MouseDown, again);
+            TestPanel.Mouse(view, EventType.MouseUp, again);
             Assert.AreEqual(1, taps, "chạm kế tiếp vẫn là một lần bấm, không bị nuốt");
         }
 
@@ -186,23 +186,6 @@ namespace Hlight.Debug.Hub.Tests
             Assert.IsTrue(GetPrivate<bool>(bubble, "initialized"), "đặt bubble cần layout");
             TestPanel.Layout(entry);
             return bubble;
-        }
-
-        /// Sự kiện pointer từ Event của IMGUI, gửi thẳng vào element (đồng bộ, không qua hit test).
-        private static void Send(VisualElement target, EventType type, Vector2 position)
-        {
-            var source = new Event { type = type, mousePosition = position, button = 0 };
-            EventBase pointer = type switch
-            {
-                EventType.MouseDown => PointerDownEvent.GetPooled(source),
-                EventType.MouseUp => PointerUpEvent.GetPooled(source),
-                _ => PointerMoveEvent.GetPooled(source),
-            };
-            using (pointer)
-            {
-                pointer.target = target;
-                target.SendEvent(pointer);
-            }
         }
 
         private static T GetPrivate<T>(object target, string name) =>

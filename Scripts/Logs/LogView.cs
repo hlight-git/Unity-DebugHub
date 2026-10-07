@@ -91,7 +91,7 @@ namespace Hlight.Debug.Hub
             };
             list.AddToClassList("log-list");
             listScroll = list.Q<ScrollView>();
-            listScroll.touchScrollBehavior = ScrollView.TouchScrollBehavior.Elastic;
+            Ui.Scrollable(listScroll);
             listScroll.verticalScroller.valueChanged += _ => OnScrolled();
             listScroll.contentContainer.RegisterCallback<GeometryChangedEvent>(_ => OnListSized());
             list.Show(false);

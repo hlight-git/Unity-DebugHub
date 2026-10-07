@@ -528,6 +528,90 @@ namespace Hlight.Debug.Hub.Tests
             Assert.AreEqual(DisplayStyle.None, bar.resolvedStyle.display);
         }
 
+        /// ScrollView chỉ kéo-cuộn bằng chạm; chuột (Editor, bản Windows) kéo được như ScrollRect bản uGUI. Kéo bắt đầu
+        /// trên nút hay row công tắc thì cuộn, không bấm; bấm tại chỗ vẫn là bấm. (Bấm trước: kéo xong row 0 đã ra khỏi
+        /// khung, hit test không còn thấy nó.)
+        [Test]
+        public void MouseDrag_Scrolls_WithoutClickingWhereItStarted()
+        {
+            var clicks = 0;
+            var flips = 0;
+            panel.ShowFromRoot(new DebugPage("drag", p =>
+            {
+                for (var i = 0; i < 30; i++)
+                {
+                    p.AddButton($"Lệnh {i}", () => clicks++);
+                    p.AddToggle($"Công tắc {i}", false, _ => flips++);
+                }
+            }));
+            TestPanel.Layout(panel);
+            TestPanel.Layout(panel);
+            var scroll = TestPanel.ScrollOf(panel);
+            var rows = TestPanel.Rows(panel);
+
+            MouseTap(rows[0].button);
+            MouseTap(rows[1].label);
+            Assert.AreEqual(1, clicks, "bấm tại chỗ vẫn là bấm");
+            Assert.AreEqual(1, flips);
+
+            MouseDrag(rows[0].button, 300f);
+            Assert.AreEqual(300f, scroll.scrollOffset.y, 0.5f, "nội dung đi theo chuột");
+            MouseDrag(rows[1].label, -100f);
+            Assert.AreEqual(200f, scroll.scrollOffset.y, 0.5f);
+            Assert.AreEqual(1, clicks, "kéo không phải bấm");
+            Assert.AreEqual(1, flips, "kéo trên row công tắc không gạt");
+        }
+
+        /// Kéo chuột trong ô nhập là bôi chữ như ô TMP bản uGUI, không cuộn.
+        [Test]
+        public void MouseDrag_InATextField_DoesNotScroll()
+        {
+            panel.ShowFromRoot(new DebugPage("field", p =>
+            {
+                for (var i = 0; i < 40; i++) p.AddField($"Số {i}", typeof(int), "1", _ => { });
+            }));
+            TestPanel.Layout(panel);
+            TestPanel.Layout(panel);
+
+            MouseDrag(TestPanel.Rows(panel)[0].input.Q<TextElement>(), 300f);
+            Assert.AreEqual(0f, TestPanel.ScrollOf(panel).scrollOffset.y, 0.5f);
+        }
+
+        /// Một nấc lăn chuột đi bằng một nấc của ScrollRect bản uGUI: 48 × 6 = 288 (Ui.WHEEL_STEP).
+        [Test]
+        public void WheelNotch_ScrollsLikeTheUguiScrollRect()
+        {
+            panel.ShowFromRoot(Rows("long", 60));
+            TestPanel.Layout(panel);
+            TestPanel.Layout(panel);
+            var scroll = TestPanel.ScrollOf(panel);
+
+            var notch = new Event { type = EventType.ScrollWheel, delta = new Vector2(0f, WheelEvent.scrollDeltaPerTick) };
+            using (var wheel = WheelEvent.GetPooled(notch))
+            {
+                wheel.target = scroll.contentContainer;
+                scroll.contentContainer.SendEvent(wheel);
+            }
+            Assert.AreEqual(288f, scroll.scrollOffset.y, 0.5f);
+        }
+
+        /// Kéo lên `up` (âm là kéo xuống); bước đầu vượt ngưỡng kéo, quãng sau mới tính.
+        private static void MouseDrag(VisualElement from, float up)
+        {
+            var start = from.worldBound.center;
+            var past = start + new Vector2(0f, -30f * Mathf.Sign(up));
+            TestPanel.Mouse(from, EventType.MouseDown, start);
+            TestPanel.Mouse(from, EventType.MouseDrag, past);
+            TestPanel.Mouse(from, EventType.MouseDrag, past + new Vector2(0f, -up));
+            TestPanel.Mouse(from, EventType.MouseUp, past + new Vector2(0f, -up));
+        }
+
+        private static void MouseTap(VisualElement at)
+        {
+            TestPanel.Mouse(at, EventType.MouseDown, at.worldBound.center);
+            TestPanel.Mouse(at, EventType.MouseUp, at.worldBound.center);
+        }
+
         [Test]
         public void Search_LeavesTitleVisible_AndUsesItsOwnHeaderRow()
         {

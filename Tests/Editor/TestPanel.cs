@@ -114,6 +114,25 @@ namespace Hlight.Debug.Hub.Tests
             button.SendEvent(submit);
         }
 
+        /// Sự kiện pointer chuột từ Event của IMGUI, gửi vào element (đồng bộ, không qua hit test). MouseDrag/MouseMove là
+        /// PointerMove. Lúc chạy thật sự kiện không gán sẵn target nên element đang giữ pointer nhận thay; gán sẵn target
+        /// khác thì UI Toolkit bỏ qua capture (UUM-99628) — vì thế gửi thẳng cho element đang giữ, như dispatcher.
+        public static void Mouse(VisualElement target, EventType type, Vector2 position)
+        {
+            var source = new Event { type = type, mousePosition = position, button = 0 };
+            EventBase pointer = type switch
+            {
+                EventType.MouseDown => PointerDownEvent.GetPooled(source),
+                EventType.MouseUp => PointerUpEvent.GetPooled(source),
+                _ => PointerMoveEvent.GetPooled(source),
+            };
+            using (pointer)
+            {
+                pointer.target = target.panel.GetCapturingElement(PointerId.mousePointerId) as VisualElement ?? target;
+                target.SendEvent(pointer);
+            }
+        }
+
         /// Gõ rồi Enter, như onEndEdit của TMP: đổi giá trị (bắn onChanged) rồi chốt.
         public static void Submit(TextField field, string value)
         {

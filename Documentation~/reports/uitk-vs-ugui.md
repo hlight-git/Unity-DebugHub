@@ -238,6 +238,9 @@ khác nhau.
 - `LogView.Settled` nới sai số từ 1 pt lên nửa hàng (88 pt). Màn hẹp hơn 1080 px làm tròn pixel lệch khoảng 1.5 pt, nên
   bám đáy và thôi bám có thể hỏng ở vài số hàng.
 - Kiểm glyph dùng chính font của hub, không tra font TMP nữa, và không còn nạp glyph vào atlas TMP của game.
+- Chuột (Editor, bản Windows) kéo nội dung là cuộn, như ScrollRect. ScrollView của UI Toolkit chỉ kéo-cuộn bằng chạm,
+  nên trước đó chuột chỉ cuộn được bằng bánh xe hoặc thanh cuộn. Kéo bằng chuột thả là dừng, không trôi theo đà. Một nấc
+  bánh xe giờ đi 288 px, bằng bản uGUI; trước đó là 108 px. Bộ đo cuộn bằng code nên số đo không đổi.
 
 Dòng "hub đóng" của tiêu chí 3 (mục 2 và 2.1) đo khi UI **đã dựng**, vì bộ đo chạy từ chính hub. Nó không phải chi phí
 của người chơi chưa mở khoá. Cần đo lại trên máy khi hub còn khoá.
