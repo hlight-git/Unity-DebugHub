@@ -76,5 +76,27 @@ namespace Hlight.Debug.Hub.Tests
             }
             finally { Object.DestroyImmediate(other); }
         }
+
+        /// Project đổi màu accent và chiều cao row chỉ bằng một USS kéo vào ô Theme Override — không sửa package.
+        [Test]
+        public void ThemeOverride_ChangesAccentAndRowHeight_WithoutTouchingThePackage()
+        {
+            var probe = AssetDatabase.LoadAssetAtPath<StyleSheet>("Packages/com.hlight.debug-hub/Tests/Editor/Fixtures/ThemeProbe.uss");
+            Assert.IsNotNull(probe);
+            typeof(HubDocument).GetField("themeOverride", BindingFlags.Instance | BindingFlags.NonPublic)
+                .SetValue(instance.GetComponent<HubDocument>(), probe);
+            var panel = instance.GetComponentInChildren<DebugHubPanel>(true);
+            panel.Show(new DebugPage("Theme", page => page.AddNavigation("Mục", new DebugPage("x", _ => { }))));
+            TestPanel.Layout(panel);
+
+            var row = TestPanel.Rows(panel)[0];
+            Assert.AreEqual(160f, row.layout.height, 1f);
+            var chevron = row.Q<Label>(className: "row__chevron");
+            // Màu 8-bit làm tròn kênh khác 1e-5 của so sánh Color của Unity: so từng kênh với sai số 0.01.
+            var accent = chevron.resolvedStyle.color;
+            Assert.AreEqual(1f, accent.r, 0.01f, "accent #FFB86B (r)");
+            Assert.AreEqual(0.722f, accent.g, 0.01f, "accent #FFB86B (g)");
+            Assert.AreEqual(0.42f, accent.b, 0.01f, "accent #FFB86B (b)");
+        }
     }
 }
