@@ -311,6 +311,9 @@ namespace Hlight.Debug.Hub
             SyncScrollbar();
         }
 
+        /// Bộ đo cuộn vùng nội dung đang hiện (cả trang log) tới t: 0 = đầu, 1 = cuối. uGUI: 1 là đầu.
+        internal void BenchScroll(float t) => scrollRect.verticalNormalizedPosition = 1f - Mathf.Clamp01(t);
+
         private void SavePageState()
         {
             if (stack.Count == 0) return;

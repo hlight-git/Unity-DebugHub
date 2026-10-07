@@ -108,6 +108,9 @@ namespace Hlight.Debug.Hub
             }
         }
 
+        /// Bộ đo (HubBench) và bộ chụp mở trang qua panel thật. null khi chưa có hub (EditMode).
+        internal static DebugHubPanel Panel => instance ? instance.panel : null;
+
         /// Static giữ nguyên giữa các lần Play khi bật "Enter Play Mode without domain reload",
         /// không xoá thì note bị nhân đôi mỗi lần chạy.
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
