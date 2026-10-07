@@ -91,7 +91,7 @@ namespace Hlight.Debug.Hub
             {
                 if (!panel.IsOpen)
                 {
-                    Report($"rows={n} huỷ");
+                    Cancel(panel, $"rows={n}");
                     yield break;
                 }
                 panel.Refresh();
@@ -102,12 +102,16 @@ namespace Hlight.Debug.Hub
             var measured = sampler.Take();
             panel.ShowFromRoot(CommandsPage.Root());
             panel.Close();
-            Report($"rows={n} {Format("base", baseline)} {Format("rebuild", measured)}");
+            Report(panel, $"rows={n} {Format("base", baseline)} {Format("rebuild", measured)}");
         }
 
         private static IEnumerator Log()
         {
             var panel = DebugHub.Panel;
+            // Lệnh bấm từ panel mặc định đóng panel ngay sau khi chạy xong: mở trang log trước nhịp đó là bị đóng theo
+            // (rows/memory cũng nhường một frame như vậy).
+            panel.Close();
+            yield return null;
             LogRecorder.Start();
             // Ring đầy = bắt đầu bỏ log cũ. Chặn số vòng: Budget bị chỉnh bất thường thì vẫn dừng.
             for (var i = 0; LogRecorder.Dropped == 0 && i < 200_000; i++)
@@ -129,7 +133,7 @@ namespace Hlight.Debug.Hub
             {
                 if (!panel.IsOpen)
                 {
-                    Report("log huỷ");
+                    Cancel(panel, "log");
                     yield break;
                 }
                 panel.BenchScroll(i / (LOG_FRAMES - 1f));
@@ -140,7 +144,7 @@ namespace Hlight.Debug.Hub
             var rows = LogModel.Shared.RowCount;
             panel.ShowFromRoot(CommandsPage.Root());
             panel.Close();
-            Report($"{Format("log", measured)} rows={rows}");
+            Report(panel, $"{Format("log", measured)} rows={rows}");
         }
 
         private static IEnumerator Memory()
@@ -155,7 +159,7 @@ namespace Hlight.Debug.Hub
             yield return Settle();
             if (!panel.IsOpen)
             {
-                Report("memory huỷ");
+                Cancel(panel, "memory");
                 yield break;
             }
             var root = Snapshot(used, texture);
@@ -163,12 +167,22 @@ namespace Hlight.Debug.Hub
             yield return Settle();
             if (!panel.IsOpen)
             {
-                Report("memory huỷ");
+                Cancel(panel, "memory");
                 yield break;
             }
             var log = Snapshot(used, texture);
+            panel.ShowFromRoot(CommandsPage.Root());
             panel.Close();
-            Report($"memory closed={closed} root={root} log={log}");
+            Report(panel, $"memory closed={closed} root={root} log={log}");
+        }
+
+        /// Bị đóng giữa chừng: trả stack về gốc Commands rồi mới báo. Để trang của bộ đo nằm lại làm gốc thì lần mở hub
+        /// sau kẹt ở đó — trang gốc không có nút lùi.
+        internal static void Cancel(DebugHubPanel panel, string what)
+        {
+            panel.ShowFromRoot(CommandsPage.Root());
+            panel.Close();
+            Report(panel, $"{what} huỷ");
         }
 
         private static IEnumerator Settle()
@@ -185,11 +199,11 @@ namespace Hlight.Debug.Hub
             : string.Format(CultureInfo.InvariantCulture, "{0}={1:0.00}/{2:0.00}ms gc={3:0.0}/{4:0.0}KB n={5}",
                 name, result.ms.Median, result.ms.P95, result.kb.Median, result.kb.P95, result.ms.Count);
 
-        private static void Report(string line)
+        private static void Report(DebugHubPanel panel, string line)
         {
             var text = $"[hub.bench] ui={UI} {line}";
             UnityEngine.Debug.Log(text);
-            DebugHub.Panel.ShowResult(text, false);
+            panel.ShowResult(text, false);
         }
 
         private sealed class Sampler : IDisposable

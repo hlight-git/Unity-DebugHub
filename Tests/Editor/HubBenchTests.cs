@@ -40,5 +40,26 @@ namespace Hlight.Debug.Hub.Tests
             }
             finally { TestPanel.Destroy(panel); }
         }
+
+        /// Bộ đo bị đóng giữa chừng (trên máy: lệnh bấm từ panel đóng panel) thì lần mở hub sau phải về Commands. Trang log
+        /// mà nằm lại làm gốc thì không có nút lùi — tester kẹt ở đó tới khi tắt app.
+        [Test]
+        public void Cancel_LeavesCommandsAsTheRoot()
+        {
+            var panel = TestPanel.Build();
+            try
+            {
+                panel.ShowFromRoot(LogPage.Build());
+                HubBench.Cancel(panel, "log");
+                Assert.IsFalse(panel.IsOpen);
+                StringAssert.Contains("log huỷ", panel.LastResult);
+
+                // Show chỉ dùng trang truyền vào khi stack trống.
+                panel.Show(LogPage.Build());
+                Assert.IsFalse(panel.TopIsLog, "mở lại phải về Commands, không phải trang log của bộ đo");
+                Assert.AreEqual(1, panel.StackDepth);
+            }
+            finally { TestPanel.Destroy(panel); }
+        }
     }
 }
