@@ -25,34 +25,37 @@ namespace Hlight.Debug.Hub.Tests
             "Harvest.Gameplay.TrayController:TryPush (Harvest.Gameplay.ItemPiece) (at Assets/0_DevRoot/Scripts/TrayController.cs:61)\n" +
             "UnityEngine.EventSystems.ExecuteEvents:Execute (UnityEngine.EventSystems.IPointerUpHandler,UnityEngine.EventSystems.BaseEventData)\n";
 
-        /// Thứ tự giữ như LogShots cũ: cảnh sau dựa vào log cảnh trước đã thêm.
-        private static readonly (string Name, Action<DebugHubPanel> Arrange)[] Scenes =
+        /// Mỗi cảnh có hai pha: Arrange rồi chờ SETTLE_FRAMES frame; Then (nếu có) rồi lại chờ — cho việc chỉ làm được
+        /// sau khi trang đã dựng xong. Thứ tự giữ như LogShots cũ: cảnh sau dựa vào log cảnh trước đã thêm.
+        private static readonly (string Name, Action<DebugHubPanel> Arrange, Action<DebugHubPanel> Then)[] Scenes =
         {
-            ("root", panel => panel.ShowFromRoot(CommandsPage.Root())),
+            ("root", panel => panel.ShowFromRoot(CommandsPage.Root()), null),
             ("params", panel =>
             {
                 panel.ShowFromRoot(CommandsPage.Root());
                 TestPanel.ClickRowContaining(panel, "shots");
                 TestPanel.ClickRowContaining(panel, "set");
-            }),
-            ("member", panel => panel.ShowFromRoot(BrowsePage.At("#UnityEngine.Camera[0]", "Camera"))),
-            ("help", panel => panel.ShowFromRoot(HelpPage.Build())),
+            }, null),
+            ("member", panel => panel.ShowFromRoot(BrowsePage.At("#UnityEngine.Camera[0]", "Camera")), null),
+            ("help", panel => panel.ShowFromRoot(HelpPage.Build()), null),
             ("log", panel =>
             {
                 panel.ShowFromRoot(CommandsPage.Root());
                 panel.Push(LogPage.Build());
-            }),
-            ("log-detail", panel => OpenDetail(panel, firstError: true)),
-            ("log-detail-last", panel => OpenDetail(panel, firstError: false)),
+            }, null),
+            ("log-detail", panel => OpenDetail(panel, firstError: true), null),
+            ("log-detail-last", panel => OpenDetail(panel, firstError: false), null),
             // Đầu danh sách, Gộp bật, đang cuộn lên khi có log mới: dòng ghi chú, badge ×N và viên "N log mới".
+            // Hai pha vì LogView thật tự tính Follow từ sự kiện ScrollRect rồi bám đáy: phải đợi trang mở xong, cuộn
+            // lên đầu bằng API của panel (LogView tự tắt Follow), rồi mới thêm ba log — lúc đó chúng là "log mới".
             ("log-top", panel =>
             {
-                LogModel.Shared.Follow = false;
                 LogModel.Shared.Collapse = true;
                 panel.ShowFromRoot(CommandsPage.Root());
                 panel.Push(LogPage.Build());
-                // Tick trước khi thêm: ba log này phải là "log mới" so với lần kéo đầu, không lẫn vào danh sách ban đầu.
-                ((LogView)TestPanel.Field(panel, "logView")).Tick();
+            }, panel =>
+            {
+                panel.BenchScroll(0f);
                 for (var i = 0; i < 3; i++) LogRecorder.Receive($"Combo {i + 3} x Corn", null, LogType.Log);
             }),
             // Stack dài + log lặp 123 lần: window cao tối đa, footer vẫn ghim đáy.
@@ -60,13 +63,15 @@ namespace Hlight.Debug.Hub.Tests
             {
                 for (var i = 0; i < 123; i++) LogRecorder.Receive("Spawn failed: pool exhausted", LongStack(), LogType.Error);
                 OpenDetail(panel, firstError: false);
-            }),
-            ("bubble", panel => ShowBubble(panel, 12, 0, 3)),
-            ("bubble-99", panel => ShowBubble(panel, 12, 3, 120)),
+            }, null),
+            ("bubble", panel => ShowBubble(panel, 12, 0, 3), null),
+            ("bubble-99", panel => ShowBubble(panel, 12, 3, 120), null),
         };
 
         private static int scene;
-        private static int wait;
+        /// Time.frameCount lúc pha hiện tại bắt đầu: chờ theo frame của player, không theo nhịp EditorApplication.update.
+        private static int phaseStart;
+        private static bool thenDone;
         private static GameObject owner;
         private static readonly List<string> written = new();
 
@@ -79,19 +84,27 @@ namespace Hlight.Debug.Hub.Tests
             File.Delete(Path.Combine(FOLDER, "done.txt"));
             written.Clear();
 
-            LogRecorder.Reset();
-            LogModel.ResetShared();
-            LogRecorder.Start();
-            Seed();
-            owner = new GameObject("shots owner");
-            DebugHub.Add<string, int>(owner, "shots.set", "Ghi một số vào PlayerPrefs.", (key, value) => { });
-            DebugHub.Add(owner, "shots.run", "Lệnh không tham số.", () => { });
+            try
+            {
+                LogRecorder.Reset();
+                LogModel.ResetShared();
+                LogRecorder.Start();
+                Seed();
+                owner = new GameObject("shots owner");
+                DebugHub.Add<string, int>(owner, "shots.set", "Ghi một số vào PlayerPrefs.", (key, value) => { });
+                DebugHub.Add(owner, "shots.run", "Lệnh không tham số.", () => { });
 
-            BeginCapture(panel);
-            scene = -1;
-            Next(panel);
-            EditorApplication.update += Tick;
-            return "started";
+                BeginCapture(panel);
+                // Cảnh đầu do Tick dựng (scene < 0): lỗi ở đó cũng đi qua cùng try/catch và vẫn ra done.txt.
+                scene = -1;
+                EditorApplication.update += Tick;
+                return "started";
+            }
+            catch (Exception exception)
+            {
+                Finish(panel, "LỖI: khởi động — " + exception);
+                return "LỖI: khởi động — " + exception.Message;
+            }
         }
 
         private static void Tick()
@@ -102,17 +115,30 @@ namespace Hlight.Debug.Hub.Tests
                 Finish(null, "LỖI: Play mode đã tắt giữa chừng");
                 return;
             }
-            if (--wait > 0) return;
             try
             {
-                var path = Path.Combine(FOLDER, Scenes[scene].Name + ".png");
+                if (scene < 0)
+                {
+                    Next(panel);
+                    return;
+                }
+                if (Time.frameCount < phaseStart + SETTLE_FRAMES) return;
+                var current = Scenes[scene];
+                if (current.Then != null && !thenDone)
+                {
+                    thenDone = true;
+                    current.Then(panel);
+                    phaseStart = Time.frameCount;
+                    return;
+                }
+                var path = Path.Combine(FOLDER, current.Name + ".png");
                 Capture(panel, path);
                 written.Add(path);
                 Next(panel);
             }
             catch (Exception exception)
             {
-                Finish(panel, "LỖI: " + Scenes[scene].Name + " — " + exception);
+                Finish(panel, "LỖI: " + (scene >= 0 ? Scenes[scene].Name : "cảnh đầu") + " — " + exception);
             }
         }
 
@@ -126,23 +152,31 @@ namespace Hlight.Debug.Hub.Tests
             }
             panel.Close();
             Scenes[scene].Arrange(panel);
-            wait = SETTLE_FRAMES;
+            thenDone = false;
+            phaseStart = Time.frameCount;
         }
 
         private static void Finish(DebugHubPanel panel, string result)
         {
             EditorApplication.update -= Tick;
-            if (panel)
+            try
             {
-                EndCapture(panel);
-                panel.ShowFromRoot(CommandsPage.Root());
-                panel.Close();
+                if (panel)
+                {
+                    EndCapture(panel);
+                    panel.ShowFromRoot(CommandsPage.Root());
+                    panel.Close();
+                }
+                if (owner) Object.Destroy(owner);
+                LogRecorder.Reset();
+                LogModel.ResetShared();
+                LogRecorder.Start();
             }
-            if (owner) Object.Destroy(owner);
-            LogRecorder.Reset();
-            LogModel.ResetShared();
-            LogRecorder.Start();
-            File.WriteAllText(Path.Combine(FOLDER, "done.txt"), result);
+            finally
+            {
+                // Dọn dẹp có ném cũng phải ra done.txt: bên chạy tự động chỉ chờ đúng file này.
+                File.WriteAllText(Path.Combine(FOLDER, "done.txt"), result);
+            }
         }
 
         private static void OpenDetail(DebugHubPanel panel, bool firstError)
@@ -217,11 +251,24 @@ namespace Hlight.Debug.Hub.Tests
         private static RenderMode savedMode;
         private static Camera savedCamera;
         private static float savedDistance;
+        private static bool entryWasActive;
+
+        private const System.Reflection.BindingFlags Private = System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance;
+
+        private static DebugHubEntry EntryOf(DebugHubPanel panel) => panel.transform.root.GetComponentInChildren<DebugHubEntry>(true);
+
+        private static RepeatButton RepeatOf(DebugHubPanel panel) => panel.transform.root.GetComponentInChildren<RepeatButton>(true);
 
         /// Canvas sang Screen Space - Camera trỏ vào camera tạm cả phiên chụp: canvas đo theo RenderTexture 1080×2400,
-        /// panel tự fit lại trong các frame chờ.
+        /// panel tự fit lại trong các frame chờ. Bong bóng và nút repeat thật của phiên chạy bị ẩn: không thì chúng
+        /// lọt vào mọi ảnh; chỉ hai cảnh bubble tự bật lại.
         private static void BeginCapture(DebugHubPanel panel)
         {
+            var entry = EntryOf(panel);
+            entryWasActive = entry.Activating;
+            entry.Activating = false;
+            RepeatOf(panel).gameObject.SetActive(false);
+
             var canvas = panel.GetComponentInParent<Canvas>();
             savedMode = canvas.renderMode;
             savedCamera = canvas.worldCamera;
@@ -253,22 +300,31 @@ namespace Hlight.Debug.Hub.Tests
             canvas.planeDistance = savedDistance;
             if (shotCamera) Object.Destroy(shotCamera.gameObject);
             if (shotTexture) Object.Destroy(shotTexture);
+
+            // Tắt rồi bật lại (chứ không chỉ gán entryWasActive): ShowBubble đã dời bubble sang mép phải, OnEnable của
+            // FloatingBubble dựng lại vị trí từ PlayerPrefs của tester.
+            var entry = EntryOf(panel);
+            entry.Activating = false;
+            entry.Activating = entryWasActive;
+            RepeatOf(panel).Refresh();
         }
 
         /// Bong bóng một mình (panel đóng) dính mép phải, nút repeat dưới entry như sau khi đã chạy một lệnh.
+        /// `target` của lò xo đặt trùng chỗ đặt bubble: không thì nó trượt về mép cũ ngay trong các frame chờ.
         private static void ShowBubble(DebugHubPanel panel, long logs, long warnings, long errors)
         {
-            var root = panel.transform.root;
-            var entry = root.GetComponentInChildren<DebugHubEntry>(true);
+            var entry = EntryOf(panel);
             entry.Activating = true;
             var bubble = entry.GetComponent<FloatingBubble>();
-            typeof(FloatingBubble).GetField("dockedEdge", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance)
-                .SetValue(bubble, FloatingBubble.Edge.Right);
             var rect = (RectTransform)entry.transform;
             var canvas = (RectTransform)rect.parent;
-            rect.anchoredPosition = new Vector2(canvas.rect.width * 0.5f - rect.rect.width * 0.5f - 24f, rect.anchoredPosition.y);
+            var position = new Vector2(canvas.rect.width * 0.5f - rect.rect.width * 0.5f - 24f, rect.anchoredPosition.y);
+            rect.anchoredPosition = position;
+            typeof(FloatingBubble).GetField("dockedEdge", Private).SetValue(bubble, FloatingBubble.Edge.Right);
+            typeof(FloatingBubble).GetField("target", Private).SetValue(bubble, position);
+            typeof(FloatingBubble).GetField("springVelocity", Private).SetValue(bubble, Vector2.zero);
             entry.SetCounts(logs, warnings, errors);
-            var repeat = root.GetComponentInChildren<RepeatButton>(true);
+            var repeat = RepeatOf(panel);
             repeat.gameObject.SetActive(true);
             repeat.Present("network.ping");
         }
