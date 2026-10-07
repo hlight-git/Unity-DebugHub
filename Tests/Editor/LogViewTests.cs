@@ -185,6 +185,33 @@ namespace Hlight.Debug.Hub.Tests
             Assert.AreSame(item.Meta, TextOf(row, "log-row__meta"));
         }
 
+        /// Icon theo loại khác cả màu, không chỉ hình (như bản uGUI): cảnh báo vàng, lỗi đỏ, log mờ.
+        [Test]
+        public void RowIcons_TakeTheColorOfTheirGroup()
+        {
+            Logs(1);
+            Logs(1, LogType.Warning);
+            Logs(1, LogType.Error);
+            Open();
+            Frame();
+            Color IconColor(int index) => RowShowing(index).Q<DebugHubIcon>().resolvedStyle.color;
+            Assert.AreEqual((Color)new Color32(0xA7, 0xB6, 0xCA, 0xFF), IconColor(1), "log");
+            Assert.AreEqual((Color)new Color32(0xE8, 0xB0, 0x4B, 0xFF), IconColor(2), "cảnh báo");
+            Assert.AreEqual((Color)new Color32(0xE5, 0x48, 0x4D, 0xFF), IconColor(3), "lỗi");
+        }
+
+        /// Dòng ghi chú đầu danh sách không có hai đường kẻ như vạch command — vẫn phải nằm giữa hàng.
+        [Test]
+        public void NoteRow_IsCentered_WithoutTheRules()
+        {
+            Logs(1);
+            Open();
+            Frame();
+            var row = RowShowing(0);
+            var label = row.Q<Label>(className: "log-row__marker-label");
+            Assert.AreEqual(row.worldBound.center.x, label.worldBound.center.x, 2f);
+        }
+
         [Test]
         public void Search_HighlightsACallerOnlyMatch()
         {
@@ -325,6 +352,25 @@ namespace Hlight.Debug.Hub.Tests
             Assert.IsTrue(view.IsOpen, "mở lại phải về trang log");
             Assert.AreEqual(100 * LogView.ROW_HEIGHT, view.ScrollView.scrollOffset.y, 1f);
             Assert.IsFalse(LogModel.Shared.Follow);
+        }
+
+        /// Mô hình ngắn lại lúc danh sách đang ẩn (bật Gộp từ code): mở lại thì ListView gắn hàng ngay ở layout đầu, trước
+        /// khi Tick khớp danh sách với mô hình — hàng quá cuối mô hình không được ném.
+        [Test]
+        public void ModelShrinkingWhileHidden_ReopensWithoutThrowing()
+        {
+            for (var i = 0; i < 300; i++) LogRecorder.Receive("same", null, LogType.Log);
+            Open();
+            Frame();
+            panel.Close();
+            TestPanel.Layout(panel);
+            LogModel.Shared.Collapse = true;
+
+            panel.Show(CommandsPage.Root());
+            Frame();
+
+            Assert.AreEqual(2, LogModel.Shared.RowCount);
+            Assert.AreEqual(2, view.ActiveRowCount);
         }
 
         /// Elastic không tự kẹp: đang đọc giữa danh sách mà lọc làm nó ngắn lại thì phải về trong khung, và bám đáy lại

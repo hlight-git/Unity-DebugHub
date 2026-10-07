@@ -43,6 +43,8 @@
     background-color: rgba(0, 0, 0, 0); border-width: 0; border-radius: 0; margin: 0; padding: 0;
     color: var(--hub-text); -unity-text-align: middle-center; white-space: normal;
 }
+/* Reset này là (0,2,0): nhãn nào có margin/padding riêng thì selector cũng phải bắt đầu bằng `.hub `, không thì margin bị nó
+   xoá im lặng. */
 .hub .unity-label { margin: 0; padding: 0; }
 .hub .unity-base-text-field { margin: 0; }
 .hub .unity-base-text-field__input {
@@ -50,9 +52,12 @@
     padding: 0 24px; font-size: var(--hub-font); color: var(--hub-text-strong); -unity-text-align: middle-left;
 }
 
+.hub .unity-base-text-field__input--placeholder { color: var(--hub-text-dim); }
+
 .icon { width: 40px; height: 40px; flex-shrink: 0; color: var(--hub-icon); }
-.icon--warn { color: var(--hub-warn); }
-.icon--bad { color: var(--hub-bad); }
+/* Hai class: màu mặc định theo chỗ đặt (.log-row__icon…) cũng một class và nằm dưới, cùng độ ưu tiên thì nó thắng. */
+.icon.icon--warn { color: var(--hub-warn); }
+.icon.icon--bad { color: var(--hub-bad); }
 
 /* ---- Toast ---- */
 .hub .hub-toast {
@@ -69,7 +74,7 @@
     background-color: rgba(23, 31, 44, 0.96); border-radius: 10px;
 }
 .hub-entry__count { flex-direction: row; align-items: center; height: 48px; margin-bottom: 6px; }
-.hub-entry__label { flex-grow: 1; margin-left: 8px; font-size: 38px; -unity-text-align: middle-center; color: var(--hub-dim); }
+.hub .hub-entry__label { flex-grow: 1; margin-left: 8px; font-size: 38px; -unity-text-align: middle-center; color: var(--hub-dim); }
 .hub-entry__count--log .icon { color: var(--hub-dim); }
 .hub-entry__count--warning .icon, .hub-entry__count--warning .hub-entry__label { color: var(--hub-warn); }
 .hub-entry__count--error .icon, .hub-entry__count--error .hub-entry__label { color: var(--hub-bad); }
@@ -82,10 +87,12 @@
 
 .hub .hub-repeat {
     position: absolute; left: 0; top: 0; height: 92px; flex-direction: row; align-items: center;
-    padding: 0 28px 0 18px; background-color: rgba(31, 76, 87, 0.98); border-radius: 46px;
+    padding: 0 28px 0 18px; background-color: rgba(31, 76, 87, 0.98);
+    /* uGUI vẽ bằng UISprite có sẵn × 0.25 PPU: góc ~14 px, viền tối. */
+    border-radius: 14px; border-width: 3px; border-color: #0E2A30;
 }
 .hub-repeat .icon { width: 54px; height: 54px; color: #ABFFF0; }
-.hub-repeat__label { margin-left: 18px; font-size: 44px; color: #D9F7F0; }
+.hub .hub-repeat__label { margin-left: 18px; font-size: 44px; color: #D9F7F0; }
 
 /* ---- Password ---- */
 .hub .hub-password { position: absolute; left: 10%; right: 10%; top: 30%; height: 132px; }
@@ -103,12 +110,13 @@
 
 .hub-header { flex-shrink: 0; }
 .hub-header__top { flex-direction: row; align-items: center; height: 148px; }
+/* Khoảng 18 tới tiêu đề nằm ở nút back: trang gốc ẩn back thì "Commands" lấy lại chỗ đó, khỏi bị cắt `…` (uGUI tự co chữ). */
 .hub .hub-header__back {
-    width: 132px; height: 132px; background-color: var(--hub-surface-raised); border-radius: var(--hub-radius);
-    font-size: 68px; color: #D5DFEC;
+    width: 132px; height: 132px; margin-right: 18px; background-color: var(--hub-surface-raised);
+    border-radius: var(--hub-radius); font-size: 68px; color: #D5DFEC;
 }
-.hub-header__title {
-    flex-grow: 1; flex-shrink: 1; margin-left: 18px; font-size: 58px; -unity-font-style: bold;
+.hub .hub-header__title {
+    flex-grow: 1; flex-shrink: 1; font-size: 58px; -unity-font-style: bold;
     color: var(--hub-text-strong); white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
     -unity-text-align: middle-left;
 }
@@ -130,10 +138,14 @@
 }
 .hub-header__search { height: 144px; justify-content: center; }
 .hub .hub-header__search .unity-base-text-field__input { height: 132px; background-color: var(--hub-search); font-size: 60px; }
-.hub-header__divider { height: 2px; margin: 0 10px 12px 10px; background-color: var(--hub-divider); }
+.hub .hub-header__search .unity-base-text-field__input--placeholder { font-size: 50px; }
+.hub-header__divider { height: 2px; margin: 0 10px; background-color: var(--hub-divider); }
 
-.hub-scroll { flex-grow: 1; flex-shrink: 1; min-height: 0; }
-.hub-scroll .unity-scroll-view__content-container { padding: 4px 8px 12px 8px; }
+/* Khoảng 12 dưới header thuộc vùng cuộn, không thuộc divider: thanh lọc của trang log nằm sát header như bản uGUI. */
+.hub-scroll { flex-grow: 1; flex-shrink: 1; min-height: 0; margin-top: 12px; }
+/* uGUI: padding 4/12, spacing 10 chỉ GIỮA các row. Ở đây mọi row có margin-bottom 10 (USS không có :last-child), nên đáy
+   2 + 10 của row cuối = 12 — không thì nội dung dư 10 px và trang vừa khít (Commands gốc) hiện thanh cuộn. */
+.hub-scroll .unity-scroll-view__content-container { padding: 4px 8px 2px 8px; }
 .hub .unity-scroller--vertical { width: 40px; margin-left: 4px; border-width: 0; background-color: rgba(0, 0, 0, 0); }
 .hub .unity-scroller__low-button, .hub .unity-scroller__high-button { display: none; }
 .hub .unity-scroller--vertical .unity-base-slider__tracker {
@@ -156,11 +168,14 @@
 .row__label { font-size: var(--hub-font); color: var(--hub-text); white-space: normal; -unity-text-align: middle-left; }
 .row__label--single { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .row__label--accent { color: var(--hub-accent); }
-.row__detail {
+.hub .row__detail {
     margin-top: 4px; font-size: var(--hub-font-detail); color: var(--hub-muted);
     white-space: nowrap; overflow: hidden; text-overflow: ellipsis; -unity-text-align: middle-left;
 }
-.row__detail--compact { width: 104px; flex-shrink: 0; margin: 0 12px; -unity-text-align: middle-right; }
+/* Nhãn trên, giá trị dưới: uGUI VALUE_HEIGHT 172, mỗi dòng một nửa row. */
+.row--value { min-height: 172px; }
+.row--value .row__detail { margin-top: 14px; }
+.hub .row__detail--compact { width: 104px; flex-shrink: 0; margin: 0 12px; -unity-text-align: middle-right; }
 .row__chevron { width: 44px; flex-shrink: 0; font-size: 52px; color: var(--hub-accent); -unity-text-align: middle-center; }
 .hub .row__more {
     width: 132px; align-self: stretch; flex-shrink: 0; justify-content: center; align-items: center;
@@ -168,14 +183,16 @@
 }
 .row__more .icon { width: 64px; height: 64px; }
 .row--primary { background-color: var(--hub-row-primary); }
-.row--text { min-height: 0; margin-bottom: 0; padding: 12px 28px 8px 28px; background-color: rgba(0, 0, 0, 0); }
+.row--text { min-height: 0; padding: 12px 28px 8px 28px; background-color: rgba(0, 0, 0, 0); }
 .row--text .row__label { font-size: 50px; color: var(--hub-text-dim); }
 .row--toggle { padding: 8px 0 8px 28px; }
-.row--input { flex-direction: column; align-items: stretch; padding: 16px 20px 16px 28px; }
-.row--input .row__label { margin-bottom: 8px; color: var(--hub-text-label); }
+/* uGUI: row 216 = 8 + nhãn 64 + 4 + ô 132 + 8. */
+.row--input { flex-direction: column; align-items: stretch; padding: 8px 20px 8px 28px; }
+.row--input .row__label { margin-bottom: 4px; color: var(--hub-text-label); }
 .row__line { flex-direction: row; align-items: center; }
 .hub .row__input { flex-grow: 1; height: 132px; }
 .hub .row__input--invalid .unity-base-text-field__input { color: var(--hub-invalid); }
+.hub .row__input .unity-base-text-field__input--placeholder { font-size: var(--hub-font-detail); }
 
 /* Switch: Toggle với checkmark làm đường ray, núm là con của checkmark. */
 .hub-switch { margin: 0 24px 0 12px; flex-shrink: 0; }
@@ -206,7 +223,7 @@
 
 /* Log */
 .log-bar {
-    flex-direction: row; align-items: center; flex-shrink: 0; height: 112px; margin: 0 10px; padding-bottom: 12px;
+    flex-direction: row; align-items: center; flex-shrink: 0; height: 112px; margin: 0 10px 10px 10px; padding-bottom: 12px;
     border-bottom-width: 2px; border-color: #2A3446;
 }
 .log-bar__spacer { flex-grow: 1; }
@@ -243,9 +260,10 @@
 }
 .log-row__repeat { height: 40px; padding: 0 16px; border-radius: 20px; background-color: #2F3B50; justify-content: center; }
 .log-row__repeat-label { font-size: 28px; color: var(--hub-dim); }
-.log-row__marker { flex-grow: 1; flex-direction: row; align-items: center; padding: 0 28px; }
+/* justify center: dòng ghi chú ẩn hai đường kẻ, nhãn không giãn thì phải tự vào giữa. */
+.log-row__marker { flex-grow: 1; flex-direction: row; align-items: center; justify-content: center; padding: 0 28px; }
 .log-row__rule { flex-grow: 1; height: 2px; background-color: #2F4A4A; }
-.log-row__marker-label { margin: 0 20px; font-size: 34px; color: var(--hub-muted); -unity-text-align: middle-center; }
+.hub .log-row__marker-label { margin: 0 20px; font-size: 34px; color: var(--hub-muted); -unity-text-align: middle-center; }
 .log-row__marker-label--command { color: var(--hub-accent); }
 .hub .log-pill {
     position: absolute; bottom: 40px; left: 50%; translate: -50% 0; flex-direction: row; align-items: center;
@@ -254,7 +272,7 @@
 .log-pill .icon { margin-right: 12px; color: #0E2A26; }
 .log-pill__label { font-size: 38px; color: #0E2A26; }
 .log-empty { position: absolute; left: 0; right: 0; top: 40%; align-items: center; }
-.log-empty__label { margin-bottom: 28px; font-size: 40px; color: var(--hub-dim); }
+.hub .log-empty__label { margin-bottom: 28px; font-size: 40px; color: var(--hub-dim); }
 .hub .log-empty__reset {
     padding: 16px 36px; border-radius: 34px; background-color: var(--hub-row); font-size: 38px; color: var(--hub-accent);
 }

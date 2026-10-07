@@ -257,6 +257,13 @@ namespace Hlight.Debug.Hub
 
         private void Bind(LogRowView row, int index)
         {
+            // ListView gắn hàng cả khi đổi cỡ hay cuộn, có thể trước khi Tick khớp `items` với mô hình vừa ngắn lại (bật Gộp
+            // lúc danh sách ẩn rồi mở lại trang): bỏ qua hàng quá cuối, RefreshItems của Tick gắn lại ngay trong frame.
+            if (index >= model.RowCount)
+            {
+                row.Index = -1;
+                return;
+            }
             var item = model.RowAt(index);
             var isSelected = item != null && item.Entry.Seq == model.SelectedSeq;
             if (row.Index == index && row.Version == model.Version && row.Selected == isSelected) return;

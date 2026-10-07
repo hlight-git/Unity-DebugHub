@@ -64,8 +64,8 @@ namespace Hlight.Debug.Hub.Tests
                 for (var i = 0; i < 123; i++) LogRecorder.Receive("Spawn failed: pool exhausted", LongStack(), LogType.Error);
                 OpenDetail(panel, firstError: false);
             }, null),
-            ("bubble", panel => ShowBubble(panel, 12, 0, 3), DockBubble),
-            ("bubble-99", panel => ShowBubble(panel, 12, 3, 120), DockBubble),
+            ("bubble", ShowBubble, panel => DockBubble(panel, 12, 0, 3)),
+            ("bubble-99", ShowBubble, panel => DockBubble(panel, 12, 3, 120)),
         };
 
         private static int scene;
@@ -294,19 +294,16 @@ namespace Hlight.Debug.Hub.Tests
 
         /// Pha một của cảnh bubble: bật bong bóng một mình (panel đóng). Chưa đặt chỗ được — element vừa hiện chưa có
         /// layout; các frame chờ cho nó layout và cho FloatingBubble tự đặt chỗ từ PlayerPrefs (TryInitialize).
-        private static void ShowBubble(DebugHubPanel panel, long logs, long warnings, long errors)
-        {
-            var entry = EntryOf(panel);
-            entry.Activating = true;
-            entry.SetCounts(logs, warnings, errors);
-        }
+        private static void ShowBubble(DebugHubPanel panel) => EntryOf(panel).Activating = true;
 
         /// Pha hai: dính mép phải, nút repeat cạnh entry như sau khi đã chạy một lệnh. Sau TryInitialize mới ghim, không
         /// thì nó ghi đè bằng chỗ trong PlayerPrefs. Lò xo ghim ở chỗ đặt: `target` trùng vị trí, vận tốc 0 — không thì
-        /// nó trượt về mép cũ ngay trong các frame chờ.
-        private static void DockBubble(DebugHubPanel panel)
+        /// nó trượt về mép cũ ngay trong các frame chờ. Số đếm gán ở pha này cho sát lúc chụp: log thật của game tới
+        /// giữa chừng thì DebugHub.Update ghi đè bằng số chưa xem.
+        private static void DockBubble(DebugHubPanel panel, long logs, long warnings, long errors)
         {
             var entry = EntryOf(panel);
+            entry.SetCounts(logs, warnings, errors);
             var bubble = entry.GetComponent<FloatingBubble>();
             typeof(FloatingBubble).GetField("dockedEdge", Private).SetValue(bubble, FloatingBubble.Edge.Right);
             var screen = entry.View.parent.layout.size;

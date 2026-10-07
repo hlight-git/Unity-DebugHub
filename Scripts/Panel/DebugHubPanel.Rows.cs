@@ -235,8 +235,10 @@ namespace Hlight.Debug.Hub
             // ponytail: chỉ đổi bàn phím ảo, không lọc ký tự như contentType của TMP — gõ sai thì chữ đỏ và không chốt.
             input.keyboardType = KeyboardFor(shape);
             input.maxLength = shape == typeof(char) ? 1 : -1;
-            input.textEdition.placeholder = DebugValues.ReadableName(shape);
+            // Giá trị trước placeholder: class --placeholder (chữ mờ, nhỏ) chỉ được tính lúc gán placeholder, gán giá trị
+            // bằng code sau đó không gỡ nó.
             input.SetValueWithoutNotify(current ?? string.Empty);
+            input.textEdition.placeholder = DebugValues.ReadableName(shape);
 
             // GameObject/Component parse bằng GameObject.Find: tô màu theo từng phím là quét scene theo từng phím.
             // Kiểu đó chỉ kiểm lúc chốt hoặc lúc bấm Run.
@@ -313,6 +315,7 @@ namespace Hlight.Debug.Hub
             if (!compact)
             {
                 row.column.Add(row.detail);
+                row.AddToClassList("row--value");
                 return;
             }
             row.detail.AddToClassList("row__detail--compact");
