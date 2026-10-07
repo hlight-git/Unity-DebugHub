@@ -470,7 +470,8 @@ namespace Hlight.Debug.Hub.Tests
         {
             const float phoneScale = 360f / 1080f;
             var toast = (DebugHubToast)TestPanel.Field(panel, "toast");
-            toast.Show("x", false);
+            // Dài và có khoảng trắng: dòng nào cũng xuống hàng, nên chỉ trần cao của USS giữ nó khỏi thành tấm phủ.
+            toast.Show(string.Join(" ", System.Linq.Enumerable.Repeat("lỗi dài", 40)), false);
             TestPanel.Layout(toast);
             Assert.GreaterOrEqual(toast.View.resolvedStyle.fontSize * phoneScale, 16f);
             Assert.LessOrEqual(toast.View.layout.height * phoneScale, 96f);

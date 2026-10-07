@@ -90,7 +90,9 @@ namespace Hlight.Debug.Hub
 
         private static FontAsset Font()
         {
-            if (fontLoaded) return font;
+            // Unity có thể huỷ FontAsset tạo lúc chạy (UnloadUnusedAssets): tham chiếu C# còn, `font == null` thì đã chết —
+            // tạo lại. C# null (TMP không giữ TTF, đã cảnh báo một lần) thì giữ nguyên, khỏi cảnh báo lại.
+            if (fontLoaded && ((object)font == null || font)) return font;
             fontLoaded = true;
             var tmp = TMP_Settings.defaultFontAsset;
             var source = tmp ? tmp.sourceFontFile : null;
