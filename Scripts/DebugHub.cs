@@ -6,7 +6,7 @@ using System.Threading.Tasks;
 using TMPro;
 using UnityEngine;
 using UnityEngine.Serialization;
-using UnityEngine.UI;
+using UnityEngine.UIElements;
 using Object = UnityEngine.Object;
 
 namespace Hlight.Debug.Hub
@@ -33,7 +33,7 @@ namespace Hlight.Debug.Hub
         [SerializeField] private DebugHubPanel panel;
         [FormerlySerializedAs("console")] [SerializeField] private BuiltinCommands commands;
         [SerializeField] private RepeatButton repeat;
-        [SerializeField] private TMP_InputField authenticationInputField;
+        [SerializeField] private HubDocument document;
         [Tooltip("Trang nội bộ của công ty: tới được một trang và trang chứa đúng chuỗi = coi như đã gõ đúng password. Android/PC kiểm lúc mở app (mở khoá ngầm, lắc để hiện bong bóng); iOS/macOS chỉ kiểm khi ô password mở.")]
         [SerializeField] private AutoUnlock autoUnlock = new();
         [Tooltip("Kênh báo lỗi của project: class con của BugReporter đặt trên chính object này. Trống = không có hub.report.")]
@@ -50,6 +50,7 @@ namespace Hlight.Debug.Hub
 
         private bool unlocked;
         private bool askingPassword;
+        private TextField passwordField;
         private bool checkingNetwork;
         private readonly long[] countsShown = { -1, -1, -1 };
         private Func<bool> triggerPerformed;
@@ -131,6 +132,22 @@ namespace Hlight.Debug.Hub
 
         private bool Unlocked => unlocked;
 
+        /// Ô password ở lớp riêng của hub, dựng ở lần hỏi đầu (EditMode test không gọi Awake). Chốt = Enter hoặc rời ô,
+        /// như onEndEdit của TMP.
+        internal TextField PasswordField
+        {
+            get
+            {
+                if (passwordField != null) return passwordField;
+                passwordField = new TextField { name = "Password", isPasswordField = true };
+                passwordField.AddToClassList("hub-password");
+                passwordField.Show(false);
+                Ui.OnSubmit(passwordField, OnAuthenticationInputFieldSubmitted);
+                document.Layer(HubLayer.Password).Add(passwordField);
+                return passwordField;
+            }
+        }
+
         /// Trigger có RequiresAlreadyAuthenticated (ví dụ lắc) chỉ được hỏi khi đã xác thực rồi —
         /// không phải một cách để mở khoá lần đầu, chỉ để gọi lại entry đã ẩn cho tiện.
         internal static bool AnyTriggerPerformed(IReadOnlyList<DebuggerAuthenticationTrigger> triggers, bool authenticated)
@@ -163,7 +180,6 @@ namespace Hlight.Debug.Hub
             // đã tạo dòng đó. Gắn từ đây: Panel tắt sẵn trong prefab, Awake của nó chưa chạy tới lần mở đầu.
             panel.WireToast();
             panel.ResultClicked += () => OpenLog(panel.LastResultSeq);
-            authenticationInputField.onEndEdit.AddListener(OnAuthenticationInputFieldSubmitted);
             // Tạo một lần: lambda tạo trong Update là một lần cấp phát mỗi frame trên máy mọi người chơi.
             triggerPerformed = () => AnyTriggerPerformed(triggers, Unlocked);
             unlocked = HubAccess.ReadUnlocked();
@@ -259,9 +275,9 @@ namespace Hlight.Debug.Hub
 
                 case DebugHubAction.AskPassword:
                     askingPassword = true;
-                    authenticationInputField.text = string.Empty;
-                    authenticationInputField.gameObject.SetActive(true);
-                    StartCoroutine(FocusNextFrame(authenticationInputField));
+                    PasswordField.value = string.Empty;
+                    PasswordField.Show(true);
+                    StartCoroutine(FocusNextFrame(PasswordField));
                     // Kiểm song song với ô password: ở công ty ô tự đóng, ngoài công ty ô vẫn đó để gõ — UI không
                     // bao giờ chờ mạng. Chỉ Play thật: EditMode test không tick coroutine, không bắn request thật.
                     if (Application.isPlaying && autoUnlock.Configured)
@@ -285,17 +301,17 @@ namespace Hlight.Debug.Hub
             return authenticated ? DebugHubAction.ShowEntry : DebugHubAction.AskPassword;
         }
 
-        /// Focus ngay trong frame vừa SetActive thì bị InputField.OnEnable xoá -> đợi một frame.
-        private static IEnumerator FocusNextFrame(TMP_InputField field)
+        /// Focus ngay trong frame vừa hiện thì ô chưa có layout. Trên máy, bàn phím ảo có thể không tự bật khi focus bằng
+        /// code — khi đó người dùng chạm vào ô (checklist máy thật mục 8).
+        private static IEnumerator FocusNextFrame(TextField field)
         {
             yield return null;
-            field.Select();
-            field.ActivateInputField();
+            field.Focus();
         }
 
         private void OnAuthenticationInputFieldSubmitted(string input)
         {
-            // Tắt ô nhập cũng bắn onEndEdit — cờ này chặn lần bắn thứ hai.
+            // Ẩn ô là rời ô — bắn chốt lần nữa; cờ này chặn lần thứ hai.
             if (!askingPassword) return;
             if (!string.IsNullOrEmpty(password) && input == password)
             {
@@ -303,15 +319,15 @@ namespace Hlight.Debug.Hub
                 return;
             }
             askingPassword = false;
-            authenticationInputField.gameObject.SetActive(false);
+            PasswordField.Show(false);
             if (!string.IsNullOrEmpty(input)) panel.ShowResult("Sai mật khẩu.", true);
         }
 
         private void AcceptAuthentication()
         {
             askingPassword = false;
-            authenticationInputField.text = string.Empty;
-            authenticationInputField.gameObject.SetActive(false);
+            PasswordField.value = string.Empty;
+            PasswordField.Show(false);
             Remember();
             Visible = true;
             RememberEntry(true);

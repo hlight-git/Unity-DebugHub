@@ -1,6 +1,5 @@
 using System.Reflection;
 using NUnit.Framework;
-using TMPro;
 using UnityEngine;
 
 namespace Hlight.Debug.Hub.Tests
@@ -62,14 +61,32 @@ namespace Hlight.Debug.Hub.Tests
         [Test]
         public void Match_WhileThePasswordBoxIsOpen_ClosesIt()
         {
-            var input = (TMP_InputField)Get("authenticationInputField");
-            input.gameObject.SetActive(true);
+            var input = hub.PasswordField;
+            input.Show(true);
             Set("askingPassword", true);
 
             Matched();
             Assert.IsTrue(HubAccess.ReadUnlocked());
-            Assert.IsFalse(input.gameObject.activeSelf);
+            Assert.IsFalse(input.Shown());
             Assert.IsFalse((bool)Get("askingPassword"));
+        }
+
+        /// Enter với password sai: ô đóng, báo sai; rời ô lần nữa (ẩn ô bắn FocusOut) không báo thêm.
+        [Test]
+        public void WrongPassword_ClosesTheBox_AndReportsOnce()
+        {
+            var input = hub.PasswordField;
+            input.Show(true);
+            Set("askingPassword", true);
+            input.value = "sai-chac-chan";
+            using (var enter = UnityEngine.UIElements.KeyDownEvent.GetPooled('\n', KeyCode.Return, EventModifiers.None))
+            {
+                enter.target = input;
+                input.SendEvent(enter);
+            }
+            Assert.IsFalse(input.Shown());
+            Assert.IsFalse((bool)Get("askingPassword"));
+            Assert.AreEqual("Sai mật khẩu.", panel.LastResult);
         }
     }
 }
