@@ -34,6 +34,14 @@ namespace Hlight.Debug.Hub
 
         internal static bool Shown(this VisualElement element) => element.style.display.value != DisplayStyle.None;
 
+        /// ScrollView Elastic (như ScrollRect bản uGUI) bỏ kẹp của Scroller để kéo lố được khi chạm: vị trí đặt bằng code
+        /// phải tự kẹp về [0, cuối].
+        internal static void ScrollClamped(this ScrollView view, float y) =>
+            view.scrollOffset = new Vector2(0f, Mathf.Clamp(y, 0f, view.MaxScroll()));
+
+        /// highValue âm khi nội dung lọt thỏm trong khung.
+        internal static float MaxScroll(this ScrollView view) => Mathf.Max(0f, view.verticalScroller.highValue);
+
         /// "Chốt" ô nhập như onEndEdit của TMP: Enter, hoặc rời ô (bàn phím ảo bấm Xong là rời ô). Enter rồi rời ô là
         /// hai lần chốt — chỗ gọi tự bỏ lần trùng giá trị.
         internal static void OnSubmit(TextField field, Action<string> submit)

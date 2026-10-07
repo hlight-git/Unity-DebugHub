@@ -132,6 +132,15 @@ namespace Hlight.Debug.Hub.Tests
             panel.GetType().GetMethod("ValidateLayout", ANY, null, System.Type.EmptyTypes, null).Invoke(panel, null);
         }
 
+        /// Bắn sự kiện ngay (DispatchMode.Immediate, internal). SendEvent thường chỉ xếp hàng khi đang xử lý một sự kiện
+        /// khác (như DetachFromPanel), rồi bị bỏ vì element đã rời panel.
+        public static void SendNow(VisualElement target, EventBase e)
+        {
+            var mode = typeof(VisualElement).Assembly.GetType("UnityEngine.UIElements.DispatchMode");
+            typeof(VisualElement).GetMethod("SendEvent", ANY, null, new[] { typeof(EventBase), mode }, null)
+                .Invoke(target, new[] { e, System.Enum.Parse(mode, "Immediate") });
+        }
+
         /// Chạy việc UI Toolkit hẹn sang lượt cập nhật sau — ListView gán lại hàng sau khi cuộn theo lịch, không ngay
         /// trong valueChanged. EditMode không có vòng lặp player nên không ai chạy hộ (reflection như Layout).
         public static void RunScheduled(Component any)

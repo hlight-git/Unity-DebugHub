@@ -407,6 +407,45 @@ namespace Hlight.Debug.Hub.Tests
             Assert.AreEqual(1, writes, "fields of a closed page must not submit");
         }
 
+        /// Ô đang gõ bị gỡ khỏi cây khi trang dựng lại (Refresh, Push): rời ô lúc đó không phải người dùng chốt giá trị.
+        ///
+        /// UI Toolkit 6000.3 gỡ ô đang focus thì bỏ focus im lặng, không bắn FocusOut/Blur (đã thử bằng eval). Test giả
+        /// lập FocusOut ngay lúc ô rời panel (DetachFromPanelEvent: ô còn panel, còn focus) — điều bản Unity khác có thể
+        /// làm — để chốt chặn `clearing` trong AddField thật sự bị thử: gỡ nó là test đỏ.
+        [Test]
+        public void Rebuild_DoesNotCommitTheFieldBeingEdited()
+        {
+            var writes = 0;
+            var focusOuts = 0;
+            panel.ShowFromRoot(new DebugPage("field", p => p.AddField("number", typeof(int), "1", null, _ => writes++)));
+
+            EditFirstField("5", () => focusOuts++);
+            panel.Refresh();
+            Assert.AreEqual(1, focusOuts, "FocusOut giả lập không tới được ô nhập — test không thử gì");
+            Assert.AreEqual(0, writes, "Refresh chốt ô đang gõ");
+
+            EditFirstField("6", () => focusOuts++);
+            panel.Push(new DebugPage("other", p => p.AddText("other")));
+            Assert.AreEqual(2, focusOuts, "FocusOut giả lập không tới được ô nhập — test không thử gì");
+            Assert.AreEqual(0, writes, "Push chốt ô đang gõ");
+        }
+
+        private void EditFirstField(string value, System.Action focusOut)
+        {
+            TestPanel.Layout(panel);
+            var input = TestPanel.Rows(panel)[0].input;
+            input.Focus();
+            var focused = (VisualElement)input.focusController.focusedElement;
+            Assert.IsTrue(focused == input || input.Contains(focused), $"ô nhập chưa nhận focus ({focused?.name})");
+            input.value = value;
+            input.RegisterCallback<FocusOutEvent>(_ => focusOut());
+            input.RegisterCallback<DetachFromPanelEvent>(_ =>
+            {
+                using var e = FocusOutEvent.GetPooled(input, null, FocusChangeDirection.unspecified, input.focusController);
+                TestPanel.SendNow(input, e);
+            });
+        }
+
         [Test]
         public void ShortNavigationDetail_SharesOneLine()
         {
@@ -481,6 +520,7 @@ namespace Hlight.Debug.Hub.Tests
             TestPanel.Layout(panel);
             TestPanel.Layout(panel);
             var scroll = TestPanel.ScrollOf(panel);
+            Assert.AreEqual(ScrollView.TouchScrollBehavior.Elastic, scroll.touchScrollBehavior, "ScrollRect bản uGUI là Elastic");
             var bar = scroll.verticalScroller;
             Assert.AreEqual(DisplayStyle.Flex, bar.resolvedStyle.display);
             Assert.Greater(bar.highValue, 0f);

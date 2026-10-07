@@ -91,6 +91,7 @@ namespace Hlight.Debug.Hub
             };
             list.AddToClassList("log-list");
             listScroll = list.Q<ScrollView>();
+            listScroll.touchScrollBehavior = ScrollView.TouchScrollBehavior.Elastic;
             listScroll.verticalScroller.valueChanged += _ => OnScrolled();
             listScroll.contentContainer.RegisterCallback<GeometryChangedEvent>(_ => OnListSized());
             list.Show(false);
@@ -212,7 +213,7 @@ namespace Hlight.Debug.Hub
         private void Apply()
         {
             autoScrolling = true;
-            try { listScroll.scrollOffset = new Vector2(0f, scrollTarget); }
+            try { listScroll.ScrollClamped(scrollTarget); }
             finally { autoScrolling = false; }
         }
 
@@ -224,9 +225,26 @@ namespace Hlight.Debug.Hub
         {
             if (!IsOpen || model == null || !Settled) return;
             if (model.Follow) scrollTarget = float.MaxValue;
-            if (scrollTarget < 0f) return;
-            Apply();
-            scrollTarget = -1f;
+            if (scrollTarget >= 0f)
+            {
+                Apply();
+                scrollTarget = -1f;
+                return;
+            }
+            // Không có đích chờ mà danh sách đổi cao (lọc, log mới). Ngắn lại thì ListView tự kẹp vị trí ngay lúc
+            // RefreshItems — khi chưa Settled nên OnScrolled bỏ qua — còn Elastic thì không kẹp gì. Kẹp về khung và tính
+            // lại Follow như người dùng tự cuộn tới đó: bản uGUI ScrollTo(max) rồi onValueChanged bật lại Follow.
+            if (listScroll.scrollOffset.y > listScroll.MaxScroll()) listScroll.ScrollClamped(float.MaxValue);
+            model.Follow = AtBottom;
+        }
+
+        private bool AtBottom => listScroll.verticalScroller.value >= listScroll.verticalScroller.highValue - ROW_HEIGHT * 0.5f;
+
+        /// Panel trả lại chỗ đang đọc khi quay về trang log (lùi từ chi tiết, mở lại panel): danh sách vừa ẩn nên vị
+        /// trí đã bị kẹp về 0, đặt lại khi nó có chiều cao. Bám đáy hay chờ nhảy tới vạch thì Tick lo.
+        internal void Restore(float offset)
+        {
+            if (!model.Follow && pendingFocus == 0) ScrollTo(offset);
         }
 
         private void OnScrolled()
@@ -234,8 +252,7 @@ namespace Hlight.Debug.Hub
             if (autoScrolling || !IsOpen || model == null || !Settled) return;
             // Người dùng tự cuộn: bỏ đích đang chờ, không thì lần layout sau kéo họ về.
             scrollTarget = -1f;
-            var scroller = listScroll.verticalScroller;
-            model.Follow = scroller.value >= scroller.highValue - ROW_HEIGHT * 0.5f;
+            model.Follow = AtBottom;
         }
 
         private void Bind(LogRowView row, int index)

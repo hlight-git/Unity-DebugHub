@@ -225,18 +225,16 @@ namespace Hlight.Debug.Hub
         internal void Refresh()
         {
             if (stack.Count == 0 || !IsOpen) return;
-            var offset = scroll.scrollOffset.y;
+            var offset = VisibleScroll.scrollOffset.y;
             Rebuild();
             RestoreScroll(offset);
         }
 
         /// Bộ đo cuộn vùng nội dung đang hiện (cả trang log) tới t: 0 = đầu, 1 = cuối.
-        internal void BenchScroll(float t)
-        {
-            var view = logView.IsOpen ? logView.ScrollView : scroll;
-            // highValue âm khi nội dung lọt thỏm trong khung (UI Toolkit không kẹp nó về 0).
-            view.scrollOffset = new Vector2(0f, Mathf.Clamp01(t) * Mathf.Max(0f, view.verticalScroller.highValue));
-        }
+        internal void BenchScroll(float t) => VisibleScroll.ScrollClamped(Mathf.Clamp01(t) * VisibleScroll.MaxScroll());
+
+        /// Vùng cuộn đang hiện: danh sách log khi trang log mở (nó thay vùng row), không thì vùng row.
+        private ScrollView VisibleScroll => logView.IsOpen ? logView.ScrollView : scroll;
 
         /// Mở/đóng là cả hai: GameObject (Update, IsOpen) và element (vẽ, nhận chạm). Đóng thì ẩn chứ không gỡ.
         private void SetOpen(bool open)
@@ -251,7 +249,7 @@ namespace Hlight.Debug.Hub
             if (stack.Count == 0) return;
             var state = stack.Peek();
             state.Query = pendingQuery ?? query;
-            state.Scroll = scroll.scrollOffset.y;
+            state.Scroll = VisibleScroll.scrollOffset.y;
             pendingQuery = null;
         }
 
@@ -261,8 +259,14 @@ namespace Hlight.Debug.Hub
         /// restoreTo; Rebuild kế tiếp ghi đè nó. Thành vấn đề thì huỷ callback khi người dùng cuộn.
         private void RestoreScroll(float offset)
         {
+            // Trang log: vị trí là của danh sách log, đặt khi danh sách có chiều cao — LogView lo.
+            if (logView.IsOpen)
+            {
+                logView.Restore(offset);
+                return;
+            }
             restoreTo = offset;
-            scroll.scrollOffset = new Vector2(0f, offset);
+            scroll.ScrollClamped(offset);
             scroll.contentContainer.UnregisterCallback<GeometryChangedEvent>(OnContentSized);
             scroll.contentContainer.RegisterCallback<GeometryChangedEvent>(OnContentSized);
         }
@@ -270,7 +274,7 @@ namespace Hlight.Debug.Hub
         private void OnContentSized(GeometryChangedEvent _)
         {
             scroll.contentContainer.UnregisterCallback<GeometryChangedEvent>(OnContentSized);
-            scroll.scrollOffset = new Vector2(0f, restoreTo);
+            scroll.ScrollClamped(restoreTo);
         }
 
         private void Rebuild()

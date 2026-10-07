@@ -206,6 +206,7 @@ namespace Hlight.Debug.Hub.Tests
             Open();
             Frame();
             TestPanel.Layout(panel);
+            Assert.AreEqual(ScrollView.TouchScrollBehavior.Elastic, view.ScrollView.touchScrollBehavior, "cuộn giống vùng row");
             Assert.AreEqual(DisplayStyle.Flex, Bar.resolvedStyle.display);
             Assert.Greater(Bar.highValue, 0f);
             view.ScrollView.scrollOffset = new Vector2(0f, 1000f);
@@ -294,6 +295,60 @@ namespace Hlight.Debug.Hub.Tests
             Frame();
             Assert.IsFalse(view.PillVisible);
             Assert.AreEqual(Bar.highValue, view.ScrollView.scrollOffset.y, 1f);
+        }
+
+        /// Đang đọc giữa danh sách (Follow tắt), mở chi tiết một log rồi lùi về: phải về đúng chỗ đang đọc.
+        [Test]
+        public void BackFromTheDetail_KeepsTheReadingPosition()
+        {
+            ScrollIntoTheMiddle(300);
+            TestPanel.Click(RowShowing(101).button);
+            Assert.AreEqual(3, panel.StackDepth, "bấm hàng phải mở trang chi tiết");
+            TestPanel.Layout(panel);   // một frame trên trang chi tiết: danh sách log đang ẩn
+
+            panel.Pop();
+            Frame();
+            Assert.AreEqual(100 * LogView.ROW_HEIGHT, view.ScrollView.scrollOffset.y, 1f);
+            Assert.IsFalse(LogModel.Shared.Follow);
+            Assert.IsNotNull(RowShowing(101));
+        }
+
+        [Test]
+        public void ReopeningThePanel_KeepsTheReadingPosition()
+        {
+            ScrollIntoTheMiddle(300);
+
+            panel.Close();
+            TestPanel.Layout(panel);   // một frame lúc panel đóng
+            panel.Show(CommandsPage.Root());
+            Frame();
+            Assert.IsTrue(view.IsOpen, "mở lại phải về trang log");
+            Assert.AreEqual(100 * LogView.ROW_HEIGHT, view.ScrollView.scrollOffset.y, 1f);
+            Assert.IsFalse(LogModel.Shared.Follow);
+        }
+
+        /// Elastic không tự kẹp: đang đọc giữa danh sách mà lọc làm nó ngắn lại thì phải về trong khung, và bám đáy lại
+        /// như người dùng tự cuộn về đáy (như bản uGUI).
+        [Test]
+        public void ShrinkingTheList_WhileScrolledUp_ClampsBackIntoRange()
+        {
+            ScrollIntoTheMiddle(300);
+            TestPanel.Click(TestPanel.Find<Button>(panel, "ChipLog"));
+            Frame();
+            Assert.AreEqual(1, LogModel.Shared.RowCount, "chỉ còn dòng ghi chú");
+            Assert.AreEqual(0f, view.ScrollView.scrollOffset.y, 0.5f, "vị trí cũ nằm quá đáy danh sách mới");
+            Assert.IsTrue(LogModel.Shared.Follow);
+        }
+
+        private void ScrollIntoTheMiddle(int logs)
+        {
+            Logs(logs);
+            Open();
+            Frame();
+            view.ScrollView.scrollOffset = new Vector2(0f, 100 * LogView.ROW_HEIGHT);
+            Frame();
+            Assert.IsFalse(LogModel.Shared.Follow, "cuộn lên giữa danh sách phải tắt Follow");
+            Assert.AreEqual(100 * LogView.ROW_HEIGHT, view.ScrollView.scrollOffset.y, 1f);
         }
 
         [Test]
