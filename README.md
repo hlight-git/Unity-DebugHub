@@ -124,16 +124,16 @@ DebugHub.Visible = true;    // hiện entry lại (chỉ ăn khi đã mở khoá
 
 ## Panel
 
-Một panel duy nhất điều hướng theo stack. Bấm nền ngoài = đóng (giữ stack, mở lại về đúng trang); `‹` = lùi một tầng; `×` = đóng. Gốc panel là cây command: path tách theo `.` thành cây trang (`prefs.set.int` → `Commands › prefs › set › int`).
+Một panel duy nhất điều hướng theo stack. Bấm nền ngoài = đóng (giữ stack, mở lại về đúng trang); `‹` = lùi một tầng; `×` = đóng. Gốc panel là cây command: path tách theo `.` thành cây trang (`prefs.set.int` → `Commands › prefs › set › int`). Cả hub là một UIDocument (component HubDocument trên object gốc), dựng bằng C#; mọi thứ về nhìn ở UI/DebugHub.uss.
 
 - Entry bubble (như chat head Messenger): thả tay là bubble trôi theo đà rồi dính mép trái/phải gần điểm dừng — điểm dừng = chỗ nhấc tay + vận tốc × `momentum` (mặc định 0.18s, chỉnh ở Inspector). Thả nhẹ về mép gần, hất mạnh sang mép kia; dừng tay rồi mới nhấc thì không trôi. Kéo vào nút X ở đáy là bị hút vào, thả ra để ẩn hub.
-- Header: kính lúp (tìm), thanh điều chỉnh (công cụ/Advanced), `?` (trợ giúp) và Log — ba nút sau chỉ ở Commands gốc. Tiêu đề tự co tới 80% cỡ chữ khi hẹp chỗ.
+- Header: kính lúp (tìm), thanh điều chỉnh (công cụ/Advanced), `?` (trợ giúp) và Log — ba nút sau chỉ ở Commands gốc. Tiêu đề dài thì cắt bằng `…`.
 - Trợ giúp (`?`): ghi chú của game (`DebugHub.Notes.Add(...)`, chỉ hiện khi có), hai trang tra **Tất cả lệnh** (cùng thứ tự cây Commands, kèm kiểu tham số và mô tả; không gọi getter) và **Cú pháp address** (bấm một dòng là copy ví dụ), rồi cách mở / ẩn hub, cách đọc một dòng, header và nút nổi. Cách mở hub đọc từ chính các trigger đang gắn: trigger tự viết override `Hint` để có dòng của mình (null = không nhắc).
 - Thứ tự mỗi tầng, như `MenuItem` của Unity: `.Priority(n)` nhỏ lên trước; thư mục đứng ở priority nhỏ nhất trong nó; thư mục và lệnh xen nhau theo priority. Trùng priority thì thư mục trước, thư mục theo tên, lệnh theo thứ tự đăng ký. Kết quả tìm không theo priority. Không có đường kẻ ngăn nhóm như menu Unity.
 - Category gốc có nút sao: sao đặc = yêu thích, được đưa lên nhóm **Yêu thích** (cùng luật thứ tự ở trên), lưu PlayerPrefs.
 - Tìm ở một trang command chỉ lọc nhánh đó; ở gốc là toàn registry. Không quét vào `FolderNode` động. Trang có list riêng (member, type, instance, Objects) tự lọc list của nó.
 - Danh sách dài chia trang 40 mục.
-- Giá trị hiển thị là dữ liệu của game nên được bọc `<noparse>`; description do code viết thì vẫn dùng rich text của TMP (`<size=80%>`…).
+- Giá trị hiển thị là dữ liệu của game nên được bọc `<noparse>`; description do code viết thì vẫn dùng rich text (cùng bộ tag với TMP: `<size=80%>`…).
 
 ### `…` — thao tác trên một `ValueNode`
 
@@ -157,12 +157,22 @@ Một panel duy nhất điều hướng theo stack. Bấm nền ngoài = đóng 
 
 Log mà command in ra trong lúc chạy hiện ở dòng nổi dưới đáy (ngoài panel), chỉ với node có `ShowsResult` (mặc định = `Dismiss == Stay`, ghi đè bằng `.Reports()`/`.Silent()`). Lỗi luôn hiện. Dài quá thì cắt (không cắt giữa một tag); bấm để mở trang log tại vạch của chính lần chạy đã tạo dòng đó (dòng không do command tạo — copy, lỗi nhập — mở ở cuối log).
 
+### Đổi style từ project
+
+Kéo một USS của project vào ô **Theme Override** của `HubDocument` (object gốc DebugHub). Nó nạp sau USS của package nên chỉ cần ghi đè biến:
+
+```css
+.hub { --hub-accent: #FFB86B; --hub-row-height: 160px; }
+```
+
+Danh sách biến ở đầu `UI/DebugHub.uss`. Màu nằm **trong chuỗi** rich text (xanh/vàng/đỏ của dòng log, description) ở `Palette.cs`, không ghi đè được bằng USS.
+
 ### Font
 
-Package **không mang font**. Mọi TMP để trống font nên TMP lấy `TMP_Settings.defaultFontAsset` của game. Điều kiện để hiện đúng:
+Package **không mang font**. Lúc dựng, hub lấy TTF nguồn của `TMP_Settings.defaultFontAsset` (font game) và tạo một `FontAsset` của TextCore cho UI Toolkit — font mặc định phải là **Dynamic** (giữ TTF); không thì hub cảnh báo và dùng font của theme. Điều kiện để hiện đúng:
 
-- Font mặc định có tiếng Việt và `› ‹ … – — ×` (hub chỉ dùng đúng các ký tự này ngoài chữ cái; icon là hình vẽ vector, không phải glyph; trang log chỉ dùng thêm icon vector, không thêm glyph). Kiểm bằng `FontEngine.TryGetGlyphIndex` trên TTF/OTF nguồn, không phải `HasCharacter`.
-- Font Dynamic thì nên bật **Clear Dynamic Data On Build**: không thì glyph sinh ra trong Editor (kể cả từ chữ của hub) được lưu vào asset và đi vào mọi build.
+- Font mặc định có tiếng Việt và `› ‹ … – — ×` (hub chỉ dùng đúng các ký tự này ngoài chữ cái; icon là hình vẽ vector). Kiểm bằng `FontEngine.TryGetGlyphIndex` trên TTF nguồn.
+- Hub giữ một atlas động riêng cho font này (UI Toolkit không đọc `TMP_FontAsset`).
 
 ## Trang Log
 
@@ -318,6 +328,10 @@ Debugger của SDK khác (vd `sdk.zego`) do game tự đăng ký.
 - **URL/token của class con gửi nằm trong bản store** (hub cố ý ship bản store): decompile là thấy.
 - **`Send` không có timeout** thì kênh đó kẹt "Đang gửi…" tới khi tắt app. Hub cố ý không cắt: hết giờ mà request vẫn thành công thì QA gửi lại thành issue trùng.
 - **Form báo lỗi / message chỉ có ô một dòng.**
+- **Thanh cuộn** chỉ rộng bằng hình (40 px tham chiếu): UI Toolkit không có `raycastPadding` để nới vùng chạm như bản uGUI. Cuộn bằng kéo nội dung vẫn được.
+- **Ô số** chỉ đổi bàn phím ảo, không lọc ký tự như `contentType` của TMP: gõ sai thì chữ đỏ và không chốt. Không có Esc-huỷ.
+- **Bàn phím ảo** có thể không tự bật khi hub focus ô bằng code (ô password, ô tìm) — chạm vào ô là bật.
+- **Bộ chụp** (`Tests/Editor/HubShots`) chạy trong Play mode: UI Toolkit không dựng chữ ở EditMode.
 
 ## Test
 
@@ -326,6 +340,8 @@ unity cmd --project-path . run_tests --mode EditMode --filter "Hlight.Debug.Hub.
 ```
 
 `AgentTestRunner` (chạy test đồng bộ cho agent) chỉ hỗ trợ `[SetUp]` / `[Test]` / `[TearDown]`, và không có log scope: test dùng `LogAssert.Expect` luôn đỏ ở đó dù đúng. Lệnh `run_tests` ở trên là chuẩn; runner này chỉ để dùng khi Test Runner treo.
+
+Test cần chiều cao/vị trí gọi `TestPanel.Layout(...)` — EditMode không có vòng lặp player, hàm này ép panel tính layout qua reflection.
 
 ## Ghi công
 

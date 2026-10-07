@@ -102,7 +102,7 @@ namespace Hlight.Debug.Hub
                 model.Follow = true;
                 pendingBottom = true;
             });
-            pill.Add(new HubIcon(DebugHubIcon.Symbol.Down));
+            pill.Add(new DebugHubIcon(DebugHubIcon.Symbol.Down));
             pill.Add(pillLabel = Ui.NewLabel("log-pill__label"));
             pill.Show(false);
             window.Add(pill);
@@ -321,7 +321,7 @@ namespace Hlight.Debug.Hub
         {
             var chip = Ui.NewButton(name, "chip", onClick);
             if (kind != null) chip.AddToClassList(kind);
-            if (symbol.HasValue) chip.Add(new HubIcon(symbol.Value));
+            if (symbol.HasValue) chip.Add(new DebugHubIcon(symbol.Value));
             chip.Add(Ui.NewLabel("chip__label", text ?? "0"));
             return chip;
         }

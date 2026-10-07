@@ -102,7 +102,7 @@ namespace Hlight.Debug.Hub
             view = entryView;
             dismissTarget = new VisualElement { name = "Bubble Dismiss", pickingMode = PickingMode.Ignore };
             dismissTarget.AddToClassList("hub-dismiss");
-            dismissTarget.Add(new HubIcon(DebugHubIcon.Symbol.Close));
+            dismissTarget.Add(new DebugHubIcon(DebugHubIcon.Symbol.Close));
             dismissTarget.Show(false);
             view.parent.Insert(view.parent.IndexOf(view), dismissTarget);
 

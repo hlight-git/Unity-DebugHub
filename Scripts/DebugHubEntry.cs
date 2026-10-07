@@ -82,7 +82,7 @@ namespace Hlight.Debug.Hub
                 var group = groups[i] = new VisualElement { name = Names[i] };
                 group.AddToClassList("hub-entry__count");
                 group.AddToClassList("hub-entry__count--" + Names[i].ToLowerInvariant());
-                group.Add(new HubIcon(Icons[i]));
+                group.Add(new DebugHubIcon(Icons[i]));
                 group.Add(labels[i] = Ui.NewLabel("hub-entry__label", "0"));
                 group.style.opacity = ZERO_ALPHA;
                 view.Add(group);

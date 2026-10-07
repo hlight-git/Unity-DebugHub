@@ -64,8 +64,8 @@ namespace Hlight.Debug.Hub.Tests
                 for (var i = 0; i < 123; i++) LogRecorder.Receive("Spawn failed: pool exhausted", LongStack(), LogType.Error);
                 OpenDetail(panel, firstError: false);
             }, null),
-            ("bubble", panel => ShowBubble(panel, 12, 0, 3), null),
-            ("bubble-99", panel => ShowBubble(panel, 12, 3, 120), null),
+            ("bubble", panel => ShowBubble(panel, 12, 0, 3), DockBubble),
+            ("bubble-99", panel => ShowBubble(panel, 12, 3, 120), DockBubble),
         };
 
         private static int scene;
@@ -244,13 +244,9 @@ namespace Hlight.Debug.Hub.Tests
             }
         }
 
-        #region Chụp — mỗi nhánh một bản (bench: uGUI)
+        #region Chụp — mỗi nhánh một bản (uitk: UI Toolkit)
 
-        private static Camera shotCamera;
         private static RenderTexture shotTexture;
-        private static RenderMode savedMode;
-        private static Camera savedCamera;
-        private static float savedDistance;
         private static bool entryWasActive;
 
         private const System.Reflection.BindingFlags Private = System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance;
@@ -259,9 +255,9 @@ namespace Hlight.Debug.Hub.Tests
 
         private static RepeatButton RepeatOf(DebugHubPanel panel) => panel.transform.root.GetComponentInChildren<RepeatButton>(true);
 
-        /// Canvas sang Screen Space - Camera trỏ vào camera tạm cả phiên chụp: canvas đo theo RenderTexture 1080×2400,
-        /// panel tự fit lại trong các frame chờ. Bong bóng và nút repeat thật của phiên chạy bị ẩn: không thì chúng
-        /// lọt vào mọi ảnh; chỉ hai cảnh bubble tự bật lại.
+        /// Panel vẽ vào RenderTexture 1080×2400 cả phiên chụp: panel tự scale theo texture, chữ dựng trong vòng lặp
+        /// player ở các frame chờ. Bong bóng và nút repeat thật của phiên chạy bị ẩn: không thì chúng lọt vào mọi
+        /// ảnh; chỉ hai cảnh bubble tự bật lại.
         private static void BeginCapture(DebugHubPanel panel)
         {
             var entry = EntryOf(panel);
@@ -269,39 +265,26 @@ namespace Hlight.Debug.Hub.Tests
             entry.Activating = false;
             RepeatOf(panel).SetShown(false);
 
-            var canvas = panel.GetComponentInParent<Canvas>();
-            savedMode = canvas.renderMode;
-            savedCamera = canvas.worldCamera;
-            savedDistance = canvas.planeDistance;
             shotTexture = new RenderTexture(WIDTH, HEIGHT, 24);
-            shotCamera = new GameObject("shot camera").AddComponent<Camera>();
-            shotCamera.clearFlags = CameraClearFlags.SolidColor;
-            shotCamera.backgroundColor = Background;
-            shotCamera.cullingMask = 1 << canvas.gameObject.layer;
-            shotCamera.targetTexture = shotTexture;
-            shotCamera.enabled = false;
-            canvas.renderMode = RenderMode.ScreenSpaceCamera;
-            canvas.worldCamera = shotCamera;
-            canvas.planeDistance = 1f;
+            var document = panel.GetComponentInParent<HubDocument>();
+            document.RenderTo(shotTexture);
+            var settings = document.GetComponent<UnityEngine.UIElements.UIDocument>().panelSettings;
+            settings.clearColor = true;
+            // PanelSettings xoá bằng giá trị linear nguyên văn, camera của bản uGUI thì đổi từ sRGB: không đổi ở đây thì
+            // nền ảnh sáng hơn bản uGUI (0.18 linear ≈ 118/255 thay vì 46/255).
+            settings.colorClearValue = QualitySettings.activeColorSpace == ColorSpace.Linear ? Background.linear : Background;
         }
 
-        private static void Capture(DebugHubPanel panel, string path)
-        {
-            Canvas.ForceUpdateCanvases();
-            shotCamera.Render();
-            WritePng(shotTexture, path);
-        }
+        private static void Capture(DebugHubPanel panel, string path) => WritePng(shotTexture, path);
 
         private static void EndCapture(DebugHubPanel panel)
         {
-            var canvas = panel.GetComponentInParent<Canvas>();
-            canvas.renderMode = savedMode;
-            canvas.worldCamera = savedCamera;
-            canvas.planeDistance = savedDistance;
-            if (shotCamera) Object.Destroy(shotCamera.gameObject);
+            var document = panel.GetComponentInParent<HubDocument>();
+            document.GetComponent<UnityEngine.UIElements.UIDocument>().panelSettings.clearColor = false;
+            document.RenderTo(null);
             if (shotTexture) Object.Destroy(shotTexture);
 
-            // Tắt rồi bật lại (chứ không chỉ gán entryWasActive): ShowBubble đã dời bubble sang mép phải, OnEnable của
+            // Tắt rồi bật lại (chứ không chỉ gán entryWasActive): DockBubble đã dời bubble sang mép phải, OnEnable của
             // FloatingBubble dựng lại vị trí từ PlayerPrefs của tester.
             var entry = EntryOf(panel);
             entry.Activating = false;
@@ -309,12 +292,21 @@ namespace Hlight.Debug.Hub.Tests
             RepeatOf(panel).Refresh();
         }
 
-        /// Bong bóng một mình (panel đóng) dính mép phải, nút repeat dưới entry như sau khi đã chạy một lệnh.
-        /// Lò xo ghim ở chỗ đặt: `target` trùng vị trí, vận tốc 0 — không thì nó trượt về mép cũ ngay trong các frame chờ.
+        /// Pha một của cảnh bubble: bật bong bóng một mình (panel đóng). Chưa đặt chỗ được — element vừa hiện chưa có
+        /// layout; các frame chờ cho nó layout và cho FloatingBubble tự đặt chỗ từ PlayerPrefs (TryInitialize).
         private static void ShowBubble(DebugHubPanel panel, long logs, long warnings, long errors)
         {
             var entry = EntryOf(panel);
             entry.Activating = true;
+            entry.SetCounts(logs, warnings, errors);
+        }
+
+        /// Pha hai: dính mép phải, nút repeat cạnh entry như sau khi đã chạy một lệnh. Sau TryInitialize mới ghim, không
+        /// thì nó ghi đè bằng chỗ trong PlayerPrefs. Lò xo ghim ở chỗ đặt: `target` trùng vị trí, vận tốc 0 — không thì
+        /// nó trượt về mép cũ ngay trong các frame chờ.
+        private static void DockBubble(DebugHubPanel panel)
+        {
+            var entry = EntryOf(panel);
             var bubble = entry.GetComponent<FloatingBubble>();
             typeof(FloatingBubble).GetField("dockedEdge", Private).SetValue(bubble, FloatingBubble.Edge.Right);
             var screen = entry.View.parent.layout.size;
@@ -322,7 +314,6 @@ namespace Hlight.Debug.Hub.Tests
             typeof(FloatingBubble).GetProperty("Position", Private).SetValue(bubble, spot);
             typeof(FloatingBubble).GetField("target", Private).SetValue(bubble, spot);
             typeof(FloatingBubble).GetField("springVelocity", Private).SetValue(bubble, Vector2.zero);
-            entry.SetCounts(logs, warnings, errors);
             var repeat = RepeatOf(panel);
             repeat.SetShown(true);
             repeat.Present("network.ping");

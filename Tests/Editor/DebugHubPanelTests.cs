@@ -1,6 +1,5 @@
 using System.Linq;
 using NUnit.Framework;
-using UnityEditor;
 using UnityEngine;
 using UnityEngine.UIElements;
 
@@ -171,22 +170,15 @@ namespace Hlight.Debug.Hub.Tests
             Assert.AreEqual(TouchScreenKeyboardType.Default, inputs[1].keyboardType);
         }
 
-        /// Scene không có EventSystem thì không gõ được password. Prefab phải tự mang một cái,
-        /// inactive, để EmbeddedEventSystem chỉ bật khi scene chưa có.
+        /// Hub là một UIDocument: không Canvas, không EventSystem nhúng — UI Toolkit tự đọc input khi scene không có
+        /// EventSystem (bước 0 đã thử), có thì đi qua nó.
         [Test]
-        public void Prefab_ShipsWithInactiveEventSystem_WiredToHandler()
+        public void Prefab_IsOneUIDocument_WithoutCanvasOrEmbeddedEventSystem()
         {
-            var instance = panel.transform.root.gameObject;
-            var eventSystem = instance.transform.Find("EventSystem");
-            Assert.IsNotNull(eventSystem, "prefab must carry its own EventSystem");
-            Assert.IsFalse(eventSystem.gameObject.activeSelf, "embedded EventSystem must start inactive");
-            Assert.IsNotNull(eventSystem.GetComponent<UnityEngine.EventSystems.EventSystem>());
-            Assert.IsNotNull(eventSystem.GetComponent<UnityEngine.EventSystems.BaseInputModule>(), "EventSystem needs an input module");
-
-            var handler = instance.GetComponent<EmbeddedEventSystem>();
-            Assert.IsNotNull(handler, "EmbeddedEventSystem missing on prefab root");
-            var wired = new SerializedObject(handler).FindProperty("embeddedEventSystem");
-            Assert.AreEqual(eventSystem.gameObject, wired.objectReferenceValue);
+            var root = panel.transform.root.gameObject;
+            Assert.IsNotNull(root.GetComponent<UIDocument>());
+            Assert.IsNull(root.GetComponentInChildren<Canvas>(true));
+            Assert.IsNull(root.GetComponentInChildren<UnityEngine.EventSystems.EventSystem>(true));
         }
 
         /// Enum dùng page chọn giá trị: bấm row -> liệt kê -> chọn -> tự back.
@@ -503,7 +495,7 @@ namespace Hlight.Debug.Hub.Tests
             {
                 var button = (Button)TestPanel.Field(panel, name);
                 Assert.IsTrue(button.Shown(), name);
-                var icon = button.Q<HubIcon>();
+                var icon = button.Q<DebugHubIcon>();
                 Assert.IsNotNull(icon, $"{name} phải có icon");
                 Assert.Greater(icon.layout.width, 0f, "icon phải có chỗ để vẽ");
                 Assert.GreaterOrEqual(button.worldBound.xMin, title.worldBound.xMax - 0.5f);

@@ -94,7 +94,7 @@ namespace Hlight.Debug.Hub.Tests
 
                 var label = UnityEngine.UIElements.UQueryExtensions.Q<UnityEngine.UIElements.Label>(repeat.View);
                 Assert.AreEqual("goto", label.text);
-                Assert.AreEqual(DebugHubIcon.Symbol.Replay, UnityEngine.UIElements.UQueryExtensions.Q<HubIcon>(repeat.View).symbol);
+                Assert.AreEqual(DebugHubIcon.Symbol.Replay, UnityEngine.UIElements.UQueryExtensions.Q<DebugHubIcon>(repeat.View).symbol);
                 Assert.Greater(repeat.View.layout.width, label.layout.width + 54f, "rộng vừa icon + tên");
             }
             finally { Object.DestroyImmediate(repeat.transform.root.gameObject); }

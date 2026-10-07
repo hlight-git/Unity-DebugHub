@@ -17,7 +17,7 @@ namespace Hlight.Debug.Hub
         internal static Button NewIconButton(string name, DebugHubIcon.Symbol symbol, Action onClick)
         {
             var button = NewButton(name, "hub-tool", onClick);
-            button.Add(new HubIcon(symbol));
+            button.Add(new DebugHubIcon(symbol));
             return button;
         }
 

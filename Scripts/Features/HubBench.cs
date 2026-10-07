@@ -12,7 +12,7 @@ namespace Hlight.Debug.Hub
     /// ponytail: chỉ sống ở nhánh thử — chọn xong bản nào thì gỡ cả file.
     internal static class HubBench
     {
-        internal const string UI = "uGUI";
+        internal const string UI = "UITK";
 
         private const int BASE_FRAMES = 60;
         private const int WARMUP_FRAMES = 10;

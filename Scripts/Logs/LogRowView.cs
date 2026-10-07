@@ -18,7 +18,7 @@ namespace Hlight.Debug.Hub
         private readonly VisualElement markerGroup;
         private readonly VisualElement markerLeft;
         private readonly VisualElement markerRight;
-        private readonly HubIcon icon;
+        private readonly DebugHubIcon icon;
         private readonly Label message;
         private readonly Label meta;
         private readonly Label repeat;
@@ -33,7 +33,7 @@ namespace Hlight.Debug.Hub
             Part(button, "log-row__divider");
 
             entryGroup = Part(button, "log-row__entry");
-            icon = new HubIcon(DebugHubIcon.Symbol.Info);
+            icon = new DebugHubIcon(DebugHubIcon.Symbol.Info);
             icon.AddToClassList("log-row__icon");
             entryGroup.Add(icon);
             var text = Part(entryGroup, "log-row__text");

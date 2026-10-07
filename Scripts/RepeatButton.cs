@@ -34,7 +34,7 @@ namespace Hlight.Debug.Hub
             {
                 if (view != null) return view;
                 view = Ui.NewButton("RepeatButton", "hub-repeat", Run);
-                view.Add(new HubIcon(DebugHubIcon.Symbol.Replay));
+                view.Add(new DebugHubIcon(DebugHubIcon.Symbol.Replay));
                 view.Add(label = Ui.NewLabel("hub-repeat__label"));
                 view.Show(false);
                 // Bề rộng theo tên lá: đo xong (layout) mới đặt được mép ngoài thẳng mép entry.

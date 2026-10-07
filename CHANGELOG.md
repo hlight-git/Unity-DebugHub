@@ -1,5 +1,14 @@
 # Changelog
 
+## Chưa phát hành (nhánh `uitk` — thử nghiệm, chưa chọn)
+
+### Phá vỡ tương thích
+- Lớp UI chạy UI Toolkit: prefab không còn Canvas / EventSystem nhúng; `HubDocument` (UIDocument) trên object gốc. Mọi thứ về nhìn ở `UI/DebugHub.uss`, đổi từ project qua ô **Theme Override**.
+- `DebugHubPanel.AddText` trả `Label` (UI Toolkit) thay `TMP_Text`.
+
+### Thêm
+- Bộ đo `hub.bench.rows <n>` / `hub.bench.log` / `hub.bench.memory` (chỉ ở nhánh thử).
+
 ## 3.1.0
 
 ### Thêm

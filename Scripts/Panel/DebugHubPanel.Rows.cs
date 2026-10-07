@@ -71,7 +71,7 @@ namespace Hlight.Debug.Hub
         internal void AttachTrailingAction(DebugHubIcon.Symbol symbol, Color color, Action action)
         {
             if (spawnedRows.Count == 0) return;
-            More(spawnedRows[spawnedRows.Count - 1], action, string.Empty).Add(new HubIcon(symbol) { color = color });
+            More(spawnedRows[spawnedRows.Count - 1], action, string.Empty).Add(new DebugHubIcon(symbol) { color = color });
         }
 
         /// Row tối, tên màu accent: bấm là chạy ngay. Không tô nền accent — một page toàn row nền accent thì thành tường

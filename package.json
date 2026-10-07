@@ -2,10 +2,11 @@
     "name": "com.hlight.debug-hub",
     "version": "3.1.0",
     "displayName": "Hlight Debug Hub",
-    "description": "In-game debug hub for Hlight Unity projects: cheat command tree, reflection inspector and log viewer behind a password gate.",
+    "description": "In-game debug hub for Hlight Unity projects (UI Toolkit): cheat command tree, reflection inspector and log viewer behind a password gate.",
     "unity": "6000.0",
     "dependencies": {
-        "com.unity.ugui": "2.0.0"
+        "com.unity.ugui": "2.0.0",
+        "com.unity.modules.uielements": "1.0.0"
     },
     "author": {
         "name": "Hlight"
