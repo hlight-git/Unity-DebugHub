@@ -5,6 +5,8 @@
 ### Phá vỡ tương thích
 - Lớp UI chạy UI Toolkit: prefab không còn Canvas / EventSystem nhúng; `HubDocument` (UIDocument) trên object gốc. Mọi thứ về nhìn ở `UI/DebugHub.uss`, đổi từ project qua ô **Theme Override**.
 - `DebugHubPanel.AddText` trả `Label` (UI Toolkit) thay `TMP_Text`.
+- `DebugHubIcon` là `VisualElement` (trước là `MaskableGraphic` của uGUI): prefab/scene nào gắn nó như component thì mất component đó. `DebugHubIcon.Symbol` giữ nguyên.
+- Bỏ `EmbeddedEventSystem` (và EventSystem tắt sẵn trong prefab): UI Toolkit tự đọc input khi scene không có EventSystem.
 
 ### Thêm
 - Bộ đo `hub.bench.rows <n>` / `hub.bench.log` / `hub.bench.memory` (chỉ ở nhánh thử).

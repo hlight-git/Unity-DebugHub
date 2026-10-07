@@ -185,7 +185,7 @@ Nút Log ở header Commands gốc (kèm chấm đỏ số lỗi chưa xem). Nú
 - Đang ở đáy thì bám theo log mới; cuộn lên thì hiện "N log mới".
 - Bấm hàng → trang chi tiết: nội dung đầy đủ (quá 4000 ký tự thì cắt khi hiện, Copy vẫn lấy đủ), stack từng frame (game sáng, engine mờ; kiểu đối số rút gọn, bỏ namespace), dòng phụ `HH:mm:ss.fff` (log gộp: `HH:mm:ss.fff – ×N, cuối HH:mm:ss`). Thanh **‹ Trước / Copy / Sau ›** ghim ở đáy window, ngoài vùng cuộn: Copy lấy nội dung kèm stack gốc, Trước/Sau đi qua các log của bộ lọc hiện tại.
 - `…`: Copy tất cả (theo bộ lọc, quá 500k ký tự giữ phần mới nhất), Gửi qua message (khi có Messenger, xem **Báo lỗi và message**), Xoá (ẩn mọi log tới lúc này; dòng đầu danh sách thành "đã ẩn N log, bấm để hiện lại", danh sách trống thì ghi "Đã xoá – chưa có log mới").
-- Nội dung log là dữ liệu game: vào TMP qua `<noparse>`, và mọi `</` trong dữ liệu bị chèn ký tự zero-width để không tag đóng nào thoát ra được. Ký tự font không có (`→`, emoji…) hiện thành `?` — không thì TMP bắn warning mỗi lần vẽ và warning lại thành log mới; Copy và tìm vẫn trên chuỗi gốc.
+- Nội dung log là dữ liệu game: vào nhãn qua `<noparse>` (TextCore của UI Toolkit đọc cùng bộ tag rich text với TMP), và mọi `</` trong dữ liệu bị chèn ký tự zero-width để không tag đóng nào thoát ra được. Ký tự font không có (`→`, emoji…) hiện thành `?` thay vì ô trống; hub tra trên font TMP mặc định và các fallback trong TMP Settings, còn font của hub chỉ dựng từ TTF của font mặc định — ký tự chỉ fallback mới có thì lọt qua và không vẽ được. Copy và tìm vẫn trên chuỗi gốc.
 
 ### Logcat (Android)
 

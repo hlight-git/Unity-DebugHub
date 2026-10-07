@@ -200,6 +200,25 @@ namespace Hlight.Debug.Hub.Tests
             Assert.AreEqual((Color)new Color32(0xE5, 0x48, 0x4D, 0xFF), IconColor(3), "lỗi");
         }
 
+        /// Vạch command màu accent (như bản uGUI) để nhận ra giữa log; dòng ghi chú đầu danh sách thì mờ.
+        [Test]
+        public void CommandMarker_IsAccent_TheNoteIsNot()
+        {
+            LogRecorder.Start();   // không ghi thì Mark không đánh dấu
+            Logs(1);
+            LogRecorder.Mark("level.goto 5");
+            Logs(1);
+            Open();
+            Frame();
+            var model = LogModel.Shared;
+            var markerIndex = Enumerable.Range(1, model.RowCount - 1).First(i => model.RowAt(i).IsMarker);
+            Color LabelColor(int index) =>
+                RowShowing(index).Q<Label>(className: "log-row__marker-label").resolvedStyle.color;
+            var accent = (Color)new Color32(0x99, 0xDE, 0xD4, 0xFF);
+            Assert.AreEqual(accent, LabelColor(markerIndex), "vạch command");
+            Assert.AreNotEqual(accent, LabelColor(0), "dòng ghi chú");
+        }
+
         /// Dòng ghi chú đầu danh sách không có hai đường kẻ như vạch command — vẫn phải nằm giữa hàng.
         [Test]
         public void NoteRow_IsCentered_WithoutTheRules()

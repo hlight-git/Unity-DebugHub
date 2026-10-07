@@ -109,10 +109,12 @@
 }
 
 .hub-header { flex-shrink: 0; }
-.hub-header__top { flex-direction: row; align-items: center; height: 148px; }
-/* Khoảng 18 tới tiêu đề nằm ở nút back: trang gốc ẩn back thì "Commands" lấy lại chỗ đó, khỏi bị cắt `…` (uGUI tự co chữ). */
+/* Lề 10 như uGUI: back và × cách mép window 28 (18 padding window + 10). */
+.hub-header__top { flex-direction: row; align-items: center; height: 148px; padding-right: 10px; }
+/* Lề trái 10 và khoảng 18 tới tiêu đề nằm ở nút back: trang gốc ẩn back thì "Commands" 58 px lấy lại cả hai, khỏi bị
+   cắt `…` (uGUI tự co chữ). */
 .hub .hub-header__back {
-    width: 132px; height: 132px; margin-right: 18px; background-color: var(--hub-surface-raised);
+    width: 132px; height: 132px; margin: 0 18px 0 10px; background-color: var(--hub-surface-raised);
     border-radius: var(--hub-radius); font-size: 68px; color: #D5DFEC;
 }
 .hub .hub-header__title {
@@ -133,7 +135,7 @@
     background-color: var(--hub-bad); font-size: 28px; color: #FFFFFF; -unity-text-align: middle-center;
 }
 .hub .hub-header__subtitle {
-    height: 72px; padding: 0 28px; font-size: 46px; color: var(--hub-text-dim);
+    height: 72px; padding: 0 10px; font-size: 46px; color: var(--hub-text-dim);
     -unity-text-align: middle-left; white-space: nowrap; overflow: hidden;
 }
 .hub-header__search { height: 144px; justify-content: center; }
@@ -264,7 +266,7 @@
 .log-row__marker { flex-grow: 1; flex-direction: row; align-items: center; justify-content: center; padding: 0 28px; }
 .log-row__rule { flex-grow: 1; height: 2px; background-color: #2F4A4A; }
 .hub .log-row__marker-label { margin: 0 20px; font-size: 34px; color: var(--hub-muted); -unity-text-align: middle-center; }
-.log-row__marker-label--command { color: var(--hub-accent); }
+.hub .log-row__marker-label--command { color: var(--hub-accent); }
 .hub .log-pill {
     position: absolute; bottom: 40px; left: 50%; translate: -50% 0; flex-direction: row; align-items: center;
     padding: 14px 32px 14px 28px; border-radius: 40px; background-color: var(--hub-accent);
