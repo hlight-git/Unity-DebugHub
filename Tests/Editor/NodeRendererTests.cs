@@ -36,7 +36,7 @@ namespace Hlight.Debug.Hub.Tests
 
             var input = TestPanel.Rows(panel)[0].input;
             Assert.IsNotNull(input);
-            Assert.AreEqual(TMPro.TMP_InputField.ContentType.IntegerNumber, input.contentType);
+            Assert.AreEqual(TouchScreenKeyboardType.NumberPad, input.keyboardType);
         }
 
         [Test]
@@ -63,7 +63,7 @@ namespace Hlight.Debug.Hub.Tests
             var calls = 0;
             var node = new ActionNode { Label = "action", Parameters = new[] { new DebugParameter("amount", typeof(int)) } };
             panel.ShowFromRoot(ParamsPage.For(node, (_, _) => calls++));
-            TestPanel.Rows(panel)[0].input.text = "invalid";
+            TestPanel.Rows(panel)[0].input.value = "invalid";
             TestPanel.ClickRowContaining(panel, "Chạy");
             Assert.AreEqual(0, calls);
             StringAssert.Contains("amount", panel.LastResult);
@@ -77,16 +77,18 @@ namespace Hlight.Debug.Hub.Tests
             Assert.IsNotNull(TestPanel.Rows(panel)[0].toggle);
         }
 
-        /// Bug đã sửa: nút `…` của row input chiếm một hàng riêng mà row không cao thêm — layout group
-        /// ép label thấp hơn một dòng và TMP (Truncate) giấu mất tên field.
+        /// Bug đã sửa ở bản uGUI: nút `…` của row input ép label thấp hơn một dòng và giấu mất tên field.
         [Test]
         public void WritableNumber_KeepsItsLabelVisible_WithTheMoreButton()
         {
             Render(Node.Value("Number", () => 1, v => { }));
+            TestPanel.Layout(panel);
 
-            var label = TestPanel.Rows(panel)[0].label;
-            Assert.GreaterOrEqual(label.rectTransform.rect.height + 1f, label.preferredHeight,
-                "label bị ép thấp hơn một dòng chữ thì TMP không vẽ gì");
+            var row = TestPanel.Rows(panel)[0];
+            Assert.IsNotNull(row.more);
+            Assert.GreaterOrEqual(row.label.layout.height, row.label.resolvedStyle.fontSize,
+                "label bị ép thấp hơn một dòng chữ");
+            Assert.LessOrEqual(row.label.worldBound.yMax, row.input.worldBound.yMin + 1f, "ô nhập đè lên tên field");
         }
 
         [Test]
@@ -170,7 +172,7 @@ namespace Hlight.Debug.Hub.Tests
 
             var row = TestPanel.Rows(panel).First(r => r.label.text.StartsWith("Number"));
             Assert.IsNotNull(row.input, "Number phải là ô nhập tại chỗ");
-            row.input.onEndEdit.Invoke("9");
+            TestPanel.Submit(row.input, "9");
 
             Assert.AreEqual(9, holder.Number, "giá trị vẫn phải ghi được");
             Assert.IsFalse(TestPanel.ToastOf(panel).activeSelf,
@@ -248,9 +250,7 @@ namespace Hlight.Debug.Hub.Tests
             panel.ShowFromRoot(new DebugPage("form",
                 p => NodeRenderer.Render(p, node, (n, values) => NodeRenderer.RunInspect(p, n, values))));
 
-            var input = TestPanel.Rows(panel)[0].input;
-            input.text = "$5 pack";
-            input.onEndEdit.Invoke("$5 pack");
+            TestPanel.Submit(TestPanel.Rows(panel)[0].input, "$5 pack");
 
             Assert.AreEqual("$5 pack", stored);
         }

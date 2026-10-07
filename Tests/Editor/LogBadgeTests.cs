@@ -1,6 +1,6 @@
 using NUnit.Framework;
-using TMPro;
 using UnityEngine;
+using UnityEngine.UIElements;
 
 namespace Hlight.Debug.Hub.Tests
 {
@@ -66,16 +66,15 @@ namespace Hlight.Debug.Hub.Tests
         {
             LogRecorder.Receive("e1", null, LogType.Error);
             LogRecorder.Receive("e2", null, LogType.Error);
-            var badge = ((TMP_Text)TestPanel.Field(panel, "logBadge")).transform.parent.gameObject;
-
             panel.Show(CommandsPage.Root());
-            Assert.IsTrue(badge.activeSelf);
-            Assert.AreEqual("2", ((TMP_Text)TestPanel.Field(panel, "logBadge")).text);
+            var badge = (Label)TestPanel.Field(panel, "logBadge");
+            Assert.IsTrue(badge.Shown());
+            Assert.AreEqual("2", badge.text);
 
             panel.Push(LogPage.Build());
             ((LogView)TestPanel.Field(panel, "logView")).Tick();
             panel.Pop();
-            Assert.IsFalse(badge.activeSelf);
+            Assert.IsFalse(badge.Shown());
         }
     }
 }

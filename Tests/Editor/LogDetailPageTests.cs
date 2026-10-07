@@ -1,7 +1,7 @@
 using System.Linq;
 using NUnit.Framework;
 using UnityEngine;
-using UnityEngine.UI;
+using UnityEngine.UIElements;
 
 namespace Hlight.Debug.Hub.Tests
 {
@@ -42,13 +42,15 @@ namespace Hlight.Debug.Hub.Tests
         }
 
         /// Footer ghim đáy window, không nằm trong spawnedRows. Chưa bật thì fail ngay thay vì trả về một bar ẩn.
-        private DebugHubBar Bar()
+        private VisualElement Bar()
         {
-            var footer = panel.transform.Find("Window/Footer");
-            Assert.IsNotNull(footer, "prefab không có Window/Footer");
-            Assert.IsTrue(footer.gameObject.activeSelf, "footer đang tắt");
-            return footer.GetComponent<DebugHubBar>();
+            var footer = TestPanel.Find<VisualElement>(panel, "Footer");
+            Assert.IsNotNull(footer, "panel không có Footer");
+            Assert.IsTrue(footer.Shown(), "footer đang tắt");
+            return footer;
         }
+
+        private Button BarButton(string name) => Bar().Q<Button>(name);
 
         private LogItem Item(string message)
         {
@@ -66,7 +68,10 @@ namespace Hlight.Debug.Hub.Tests
         {
             LogRecorder.Receive("boom", STACK, LogType.Error);
             Open();
-            view.GetComponentsInChildren<LogRowView>(false).First(r => r.Index == 1).button.onClick.Invoke();
+            TestPanel.Layout(panel);
+            view.Tick();
+            TestPanel.Layout(panel);
+            TestPanel.Click(TestPanel.LogRows(panel).First(r => r.Index == 1).button);
 
             Assert.AreEqual(3, panel.StackDepth);
             var labels = TestPanel.LabelsOf(panel);
@@ -86,7 +91,7 @@ namespace Hlight.Debug.Hub.Tests
             panel.Push(LogDetailPage.For(LogModel.Shared, Item("first")));
             var depth = panel.StackDepth;
 
-            Bar().transform.Find("Next").GetComponent<Button>().onClick.Invoke();
+            TestPanel.Click(BarButton("Next"));
             Assert.AreEqual(depth, panel.StackDepth);
             Assert.IsTrue(TestPanel.LabelsOf(panel).Any(l => l.Contains("second")));
         }
@@ -97,7 +102,8 @@ namespace Hlight.Debug.Hub.Tests
             LogRecorder.Receive("only", null, LogType.Log);
             Open();
             panel.Push(LogDetailPage.For(LogModel.Shared, Item("only")));
-            Assert.IsFalse(Bar().transform.Find("Previous").GetComponent<Button>().interactable);
+            Assert.IsFalse(BarButton("Previous").enabledSelf);
+            Assert.IsTrue(BarButton("Primary").enabledSelf);
         }
 
         [Test]
@@ -106,7 +112,7 @@ namespace Hlight.Debug.Hub.Tests
             LogRecorder.Receive("boom", STACK, LogType.Error);
             Open();
             panel.Push(LogDetailPage.For(LogModel.Shared, Item("boom")));
-            Bar().transform.Find("Primary").GetComponent<Button>().onClick.Invoke();
+            TestPanel.Click(BarButton("Primary"));
             StringAssert.Contains("boom", GUIUtility.systemCopyBuffer);
             StringAssert.Contains("ItemPiece.cs:212", GUIUtility.systemCopyBuffer);
         }
@@ -140,16 +146,22 @@ namespace Hlight.Debug.Hub.Tests
             Open();
             panel.Push(LogDetailPage.For(LogModel.Shared, Item("long")));
 
-            var footer = (RectTransform)Bar().transform;
-            var window = (RectTransform)TestPanel.Field(panel, "window");
-            Assert.IsFalse(footer.IsChildOf(TestPanel.ScrollOf(panel).content), "footer nằm trong vùng cuộn");
-            var anchored = footer.anchoredPosition;
-            Assert.AreEqual(panel.MaxWindowHeight, window.sizeDelta.y, 0.01f);
+            var footer = Bar();
+            var window = (VisualElement)TestPanel.Field(panel, "window");
+            Assert.IsFalse(TestPanel.ScrollOf(panel).contentContainer.Contains(footer), "footer nằm trong vùng cuộn");
+            Assert.AreSame(window, footer.parent);
+            TestPanel.Layout(panel);
+            var max = window.parent.layout.height * (float)TestPanel.Field(panel, "maxScreenHeight");
+            var height = window.layout.height;
+            Assert.AreEqual(max, height, 2f, "trang chi tiết cao tối đa cố định");
+            Assert.AreEqual(window.worldBound.yMax - 18f, footer.worldBound.yMax, 2f, "footer ghim đáy window");
+            var bottom = footer.worldBound.yMax;
 
-            Bar().transform.Find("Next").GetComponent<Button>().onClick.Invoke();
+            TestPanel.Click(BarButton("Next"));
+            TestPanel.Layout(panel);
             Assert.IsTrue(TestPanel.LabelsOf(panel).Any(l => l.Contains("short")));
-            Assert.AreEqual(anchored, ((RectTransform)Bar().transform).anchoredPosition);
-            Assert.AreEqual(panel.MaxWindowHeight, window.sizeDelta.y, 0.01f);
+            Assert.AreEqual(height, window.layout.height, 1f);
+            Assert.AreEqual(bottom, Bar().worldBound.yMax, 1f);
         }
 
         /// Log native: dòng tiếp theo là chữ thường, hiện nguyên văn — qua bộ đọc frame C# thì `v12.3.0` thành `3.0`.
@@ -184,7 +196,7 @@ namespace Hlight.Debug.Hub.Tests
             // Nội dung + "Stack trace" + 60 frame + dòng "…".
             Assert.LessOrEqual(labels.Count, LogDetailPage.MAX_FRAMES + 3);
 
-            Bar().transform.Find("Primary").GetComponent<Button>().onClick.Invoke();
+            TestPanel.Click(BarButton("Primary"));
             StringAssert.Contains("Assets/Piece99.cs:100", GUIUtility.systemCopyBuffer);
         }
 
@@ -199,21 +211,30 @@ namespace Hlight.Debug.Hub.Tests
             StringAssert.Contains($"<color={Palette.WARN}>", LogDetailPage.For(LogModel.Shared, Item("careful")).Title);
         }
 
+        /// Trang dưới là trang thường cao cố định có dòng address như trang chi tiết: cùng chiều cao window, cùng header —
+        /// chỉ khác footer. (Trang log thì giấu hẳn vùng cuộn, không so được.)
         [Test]
         public void LeavingTheDetail_HidesTheFooter_AndGivesTheScrollAreaItsHeightBack()
         {
             LogRecorder.Receive("boom", STACK, LogType.Error);
-            Open();
-            var scroll = (RectTransform)TestPanel.ScrollOf(panel).transform;
-            var bottom = scroll.offsetMin.y;
+            LogModel.Shared.Pull();
+            panel.Show(new DebugPage("plain", p =>
+            {
+                for (var i = 0; i < 40; i++) p.AddButton("row " + i, () => { });
+            }, subtitle: "x.y", fixedHeight: true));
+            var scroll = TestPanel.ScrollOf(panel);
+            TestPanel.Layout(panel);
+            var full = scroll.layout.height;
 
             panel.Push(LogDetailPage.For(LogModel.Shared, Item("boom")));
-            var footer = Bar().gameObject;
-            Assert.Greater(scroll.offsetMin.y, bottom);
+            var footer = Bar();
+            TestPanel.Layout(panel);
+            Assert.Less(scroll.layout.height, full - footer.layout.height + 1f, "footer phải lấy chỗ của vùng cuộn");
 
             panel.Pop();
-            Assert.IsFalse(footer.activeSelf);
-            Assert.AreEqual(bottom, scroll.offsetMin.y, 0.01f);
+            TestPanel.Layout(panel);
+            Assert.IsFalse(footer.Shown());
+            Assert.AreEqual(full, scroll.layout.height, 1f);
         }
     }
 }

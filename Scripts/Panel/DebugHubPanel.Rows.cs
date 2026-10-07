@@ -1,50 +1,32 @@
 using System;
 using System.Collections.Generic;
-using TMPro;
 using UnityEngine;
-using UnityEngine.UI;
+using UnityEngine.UIElements;
 
 namespace Hlight.Debug.Hub
 {
-    /// Row của panel: các hàm Add* mà page gọi, pool row, căn cột trong row.
+    /// Row của panel: các hàm Add* mà page gọi. Mỗi lần dựng là element mới (xem Clear).
     public partial class DebugHubPanel
     {
-        private static readonly Color InvalidColor = new Color(1f, 0.42f, 0.42f);
-
         private const string DescriptionColor = Palette.DIM;
 
-        /// Chiều cao row một dòng / row có giá trị bên dưới, trên canvas tham chiếu 1080 — khớp prefab.
-        private const float ROW_HEIGHT = 132f;
-        private const float VALUE_HEIGHT = 172f;
-        /// Footer cao 132 + 12 đệm: vùng cuộn co đúng chừng này khi footer hiện.
-        private const float FOOTER_INSET = 144f;
-        /// TMP nhận size theo phần trăm, không như legacy Text — nên description tự co theo cỡ chữ
-        /// của từng template thay vì cứng 38.
+        /// Description là dòng thứ hai trong cùng nhãn, nhỏ hơn theo phần trăm cỡ chữ của row.
         private const string DescriptionSize = "90%";
 
-        /// Cột nút `…` bên phải row: ô nhập chừa đúng chừng này, và các cột khác lùi vào đúng chừng này.
-        private const float MORE_COLUMN = 164f;
-        /// Chữ phụ (giá trị) nằm dưới nhãn: cao chừng này, nhãn bắt đầu ngay trên nó.
-        private const float DETAIL_HEIGHT = 82f;
-
         private readonly List<DebugHubRow> spawnedRows = new();
-        private readonly Dictionary<DebugHubRow, Stack<DebugHubRow>> pool = new();
 
-        /// Trả row về pool thay vì Destroy. Bắt buộc vì trang Live dựng lại 4 lần/giây (~80 row/giây),
-        /// và nó xoá luôn cái vá Destroy-deferred-vs-DestroyImmediate.
+        /// Đang gỡ row cũ: ô nhập đang focus bị gỡ khỏi cây thì bắn FocusOut — lúc đó không được chốt giá trị.
+        private bool clearing;
+
+        /// ponytail: không pool — mỗi lần dựng tạo element mới. `hub.bench.rows` mà cho thấy thời gian dựng hay rác là
+        /// vấn đề thì thêm pool theo loại row.
         private void Clear()
         {
+            Build();
             FooterShown = false;
-            foreach (var row in spawnedRows)
-            {
-                if (!row) continue;
-                // Release captured objects immediately, even if this template is never reused.
-                // Disabling a focused TMP field fires EndEdit; navigation must not write a value.
-                ReleaseListeners(row);
-                row.gameObject.SetActive(false);
-                if (!pool.TryGetValue(row.Template, out var stack)) pool[row.Template] = stack = new Stack<DebugHubRow>();
-                stack.Push(row);
-            }
+            clearing = true;
+            try { scroll.Clear(); }
+            finally { clearing = false; }
             spawnedRows.Clear();
         }
 
@@ -66,77 +48,39 @@ namespace Hlight.Debug.Hub
         {
             stack.Peek().Offset = Mathf.Max(0, stack.Peek().Offset + delta);
             Rebuild();
-            RestoreScroll(1f);
+            RestoreScroll(0f);
         }
 
         /// Row trung tính, không ngụ ý sẽ đi đâu hay chạy gì.
-        internal void AddButton(string label, Action onClick, string description = null)
-        {
-            Spawn(buttonTemplate, label, description).button.onClick.AddListener(() => onClick?.Invoke());
-        }
+        internal void AddButton(string label, Action onClick, string description = null) =>
+            Clickable(null, label, description, onClick);
 
-        /// Row có chevron: bấm là mở page khác. <paramref name="detail"/> nằm dưới nhãn
-        /// để tên và giá trị không tranh chiều rộng trên màn hình hẹp.
+        /// Row có chevron: bấm là mở page khác. <paramref name="detail"/> nằm dưới nhãn để tên và giá trị không tranh
+        /// chiều rộng trên màn hình hẹp; ngắn (số command) thì cùng dòng bên phải.
         internal void AddNavigation(string label, DebugPage page, string description = null, string detail = null)
         {
-            var row = Spawn(navTemplate, label, description);
-
-            // Không có mô tả thì nhãn vốn là một dòng: để nó wrap là tên dài vỡ giữa từ
-            // (`AllIn1SpriteShaderAss` / `embly`) và row cao gấp ba. Cắt bằng `…` đọc được hơn hẳn.
-            // Row có mô tả vẫn wrap như cũ, và Reset() trả cờ này về template khi tái dùng row.
-            if (string.IsNullOrEmpty(description) && row.label)
-            {
-                row.label.textWrappingMode = TextWrappingModes.NoWrap;
-                row.label.overflowMode = TextOverflowModes.Ellipsis;
-            }
-
-            if (row.detail) row.detail.text = detail;
-            // Empty detail/more columns used to truncate assembly names halfway across the row.
-            FitRowColumns(row, !string.IsNullOrEmpty(detail), !string.IsNullOrEmpty(detail) && detail.Length <= 4);
-            row.button.onClick.AddListener(() => Push(page));
+            var row = Clickable("nav", label, description, () => Push(page));
+            // Không có mô tả thì nhãn vốn là một dòng: để nó wrap là tên dài vỡ giữa từ (`AllIn1SpriteShaderAss` /
+            // `embly`) và row cao gấp ba. Cắt bằng `…` đọc được hơn hẳn.
+            if (string.IsNullOrEmpty(description)) row.label.AddToClassList("row__label--single");
+            if (!string.IsNullOrEmpty(detail)) Detail(row, detail, detail.Length <= 4);
+            row.button.Add(Ui.NewLabel("row__chevron", "›"));
         }
 
-        /// Nút icon ở mép phải của row vừa dựng (sao yêu thích). Là một vùng bấm riêng nên không vô tình
-        /// mở/chạy row bên dưới.
+        /// Nút icon ở mép phải của row vừa dựng (sao yêu thích). Là một vùng bấm riêng nên không vô tình mở/chạy row.
         internal void AttachTrailingAction(DebugHubIcon.Symbol symbol, Color color, Action action)
         {
             if (spawnedRows.Count == 0) return;
-            var row = spawnedRows[spawnedRows.Count - 1];
-            if (!row.more) return;
-            row.more.gameObject.SetActive(true);
-            var text = row.more.GetComponent<TMP_Text>();
-            if (text)
-            {
-                // Button.targetGraphic points at this TMP component. Disabling it made the star
-                // visible through the vector child but removed the raycast target, so taps did nothing.
-                text.text = string.Empty;
-                text.color = Color.clear;
-                text.enabled = true;
-            }
-            var icon = row.more.GetComponentInChildren<DebugHubIcon>(true);
-            icon.gameObject.SetActive(true);
-            icon.symbol = symbol;
-            icon.color = color;
-            var hasDetail = row.detail && !string.IsNullOrEmpty(row.detail.text);
-            FitRowColumns(row, hasDetail, hasDetail && row.detail.text.Length <= 4);
-            row.more.onClick.RemoveAllListeners();
-            row.more.onClick.AddListener(() => action?.Invoke());
+            More(spawnedRows[spawnedRows.Count - 1], action, string.Empty).Add(new HubIcon(symbol) { color = color });
         }
 
-        /// Row tối, tên màu accent: bấm là chạy ngay. Không tô nền accent — một page toàn row nền
-        /// accent thì thành tường màu, và description trên nền đó đọc không nổi.
-        internal void AddAction(string label, Action onClick, string description = null)
-        {
-            var row = Spawn(buttonTemplate, label, description);
-            row.label.color = AccentColor;
-            row.button.onClick.AddListener(() => onClick?.Invoke());
-        }
+        /// Row tối, tên màu accent: bấm là chạy ngay. Không tô nền accent — một page toàn row nền accent thì thành tường
+        /// màu, và description trên nền đó đọc không nổi.
+        internal void AddAction(string label, Action onClick, string description = null) =>
+            Clickable(null, label, description, onClick).label.AddToClassList("row__label--accent");
 
         /// Row nền accent: hành động chính của page (nút Run). Mỗi page chỉ nên có một cái.
-        internal void AddPrimary(string label, Action onClick)
-        {
-            Spawn(actionTemplate, label).button.onClick.AddListener(() => onClick?.Invoke());
-        }
+        internal void AddPrimary(string label, Action onClick) => Clickable("primary", label, null, onClick);
 
         /// Footer ghim đáy window (ngoài vùng cuộn, không phải một row): nút chính ở giữa, hai nút phụ hai bên
         /// (action null = mờ). Rebuild tắt nó trước khi dựng trang kế, nên trang nào cần thì tự gọi lại.
@@ -146,112 +90,76 @@ namespace Hlight.Debug.Hub
             footer.Set(previous, onPrevious, primary, onPrimary, next, onNext);
         }
 
-        /// Bật/tắt footer đi kèm đổi lề đáy của vùng cuộn — hai việc luôn đi cùng nhau nên nằm trong setter.
+        /// Footer là anh em của vùng cuộn trong window: hiện là vùng cuộn tự co, khỏi chỉnh lề.
         private bool FooterShown
         {
-            get => footer.gameObject.activeSelf;
+            get => footer.Root.Shown();
             set
             {
                 if (FooterShown == value) return;
-                footer.gameObject.SetActive(value);
-                // Tắt thì gỡ listener luôn: nút giữ closure của trang (model, item) nếu để nguyên.
+                footer.Root.Show(value);
                 if (!value) footer.Release();
-                var scroll = (RectTransform)scrollRect.transform;
-                scroll.offsetMin += new Vector2(0f, value ? FOOTER_INSET : -FOOTER_INSET);
             }
         }
 
         internal void AddToggle(string label, bool value, Action<bool> onChanged, string description = null)
         {
-            var row = Spawn(toggleTemplate, label, description);
-            row.toggle.SetIsOnWithoutNotify(value);
-            MoveKnob(row, value);
-            row.toggle.onValueChanged.AddListener(v =>
+            var row = Spawn("toggle");
+            Column(row, row, label, description);
+            row.toggle = new Toggle { name = "Switch" };
+            row.toggle.AddToClassList("hub-switch");
+            row.knob = new VisualElement { name = "Knob" };
+            row.knob.AddToClassList("hub-switch__knob");
+            row.toggle.Q(className: Toggle.checkmarkUssClassName).Add(row.knob);
+            row.toggle.SetValueWithoutNotify(value);
+            row.toggle.RegisterValueChangedCallback(e => onChanged?.Invoke(e.newValue));
+            row.Add(row.toggle);
+            // Cả row là vùng bấm như bản cũ: chạm vào tên cũng gạt. Chạm vào chính switch hay nút `…` thì để chúng lo.
+            row.RegisterCallback<ClickEvent>(e =>
             {
-                MoveKnob(row, v);
-                onChanged?.Invoke(v);
+                if (e.target is VisualElement hit && (Within(row.toggle, hit) || Within(row.more, hit))) return;
+                row.toggle.value = !row.toggle.value;
             });
         }
 
-        /// Núm switch chỉ có hai vị trí, không animate: page dựng lại liên tục nên tween chỉ tốn
-        /// coroutine mà không ai kịp thấy.
-        private static void MoveKnob(DebugHubRow row, bool on)
-        {
-            if (!row.knob) return;
+        private static bool Within(VisualElement owner, VisualElement hit) =>
+            owner != null && (hit == owner || owner.Contains(hit));
 
-            var track = (RectTransform)row.knob.parent;
-            var inset = (track.rect.height - row.knob.rect.height) * 0.5f;
-            var offset = inset + row.knob.rect.width * 0.5f;
-            row.knob.anchoredPosition = new Vector2(on ? track.rect.width - offset : offset, 0f);
-        }
+        /// Dòng lỗi của **một mục**, không phải của cả trang: có nền row như mọi dòng khác, chỉ khác màu chữ. Nhãn và lời
+        /// lỗi là dữ liệu: qua Escape.
+        internal void AddError(string label, string message) =>
+            Clickable(null, $"<color={Palette.BAD}>{LogText.Escape(label)}</color>", LogText.Escape(message), null);
 
-        /// Dòng lỗi của **một mục**, không phải của cả trang: có nền row như mọi dòng khác, chỉ khác màu
-        /// chữ. AddText không có nền nên lỗi trôi sát mép, nhìn như lỗi của cả panel. Nhãn (address, tên mục) và lời
-        /// lỗi (exception của game) là dữ liệu: qua Escape.
-        internal void AddError(string label, string message)
+        internal Label AddText(string content)
         {
-            Spawn(buttonTemplate, $"<color={Palette.BAD}>{LogText.Escape(label)}</color>", LogText.Escape(message));
-        }
-
-        internal TMP_Text AddText(string content)
-        {
-            var row = Spawn(textTemplate, content);
-            row.gameObject.SetActive(!string.IsNullOrEmpty(content));
+            var row = Spawn("text");
+            row.label = Ui.NewLabel("row__label", content);
+            row.Add(row.label);
+            row.Show(!string.IsNullOrEmpty(content));
             return row.label;
         }
 
-        /// Row chỉ đọc: nhãn trên, giá trị dưới, bấm là copy. Copy thành hành vi mặc định của
-        /// mọi dòng giá trị chứ không phải thứ mỗi trang info tự viết lại.
+        /// Row chỉ đọc: nhãn trên, giá trị dưới, bấm là copy. Giá trị là dữ liệu của game: qua LogText.Escape.
         internal void AddCopyRow(string label, string value, string description = null)
         {
-            // buttonTemplate chứ không phải navTemplate: row này **không** đi đâu cả, mà navTemplate có
-            // chevron nên nhìn như mở được. Nó cũng là template mang nút ….
-            var row = Spawn(buttonTemplate, label, description);
-            // Giá trị là dữ liệu của game (chuỗi, tên object): qua LogText.Escape như mọi chỗ khác — `<noparse>` tự
-            // bọc thì chuỗi chứa chính `</noparse>` vẫn thoát ra thành định dạng.
-            if (row.detail) row.detail.text = LogText.Escape(value);
-            FitRowColumns(row, true);
-            row.button.onClick.AddListener(() =>
+            var row = Clickable(null, label, description, () =>
             {
                 GUIUtility.systemCopyBuffer = value;
                 ShowResult($"đã copy {label}", false);
             });
+            Detail(row, LogText.Escape(value), false);
         }
 
-        /// Gắn nút `…` (page Thao tác) cho row vừa dựng. `run` đi kèm vì page Thao tác có thao tác
-        /// `Gán` — nó phải đi qua đúng luồng chạy của node (Confirm, Dismiss, dòng kết quả), không
-        /// được gọi thẳng node.Set.
+        /// Gắn nút `…` (page Thao tác) cho row vừa dựng. `run` đi kèm vì page Thao tác có thao tác `Gán` — nó phải đi
+        /// qua đúng luồng chạy của node (Confirm, Dismiss, dòng kết quả), không được gọi thẳng node.Set.
         internal void AttachActions(ValueNode node, object current, Action<DebugNode, string[]> run)
         {
-            var row = spawnedRows[spawnedRows.Count - 1];
-            if (!row.more) return;
-            row.more.gameObject.SetActive(true);
-            if (row.input)
-            {
-                var field = (RectTransform)row.input.transform;
-                field.offsetMax = new Vector2(-MORE_COLUMN, field.offsetMax.y);
-            }
-            if (!row.input && !row.toggle) FitRowColumns(row, row.detail && !string.IsNullOrEmpty(row.detail.text));
-
-            // Row input xếp dọc (tên → ô nhập → …): `…` chiếm một hàng riêng mà row vẫn cao bằng
-            // template, nên layout group ép label xuống dưới một dòng và TMP (Truncate) giấu mất tên
-            // field. Nới row đúng bằng phần `…` thêm vào; Reset() trả sizeDelta về template khi tái dùng.
-            if (row.TryGetComponent<VerticalLayoutGroup>(out var column))
-            {
-                var rect = (RectTransform)row.transform;
-                var extra = LayoutUtility.GetPreferredHeight((RectTransform)row.more.transform) + column.spacing;
-                rect.sizeDelta = new Vector2(rect.sizeDelta.x, rect.sizeDelta.y + extra);
-            }
-
-            row.more.onClick.RemoveAllListeners();
-            row.more.onClick.AddListener(() => Push(ActionsPage.For(node, current, run)));
+            if (spawnedRows.Count == 0) return;
+            More(spawnedRows[spawnedRows.Count - 1], () => Push(ActionsPage.For(node, current, run)), "…");
         }
 
-        /// Chọn một giá trị trong danh sách: row hiện giá trị hiện tại, bấm vào thì mở page liệt kê
-        /// lựa chọn, chọn xong tự back. Dùng page thay cho UI.Dropdown vì dropdown sinh canvas lồng
-        /// bên trong Mask của scroll view nên list bị mờ và không bấm được.
-        ///
-        /// Lựa chọn là dữ liệu (Node.Choice lấy từ API) nên hiện qua Escape; so và trả về vẫn là chuỗi gốc.
+        /// Chọn một giá trị trong danh sách: row hiện giá trị hiện tại, bấm vào thì mở page liệt kê lựa chọn, chọn xong
+        /// tự back. Lựa chọn là dữ liệu (Node.Choice lấy từ API) nên hiện qua Escape; so và trả về vẫn là chuỗi gốc.
         internal void AddChoice(string label, IReadOnlyList<string> options, string current, Action<string> onChanged,
             string description = null)
         {
@@ -271,9 +179,8 @@ namespace Hlight.Debug.Hub
                     }
                     page.AddButton(LogText.Escape(picked), () =>
                     {
-                        // Pop sau onChanged (ParamsPage phải StoreArgs trước khi dựng lại), nhưng chỉ khi
-                        // onChanged không mở trang mới: node có Confirms() push trang xác nhận, Pop mù là
-                        // gỡ luôn trang đó.
+                        // Pop sau onChanged (ParamsPage phải StoreArgs trước khi dựng lại), nhưng chỉ khi onChanged không
+                        // mở trang mới: node có Confirms() push trang xác nhận, Pop mù là gỡ luôn trang đó.
                         var depth = stack.Count;
                         onChanged?.Invoke(picked);
                         if (stack.Count == depth) page.Pop();
@@ -283,14 +190,12 @@ namespace Hlight.Debug.Hub
             }), description);
         }
 
-        /// Field cho một giá trị kiểu <paramref name="type"/>: enum ra page chọn, bool ra switch,
-        /// số ra input chỉ nhận số, còn lại là input text. Mọi giá trị được validate bằng
-        /// DebugValues.ParseArgument nên không có kiểu nào lọt qua mà không kiểm.
+        /// Field cho một giá trị kiểu <paramref name="type"/>: enum ra page chọn, bool ra switch, còn lại là ô nhập. Mọi
+        /// giá trị được validate bằng DebugValues.ParseArgument nên không có kiểu nào lọt qua mà không kiểm.
         ///
         /// <paramref name="onChanged"/> bắn theo từng lần sửa (page nhập liệu dùng để giữ giá trị),
-        /// <paramref name="onSubmit"/> chỉ bắn khi người dùng chốt giá trị — row chạy ngay tại chỗ
-        /// dùng cái này, không thì gõ "0.5" sẽ áp lần lượt "0" rồi "0.5". Switch và page chọn thì
-        /// chốt luôn lúc đổi nên bắn cả hai.
+        /// <paramref name="onSubmit"/> chỉ bắn khi người dùng chốt giá trị — row chạy ngay tại chỗ dùng cái này, không thì
+        /// gõ "0.5" sẽ áp lần lượt "0" rồi "0.5". Switch và page chọn thì chốt luôn lúc đổi nên bắn cả hai.
         internal void AddField(string label, Type type, string current, Action<string> onChanged,
             Action<string> onSubmit = null, string description = null, bool allowVars = false)
         {
@@ -316,173 +221,112 @@ namespace Hlight.Debug.Hub
                 return;
             }
 
-            var row = Spawn(inputTemplate, label, description);
-            var input = row.input;
-            var shape = Nullable.GetUnderlyingType(type) ?? type;
-            input.contentType = ContentTypeFor(shape);
-            input.characterLimit = shape == typeof(char) ? 1 : 0;
-            if (input.placeholder is TMP_Text placeholder) placeholder.text = DebugValues.ReadableName(shape);
-            input.SetTextWithoutNotify(current);
+            var row = Spawn("input");
+            row.label = Ui.NewLabel("row__label", Describe(label, description));
+            row.Add(row.label);
+            var line = new VisualElement();
+            line.AddToClassList("row__line");
+            row.Add(line);
+            var input = row.input = new TextField { name = "Input" };
+            input.AddToClassList("row__input");
+            line.Add(input);
 
-            // GameObject/Component parse bằng GameObject.Find: tô màu theo từng phím là quét scene theo
-            // từng phím. Kiểu đó chỉ kiểm lúc chốt (onEndEdit) hoặc lúc bấm Run.
+            var shape = Nullable.GetUnderlyingType(type) ?? type;
+            // ponytail: chỉ đổi bàn phím ảo, không lọc ký tự như contentType của TMP — gõ sai thì chữ đỏ và không chốt.
+            input.keyboardType = KeyboardFor(shape);
+            input.maxLength = shape == typeof(char) ? 1 : -1;
+            input.textEdition.placeholder = DebugValues.ReadableName(shape);
+            input.SetValueWithoutNotify(current ?? string.Empty);
+
+            // GameObject/Component parse bằng GameObject.Find: tô màu theo từng phím là quét scene theo từng phím.
+            // Kiểu đó chỉ kiểm lúc chốt hoặc lúc bấm Run.
             var liveCheck = DebugValues.IsInlineValue(type);
-            var validColor = input.textComponent.color;
-            input.textComponent.color = !liveCheck || DebugValues.TryParse(current, type, out _, out _, allowVars)
-                ? validColor : InvalidColor;
-            input.onValueChanged.AddListener(value =>
+            input.EnableInClassList("row__input--invalid",
+                liveCheck && !DebugValues.TryParse(current, type, out _, out _, allowVars));
+            input.RegisterValueChangedCallback(e =>
             {
                 if (liveCheck)
-                    input.textComponent.color = DebugValues.TryParse(value, type, out _, out _, allowVars) ? validColor : InvalidColor;
-                onChanged?.Invoke(value);
+                    input.EnableInClassList("row__input--invalid", !DebugValues.TryParse(e.newValue, type, out _, out _, allowVars));
+                onChanged?.Invoke(e.newValue);
             });
-            if (onSubmit != null)
+            if (onSubmit == null) return;
+            // ponytail: không có Esc-huỷ như wasCanceled của TMP — máy không có phím Esc; PC gõ lại là được.
+            Ui.OnSubmit(input, value =>
             {
-                input.onEndEdit.AddListener(value =>
+                if (clearing || input.panel == null || value == current) return;
+                if (!DebugValues.TryParse(value, type, out _, out var error, allowVars))
                 {
-                    if (input.wasCanceled || value == current) return;
-                    if (!DebugValues.TryParse(value, type, out _, out var error, allowVars))
-                    {
-                        ShowResult($"{label}: {error}", true);
-                        return;
-                    }
-                    current = value;
-                    onSubmit(value);
-                });
-            }
+                    ShowResult($"{label}: {error}", true);
+                    return;
+                }
+                current = value;
+                onSubmit(value);
+            });
         }
 
-        private static TMP_InputField.ContentType ContentTypeFor(Type type)
+        private static TouchScreenKeyboardType KeyboardFor(Type type)
         {
             if (type == typeof(int) || type == typeof(uint) || type == typeof(long) || type == typeof(ulong) ||
                 type == typeof(short) || type == typeof(ushort) || type == typeof(byte) || type == typeof(sbyte))
-                return TMP_InputField.ContentType.IntegerNumber;
+                return TouchScreenKeyboardType.NumberPad;
             if (type == typeof(float) || type == typeof(double) || type == typeof(decimal))
-                return TMP_InputField.ContentType.DecimalNumber;
-            return TMP_InputField.ContentType.Standard;
+                return TouchScreenKeyboardType.DecimalPad;
+            return TouchScreenKeyboardType.Default;
         }
 
-        /// Description là dòng thứ hai, nhỏ và xám, nằm trong cùng Text với tên. Panel format thay vì
-        /// để chỗ gọi tự ghép markup: màu và size phụ thuộc template, chỗ gọi không cần biết.
-        private DebugHubRow Spawn(DebugHubRow template, string label, string description = null)
+        private DebugHubRow Spawn(string kind)
         {
-            DebugHubRow row;
-            if (pool.TryGetValue(template, out var stack) && stack.Count > 0)
-            {
-                row = stack.Pop();
-                Reset(row, template);
-            }
-            else
-            {
-                row = Instantiate(template, content);
-                row.Template = template;
-            }
-
-            row.transform.SetAsLastSibling();
-            row.gameObject.SetActive(true);
-            if (row.label)
-            {
-                row.label.text = string.IsNullOrEmpty(description)
-                    ? label
-                    : $"{label}\n<size={DescriptionSize}><color={DescriptionColor}>{description}</color></size>";
-            }
+            var row = new DebugHubRow(kind);
+            scroll.Add(row);
             spawnedRows.Add(row);
-            FitRowColumns(row, false);
             return row;
         }
 
-        private static void FitRowColumns(DebugHubRow row, bool hasDetail, bool compactDetail = false)
+        /// Row bấm được: nút chính chiếm hết bề ngang (cột chữ, chữ phụ ngắn, chevron); cột `…` gắn sau nếu cần.
+        private DebugHubRow Clickable(string kind, string label, string description, Action onClick)
         {
-            if (!row.label || !row.detail) return;
-            var hasMore = row.more && row.more.gameObject.activeSelf;
-            var chevron = row.transform.Find("Chevron") as RectTransform;
-            var right = hasMore ? MORE_COLUMN : 36f;
-            if (chevron)
+            var row = Spawn(kind);
+            row.button = Ui.NewButton("Main", "row__main", () => onClick?.Invoke());
+            Column(row.button, row, label, description);
+            row.Add(row.button);
+            return row;
+        }
+
+        /// Cột chữ: nhãn (kèm description là dòng thứ hai), chữ phụ dài nằm dưới.
+        private static void Column(VisualElement parent, DebugHubRow row, string label, string description)
+        {
+            row.column = new VisualElement();
+            row.column.AddToClassList("row__text");
+            row.label = Ui.NewLabel("row__label", Describe(label, description));
+            row.column.Add(row.label);
+            parent.Add(row.column);
+        }
+
+        private static string Describe(string label, string description) => string.IsNullOrEmpty(description)
+            ? label
+            : $"{label}\n<size={DescriptionSize}><color={DescriptionColor}>{description}</color></size>";
+
+        /// Chữ phụ: dưới nhãn (giá trị, tên object), hoặc cùng dòng bên phải khi ngắn (số command trong thư mục).
+        private static void Detail(DebugHubRow row, string text, bool compact)
+        {
+            row.detail = Ui.NewLabel("row__detail", text);
+            if (!compact)
             {
-                chevron.anchoredPosition = new Vector2(-right - 18f, 0f);
-                right += 48f;
-            }
-            var detail = row.detail.rectTransform;
-            if (compactDetail)
-            {
-                detail.anchorMin = new Vector2(1f, 0f);
-                detail.anchorMax = Vector2.one;
-                detail.offsetMin = new Vector2(-right - 104f, 8f);
-                detail.offsetMax = new Vector2(-right, -8f);
-                row.detail.alignment = TextAlignmentOptions.MidlineRight;
-                var compactLabel = row.label.rectTransform;
-                compactLabel.anchorMin = Vector2.zero;
-                compactLabel.anchorMax = Vector2.one;
-                compactLabel.offsetMin = new Vector2(INSET, 8f);
-                compactLabel.offsetMax = new Vector2(-right - 116f, -8f);
-                ((RectTransform)row.transform).sizeDelta = new Vector2(
-                    ((RectTransform)row.transform).sizeDelta.x, ROW_HEIGHT);
+                row.column.Add(row.detail);
                 return;
             }
-            detail.anchorMin = Vector2.zero;
-            detail.anchorMax = new Vector2(1f, 0f);
-            detail.offsetMin = new Vector2(INSET, 8f);
-            detail.offsetMax = new Vector2(-right, DETAIL_HEIGHT);
-            row.detail.alignment = TextAlignmentOptions.MidlineLeft;
-            var label = row.label.rectTransform;
-            label.anchorMax = Vector2.one;
-            label.offsetMin = new Vector2(INSET, hasDetail ? DETAIL_HEIGHT : 8f);
-            label.offsetMax = new Vector2(-right, -8f);
-            var rect = (RectTransform)row.transform;
-            rect.sizeDelta = new Vector2(rect.sizeDelta.x,
-                hasDetail ? VALUE_HEIGHT : ROW_HEIGHT);
+            row.detail.AddToClassList("row__detail--compact");
+            var parent = row.column.parent;
+            parent.Insert(parent.IndexOf(row.column) + 1, row.detail);
         }
 
-        /// Row cũ mang theo mọi thứ lần dựng trước đã sửa. Thiếu một dòng ở đây là một bug
-        /// "thỉnh thoảng row cao bất thường / bấm ra hành động của page khác".
-        private static void Reset(DebugHubRow row, DebugHubRow template)
+        /// Cột `…` / nút icon ở mép phải: vùng bấm riêng. Row nhập liệu đặt nó cạnh ô nhập.
+        private static Button More(DebugHubRow row, Action action, string text)
         {
-            var rect = (RectTransform)row.transform;
-            var source = (RectTransform)template.transform;
-            rect.sizeDelta = source.sizeDelta;
-
-            if (row.label)
-            {
-                row.label.color = template.label.color;
-                row.label.textWrappingMode = template.label.textWrappingMode;
-                row.label.overflowMode = template.label.overflowMode;
-                row.label.rectTransform.offsetMax = template.label.rectTransform.offsetMax;
-                if (row.label.TryGetComponent<LayoutElement>(out var element) &&
-                    template.label.TryGetComponent<LayoutElement>(out var sourceElement))
-                    element.preferredHeight = sourceElement.preferredHeight;
-            }
-            if (row.detail) row.detail.text = string.Empty;
-            if (row.input)
-            {
-                row.input.contentType = template.input.contentType;
-                row.input.characterLimit = template.input.characterLimit;
-                row.input.textComponent.color = template.input.textComponent.color;
-                ((RectTransform)row.input.transform).offsetMax = ((RectTransform)template.input.transform).offsetMax;
-            }
-            if (row.more)
-            {
-                row.more.gameObject.SetActive(false);
-                var label = row.more.GetComponent<TMP_Text>();
-                var sourceLabel = template.more ? template.more.GetComponent<TMP_Text>() : null;
-                if (label && sourceLabel)
-                {
-                    label.enabled = true;
-                    label.text = sourceLabel.text;
-                    label.color = sourceLabel.color;
-                }
-                var icon = row.more.GetComponentInChildren<DebugHubIcon>(true);
-                if (icon) icon.gameObject.SetActive(false);
-            }
-        }
-
-        private static void ReleaseListeners(DebugHubRow row)
-        {
-            if (row.button) row.button.onClick.RemoveAllListeners();
-            if (row.toggle) row.toggle.onValueChanged.RemoveAllListeners();
-            if (row.more) row.more.onClick.RemoveAllListeners();
-            if (!row.input) return;
-            row.input.onValueChanged.RemoveAllListeners();
-            row.input.onEndEdit.RemoveAllListeners();
+            row.more?.RemoveFromHierarchy();
+            row.more = Ui.NewButton("More", "row__more", action, text);
+            (row.input != null ? row.input.parent : row).Add(row.more);
+            return row.more;
         }
 
         #endregion

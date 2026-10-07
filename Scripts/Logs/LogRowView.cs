@@ -1,55 +1,75 @@
-using TMPro;
-using UnityEngine;
-using UnityEngine.UI;
+using UnityEngine.UIElements;
 
 namespace Hlight.Debug.Hub
 {
-    /// Một hàng của trang log. LogView giữ ~15 cái và gán lại khi cuộn — Bind chỉ gán chuỗi đã tính sẵn ở
-    /// LogItem, không dựng gì mới.
-    public class LogRowView : MonoBehaviour
+    /// Một hàng của trang log. ListView giữ ~15 cái và gán lại khi cuộn — Bind chỉ gán chuỗi đã tính sẵn ở LogItem,
+    /// không dựng gì mới. Màu theo class (USS), không gán màu trong code.
+    internal sealed class LogRowView : VisualElement
     {
-        /// Đặc, không dùng alpha: project ở linear color space nên uGUI trộn alpha trong linear, 8% đỏ ra màu
-        /// nâu đỏ đậm gấp mấy lần mockup. Đây là 8% #E5484D trên nền panel #171F2C trộn theo sRGB.
-        private static readonly Color ErrorTint = Palette.ToColor("#28222F");
-        private static readonly Color ErrorText = new(1f, 0.79f, 0.80f);
-        private static readonly Color Mint = new(0.60f, 0.87f, 0.83f);
-        private static readonly Color Muted = Palette.ToColor(Palette.MUTED);
-        private static readonly Color Dim = Palette.ToColor(Palette.DIM);
-        private static readonly Color Warn = Palette.ToColor(Palette.WARN);
-        private static readonly Color Bad = Palette.ToColor(Palette.BAD);
-
-        [SerializeField] internal Button button;
-        [SerializeField] private Image background;
-        [SerializeField] private GameObject selected;
-        [SerializeField] private GameObject entryGroup;
-        [SerializeField] private DebugHubIcon icon;
-        [SerializeField] private TMP_Text message;
-        [SerializeField] private TMP_Text meta;
-        [SerializeField] private GameObject repeatGroup;
-        [SerializeField] private TMP_Text repeat;
-        [SerializeField] private GameObject markerGroup;
-        [SerializeField] private GameObject markerLeft;
-        [SerializeField] private GameObject markerRight;
-        [SerializeField] private TMP_Text marker;
-
         /// Hàng mô hình đang hiện ở ô này, cùng Version và trạng thái chọn lúc gán: trùng hết thì khỏi gán lại.
         internal int Index = -1;
         internal int Version = -1;
         internal bool Selected;
 
+        internal readonly Button button;
+        private readonly VisualElement selected;
+        private readonly VisualElement entryGroup;
+        private readonly VisualElement repeatGroup;
+        private readonly VisualElement markerGroup;
+        private readonly VisualElement markerLeft;
+        private readonly VisualElement markerRight;
+        private readonly HubIcon icon;
+        private readonly Label message;
+        private readonly Label meta;
+        private readonly Label repeat;
+        private readonly Label marker;
+
+        internal LogRowView(System.Action<LogRowView> clicked)
+        {
+            AddToClassList("log-row");
+            button = Ui.NewButton("Row", "log-row__main", () => clicked(this));
+            Add(button);
+            selected = Part(button, "log-row__selected");
+            Part(button, "log-row__divider");
+
+            entryGroup = Part(button, "log-row__entry");
+            icon = new HubIcon(DebugHubIcon.Symbol.Info);
+            icon.AddToClassList("log-row__icon");
+            entryGroup.Add(icon);
+            var text = Part(entryGroup, "log-row__text");
+            text.Add(message = Ui.NewLabel("log-row__message"));
+            var line = Part(text, "log-row__meta-line");
+            line.Add(meta = Ui.NewLabel("log-row__meta"));
+            repeatGroup = Part(line, "log-row__repeat");
+            repeatGroup.Add(repeat = Ui.NewLabel("log-row__repeat-label"));
+
+            markerGroup = Part(button, "log-row__marker");
+            markerLeft = Part(markerGroup, "log-row__rule");
+            markerGroup.Add(marker = Ui.NewLabel("log-row__marker-label"));
+            markerRight = Part(markerGroup, "log-row__rule");
+        }
+
+        private static VisualElement Part(VisualElement parent, string className)
+        {
+            var part = new VisualElement { pickingMode = PickingMode.Ignore };
+            part.AddToClassList(className);
+            parent.Add(part);
+            return part;
+        }
+
         internal void BindEntry(LogItem item, string query, bool isSelected, bool showRepeat)
         {
-            entryGroup.SetActive(true);
-            markerGroup.SetActive(false);
+            entryGroup.Show(true);
+            markerGroup.Show(false);
             var error = item.Group == LogGroup.Error;
-            background.color = error ? ErrorTint : Color.clear;
-            icon.symbol = item.Group == LogGroup.Error ? DebugHubIcon.Symbol.Error
-                : item.Group == LogGroup.Warning ? DebugHubIcon.Symbol.Warning
-                : DebugHubIcon.Symbol.Info;
-            icon.color = error ? Bad : item.Group == LogGroup.Warning ? Warn : Dim;
-            message.color = error ? ErrorText : Color.white;
-            // Không tìm: gán chuỗi đã cache ở LogItem, cuộn không cấp phát. Đang tìm thì tô cả nơi gọi —
-            // log khớp chỉ nhờ nơi gọi mà không tô gì thì đọc như lọc sai.
+            var warning = item.Group == LogGroup.Warning;
+            EnableInClassList("log-row--error", error);
+            icon.symbol = error ? DebugHubIcon.Symbol.Error : warning ? DebugHubIcon.Symbol.Warning : DebugHubIcon.Symbol.Info;
+            icon.EnableInClassList("icon--bad", error);
+            icon.EnableInClassList("icon--warn", warning);
+            message.EnableInClassList("log-row__message--error", error);
+            // Không tìm: gán chuỗi đã cache ở LogItem, cuộn không cấp phát. Đang tìm thì tô cả nơi gọi — log khớp chỉ
+            // nhờ nơi gọi mà không tô gì thì đọc như lọc sai.
             if (query.Length == 0)
             {
                 message.text = item.EscapedPreview;
@@ -61,23 +81,23 @@ namespace Hlight.Debug.Hub
                 meta.text = item.Caller.Length == 0 ? item.Time : $"{item.Time} – {LogText.Highlight(item.Caller, query)}";
             }
             var repeated = showRepeat && item.Repeat > 1;
-            repeatGroup.SetActive(repeated);
+            repeatGroup.Show(repeated);
             if (repeated) repeat.text = "×" + LogText.Count(item.Repeat);
-            selected.SetActive(isSelected);
+            selected.Show(isSelected);
         }
 
         /// Vạch command (mint, có hai đường kẻ) hoặc dòng ghi chú đầu danh sách (xám, không kẻ).
         /// <paramref name="line"/> đã escape sẵn — vạch command lấy LogItem.MarkerLine đã cache.
         internal void BindMarker(string line, bool command, bool isSelected)
         {
-            entryGroup.SetActive(false);
-            markerGroup.SetActive(true);
-            background.color = Color.clear;
-            markerLeft.SetActive(command);
-            markerRight.SetActive(command);
-            marker.color = command ? Mint : Muted;
+            entryGroup.Show(false);
+            markerGroup.Show(true);
+            EnableInClassList("log-row--error", false);
+            markerLeft.Show(command);
+            markerRight.Show(command);
+            marker.EnableInClassList("log-row__marker-label--command", command);
             marker.text = line;
-            selected.SetActive(isSelected);
+            selected.Show(isSelected);
         }
     }
 }

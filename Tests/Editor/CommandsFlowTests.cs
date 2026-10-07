@@ -2,11 +2,10 @@ using System.Collections.Generic;
 using System.Reflection;
 using System.Linq;
 using NUnit.Framework;
-using TMPro;
 using UnityEditor;
 using UnityEngine;
 using UnityEngine.TestTools;
-using UnityEngine.UI;
+using UnityEngine.UIElements;
 
 namespace Hlight.Debug.Hub.Tests
 {
@@ -39,8 +38,11 @@ namespace Hlight.Debug.Hub.Tests
         private readonly List<DebugNode> registered = new();
         private GameObject instance;
         private DebugHubPanel panel;
-        private Transform content;
         private string lastCommandBackup;
+
+        private TextField[] Inputs() => TestPanel.Rows(panel).Where(r => r.input != null).Select(r => r.input).ToArray();
+
+        private string Title => ((Label)TestPanel.Field(panel, "title")).text;
 
         private T Track<T>(T node) where T : DebugNode
         {
@@ -66,7 +68,6 @@ namespace Hlight.Debug.Hub.Tests
             var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(PREFAB_PATH);
             instance = Object.Instantiate(prefab);
             panel = instance.GetComponentInChildren<DebugHubPanel>(true);
-            content = panel.transform.Find("Window/Scroll View/Viewport/Content");
         }
 
         [TearDown]
@@ -106,13 +107,10 @@ namespace Hlight.Debug.Hub.Tests
             Assert.AreEqual("flowtest", row.label.text, "tên thư mục không được kèm số");
             Assert.IsNotNull(row.detail, "row nav phải có cột chữ phụ");
             Assert.AreEqual("4", row.detail.text);
-            Assert.AreEqual(TextAlignmentOptions.MidlineRight, row.detail.alignment);
-            var labelCorners = new Vector3[4];
-            var detailCorners = new Vector3[4];
-            row.label.rectTransform.GetWorldCorners(labelCorners);
-            row.detail.rectTransform.GetWorldCorners(detailCorners);
-            Assert.Greater(detailCorners[2].y, labelCorners[0].y);
-            Assert.LessOrEqual(labelCorners[2].x, detailCorners[0].x);
+            Assert.IsTrue(row.detail.ClassListContains("row__detail--compact"), "số ngắn phải cùng dòng với tên");
+            TestPanel.Layout(panel);
+            Assert.AreEqual(row.label.worldBound.center.y, row.detail.worldBound.center.y, 4f);
+            Assert.LessOrEqual(row.label.worldBound.xMax, row.detail.worldBound.xMin + 0.5f);
         }
 
         [Test]
@@ -125,11 +123,10 @@ namespace Hlight.Debug.Hub.Tests
             {
                 panel.Show(CommandsPage.Root());
                 var row = TestPanel.Rows(panel).First(r => r.label.text == "flowtest");
-                Assert.IsTrue(row.more.gameObject.activeSelf);
-                Assert.IsTrue(row.more.targetGraphic.enabled);
-                Assert.IsTrue(row.more.targetGraphic.raycastTarget);
+                Assert.IsTrue(row.more.Shown());
+                Assert.AreEqual(PickingMode.Position, row.more.pickingMode, "sao phải nhận chạm");
 
-                row.more.onClick.Invoke();
+                TestPanel.Click(row.more);
 
                 Assert.IsTrue(CommandCategoryFavorites.Contains("flowtest"));
                 Assert.IsTrue(TestPanel.LabelsOf(panel).Any(label => label.Contains("Yêu thích")));
@@ -149,11 +146,13 @@ namespace Hlight.Debug.Hub.Tests
 
             var row = TestPanel.Rows(panel).First(r => r.label.text.StartsWith("flag"));
             Assert.IsNotNull(row.knob, "switch phải có núm");
-            var off = row.knob.anchoredPosition.x;
+            TestPanel.Layout(panel);
+            var off = row.knob.worldBound.x;
 
-            row.toggle.isOn = true;
+            row.toggle.value = true;
+            TestPanel.Layout(panel);
 
-            Assert.Greater(row.knob.anchoredPosition.x, off + 1f, "núm phải chạy sang phải khi bật");
+            Assert.Greater(row.knob.worldBound.x, off + 40f, "núm phải chạy sang phải khi bật");
         }
 
         /// Chạy xong thì đóng panel để nhìn game (DismissMode mặc định của node dạng action).
@@ -234,10 +233,10 @@ namespace Hlight.Debug.Hub.Tests
             TestPanel.ClickRowContaining(panel, "flowtest");
             TestPanel.ClickRowContaining(panel, "takeint");
 
-            var input = content.GetComponentsInChildren<TMP_InputField>(false).Single();
-            Assert.AreEqual(TMP_InputField.ContentType.IntegerNumber, input.contentType);
+            var input = Inputs().Single();
+            Assert.AreEqual(TouchScreenKeyboardType.NumberPad, input.keyboardType);
 
-            input.text = "7";
+            input.value = "7";
             TestPanel.ClickRowContaining(panel, "Chạy");
 
             Assert.AreEqual(7, lastInt);
@@ -251,9 +250,9 @@ namespace Hlight.Debug.Hub.Tests
             TestPanel.ClickRowContaining(panel, "flowtest");
 
             var toggle = TestPanel.Rows(panel).First(r => r.label.text.StartsWith("flag")).toggle;
-            Assert.IsFalse(toggle.isOn, "switch phải hiện state hiện tại (đang tắt)");
+            Assert.IsFalse(toggle.value, "switch phải hiện state hiện tại (đang tắt)");
 
-            toggle.isOn = true;
+            toggle.value = true;
 
             Assert.IsTrue(toggled, "bật switch là áp ngay, không cần nút Run");
             Assert.IsTrue(panel.IsOpen, "row bật/tắt phải ở lại page");
@@ -271,12 +270,12 @@ namespace Hlight.Debug.Hub.Tests
             TestPanel.ClickRowContaining(panel, "flowtest");
             TestPanel.ClickRowContaining(panel, "mixed");
 
-            content.GetComponentsInChildren<TMP_InputField>(false).Single().text = "7";
+            Inputs().Single().value = "7";
 
             TestPanel.ClickRowContaining(panel, "type:");
             TestPanel.ClickRowContaining(panel, nameof(LogType.Exception));
 
-            Assert.AreEqual("7", content.GetComponentsInChildren<TMP_InputField>(false).Single().text,
+            Assert.AreEqual("7", Inputs().Single().value,
                 "typed value must survive the trip to the choice page");
 
             TestPanel.ClickRowContaining(panel, "Chạy");
@@ -291,12 +290,12 @@ namespace Hlight.Debug.Hub.Tests
             panel.Show(CommandsPage.Root());
             TestPanel.ClickRowContaining(panel, "flowtest");
             TestPanel.ClickRowContaining(panel, "takeint");
-            content.GetComponentsInChildren<TMP_InputField>(false).Single().text = "13";
+            Inputs().Single().value = "13";
             panel.Pop();
 
             TestPanel.ClickRowContaining(panel, "takeint");
 
-            Assert.AreEqual("13", content.GetComponentsInChildren<TMP_InputField>(false).Single().text);
+            Assert.AreEqual("13", Inputs().Single().value);
         }
 
         [Test]
@@ -322,14 +321,14 @@ namespace Hlight.Debug.Hub.Tests
             panel.Show(CommandsPage.Root());
             TestPanel.ClickRowContaining(panel, "flowtest");
             TestPanel.ClickRowContaining(panel, "takeint");
-            var title = panel.transform.Find("Window/Header/Title").GetComponent<TMP_Text>();
-            Assert.AreEqual("takeint", title.text);
+            Assert.AreEqual("takeint", Title);
 
             panel.Close();
             panel.Show(CommandsPage.Root());
 
-            Assert.AreEqual("takeint", title.text, "mở lại phải ở đúng page cũ");
-            Assert.AreEqual(1, content.GetComponentsInChildren<TMP_InputField>(false).Length);
+            Assert.AreEqual("takeint", Title, "mở lại phải ở đúng page cũ");
+            Assert.AreEqual(1, Inputs().Length);
+            Assert.AreEqual(1, TestPanel.ScrollOf(panel).contentContainer.Query<TextField>().ToList().Count);
         }
 
         [Test]
@@ -341,7 +340,7 @@ namespace Hlight.Debug.Hub.Tests
 
             panel.ShowFromRoot(CommandsPage.Root());
 
-            Assert.AreEqual("Commands", panel.transform.Find("Window/Header/Title").GetComponent<TMP_Text>().text);
+            Assert.AreEqual("Commands", Title);
         }
 
         /// Spec (2026-09-22-debug-hub-redesign-design.md:20) "Bỏ root page cũ — gốc panel chính là
@@ -357,7 +356,7 @@ namespace Hlight.Debug.Hub.Tests
             openCommandTree.Invoke(hub, null);
 
             Assert.IsTrue(panel.IsOpen);
-            Assert.AreEqual("Commands", panel.transform.Find("Window/Header/Title").GetComponent<TMP_Text>().text,
+            Assert.AreEqual("Commands", Title,
                 "entry phải mở thẳng cây command, không qua trang menu trung gian");
             Assert.IsNull(typeof(DebugHub).GetMethod("RootPage", BindingFlags.NonPublic | BindingFlags.Instance),
                 "trang menu 'Debug Hub' cũ phải bị xoá hẳn, không chỉ ngừng gọi tới");
@@ -366,19 +365,12 @@ namespace Hlight.Debug.Hub.Tests
         [Test]
         public void Background_ClosesPanel_RegardlessOfStackDepth()
         {
-            // EditMode không gọi Awake khi Instantiate prefab (có lần gọi, có lần không, tuỳ domain
-            // reload) nên gọi tay để listener của background chắc chắn được gắn. Gọi hai lần cũng
-            // không sao vì Close() không phải thao tác cộng dồn — khác Pop(), nên test nút back
-            // không dùng cách này.
-            typeof(DebugHubPanel).GetMethod("Awake", BindingFlags.NonPublic | BindingFlags.Instance)
-                .Invoke(panel, null);
-
             panel.Show(CommandsPage.Root());
             TestPanel.ClickRowContaining(panel, "flowtest");
             TestPanel.ClickRowContaining(panel, "takeint");
-            Assert.AreEqual(1, content.GetComponentsInChildren<TMP_InputField>(false).Length, "should be on the params page");
+            Assert.AreEqual(1, Inputs().Length, "should be on the params page");
 
-            panel.transform.Find("BG").GetComponent<Button>().onClick.Invoke();
+            TestPanel.Click(TestPanel.Find<Button>(panel, "BG"));
 
             Assert.IsFalse(panel.IsOpen, "background must close the panel even from a deep page");
         }
@@ -393,40 +385,36 @@ namespace Hlight.Debug.Hub.Tests
                 page.AddField("c", typeof(int), "0", _ => { });
             }));
 
-            LayoutRebuilder.ForceRebuildLayoutImmediate(content as RectTransform);
+            TestPanel.Layout(panel);
 
             var rows = TestPanel.Rows(panel);
             Assert.AreEqual(3, rows.Count);
-            var total = 0f;
-            foreach (var row in rows)
+            for (var i = 0; i < rows.Count; i++)
             {
-                var rect = (RectTransform)row.transform;
-                Assert.GreaterOrEqual(rect.rect.height, ROW_HEIGHT - 0.5f,
-                    $"row '{row.label.text}' is {rect.rect.height} tall, below the {ROW_HEIGHT} touch target");
-                total += rect.rect.height;
+                var height = rows[i].layout.height;
+                Assert.GreaterOrEqual(height, ROW_HEIGHT - 0.5f,
+                    $"row '{rows[i].label.text}' is {height} tall, below the {ROW_HEIGHT} touch target");
+                if (i > 0)
+                    Assert.GreaterOrEqual(rows[i].worldBound.yMin, rows[i - 1].worldBound.yMax - 0.5f,
+                        $"row '{rows[i].label.text}' đè lên row trước");
             }
-
-            var contentHeight = ((RectTransform)content).rect.height;
-            Assert.GreaterOrEqual(contentHeight, total, "content must be tall enough to hold every row");
         }
 
         /// Back phải nhìn thấy được, không chỉ dựa vào việc bấm ra ngoài panel.
         [Test]
         public void BackButton_HiddenOnRootPage_VisibleDeeper_AndPops()
         {
-            var back = panel.transform.Find("Window/Header/Back").GetComponent<Button>();
-
             panel.Show(CommandsPage.Root());
-            Assert.IsFalse(back.gameObject.activeSelf, "root page has nowhere to go back to");
+            var back = TestPanel.Find<Button>(panel, "Back");
+            Assert.IsFalse(back.Shown(), "root page has nowhere to go back to");
 
             TestPanel.ClickRowContaining(panel, "flowtest");
-            Assert.IsTrue(back.gameObject.activeSelf, "sub page must show the back button");
+            Assert.IsTrue(back.Shown(), "sub page must show the back button");
 
-            // Không bấm back.onClick: EditMode instantiate prefab đã chạy Awake nên gọi Awake tay lần
-            // nữa sẽ gắn listener Pop hai lần và pop hai tầng.
-            panel.Pop();
+            TestPanel.Click(back);
             Assert.IsTrue(TestPanel.LabelsOf(panel).Contains("flowtest"), "back must return to the folder list");
-            Assert.IsFalse(back.gameObject.activeSelf);
+            Assert.AreEqual(1, panel.StackDepth, "một lần bấm back chỉ lùi một tầng");
+            Assert.IsFalse(back.Shown());
         }
 
         [Test]
@@ -450,7 +438,7 @@ namespace Hlight.Debug.Hub.Tests
             panel.ShowFromRoot(CommandsPage.Root());
             TestPanel.ClickRowContaining(panel, "view");
 
-            TestPanel.Rows(panel)[0].toggle.onValueChanged.Invoke(true);
+            TestPanel.Rows(panel)[0].toggle.value = true;
 
             Assert.IsTrue(on);
         }
@@ -491,8 +479,7 @@ namespace Hlight.Debug.Hub.Tests
 
             TestPanel.ClickRowContaining(panel, "search.deep.thing");
 
-            var title = panel.transform.Find("Window/Header/Title").GetComponent<TMP_Text>();
-            Assert.AreEqual("thing", title.text,
+            Assert.AreEqual("thing", Title,
                 "mở từ kết quả search không được để full path rò vào tiêu đề trang sau");
         }
 
@@ -506,8 +493,7 @@ namespace Hlight.Debug.Hub.Tests
 
             TestPanel.ClickRowContaining(panel, "1 args");
 
-            var title = panel.transform.Find("Window/Header/Title").GetComponent<TMP_Text>();
-            Assert.AreEqual("y", title.text,
+            Assert.AreEqual("y", Title,
                 "nhãn '(1 args)' chỉ ở trên row, không được rò vào tiêu đề trang params");
         }
 

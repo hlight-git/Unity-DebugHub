@@ -52,9 +52,9 @@ namespace Hlight.Debug.Hub.Tests
         {
             panel.ShowFromRoot(ObjectsPage.Root());
             TestPanel.ClickRowContaining(panel, "Nhập address");
-            TestPanel.Rows(panel).First(row => row.input).input.text = ROOT;
+            TestPanel.Rows(panel).First(row => row.input != null).input.value = ROOT;
             panel.Refresh();
-            Assert.AreEqual(ROOT, TestPanel.Rows(panel).First(row => row.input).input.text);
+            Assert.AreEqual(ROOT, TestPanel.Rows(panel).First(row => row.input != null).input.value);
         }
 
         [Test]
@@ -111,7 +111,7 @@ namespace Hlight.Debug.Hub.Tests
             Vars.Bind("v", 7);
 
             panel.ShowFromRoot(ObjectsPage.Root());
-            TestPanel.Rows(panel).First(r => r.label.text.StartsWith("$v")).more.onClick.Invoke();
+            TestPanel.Click(TestPanel.Rows(panel).First(r => r.label.text.StartsWith("$v")).more);
             TestPanel.ClickRowContaining(panel, "Bỏ biến");
 
             Assert.AreEqual(0, Vars.All.Count);
@@ -134,7 +134,7 @@ namespace Hlight.Debug.Hub.Tests
         {
             panel.ShowFromRoot(ObjectsPage.Root());
             TestPanel.ClickRowContaining(panel, "Nhập address");
-            TestPanel.Rows(panel).First(row => row.input).input.onEndEdit.Invoke(ROOT);
+            TestPanel.Submit(TestPanel.Rows(panel).First(row => row.input != null).input, ROOT);
             TestPanel.ClickRowContaining(panel, "Mở");
 
             Assert.IsTrue(TestPanel.LabelsOf(panel).Exists(l => l.Contains("Number")));
@@ -152,7 +152,7 @@ namespace Hlight.Debug.Hub.Tests
             {
                 panel.ShowFromRoot(ObjectsPage.Root());
                 TestPanel.ClickRowContaining(panel, "Nhập address");
-                TestPanel.Rows(panel).First(row => row.input).input.onEndEdit.Invoke("$fx.Box");
+                TestPanel.Submit(TestPanel.Rows(panel).First(row => row.input != null).input, "$fx.Box");
                 TestPanel.ClickRowContaining(panel, "Mở");
 
                 var labels = TestPanel.LabelsOf(panel);
@@ -192,7 +192,7 @@ namespace Hlight.Debug.Hub.Tests
             Assert.IsNotNull(row.input, "Explosive là int — phải là ô nhập tại chỗ");
 
             LogAssert.Expect(LogType.Exception, "Exception: bùm");
-            row.input.onEndEdit.Invoke("9");
+            TestPanel.Submit(row.input, "9");
 
             StringAssert.Contains("bùm", panel.LastResult);
         }

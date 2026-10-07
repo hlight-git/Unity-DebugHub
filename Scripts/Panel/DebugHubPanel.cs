@@ -1,8 +1,7 @@
 using System;
 using System.Collections.Generic;
-using TMPro;
 using UnityEngine;
-using UnityEngine.UI;
+using UnityEngine.UIElements;
 
 namespace Hlight.Debug.Hub
 {
@@ -13,55 +12,24 @@ namespace Hlight.Debug.Hub
     /// row nền accent = hành động chính của page (một cái mỗi page), row tối + switch = bật/tắt.
     public partial class DebugHubPanel : MonoBehaviour
     {
-        /// Tên của command chạy ngay. Đủ để đọc ra "bấm là chạy" mà không phải tô nền cả row.
-        private static readonly Color AccentColor = new Color(0.60f, 0.87f, 0.83f);
-
-        [SerializeField] private Button backgroundButton;
-        [SerializeField] private Button backButton;
-        [SerializeField] private TMP_Text title;
-        [Tooltip("Dòng address dưới tiêu đề; bấm là copy.")]
-        [SerializeField] private TMP_Text subtitle;
-        [SerializeField] private ScrollRect scrollRect;
-        [SerializeField] private RectTransform content;
-        [SerializeField] private RectTransform window;
+        [SerializeField] private HubDocument document;
         [Tooltip("Phần chiều cao màn hình tối đa mà panel được chiếm; quá thì scroll.")]
         [SerializeField, Range(0.5f, 1f)] private float maxScreenHeight = 0.85f;
         [SerializeField, Min(320f)] private float maxWindowWidth = 1080f;
         [Tooltip("Dòng kết quả nổi ở đáy màn hình. Nằm ngoài panel nên vẫn thấy sau khi panel đóng.")]
         [SerializeField] private DebugHubToast toast;
 
-        [Header("Log")]
-        [SerializeField] private LogView logView;
-        [SerializeField] private Button logButton;
-        [Tooltip("Số lỗi chưa xem trên nút Log. Ẩn/hiện qua object cha (Badge).")]
-        [SerializeField] private TMP_Text logBadge;
-        [SerializeField] private Button moreButton;
-        [Tooltip("Hàng nút ghim đáy window, ngoài vùng cuộn (trang chi tiết log). Tắt mặc định; bật qua ShowBar.")]
-        [SerializeField] private DebugHubBar footer;
-
-        [Header("Header")]
-        [SerializeField] private TMP_InputField searchInput;
-        [SerializeField] private Button searchButton;
-        [SerializeField] private Button advancedButton;
-        [SerializeField] private Button helpButton;
-        [SerializeField] private Button closeButton;
-
         private string query = string.Empty;
-
-        [Header("Row templates (inactive children of content)")]
-        [SerializeField] private DebugHubRow buttonTemplate;
-        [SerializeField] private DebugHubRow navTemplate;
-        [SerializeField] private DebugHubRow actionTemplate;
-        [SerializeField] private DebugHubRow toggleTemplate;
-        [SerializeField] private DebugHubRow inputTemplate;
-        [SerializeField] private DebugHubRow textTemplate;
 
         private sealed class PageState
         {
             public DebugPage Page;
             public string Query = string.Empty;
             public bool SearchOpen;
-            public float Scroll = 1f;
+
+            /// Px từ đầu danh sách (UI Toolkit: 0 = đầu).
+            public float Scroll;
+
             public int Offset;
         }
 
@@ -70,8 +38,8 @@ namespace Hlight.Debug.Hub
         private bool refreshLater;
         private string pendingQuery;
         private float searchDue;
-        private Vector2 fittedCanvasSize;
         private string lastBuildError;
+        private float restoreTo;
 
         public bool IsOpen => gameObject.activeSelf;
 
@@ -90,8 +58,7 @@ namespace Hlight.Debug.Hub
         /// inspect) — bấm vào thì mở log ở cuối.
         internal long LastResultSeq { get; private set; }
 
-        /// Số tầng đang mở. Test dùng để biết một cú bấm đã pop hay chưa thay vì giả định
-        /// Awake có chạy hay không.
+        /// Số tầng đang mở. Test dùng để biết một cú bấm đã pop hay chưa.
         internal int StackDepth => stack.Count;
 
         /// Từ khoá của trang hiện tại. Ô nhập ở Header để giữ focus khi content được dựng lại.
@@ -105,12 +72,13 @@ namespace Hlight.Debug.Hub
                 pendingQuery = null;
                 if (query == value) return;
                 query = value;
-                searchInput.SetTextWithoutNotify(query);
+                Build();
+                searchInput.SetValueWithoutNotify(query);
                 if (stack.Count == 0) return;
                 stack.Peek().Offset = 0;
                 if (query.Length > 0) stack.Peek().SearchOpen = true;
                 Rebuild();
-                RestoreScroll(1f);
+                RestoreScroll(0f);
             }
         }
 
@@ -118,70 +86,24 @@ namespace Hlight.Debug.Hub
         {
             if (stack.Count == 0 || !stack.Peek().Page.Searchable) return;
             stack.Peek().SearchOpen = true;
-            searchInput.gameObject.SetActive(true);
-            LayoutHeader(stack.Peek().Page);
-            FitWindowToContent();
-            searchInput.SetTextWithoutNotify(query);
-            searchInput.Select();
-            searchInput.ActivateInputField();
+            searchRow.Show(true);
+            searchButton.EnableInClassList("hub-tool--on", true);
+            searchInput.SetValueWithoutNotify(query);
+            searchInput.Focus();
         }
 
         internal void CloseSearch()
         {
             if (stack.Count > 0) stack.Peek().SearchOpen = false;
-            searchInput.gameObject.SetActive(false);
-            title.gameObject.SetActive(true);
+            Build();
+            searchRow.Show(false);
+            searchButton.EnableInClassList("hub-tool--on", false);
             Query = string.Empty;
-            if (stack.Count > 0)
-            {
-                LayoutHeader(stack.Peek().Page);
-                FitWindowToContent();
-            }
-        }
-
-        private void Awake()
-        {
-            backgroundButton.onClick.AddListener(Close);
-            backButton.onClick.AddListener(Pop);
-            closeButton.onClick.AddListener(Close);
-
-            searchButton.onClick.AddListener(() =>
-            {
-                if (searchInput.gameObject.activeSelf) CloseSearch();
-                else OpenSearch();
-            });
-            searchInput.onValueChanged.AddListener(value =>
-            {
-                pendingQuery = value;
-                searchDue = Time.unscaledTime + 0.12f;
-            });
-            helpButton.onClick.AddListener(() => Push(HelpPage.Build()));
-            if (subtitle.TryGetComponent<Button>(out var copy))
-            {
-                copy.onClick.AddListener(() =>
-                {
-                    if (stack.Count == 0 || string.IsNullOrEmpty(stack.Peek().Page.Subtitle)) return;
-                    GUIUtility.systemCopyBuffer = stack.Peek().Page.Subtitle;
-                    ShowResult("đã copy address", false);
-                });
-            }
-            advancedButton.onClick.AddListener(() => Push(AdvancedPage.Root()));
-            logButton.onClick.AddListener(() => Push(LogPage.Build()));
-            moreButton.onClick.AddListener(() =>
-            {
-                if (stack.Count > 0) stack.Peek().Page.More?.Invoke(this);
-            });
         }
 
         private void Update()
         {
             if (!IsOpen || stack.Count == 0) return;
-            if (((RectTransform)transform).rect.size != fittedCanvasSize)
-            {
-                var position = scrollRect.verticalNormalizedPosition;
-                FitWindowToContent();
-                RestoreScroll(position);
-            }
             if (pendingQuery != null)
             {
                 if (Time.unscaledTime >= searchDue) Query = pendingQuery;
@@ -191,23 +113,25 @@ namespace Hlight.Debug.Hub
             if (Time.unscaledTime < nextRefresh) return;
             nextRefresh = Time.unscaledTime + 0.25f;
 
-            // Chỉ bỏ nhịp khi người dùng đang **gõ**. currentSelectedGameObject != null là sai:
-            // Button/Toggle cũng giữ selection sau khi bấm nên panel sẽ đứng hình vĩnh viễn.
-            foreach (var row in spawnedRows)
-            {
-                if (row && row.input && row.input.isFocused) return;
-            }
-            // KHÔNG chặn theo searchInput: nó nằm trong Header, **ngoài** `content`, nên Rebuild() không
-            // đụng tới nó và focus không mất. Chặn ở đây là trang bộ chọn không bao giờ hiện được kết quả
-            // gợi ý (kết quả về từ thread nền đúng lúc người dùng đang gõ).
+            // Chỉ bỏ nhịp khi người dùng đang **gõ** trong nội dung. Ô tìm nằm ở header, ngoài vùng dựng lại: chặn theo
+            // nó là trang bộ chọn không bao giờ hiện được gợi ý về từ thread nền đúng lúc đang gõ.
+            if (TypingInContent()) return;
 
             refreshLater = false;
             Refresh();
         }
 
-        /// Xin **một** nhịp dựng lại ở lượt refresh kế tiếp, cho trang không Live. Trang bộ chọn gọi cái
-        /// này khi còn chờ gợi ý từ thread nền, và thôi gọi khi kết quả đã về — Live 4 lần/giây trên một
-        /// danh sách 170 assembly là ~0,35 s mỗi nhịp, trong khi chỉ lúc chờ mới cần dựng lại.
+        /// Trang log mở thì danh sách kéo log mới mỗi frame — sau Update để thấy cả log in trong frame này.
+        private void LateUpdate() => logView.Tick();
+
+        private bool TypingInContent()
+        {
+            var focused = overlay.focusController?.focusedElement as VisualElement;
+            return focused != null && scroll.contentContainer.Contains(focused);
+        }
+
+        /// Xin **một** nhịp dựng lại ở lượt refresh kế tiếp, cho trang không Live. Trang bộ chọn gọi cái này khi còn chờ
+        /// gợi ý từ thread nền, và thôi gọi khi kết quả đã về.
         internal void RefreshLater() => refreshLater = true;
 
         /// Mở panel. Đóng panel không xoá stack nên lần mở sau về đúng page đang xem lúc đóng;
@@ -216,14 +140,13 @@ namespace Hlight.Debug.Hub
         {
             if (stack.Count > 0 && IsOpen) SavePageState();
             if (stack.Count == 0) stack.Push(new PageState { Page = root });
-            gameObject.SetActive(true);
+            SetOpen(true);
             query = stack.Peek().Query;
             Rebuild();
             RestoreScroll(stack.Peek().Scroll);
         }
 
-        /// Về page gốc, bỏ đường đã đi. Không đặt tên Reset: MonoBehaviour.Reset là magic method của
-        /// Unity (menu Reset trong inspector), để trùng tên chỉ gây nhầm.
+        /// Về page gốc, bỏ đường đã đi.
         internal void ShowFromRoot(DebugPage root)
         {
             stack.Clear();
@@ -232,8 +155,7 @@ namespace Hlight.Debug.Hub
             Show(root);
         }
 
-        /// Gọi tường minh từ DebugHub.Awake, không từ Awake của panel: Panel tắt sẵn trong prefab nên Awake chỉ
-        /// chạy ở lần mở đầu — trước đó bấm dòng kết quả không làm gì. Gọi lại không gắn thêm.
+        /// Gọi tường minh từ DebugHub.Awake: panel tắt sẵn trong prefab nên không có Awake của panel để dựa vào.
         internal void WireToast() => toast.Wire(() => ResultClicked?.Invoke());
 
         /// Hiện kết quả (hoặc lỗi) của command vừa chạy. <paramref name="logSeq"/>: vạch log của chính lần chạy
@@ -258,7 +180,7 @@ namespace Hlight.Debug.Hub
             stack.Push(new PageState { Page = page });
             query = string.Empty;
             Rebuild();
-            RestoreScroll(1f);
+            RestoreScroll(0f);
         }
 
         internal void Pop()
@@ -268,7 +190,7 @@ namespace Hlight.Debug.Hub
             if (stack.Count == 0)
             {
                 Clear();
-                gameObject.SetActive(false);
+                SetOpen(false);
                 return;
             }
             query = stack.Peek().Query;
@@ -284,79 +206,106 @@ namespace Hlight.Debug.Hub
             stack.Push(new PageState { Page = page });
             query = string.Empty;
             Rebuild();
-            RestoreScroll(1f);
+            RestoreScroll(0f);
         }
 
-        /// Trang log gọi từ Build của nó: LogView mượn ScrollRect, giấu Content của row.
-        internal void ShowLog(LogModel model, long focusSeq) => logView.Open(this, scrollRect, model, focusSeq);
+        /// Trang log gọi từ Build của nó: danh sách log thay vùng cuộn của row.
+        internal void ShowLog(LogModel model, long focusSeq) => logView.Open(model, focusSeq);
 
         /// Bấm ra ngoài panel: đóng hẳn bất kể đang ở page nào, khác với Pop() (lùi từng bước qua nút back).
-        ///
-        /// Giữ nguyên stack: mở lại là về đúng page đang xem, khỏi bò lại từ root mỗi lần — nhất là với
-        /// DismissMode.HideHub (ẩn hub để xem game rồi gọi lại tiếp tục làm việc đang làm).
+        /// Giữ nguyên stack: mở lại là về đúng page đang xem.
         public void Close()
         {
             if (IsOpen) SavePageState();
             Clear();
-            gameObject.SetActive(false);
+            SetOpen(false);
         }
 
-        /// Dựng lại trang hiện tại mà giữ vị trí scroll. Trang Live gọi cái này 4 lần/giây.
+        /// Dựng lại trang hiện tại mà giữ vị trí cuộn. Trang Live gọi cái này 4 lần/giây.
         internal void Refresh()
         {
             if (stack.Count == 0 || !IsOpen) return;
-            var scroll = scrollRect.verticalNormalizedPosition;
+            var offset = scroll.scrollOffset.y;
             Rebuild();
-            scrollRect.verticalNormalizedPosition = scroll;
-            SyncScrollbar();
+            RestoreScroll(offset);
         }
 
-        /// Bộ đo cuộn vùng nội dung đang hiện (cả trang log) tới t: 0 = đầu, 1 = cuối. uGUI: 1 là đầu.
-        internal void BenchScroll(float t) => scrollRect.verticalNormalizedPosition = 1f - Mathf.Clamp01(t);
+        /// Bộ đo cuộn vùng nội dung đang hiện (cả trang log) tới t: 0 = đầu, 1 = cuối.
+        internal void BenchScroll(float t)
+        {
+            var view = logView.IsOpen ? logView.ScrollView : scroll;
+            // highValue âm khi nội dung lọt thỏm trong khung (UI Toolkit không kẹp nó về 0).
+            view.scrollOffset = new Vector2(0f, Mathf.Clamp01(t) * Mathf.Max(0f, view.verticalScroller.highValue));
+        }
+
+        /// Mở/đóng là cả hai: GameObject (Update, IsOpen) và element (vẽ, nhận chạm). Đóng thì ẩn chứ không gỡ.
+        private void SetOpen(bool open)
+        {
+            Build();
+            gameObject.SetActive(open);
+            overlay.Show(open);
+        }
 
         private void SavePageState()
         {
             if (stack.Count == 0) return;
             var state = stack.Peek();
             state.Query = pendingQuery ?? query;
-            state.Scroll = scrollRect.verticalNormalizedPosition;
+            state.Scroll = scroll.scrollOffset.y;
             pendingQuery = null;
         }
 
-        private void RestoreScroll(float position)
+        /// Đặt ngay (đúng khi nội dung giữ chiều cao) và đặt lại ở lần layout kế: nội dung vừa dựng lại thì phải chờ
+        /// layout mới biết cao bao nhiêu — đặt trước là bị kẹp về 0.
+        /// ponytail: lần layout kế không đổi cỡ thì callback nằm chờ tới lần đổi cỡ sau (trang tự lớn lên) và kéo về
+        /// restoreTo; Rebuild kế tiếp ghi đè nó. Thành vấn đề thì huỷ callback khi người dùng cuộn.
+        private void RestoreScroll(float offset)
         {
-            scrollRect.StopMovement();
-            scrollRect.verticalNormalizedPosition = position;
-            SyncScrollbar();
+            restoreTo = offset;
+            scroll.scrollOffset = new Vector2(0f, offset);
+            scroll.contentContainer.UnregisterCallback<GeometryChangedEvent>(OnContentSized);
+            scroll.contentContainer.RegisterCallback<GeometryChangedEvent>(OnContentSized);
+        }
+
+        private void OnContentSized(GeometryChangedEvent _)
+        {
+            scroll.contentContainer.UnregisterCallback<GeometryChangedEvent>(OnContentSized);
+            scroll.scrollOffset = new Vector2(0f, restoreTo);
         }
 
         private void Rebuild()
         {
             if (stack.Count == 0 || !IsOpen) return;
+            Build();
             refreshLater = false;
-            // Mọi trang đều qua đây: rời trang log thì trả ScrollRect về Content của row.
+            // Mọi trang đều qua đây: rời trang log thì trả vùng cuộn của row về.
             logView.Close();
             Clear();
             var page = stack.Peek().Page;
             var searching = page.Searchable && stack.Peek().SearchOpen;
-            searchInput.gameObject.SetActive(searching);
-            searchInput.SetTextWithoutNotify(query);
-            title.gameObject.SetActive(true);
+            searchRow.Show(searching);
+            searchInput.SetValueWithoutNotify(query);
+            searchInput.textEdition.placeholder = page.ShowTools ? "Tìm tất cả lệnh…" : $"Tìm trong {page.Title}…";
+            searchButton.EnableInClassList("hub-tool--on", searching);
             title.text = page.Title;
-            backButton.gameObject.SetActive(stack.Count > 1);
-            searchButton.gameObject.SetActive(page.Searchable);
-            advancedButton.gameObject.SetActive(page.ShowTools);
-            helpButton.gameObject.SetActive(page.ShowTools);
-            logButton.gameObject.SetActive(page.ShowTools);
-            moreButton.gameObject.SetActive(page.More != null);
+            backButton.Show(stack.Count > 1);
+            searchButton.Show(page.Searchable);
+            advancedButton.Show(page.ShowTools);
+            helpButton.Show(page.ShowTools);
+            logButton.Show(page.ShowTools);
+            moreButton.Show(page.More != null);
             var unseen = LogRecorder.ErrorCount - LogModel.Shared.Seen[(int)LogGroup.Error];
-            logBadge.transform.parent.gameObject.SetActive(unseen > 0);
+            logBadge.Show(unseen > 0);
             if (unseen > 0) logBadge.text = LogText.Badge(unseen);
             ShowSubtitle(page.Subtitle);
-            LayoutHeader(page);
+            // Trang log và trang có footer ghim đáy cao tối đa cố định: co theo nội dung thì nhảy mỗi lần có log mới /
+            // mỗi lần Trước-Sau. Còn lại window cao theo nội dung, chặn bởi max-height.
+            window.style.height = page.FixedHeight
+                ? new StyleLength(Length.Percent(maxScreenHeight * 100f))
+                : new StyleLength(StyleKeyword.Auto);
 
             // Chỗ duy nhất mọi trang đi qua, nên cũng là chỗ duy nhất bắt lỗi: folder của game ném (chưa load
-            // level, service chưa có) thì trang hiện một dòng lỗi, không dừng giữa chừng với window sai cỡ.
+            // level, service chưa có) thì trang hiện một dòng lỗi, không dừng giữa chừng.
             try
             {
                 // Trang nhập liệu/xác nhận không bị thay bằng kết quả command search.
@@ -372,9 +321,6 @@ namespace Hlight.Debug.Hub
                 lastBuildError = message;
                 AddError("Trang này bị lỗi", message);
             }
-
-            FitWindowToContent();
         }
-
     }
 }

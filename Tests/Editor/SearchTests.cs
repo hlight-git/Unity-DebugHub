@@ -78,7 +78,7 @@ namespace Hlight.Debug.Hub.Tests
         {
             panel.ShowFromRoot(new DebugPage("confirm", p => p.AddButton("ok", () => { }), searchable: false));
 
-            Assert.IsFalse(TestPanel.SearchButtonOf(panel).gameObject.activeSelf);
+            Assert.IsFalse(TestPanel.SearchButtonOf(panel).Shown());
         }
 
         [Test]
@@ -102,13 +102,13 @@ namespace Hlight.Debug.Hub.Tests
         {
             registered.Add(DebugHub.Add(null, "unexpected.command", "needle", () => { }));
             panel.ShowFromRoot(new DebugPage("plain", p => p.AddText("local content")));
-            Assert.IsFalse(TestPanel.SearchButtonOf(panel).gameObject.activeSelf);
+            Assert.IsFalse(TestPanel.SearchButtonOf(panel).Shown());
             panel.Query = "needle";
             CollectionAssert.AreEqual(new[] { "local content" }, TestPanel.LabelsOf(panel));
             panel.ShowFromRoot(AdvancedPage.Root());
-            Assert.IsFalse(TestPanel.SearchButtonOf(panel).gameObject.activeSelf);
+            Assert.IsFalse(TestPanel.SearchButtonOf(panel).Shown());
             panel.ShowFromRoot(HelpPage.Build());
-            Assert.IsFalse(TestPanel.SearchButtonOf(panel).gameObject.activeSelf);
+            Assert.IsFalse(TestPanel.SearchButtonOf(panel).Shown());
         }
 
         [Test]
@@ -121,7 +121,7 @@ namespace Hlight.Debug.Hub.Tests
             panel.ShowFromRoot(NodeRenderer.FolderPage(folder, (node, args) => ran = node == child));
             panel.Query = "needle";
             Assert.AreEqual(1, TestPanel.Rows(panel).Count);
-            TestPanel.Rows(panel)[0].button.onClick.Invoke();
+            TestPanel.Click(TestPanel.Rows(panel)[0].button);
             Assert.IsTrue(ran);
         }
     }

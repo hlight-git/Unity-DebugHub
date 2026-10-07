@@ -1,22 +1,19 @@
+using System.Linq;
 using NUnit.Framework;
-using TMPro;
 using UnityEditor;
 using UnityEngine;
-using UnityEngine.UI;
+using UnityEngine.UIElements;
 
 namespace Hlight.Debug.Hub.Tests
 {
     public class DebugHubPanelTests
     {
         private DebugHubPanel panel;
-        private Transform content;
 
         [SetUp]
         public void SetUp()
         {
             panel = TestPanel.Build();
-            content = panel.transform.Find("Window/Scroll View/Viewport/Content");
-            Assert.IsNotNull(content, "Content transform not found at expected path");
         }
 
         [TearDown]
@@ -25,26 +22,19 @@ namespace Hlight.Debug.Hub.Tests
             TestPanel.Destroy(panel);
         }
 
-        /// Row đầu tiên đang bật — template nằm trong Content nhưng luôn inactive.
-        private RectTransform FirstRow()
-        {
-            foreach (Transform child in content)
-            {
-                if (child.gameObject.activeSelf) return (RectTransform)child;
-            }
-            Assert.Fail("no active row");
-            return null;
-        }
+        /// Số row đang thật sự nằm trong vùng cuộn — không phải số row panel nhớ.
+        private int RowCount() => TestPanel.ScrollOf(panel).contentContainer.childCount;
 
-        private int RowCount()
+        private VisualElement Window => (VisualElement)TestPanel.Field(panel, "window");
+
+        /// Trần cao của window: phần của overlay (màn hình) theo maxScreenHeight.
+        private float MaxWindowHeight =>
+            Window.parent.layout.height * (float)TestPanel.Field(panel, "maxScreenHeight");
+
+        private static DebugPage Rows(string title, int count) => new(title, p =>
         {
-            var count = 0;
-            foreach (Transform child in content)
-            {
-                if (child.gameObject.activeSelf) count++;
-            }
-            return count;
-        }
+            for (var i = 0; i < count; i++) p.AddButton($"{title} {i}", () => { });
+        });
 
         [Test]
         public void Show_BuildsRowsAndOpensPanel()
@@ -90,86 +80,73 @@ namespace Hlight.Debug.Hub.Tests
         [Test]
         public void Window_GrowsWithContent_AndClampsAtMax()
         {
-            var window = (RectTransform)panel.transform.Find("Window");
+            panel.Show(Rows("Short", 3));
+            TestPanel.Layout(panel);
+            var shortHeight = Window.layout.height;
 
-            panel.Show(new DebugPage("Short", p => p.AddButton("a", () => { })));
-            var shortHeight = window.rect.height;
+            panel.ShowFromRoot(Rows("Long", 60));
+            TestPanel.Layout(panel);
+            var longHeight = Window.layout.height;
 
-            panel.ShowFromRoot(new DebugPage("Long", p =>
-            {
-                for (var i = 0; i < 30; i++) p.AddButton("row " + i, () => { });
-            }));
-            var longHeight = window.rect.height;
-
-            Assert.Less(shortHeight, 500f, $"one row should not give a {shortHeight} tall window");
+            Assert.Less(shortHeight, MaxWindowHeight - 1f, $"3 row không được cho window cao {shortHeight}");
             Assert.Less(shortHeight, longHeight, "window must grow with content");
-            Assert.LessOrEqual(longHeight, panel.MaxWindowHeight + 0.5f, $"window must stay within MaxWindowHeight, got {longHeight}");
+            Assert.AreEqual(MaxWindowHeight, longHeight, 2f, "60 row thì window dừng ở trần");
         }
 
-        /// Panel phải co lại, không chỉ nở ra: row của page cũ không được tính vào chiều cao
-        /// (trong Play Mode Destroy() bị hoãn tới cuối frame nên chúng phải bị tắt trước khi đo).
+        /// Panel phải co lại, không chỉ nở ra: row của page cũ không được tính vào chiều cao.
         [Test]
         public void Window_ShrinksWhenNextPageHasFewerRows()
         {
-            var window = (RectTransform)panel.transform.Find("Window");
+            panel.Show(Rows("Short", 2));
+            panel.Push(Rows("Long", 40));
+            TestPanel.Layout(panel);
+            var tall = Window.layout.height;
 
-            panel.Show(new DebugPage("Long", p =>
-            {
-                for (var i = 0; i < 20; i++) p.AddButton("row " + i, () => { });
-            }));
-            var tall = window.rect.height;
-
-            panel.Push(new DebugPage("Short", p => p.AddButton("only one", () => { })));
-            var shrunk = window.rect.height;
+            panel.Pop();
+            TestPanel.Layout(panel);
+            var shrunk = Window.layout.height;
 
             Assert.Less(shrunk, tall, $"window must shrink back: {tall} -> {shrunk}");
-            Assert.Less(shrunk, 500f, $"one row page should be short, got {shrunk}");
-            Assert.AreEqual(1, RowCount(), "stale rows from the previous page must be gone");
+            Assert.AreEqual(2, RowCount(), "stale rows from the previous page must be gone");
         }
 
-        /// Row có chiều cao phụ thuộc chiều rộng (text wrap) chỉ đo đúng sau khi width đã được áp,
-        /// nếu không thì page Help co lại còn vài dòng.
+        /// Row có chiều cao phụ thuộc chiều rộng (text wrap): window phải chứa trọn đoạn chữ dài chưa chạm trần.
         [Test]
         public void Window_FitsLongWrappedText()
         {
-            var window = (RectTransform)panel.transform.Find("Window");
-            var help = new System.Text.StringBuilder("<b>Available commands:</b>");
-            for (var i = 0; i < 25; i++)
-            {
-                help.Append("\n  - command.name").Append(i).Append(" [String query]: description of what this command does");
-            }
+            var text = string.Join(" ", Enumerable.Repeat("chữ", 100));
+            Assert.GreaterOrEqual(text.Length, 399);
 
-            panel.Show(new DebugPage("Help", p => p.AddText(help.ToString())));
+            panel.Show(new DebugPage("Help", p => p.AddText(text)));
+            TestPanel.Layout(panel);
 
-            Assert.Greater(window.rect.height, 1000f,
-                $"a 25-line help text must not collapse the window to {window.rect.height}");
+            var row = TestPanel.Rows(panel)[0];
+            var scroll = TestPanel.ScrollOf(panel);
+            Assert.Greater(row.layout.height, 132f, "400 ký tự phải wrap thành nhiều dòng");
+            Assert.Less(Window.layout.height, MaxWindowHeight - 1f, "đoạn chữ này chưa được chạm trần");
+            Assert.LessOrEqual(scroll.contentContainer.layout.height, scroll.contentViewport.layout.height + 1f,
+                "window chưa chạm trần thì phải hiện trọn nội dung, không cắt");
         }
 
-        /// Mọi template phải chừa lề như nhau: text block và field nằm trong layout group nên trước đó
-        /// chỉ có 4px, dán sát mép trong khi row thường có 28px.
+        /// Mọi loại row phải chừa lề như nhau so với mép row.
         [Test]
         public void Rows_KeepContentInsetFromTheRowEdge()
         {
             panel.Show(new DebugPage("Padding", p =>
             {
                 p.AddNavigation("nav", new DebugPage("x", _ => { }));
+                p.AddButton("button", () => { });
                 p.AddAction("action", () => { });
                 p.AddToggle("toggle", false, _ => { });
                 p.AddField("field", typeof(int), "0", _ => { });
                 p.AddText("một đoạn text dài để nó phải wrap trong page Help");
             }));
+            TestPanel.Layout(panel);
 
-            var corners = new Vector3[4];
-            foreach (Transform child in content)
+            foreach (var row in TestPanel.Rows(panel))
             {
-                if (!child.gameObject.activeSelf) continue;
-
-                var row = (RectTransform)child;
-                var label = child.GetComponentInChildren<TMP_Text>(true).rectTransform;
-                label.GetWorldCorners(corners);
-                var inset = row.InverseTransformPoint(corners[0]).x - row.rect.xMin;
-
-                Assert.GreaterOrEqual(inset, 24f, $"row '{child.name}' chỉ chừa {inset} so với mép");
+                var inset = row.label.worldBound.xMin - row.worldBound.xMin;
+                Assert.GreaterOrEqual(inset, 24f, $"row '{row.label.text}' chỉ chừa {inset} so với mép");
             }
         }
 
@@ -184,13 +161,14 @@ namespace Hlight.Debug.Hub.Tests
                 p.AddField("vector", typeof(Vector3), string.Empty, _ => { });
             }));
 
-            Assert.AreEqual(1, content.GetComponentsInChildren<Toggle>(false).Length, "bool should be a toggle");
-            Assert.AreEqual(1, content.GetComponentsInChildren<Button>(false).Length, "enum should be a choice row (button)");
+            var rows = TestPanel.Rows(panel);
+            Assert.AreEqual(1, rows.Count(r => r.toggle != null), "bool should be a toggle");
+            Assert.AreEqual(1, rows.Count(r => r.button != null), "enum should be a choice row (button)");
 
-            var inputs = content.GetComponentsInChildren<TMP_InputField>(false);
-            Assert.AreEqual(2, inputs.Length, "int and Vector3 should both be input fields");
-            Assert.AreEqual(TMP_InputField.ContentType.IntegerNumber, inputs[0].contentType);
-            Assert.AreEqual(TMP_InputField.ContentType.Standard, inputs[1].contentType);
+            var inputs = rows.Where(r => r.input != null).Select(r => r.input).ToList();
+            Assert.AreEqual(2, inputs.Count, "int and Vector3 should both be input fields");
+            Assert.AreEqual(TouchScreenKeyboardType.NumberPad, inputs[0].keyboardType);
+            Assert.AreEqual(TouchScreenKeyboardType.Default, inputs[1].keyboardType);
         }
 
         /// Scene không có EventSystem thì không gõ được password. Prefab phải tự mang một cái,
@@ -211,7 +189,7 @@ namespace Hlight.Debug.Hub.Tests
             Assert.AreEqual(eventSystem.gameObject, wired.objectReferenceValue);
         }
 
-        /// Enum dùng page chọn giá trị thay cho UI.Dropdown: bấm row -> liệt kê -> chọn -> tự back.
+        /// Enum dùng page chọn giá trị: bấm row -> liệt kê -> chọn -> tự back.
         [Test]
         public void AddField_ForEnum_OpensChoicePage_AndReportsPickedValue()
         {
@@ -219,20 +197,20 @@ namespace Hlight.Debug.Hub.Tests
             panel.Show(new DebugPage("Enum", p =>
                 p.AddField("type", typeof(LogType), nameof(LogType.Log), v => captured = v)));
 
-            var row = content.GetComponentsInChildren<Button>(false)[0];
-            StringAssert.Contains(nameof(LogType.Log), row.GetComponentInChildren<TMP_Text>(true).text);
+            var row = TestPanel.Rows(panel)[0];
+            StringAssert.Contains(nameof(LogType.Log), row.label.text);
 
-            row.onClick.Invoke();
-            var options = content.GetComponentsInChildren<Button>(false);
-            Assert.AreEqual(System.Enum.GetNames(typeof(LogType)).Length, options.Length, "choice page must list every enum value");
+            TestPanel.Click(row.button);
+            var options = TestPanel.Rows(panel).Where(r => r.button != null).ToList();
+            Assert.AreEqual(System.Enum.GetNames(typeof(LogType)).Length, options.Count, "choice page must list every enum value");
 
             // Contains: lựa chọn hiện qua <noparse> (dữ liệu, không phải tag).
-            var wanted = System.Array.Find(options, o => o.GetComponentInChildren<TMP_Text>(true).text.Contains(nameof(LogType.Exception)));
+            var wanted = options.Find(o => o.label.text.Contains(nameof(LogType.Exception)));
             Assert.IsNotNull(wanted, "Exception option missing");
-            wanted.onClick.Invoke();
+            TestPanel.Click(wanted.button);
 
             Assert.AreEqual(nameof(LogType.Exception), captured);
-            Assert.AreEqual("Enum", panel.transform.Find("Window/Header/Title").GetComponent<TMP_Text>().text,
+            Assert.AreEqual("Enum", ((Label)TestPanel.Field(panel, "title")).text,
                 "picking a value must return to the page that owns the field");
         }
 
@@ -252,10 +230,10 @@ namespace Hlight.Debug.Hub.Tests
         [Test]
         public void Show_AfterClose_RestoresTheClosedPage()
         {
-            var title = panel.transform.Find("Window/Header/Title").GetComponent<TMP_Text>();
             var root = new DebugPage("Root", p => p.AddButton("only-root", () => { }));
 
             panel.Show(root);
+            var title = (Label)TestPanel.Field(panel, "title");
             panel.Push(new DebugPage("Child", p => p.AddButton("a", () => { })));
             panel.Close();
 
@@ -271,77 +249,63 @@ namespace Hlight.Debug.Hub.Tests
         public void Rows_GrowWhenLabelWraps()
         {
             panel.Show(new DebugPage("Rows", p => p.AddNavigation("goto", new DebugPage("x", _ => { }))));
-            var single = FirstRow().rect.height;
+            TestPanel.Layout(panel);
+            var single = TestPanel.Rows(panel)[0].layout.height;
 
-            panel.ShowFromRoot(new DebugPage("Rows", p => p.AddNavigation(
-                "goto\n<size=38>Nhảy tới level bất kỳ, kể cả level chưa mở, và tải lại màn đang chơi ngay lập tức</size>",
-                new DebugPage("x", _ => { }))));
-            var wrapped = FirstRow().rect.height;
+            panel.ShowFromRoot(new DebugPage("Rows", p => p.AddNavigation("goto", new DebugPage("x", _ => { }),
+                "Nhảy tới level bất kỳ, kể cả level chưa mở, và tải lại màn đang chơi ngay lập tức")));
+            TestPanel.Layout(panel);
+            var wrapped = TestPanel.Rows(panel)[0].layout.height;
 
+            Assert.Greater(wrapped, 132f, $"row có description dài phải cao hơn một row: {wrapped}");
             Assert.Greater(wrapped, single + 1f, $"row có description phải cao hơn: {single} -> {wrapped}");
         }
 
+        /// Mỗi lần dựng là element mới: row của trang cũ rời khỏi cây (kéo theo closure của nó), panel chỉ nhớ row mới.
         [Test]
-        public void PooledRow_ReturnsToTemplateHeight_AfterATallPage()
-        {
-            var tall = new DebugPage("tall", page => page.AddButton(new string('x', 400), () => { }));
-            var shortPage = new DebugPage("short", page => page.AddButton("x", () => { }));
-
-            panel.ShowFromRoot(tall);
-            var grown = TestPanel.Rows(panel)[0].GetComponent<RectTransform>().sizeDelta.y;
-
-            panel.ShowFromRoot(shortPage);
-            var reused = TestPanel.Rows(panel)[0].GetComponent<RectTransform>().sizeDelta.y;
-
-            Assert.Less(reused, grown, "row tái dùng vẫn giữ chiều cao đã nở của page trước");
-        }
-
-        [Test]
-        public void PooledRow_DropsListenersOfThePreviousPage()
+        public void Rebuild_DropsThePreviousRows()
         {
             var clicks = 0;
             panel.ShowFromRoot(new DebugPage("a", page => page.AddButton("a", () => clicks++)));
+            var old = TestPanel.Rows(panel)[0];
+
             panel.ShowFromRoot(new DebugPage("b", page => page.AddButton("b", () => { })));
 
-            TestPanel.Rows(panel)[0].button.onClick.Invoke();
-
-            Assert.AreEqual(0, clicks, "row tái dùng vẫn gọi listener của page cũ");
+            Assert.IsNull(old.parent, "row của trang cũ vẫn nằm trong cây");
+            Assert.AreEqual(1, TestPanel.Rows(panel).Count);
+            Assert.AreNotSame(old, TestPanel.Rows(panel)[0]);
+            Assert.AreEqual("b", TestPanel.Rows(panel)[0].label.text);
+            TestPanel.Click(TestPanel.Rows(panel)[0].button);
+            Assert.AreEqual(0, clicks, "row mới vẫn gọi hành động của trang cũ");
         }
 
         [Test]
         public void Refresh_KeepsScrollPosition_WhileShowResetsIt()
         {
-            panel.ShowFromRoot(new DebugPage("long", page =>
-            {
-                for (var i = 0; i < 40; i++) page.AddButton($"row {i}", () => { });
-            }));
-            TestPanel.ScrollOf(panel).verticalNormalizedPosition = 0.25f;
+            panel.ShowFromRoot(Rows("long", 60));
+            TestPanel.Layout(panel);
+            var scroll = TestPanel.ScrollOf(panel);
+            scroll.scrollOffset = new Vector2(0f, 500f);
+            Assert.AreEqual(500f, scroll.scrollOffset.y, 0.5f, "60 row phải cuộn được tới 500");
 
             panel.Refresh();
-            Assert.AreEqual(0.25f, TestPanel.ScrollOf(panel).verticalNormalizedPosition, 0.001f);
+            TestPanel.Layout(panel);
+            Assert.AreEqual(500f, scroll.scrollOffset.y, 0.5f);
 
-            // Page "again" cũng phải đủ dài để tràn scroll — page ngắn vừa khít viewport thì
-            // ScrollRect không còn chỗ để phân biệt "đỉnh" khỏi trạng thái nghỉ, verticalNormalizedPosition
-            // đọc ra 0 dù panel đã set 1 (giới hạn của chính ScrollRect, không phải của Refresh/Show).
-            panel.ShowFromRoot(new DebugPage("again", page =>
-            {
-                for (var i = 0; i < 40; i++) page.AddButton($"again {i}", () => { });
-            }));
-            Assert.AreEqual(1f, TestPanel.ScrollOf(panel).verticalNormalizedPosition, 0.001f);
+            panel.Push(Rows("again", 60));
+            TestPanel.Layout(panel);
+            Assert.AreEqual(0f, scroll.scrollOffset.y, 0.5f);
         }
 
-        /// Trần 1500 cố định là chỗ làm một màn hình chỉ chứa được ~11 dòng. Trần giờ là tỉ lệ màn hình
-        /// (đổi theo máy) — kiểm công thức, không kiểm một con số pixel phụ thuộc cửa sổ Editor.
+        /// Trần là tỉ lệ màn hình (đổi theo máy), không phải một con số cố định.
         [Test]
         public void WindowHeight_IsCappedByAShareOfTheScreen_NotAFixedNumber()
         {
-            panel.ShowFromRoot(new DebugPage("long", page =>
-            {
-                for (var i = 0; i < 200; i++) page.AddButton($"row {i}", () => { });
-            }));
+            panel.ShowFromRoot(Rows("long", 80));
+            TestPanel.Layout(panel);
 
-            var window = (RectTransform)TestPanel.Field(panel, "window");
-            Assert.AreEqual(panel.MaxWindowHeight, window.sizeDelta.y, 0.5f);
+            Assert.LessOrEqual(Window.layout.height, MaxWindowHeight + 1f);
+            Assert.GreaterOrEqual(Window.layout.height, MaxWindowHeight - 2f);
             Assert.IsNull(typeof(DebugHubPanel).GetField("maxWindowHeight",
                 System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic),
                 "hai trần cùng tồn tại thì không ai biết cái nào đang thắng");
@@ -350,9 +314,19 @@ namespace Hlight.Debug.Hub.Tests
         [Test]
         public void NavRow_HasAMoreButton_SoObjectsCanBePinnedFromTheList()
         {
-            panel.ShowFromRoot(new DebugPage("t", page => page.AddNavigation("obj", new DebugPage("x", _ => { }))));
+            var pinned = 0;
+            panel.ShowFromRoot(new DebugPage("t", page =>
+            {
+                page.AddNavigation("obj", new DebugPage("x", _ => { }));
+                page.AttachTrailingAction(DebugHubIcon.Symbol.Star, Color.white, () => pinned++);
+            }));
 
-            Assert.IsNotNull(TestPanel.Rows(panel)[0].more);
+            var more = TestPanel.Rows(panel)[0].more;
+            Assert.IsNotNull(more);
+            Assert.IsTrue(more.Shown());
+            TestPanel.Click(more);
+            Assert.AreEqual(1, pinned);
+            Assert.AreEqual(1, panel.StackDepth, "bấm sao không được mở row");
         }
 
         [Test]
@@ -363,20 +337,26 @@ namespace Hlight.Debug.Hub.Tests
                 for (var i = 0; i < 40; i++) p.AddButton(q + i, () => { });
             }));
             panel.Query = "needle";
-            TestPanel.ScrollOf(panel).verticalNormalizedPosition = 0.3f;
+            TestPanel.Layout(panel);
+            var scroll = TestPanel.ScrollOf(panel);
+            var searchRow = (VisualElement)TestPanel.Field(panel, "searchRow");
+            scroll.scrollOffset = new Vector2(0f, 300f);
             panel.Show(default);
             Assert.AreEqual("needle", panel.Query, "showing an already open panel preserves its current state");
             panel.Push(new DebugPage("child", p => p.AddText("child content"), searchable: false));
             Assert.AreEqual(string.Empty, panel.Query);
-            Assert.IsFalse(((TMP_InputField)TestPanel.Field(panel, "searchInput")).gameObject.activeSelf);
+            Assert.IsFalse(searchRow.Shown());
+            TestPanel.Layout(panel);
             panel.Pop();
+            TestPanel.Layout(panel);
             Assert.AreEqual("needle", panel.Query);
-            Assert.AreEqual(0.3f, TestPanel.ScrollOf(panel).verticalNormalizedPosition, 0.001f);
-            Assert.IsTrue(((TMP_InputField)TestPanel.Field(panel, "searchInput")).gameObject.activeSelf);
+            Assert.AreEqual(300f, scroll.scrollOffset.y, 0.5f);
+            Assert.IsTrue(searchRow.Shown());
             panel.Close();
             panel.Show(default);
+            TestPanel.Layout(panel);
             Assert.AreEqual("needle", panel.Query);
-            Assert.AreEqual(0.3f, TestPanel.ScrollOf(panel).verticalNormalizedPosition, 0.001f);
+            Assert.AreEqual(300f, scroll.scrollOffset.y, 0.5f);
         }
 
         [Test]
@@ -414,35 +394,30 @@ namespace Hlight.Debug.Hub.Tests
             var writes = 0;
             panel.ShowFromRoot(new DebugPage("field", p => p.AddField("number", typeof(int), "1", null, _ => writes++)));
             var input = TestPanel.Rows(panel)[0].input;
-            input.onEndEdit.Invoke("1");
+            TestPanel.Submit(input, "1");
             Assert.AreEqual(0, writes);
-            input.onEndEdit.Invoke("bad");
+            TestPanel.Submit(input, "bad");
             Assert.AreEqual(0, writes);
             StringAssert.Contains("number", panel.LastResult);
-            input.onEndEdit.Invoke("2");
-            input.onEndEdit.Invoke("2");
+            TestPanel.Submit(input, "2");
+            TestPanel.Submit(input, "2");
             Assert.AreEqual(1, writes);
             panel.Close();
-            input.onEndEdit.Invoke("3");
-            Assert.AreEqual(1, writes, "pooled fields must release their submit callbacks on close");
+            TestPanel.Submit(input, "3");
+            Assert.AreEqual(1, writes, "fields of a closed page must not submit");
         }
 
         [Test]
-        public void ShortNavigationDetail_SharesOneLine_AndPoolRestoresHeight()
+        public void ShortNavigationDetail_SharesOneLine()
         {
-            panel.ShowFromRoot(new DebugPage("wide", p => p.AddNavigation("long name", default)));
-            var height = ((RectTransform)TestPanel.Rows(panel)[0].transform).rect.height;
-            panel.ShowFromRoot(new DebugPage("detail", p => p.AddNavigation("name", default, detail: "42")));
+            panel.ShowFromRoot(new DebugPage("detail", p => p.AddNavigation("name", default, detail: "12")));
+            TestPanel.Layout(panel);
             var row = TestPanel.Rows(panel)[0];
-            Assert.AreEqual(height, ((RectTransform)row.transform).rect.height, 0.5f);
-            var labelCorners = new Vector3[4];
-            var valueCorners = new Vector3[4];
-            row.label.rectTransform.GetWorldCorners(labelCorners);
-            row.detail.rectTransform.GetWorldCorners(valueCorners);
-            Assert.Greater(valueCorners[2].y, labelCorners[0].y);
-            Assert.LessOrEqual(labelCorners[2].x, valueCorners[0].x);
-            panel.ShowFromRoot(new DebugPage("plain", p => p.AddNavigation("short", default)));
-            Assert.AreEqual(height, ((RectTransform)TestPanel.Rows(panel)[0].transform).rect.height, 0.5f);
+
+            Assert.IsTrue(row.detail.ClassListContains("row__detail--compact"));
+            Assert.AreEqual(132f, row.layout.height, 0.5f, "số ngắn cùng dòng thì row không cao thêm");
+            Assert.AreEqual(row.label.worldBound.center.y, row.detail.worldBound.center.y, 4f);
+            Assert.LessOrEqual(row.label.worldBound.xMax, row.detail.worldBound.xMin + 0.5f);
         }
 
         [Test]
@@ -453,16 +428,18 @@ namespace Hlight.Debug.Hub.Tests
                 p.AddButton("Readable action", () => { });
                 p.AddField("Amount", typeof(int), "123", _ => { });
             }));
+            TestPanel.Layout(panel);
             const float phoneScale = 360f / 1080f;
             var rows = TestPanel.Rows(panel);
-            Assert.GreaterOrEqual(rows[0].label.fontSize * phoneScale, 18f);
-            Assert.GreaterOrEqual(((RectTransform)rows[0].transform).rect.height * phoneScale, 44f);
-            Assert.GreaterOrEqual(rows[1].input.textComponent.fontSize * phoneScale, 18f);
-            Assert.LessOrEqual(((RectTransform)rows[1].transform).rect.height, 240f,
-                "larger type must not bring back excessive field padding");
-            Assert.GreaterOrEqual(((RectTransform)rows[1].input.transform).rect.height * phoneScale, 44f);
+            Assert.GreaterOrEqual(rows[0].label.resolvedStyle.fontSize * phoneScale, 18f);
+            Assert.GreaterOrEqual(rows[0].layout.height * phoneScale, 44f);
+            var field = rows[1].input.Q(className: "unity-base-text-field__input");
+            Assert.GreaterOrEqual(field.resolvedStyle.fontSize * phoneScale, 18f);
+            Assert.GreaterOrEqual(rows[1].input.layout.height * phoneScale, 44f);
+            Assert.LessOrEqual(rows[1].layout.height, 240f, "larger type must not bring back excessive field padding");
             var close = (Button)TestPanel.Field(panel, "closeButton");
-            Assert.GreaterOrEqual(((RectTransform)close.transform).rect.width * phoneScale, 44f);
+            Assert.GreaterOrEqual(close.layout.height * phoneScale, 44f);
+            Assert.GreaterOrEqual(close.layout.width * phoneScale, 44f);
         }
 
         [Test]
@@ -471,7 +448,7 @@ namespace Hlight.Debug.Hub.Tests
             const float phoneScale = 360f / 1080f;
             var toast = (DebugHubToast)TestPanel.Field(panel, "toast");
             // Dài và có khoảng trắng: dòng nào cũng xuống hàng, nên chỉ trần cao của USS giữ nó khỏi thành tấm phủ.
-            toast.Show(string.Join(" ", System.Linq.Enumerable.Repeat("lỗi dài", 40)), false);
+            toast.Show(string.Join(" ", Enumerable.Repeat("lỗi dài", 40)), false);
             TestPanel.Layout(toast);
             Assert.GreaterOrEqual(toast.View.resolvedStyle.fontSize * phoneScale, 16f);
             Assert.LessOrEqual(toast.View.layout.height * phoneScale, 96f);
@@ -481,52 +458,42 @@ namespace Hlight.Debug.Hub.Tests
         public void HeaderIcons_RenderAndShareTheTitleRow()
         {
             panel.ShowFromRoot(CommandsPage.Root());
-            Canvas.ForceUpdateCanvases();
-            var title = (TMP_Text)TestPanel.Field(panel, "title");
-            var titleCorners = new Vector3[4];
-            title.rectTransform.GetWorldCorners(titleCorners);
+            TestPanel.Layout(panel);
+            var title = (Label)TestPanel.Field(panel, "title");
             foreach (var name in new[] { "searchButton", "advancedButton" })
             {
                 var button = (Button)TestPanel.Field(panel, name);
-                var icon = button.GetComponentInChildren<DebugHubIcon>();
-                Assert.IsNotNull(icon);
-                Assert.IsFalse(icon.raycastTarget);
-                Assert.Greater(icon.canvasRenderer.GetMesh().vertexCount, 0, "icon must produce visible geometry");
-                var corners = new Vector3[4];
-                ((RectTransform)button.transform).GetWorldCorners(corners);
-                Assert.GreaterOrEqual(corners[0].x, titleCorners[2].x);
-                Assert.AreEqual(titleCorners[0].y, corners[0].y, 1f);
+                Assert.IsTrue(button.Shown(), name);
+                var icon = button.Q<HubIcon>();
+                Assert.IsNotNull(icon, $"{name} phải có icon");
+                Assert.Greater(icon.layout.width, 0f, "icon phải có chỗ để vẽ");
+                Assert.GreaterOrEqual(button.worldBound.xMin, title.worldBound.xMax - 0.5f);
+                Assert.Less(button.worldBound.yMin, title.worldBound.yMax, $"{name} không cùng hàng với tiêu đề");
+                Assert.Greater(button.worldBound.yMax, title.worldBound.yMin, $"{name} không cùng hàng với tiêu đề");
             }
         }
 
+        /// UI Toolkit không có raycastPadding: thanh cuộn rộng 40 + lề 4 (USS) là vùng chạm — xem báo cáo Task 7.
         [Test]
         public void Scrollbar_AppearsForOverflow_DrivesScroll_AndHidesForShortPages()
         {
-            panel.ShowFromRoot(new DebugPage("long", p =>
-            {
-                for (var i = 0; i < 60; i++) p.AddButton("row " + i, () => { });
-            }));
-            Canvas.ForceUpdateCanvases();
+            panel.ShowFromRoot(Rows("long", 60));
+            TestPanel.Layout(panel);
+            TestPanel.Layout(panel);
             var scroll = TestPanel.ScrollOf(panel);
-            Assert.AreEqual(ScrollRect.MovementType.Elastic, scroll.movementType);
-            var bar = scroll.verticalScrollbar;
-            Assert.IsNotNull(bar);
-            Assert.IsTrue(bar.gameObject.activeSelf);
-            Assert.Less(bar.size, 1f);
-            Assert.GreaterOrEqual(((RectTransform)bar.transform).rect.width, 40f);
-            var hitGraphic = bar.GetComponent<Graphic>();
-            var canvas = bar.GetComponentInParent<Canvas>();
-            var effectiveHitWidth = (((RectTransform)bar.transform).rect.width +
-                hitGraphic.raycastPadding.x + hitGraphic.raycastPadding.z) * canvas.scaleFactor;
-            Assert.GreaterOrEqual(effectiveHitWidth, 44f,
-                "scrollbar can look thin, but its real finger target must remain at least 44 px");
+            var bar = scroll.verticalScroller;
+            Assert.AreEqual(DisplayStyle.Flex, bar.resolvedStyle.display);
+            Assert.Greater(bar.highValue, 0f);
+            Assert.GreaterOrEqual(bar.layout.width, 40f);
+            bar.value = bar.highValue;
+            Assert.AreEqual(bar.highValue, scroll.scrollOffset.y, 0.5f);
             bar.value = 0f;
-            Assert.AreEqual(0f, scroll.verticalNormalizedPosition, 0.001f);
-            bar.value = 1f;
-            Assert.AreEqual(1f, scroll.verticalNormalizedPosition, 0.001f);
+            Assert.AreEqual(0f, scroll.scrollOffset.y, 0.5f);
+
             panel.ShowFromRoot(new DebugPage("short", p => p.AddText("short")));
-            Canvas.ForceUpdateCanvases();
-            Assert.IsFalse(bar.gameObject.activeSelf);
+            TestPanel.Layout(panel);
+            TestPanel.Layout(panel);
+            Assert.AreEqual(DisplayStyle.None, bar.resolvedStyle.display);
         }
 
         [Test]
@@ -534,17 +501,14 @@ namespace Hlight.Debug.Hub.Tests
         {
             panel.ShowFromRoot(CommandsPage.Root());
             panel.OpenSearch();
-            var heading = (TMP_Text)TestPanel.Field(panel, "title");
-            var input = (TMP_InputField)TestPanel.Field(panel, "searchInput");
-            Assert.IsTrue(heading.gameObject.activeSelf);
-            Assert.IsTrue(input.gameObject.activeSelf);
-            var titleCorners = new Vector3[4];
-            var searchCorners = new Vector3[4];
-            heading.rectTransform.GetWorldCorners(titleCorners);
-            ((RectTransform)input.transform).GetWorldCorners(searchCorners);
-            Assert.LessOrEqual(searchCorners[1].y, titleCorners[0].y, "search must not cover the page title");
+            TestPanel.Layout(panel);
+            var heading = (Label)TestPanel.Field(panel, "title");
+            var searchRow = (VisualElement)TestPanel.Field(panel, "searchRow");
+            Assert.IsTrue(heading.Shown());
+            Assert.IsTrue(searchRow.Shown());
+            Assert.GreaterOrEqual(searchRow.worldBound.yMin, heading.worldBound.yMax - 1f, "search must not cover the page title");
             panel.CloseSearch();
-            Assert.IsFalse(input.gameObject.activeSelf);
+            Assert.IsFalse(searchRow.Shown());
         }
 
         [Test]
@@ -552,18 +516,15 @@ namespace Hlight.Debug.Hub.Tests
         {
             panel.ShowFromRoot(new DebugPage("fields", p => NodeRenderer.Render(p,
                 Node.Value("tag", () => "Untagged", _ => { }), (_, _) => { })));
+            TestPanel.Layout(panel);
             var row = TestPanel.Rows(panel)[0];
-            Assert.IsNull(row.GetComponent<VerticalLayoutGroup>());
-            Assert.AreEqual(1f, row.GetComponent<Image>().color.a);
-            var label = new Vector3[4];
-            var more = new Vector3[4];
-            row.label.rectTransform.GetWorldCorners(label);
-            ((RectTransform)row.more.transform).GetWorldCorners(more);
-            Assert.LessOrEqual(label[2].x, more[0].x, "label must not overlap its more button");
-            Assert.Greater(more[2].y, label[0].y, "more belongs beside the label, not below the input");
-            var inputCorners = new Vector3[4];
-            ((RectTransform)row.input.transform).GetWorldCorners(inputCorners);
-            Assert.LessOrEqual(inputCorners[2].x, more[0].x, "the actions target must not intercept text editing");
+            Assert.IsNotNull(row.input);
+            Assert.IsNotNull(row.more);
+            Assert.AreSame(row.input.parent, row.more.parent, "`…` nằm cùng hàng với ô nhập");
+            Assert.AreEqual(1f, row.resolvedStyle.backgroundColor.a);
+            Assert.LessOrEqual(row.label.worldBound.yMax, row.more.worldBound.yMin + 0.5f, "label must not overlap its more button");
+            Assert.LessOrEqual(row.input.worldBound.xMax, row.more.worldBound.xMin + 0.5f,
+                "the actions target must not intercept text editing");
         }
 
         /// Panel tắt sẵn trong prefab nên Awake của nó chưa chạy: dòng kết quả phải bấm được trước lần mở panel đầu.

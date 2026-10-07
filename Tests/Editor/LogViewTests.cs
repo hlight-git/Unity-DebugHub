@@ -1,6 +1,7 @@
+using System.Linq;
 using NUnit.Framework;
 using UnityEngine;
-using UnityEngine.UI;
+using UnityEngine.UIElements;
 
 namespace Hlight.Debug.Hub.Tests
 {
@@ -33,59 +34,76 @@ namespace Hlight.Debug.Hub.Tests
             view.Tick();
         }
 
+        /// Một nhịp như frame thật: layout (ListView tạo/gắn hàng, danh sách nhận chiều cao mới) rồi Tick, rồi layout và
+        /// việc hẹn của ListView (gán lại hàng theo vị trí cuộn mới).
+        private void Frame()
+        {
+            TestPanel.Layout(panel);
+            view.Tick();
+            TestPanel.Layout(panel);
+            TestPanel.RunScheduled(panel);
+            TestPanel.Layout(panel);
+        }
+
         private static void Logs(int n, LogType type = LogType.Log)
         {
             for (var i = 0; i < n; i++) LogRecorder.Receive($"log {i}", null, type);
         }
 
-        private RectTransform Viewport => TestPanel.ScrollOf(panel).viewport;
+        private Scroller Bar => view.ScrollView.verticalScroller;
+
+        private VisualElement Window => (VisualElement)TestPanel.Field(panel, "window");
 
         [Test]
         public void LogPage_SwapsTheScrollContent_AndBackRestoresIt()
         {
             Open();
             var scroll = TestPanel.ScrollOf(panel);
+            var list = TestPanel.Find<ListView>(panel, "LogList");
             Assert.IsTrue(view.IsOpen);
-            Assert.AreSame(view.Content, scroll.content);
-            Assert.IsFalse(panel.transform.Find("Window/Scroll View/Viewport/Content").gameObject.activeSelf);
+            Assert.IsFalse(scroll.Shown());
+            Assert.IsTrue(list.Shown());
+            Assert.IsTrue(TestPanel.Find<VisualElement>(panel, "LogBar").Shown());
 
             panel.Pop();
             Assert.IsFalse(view.IsOpen);
-            Assert.AreEqual("Content", scroll.content.name);
-            Assert.IsTrue(scroll.content.gameObject.activeSelf);
+            Assert.IsTrue(scroll.Shown());
+            Assert.IsFalse(list.Shown());
+            Assert.IsFalse(TestPanel.Find<VisualElement>(panel, "LogBar").Shown());
         }
 
         [Test]
         public void ThousandsOfLogs_OnlyBuildTheVisibleRows()
         {
-            Logs(2000);
+            Logs(3000);
             Open();
-            Assert.AreEqual(LogModel.Shared.RowCount * LogView.ROW_HEIGHT, view.Content.rect.height, 0.5f);
-            var expected = Mathf.CeilToInt(Viewport.rect.height / LogView.ROW_HEIGHT) + 2;
+            Frame();
+            Assert.AreEqual(LogModel.Shared.RowCount * LogView.ROW_HEIGHT, view.ScrollView.contentContainer.layout.height, 0.5f);
             Assert.Greater(view.ActiveRowCount, 0);
-            Assert.LessOrEqual(view.ActiveRowCount, expected);
+            Assert.Less(view.ActiveRowCount, 30);
         }
 
         [Test]
         public void LogPage_UsesTheFullPanelHeight_EvenWhenEmpty()
         {
             Open();
-            var window = (RectTransform)TestPanel.Field(panel, "window");
-            Assert.AreEqual(panel.MaxWindowHeight, window.rect.height, 1f);
+            TestPanel.Layout(panel);
+            var max = Window.parent.layout.height * (float)TestPanel.Field(panel, "maxScreenHeight");
+            Assert.AreEqual(max, Window.layout.height, 2f);
         }
 
         [Test]
         public void Header_ShowsLogOnRoot_AndMoreOnTheLogPage()
         {
+            panel.Show(CommandsPage.Root());
             var log = (Button)TestPanel.Field(panel, "logButton");
             var more = (Button)TestPanel.Field(panel, "moreButton");
-            panel.Show(CommandsPage.Root());
-            Assert.IsTrue(log.gameObject.activeSelf);
-            Assert.IsFalse(more.gameObject.activeSelf);
+            Assert.IsTrue(log.Shown());
+            Assert.IsFalse(more.Shown());
 
             panel.Push(LogPage.Build());
-            Assert.IsFalse(log.gameObject.activeSelf);
-            Assert.IsTrue(more.gameObject.activeSelf);
+            Assert.IsFalse(log.Shown());
+            Assert.IsTrue(more.Shown());
         }
 
         /// Chip Unity: ẩn khi chưa có log native (Editor); đang bật thì luôn hiện — Xoá xong chưa có log native mới mà ẩn
@@ -93,20 +111,20 @@ namespace Hlight.Debug.Hub.Tests
         [Test]
         public void UnityChip_ShowsWithNativeLogs_AndStaysWhileOn()
         {
-            var chip = panel.transform.Find("Window/LogBar/ChipUnity").gameObject;
             Logs(1);
             Open();
-            Assert.IsFalse(chip.activeSelf);
+            var chip = TestPanel.Find<Button>(panel, "ChipUnity");
+            Assert.IsFalse(chip.Shown());
 
             LogRecorder.ReceiveNative(System.DateTime.Now, LogType.Log, "AppLovinSdk", "ready", null);
             view.Tick();
-            Assert.IsTrue(chip.activeSelf);
-            chip.GetComponent<Button>().onClick.Invoke();
+            Assert.IsTrue(chip.Shown());
+            TestPanel.Click(chip);
             Assert.IsTrue(LogModel.Shared.UnityOnly);
 
             LogModel.Shared.Clear();
             view.Tick();
-            Assert.IsTrue(chip.activeSelf, "đang lọc thì chip phải còn để tắt");
+            Assert.IsTrue(chip.Shown(), "đang lọc thì chip phải còn để tắt");
         }
 
         [Test]
@@ -115,11 +133,16 @@ namespace Hlight.Debug.Hub.Tests
             Logs(3);
             Logs(2, LogType.Error);
             Open();
-            panel.transform.Find("Window/LogBar/ChipError").GetComponent<Button>().onClick.Invoke();
-            view.Tick();
+            Frame();
+            TestPanel.Click(TestPanel.Find<Button>(panel, "ChipError"));
+            Frame();
             Assert.AreEqual(1 + 3, LogModel.Shared.RowCount);
             Assert.AreEqual(2, LogModel.Shared.Count(LogGroup.Error));
-            Assert.AreEqual(LogModel.Shared.RowCount * LogView.ROW_HEIGHT, view.Content.rect.height, 0.5f);
+            Assert.AreEqual("2", TestPanel.Find<Button>(panel, "ChipError").Q<Label>().text, "ẩn lỗi vẫn đếm lỗi");
+            Assert.IsTrue(TestPanel.Find<Button>(panel, "ChipError").ClassListContains("chip--off"));
+            Assert.AreEqual(LogModel.Shared.RowCount * LogView.ROW_HEIGHT, view.ScrollView.contentContainer.layout.height, 0.5f);
+            Assert.IsNotEmpty(TestPanel.LogRows(panel));
+            Assert.LessOrEqual(view.ScrollView.scrollOffset.y, Mathf.Max(0f, Bar.highValue) + 0.5f);
         }
 
         [Test]
@@ -128,34 +151,38 @@ namespace Hlight.Debug.Hub.Tests
             Logs(2000);
             Logs(3, LogType.Warning);
             Open();
-            panel.transform.Find("Window/LogBar/ChipLog").GetComponent<Button>().onClick.Invoke();
-            view.Tick();
+            Frame();
+            Assert.Greater(view.ScrollView.scrollOffset.y, 1000f, "trang log mở ở đáy");
+            TestPanel.Click(TestPanel.Find<Button>(panel, "ChipLog"));
+            Frame();
             Assert.AreEqual(1 + 3, LogModel.Shared.RowCount);
-            Assert.AreEqual(LogModel.Shared.RowCount * LogView.ROW_HEIGHT, view.Content.rect.height, 0.5f);
+            Assert.AreEqual(LogModel.Shared.RowCount * LogView.ROW_HEIGHT, view.ScrollView.contentContainer.layout.height, 0.5f);
             Assert.Greater(view.ActiveRowCount, 0);
+            Assert.AreEqual(LogModel.Shared.RowCount, TestPanel.LogRows(panel).Count, "danh sách ngắn thì mọi hàng đều hiện");
+            Assert.LessOrEqual(view.ScrollView.scrollOffset.y, Mathf.Max(0f, Bar.highValue) + 0.5f, "vị trí cuộn cũ nằm quá đáy");
         }
 
         private LogRowView RowShowing(int index)
         {
-            foreach (var row in view.Content.GetComponentsInChildren<LogRowView>())
-            {
-                if (row.Index == index) return row;
-            }
-            Assert.Fail($"không có hàng nào đang hiện chỉ số {index}");
-            return null;
+            var rows = TestPanel.LogRows(panel);
+            var row = rows.FirstOrDefault(r => r.Index == index);
+            Assert.IsNotNull(row, $"không có hàng nào đang hiện chỉ số {index} (đang hiện: " +
+                string.Join(",", rows.Select(r => r.Index)) + $"; cuộn {view.ScrollView.scrollOffset.y})");
+            return row;
         }
 
-        private static string TextOf(LogRowView row, string path) => row.transform.Find(path).GetComponent<TMPro.TMP_Text>().text;
+        private static string TextOf(LogRowView row, string className) => row.Q<Label>(className: className).text;
 
         [Test]
         public void Rows_ReuseTheCachedStrings_WhenNotSearching()
         {
             LogRecorder.Receive("bought <b>3</b>", "Harvest.Shop:Buy () (at Assets/Shop.cs:12)", LogType.Log);
             Open();
+            Frame();
             var item = LogModel.Shared.RowAt(1);
             var row = RowShowing(1);
-            Assert.AreSame(item.EscapedPreview, TextOf(row, "Entry/Message"));
-            Assert.AreSame(item.Meta, TextOf(row, "Entry/Meta"));
+            Assert.AreSame(item.EscapedPreview, TextOf(row, "log-row__message"));
+            Assert.AreSame(item.Meta, TextOf(row, "log-row__meta"));
         }
 
         [Test]
@@ -164,12 +191,12 @@ namespace Hlight.Debug.Hub.Tests
             LogRecorder.Receive("bought 3", "Harvest.Shop:Buy () (at Assets/Shop.cs:12)", LogType.Log);
             Open();
             panel.Query = "Shop";
-            view.Tick();
+            Frame();
             var item = LogModel.Shared.RowAt(1);
             var row = RowShowing(1);
-            Assert.AreEqual($"{item.Time} – {LogText.Highlight(item.Caller, "Shop")}", TextOf(row, "Entry/Meta"));
-            StringAssert.Contains("<mark=", TextOf(row, "Entry/Meta"));
-            StringAssert.DoesNotContain("<mark=", TextOf(row, "Entry/Message"));
+            Assert.AreEqual($"{item.Time} – {LogText.Highlight(item.Caller, "Shop")}", TextOf(row, "log-row__meta"));
+            StringAssert.Contains("<mark=", TextOf(row, "log-row__meta"));
+            StringAssert.DoesNotContain("<mark=", TextOf(row, "log-row__message"));
         }
 
         [Test]
@@ -177,13 +204,14 @@ namespace Hlight.Debug.Hub.Tests
         {
             Logs(2000);
             Open();
-            var bar = TestPanel.ScrollOf(panel).verticalScrollbar;
-            Assert.IsTrue(bar.gameObject.activeSelf);
-            // 2000 log: tỉ lệ thật gần như bằng 0, tay cầm vẫn giữ chiều dài tối thiểu của prefab để còn thấy
-            // và kéo được — kể cả khi ScrollRect tự ghi size (giả lập bằng cách đặt size cực nhỏ).
-            Assert.Less(Viewport.rect.height / view.Content.rect.height, 0.05f);
-            bar.size = 0.0001f;
-            Assert.GreaterOrEqual(bar.handleRect.rect.height, 95.5f);
+            Frame();
+            TestPanel.Layout(panel);
+            Assert.AreEqual(DisplayStyle.Flex, Bar.resolvedStyle.display);
+            Assert.Greater(Bar.highValue, 0f);
+            view.ScrollView.scrollOffset = new Vector2(0f, 1000f);
+            Assert.AreEqual(1000f, Bar.value, 0.5f);
+            view.ScrollView.scrollOffset = Vector2.zero;
+            Assert.AreEqual(0f, Bar.value, 0.5f);
         }
 
         [Test]
@@ -193,13 +221,14 @@ namespace Hlight.Debug.Hub.Tests
             Open();
             panel.Query = "zzz";
             view.Tick();
-            var reset = panel.transform.Find("Window/Scroll View/Viewport/LogEmpty/Reset");
-            Assert.IsTrue(reset.gameObject.activeInHierarchy);
+            var reset = TestPanel.Find<Button>(panel, "Reset");
+            Assert.IsTrue(TestPanel.Find<VisualElement>(panel, "LogEmpty").Shown());
+            Assert.IsTrue(reset.Shown());
 
-            reset.GetComponent<Button>().onClick.Invoke();
+            TestPanel.Click(reset);
             view.Tick();
             Assert.AreEqual(string.Empty, panel.Query);
-            Assert.IsFalse(((TMPro.TMP_InputField)TestPanel.Field(panel, "searchInput")).gameObject.activeSelf);
+            Assert.IsFalse(((VisualElement)TestPanel.Field(panel, "searchRow")).Shown());
             Assert.AreEqual(1 + 3, LogModel.Shared.RowCount);
         }
 
@@ -210,10 +239,10 @@ namespace Hlight.Debug.Hub.Tests
             Open();
             LogModel.Shared.Clear();
             view.Tick();
-            var empty = panel.transform.Find("Window/Scroll View/Viewport/LogEmpty");
-            Assert.IsTrue(empty.gameObject.activeSelf);
-            Assert.AreEqual("Đã xoá – chưa có log mới", empty.Find("Label").GetComponent<TMPro.TMP_Text>().text);
-            Assert.IsFalse(empty.Find("Reset").gameObject.activeSelf);
+            var empty = TestPanel.Find<VisualElement>(panel, "LogEmpty");
+            Assert.IsTrue(empty.Shown());
+            Assert.AreEqual("Đã xoá – chưa có log mới", empty.Q<Label>().text);
+            Assert.IsFalse(TestPanel.Find<Button>(panel, "Reset").Shown());
         }
 
         [Test]
@@ -225,7 +254,9 @@ namespace Hlight.Debug.Hub.Tests
             LogModel.Shared.Clear();
             Logs(100);
             Open(seq);
-            Assert.AreEqual(view.Content.rect.height - Viewport.rect.height, view.Content.anchoredPosition.y, 1f);
+            Frame();
+            Assert.Greater(Bar.highValue, 0f);
+            Assert.AreEqual(Bar.highValue, view.ScrollView.scrollOffset.y, 1f);
             Assert.IsTrue(LogModel.Shared.Follow);
         }
 
@@ -234,10 +265,13 @@ namespace Hlight.Debug.Hub.Tests
         {
             Logs(200);
             Open();
+            Frame();
+            var before = Bar.highValue;
             Logs(50);
-            view.Tick();
-            var max = view.Content.rect.height - Viewport.rect.height;
-            Assert.AreEqual(max, view.Content.anchoredPosition.y, 1f);
+            Frame();
+            Assert.Greater(Bar.highValue, before, "50 log mới phải làm danh sách dài ra");
+            Assert.AreEqual(Bar.highValue, view.ScrollView.scrollOffset.y, 1f);
+            Assert.IsTrue(LogModel.Shared.Follow);
             Assert.IsFalse(view.PillVisible);
         }
 
@@ -246,20 +280,20 @@ namespace Hlight.Debug.Hub.Tests
         {
             Logs(200);
             Open();
-            view.Content.anchoredPosition = Vector2.zero;
-            TestPanel.ScrollOf(panel).onValueChanged.Invoke(Vector2.one);
+            Frame();
+            view.ScrollView.scrollOffset = Vector2.zero;
             Assert.IsFalse(LogModel.Shared.Follow);
 
             Logs(5);
-            view.Tick();
-            Assert.AreEqual(0f, view.Content.anchoredPosition.y, 0.5f);
+            Frame();
+            Assert.AreEqual(0f, view.ScrollView.scrollOffset.y, 0.5f);
             Assert.IsTrue(view.PillVisible);
             Assert.AreEqual(5, view.NewRows);
 
-            panel.transform.Find("Window/LogPill").GetComponent<Button>().onClick.Invoke();
-            view.Tick();
+            TestPanel.Click(TestPanel.Find<Button>(panel, "LogPill"));
+            Frame();
             Assert.IsFalse(view.PillVisible);
-            Assert.AreEqual(view.Content.rect.height - Viewport.rect.height, view.Content.anchoredPosition.y, 1f);
+            Assert.AreEqual(Bar.highValue, view.ScrollView.scrollOffset.y, 1f);
         }
 
         [Test]
@@ -270,10 +304,12 @@ namespace Hlight.Debug.Hub.Tests
             var seq = LogRecorder.Mark("level.goto 5");
             Logs(100);
             Open(seq);
+            Frame();
             var index = LogModel.Shared.IndexOfSeq(seq);
-            Assert.AreEqual(index * LogView.ROW_HEIGHT, view.Content.anchoredPosition.y, 1f);
+            Assert.AreEqual(index * LogView.ROW_HEIGHT, view.ScrollView.scrollOffset.y, 1f);
             Assert.AreEqual(seq, LogModel.Shared.SelectedSeq);
             Assert.IsFalse(LogModel.Shared.Follow);
+            Assert.IsTrue(RowShowing(index).Selected);
         }
     }
 }

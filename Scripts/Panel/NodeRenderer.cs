@@ -124,7 +124,7 @@ namespace Hlight.Debug.Hub
         private static void RenderText(DebugHubPanel panel, TextNode node)
         {
             var label = panel.AddText(Palette.Wrap(node.Text, node.Style));
-            if (node.Style == TextStyle.Table) label.textWrappingMode = TMPro.TextWrappingModes.NoWrap;
+            if (node.Style == TextStyle.Table) label.style.whiteSpace = UnityEngine.UIElements.WhiteSpace.NoWrap;
         }
 
         internal static DebugPage FolderPage(FolderNode node, Action<DebugNode, string[]> run)

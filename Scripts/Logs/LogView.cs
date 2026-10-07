@@ -1,98 +1,134 @@
-using System;
 using System.Collections.Generic;
-using TMPro;
 using UnityEngine;
-using UnityEngine.UI;
+using UnityEngine.UIElements;
 
 namespace Hlight.Debug.Hub
 {
-    /// Trang log trong panel (spec ① §5). Mượn ScrollRect của panel; danh sách ảo hoá: hàng cao cố định,
-    /// chỉ ~15 hàng UI thật, đặt theo chỉ số. Panel thường dựng lại ~0,9 ms/hàng nên không chứa nổi vài
-    /// nghìn log.
-    public class LogView : MonoBehaviour
+    /// Trang log trong panel (spec ① §5): ListView ảo hoá — hàng cao cố định, chỉ ~15 hàng thật, gán lại theo chỉ số.
+    /// Panel thường dựng mọi row nên không chứa nổi vài nghìn log. Khi trang log mở, danh sách thay vùng cuộn của panel.
+    internal sealed class LogView
     {
         internal const float ROW_HEIGHT = 176f;
-        internal const float BAR_HEIGHT = 112f;
-        private const int EXTRA_ROWS = 2;
 
-        [Serializable]
-        internal struct Chip
-        {
-            public Button button;
-            public Image background;
-            public CanvasGroup group;
-            public TMP_Text label;
-        }
-
-        private static readonly Color ChipOn = new(0.145f, 0.196f, 0.275f);
-        private static readonly Color WarningOn = new(0.227f, 0.184f, 0.102f);
-        private static readonly Color ErrorOn = new(0.227f, 0.110f, 0.133f);
-
-        [SerializeField] private RectTransform bar;
-        [SerializeField] private Chip chipLog;
-        [SerializeField] private Chip chipWarning;
-        [SerializeField] private Chip chipError;
-        [SerializeField] private Chip chipCollapse;
-        [SerializeField] private Chip chipUnity;
-        [SerializeField] private Button pill;
-        [SerializeField] private TMP_Text pillLabel;
-        [SerializeField] private GameObject empty;
-        [SerializeField] private TMP_Text emptyLabel;
-        [SerializeField] private Button emptyReset;
-        [SerializeField] private LogRowView rowTemplate;
-
-        private readonly List<LogRowView> pool = new();
+        /// ListView cần một IList; dữ liệu thật đọc theo chỉ số từ LogModel.RowAt, list này chỉ giữ số phần tử.
+        private readonly List<object> items = new();
         private readonly int[] shownCounts = { -1, -1, -1 };
         private DebugHubPanel panel;
-        private ScrollRect scrollRect;
-        private RectTransform previousContent;
+        private ScrollView panelScroll;
         private LogModel model;
-        private bool wired;
+        private VisualElement bar;
+        private ListView list;
+
+        /// ScrollView bên trong ListView — lấy bằng Q<ScrollView>() vì thuộc tính scrollView không chắc public.
+        private ScrollView listScroll;
+        private Button chipLog;
+        private Button chipWarning;
+        private Button chipError;
+        private Button chipCollapse;
+        private Button chipUnity;
+        private Button pill;
+        private Label pillLabel;
+        private VisualElement empty;
+        private Label emptyLabel;
+        private Button emptyReset;
         private bool pendingBottom;
         private long pendingFocus;
         private int newRows;
-        /// Version lúc dựng chiều cao lần cuối. Không đọc Version đầu Tick: lọc/gộp/xoá chạy từ handler bấm,
-        /// tức trước LateUpdate, nên so trong cùng một Tick là không bao giờ thấy đổi.
         private int seenVersion = -1;
         private int shownNewRows = -1;
         private int shownEmpty = -1;
 
-        internal RectTransform Content => (RectTransform)transform;
-        internal bool IsOpen => gameObject.activeSelf;
-        internal bool PillVisible => pill.gameObject.activeSelf;
-        internal int NewRows => newRows;
+        /// Đích cuộn chờ layout (px; float.MaxValue = đáy); âm = không chờ. Danh sách dài ra chỉ có chiều cao sau layout:
+        /// đặt trước thì bị kẹp ở chiều cao cũ.
+        private float scrollTarget = -1f;
+        private bool autoScrolling;
 
+        internal bool IsOpen { get; private set; }
+        internal bool PillVisible => pill.Shown();
+        internal int NewRows => newRows;
+        internal ScrollView ScrollView => listScroll;
+
+        /// Số hàng UI đang gắn dữ liệu — để kiểm ảo hoá giữ ít hàng thật.
         internal int ActiveRowCount
         {
             get
             {
-                var n = 0;
-                foreach (var row in pool)
-                {
-                    if (row.gameObject.activeSelf) n++;
-                }
-                return n;
+                var count = 0;
+                list.Query<LogRowView>().ForEach(row => { if (row.Index >= 0) count++; });
+                return count;
             }
         }
 
-        private RectTransform Viewport => scrollRect.viewport ? scrollRect.viewport : (RectTransform)scrollRect.transform;
-
-        /// Panel gọi từ Build của trang log. Không cuộn ở đây: panel còn RestoreScroll sau Build, nên cuộn
-        /// (bám đáy / nhảy tới vạch) để Tick ở LateUpdate làm.
-        internal void Open(DebugHubPanel owner, ScrollRect scroll, LogModel logModel, long focusSeq)
+        internal void Build(DebugHubPanel owner, VisualElement window, ScrollView scroll)
         {
             panel = owner;
-            scrollRect = scroll;
+            panelScroll = scroll;
+
+            bar = new VisualElement { name = "LogBar" };
+            bar.AddToClassList("log-bar");
+            chipLog = Chip("ChipLog", DebugHubIcon.Symbol.Info, "chip--log", () => model.Toggle(LogGroup.Log));
+            chipWarning = Chip("ChipWarning", DebugHubIcon.Symbol.Warning, "chip--warning", () => model.Toggle(LogGroup.Warning));
+            chipError = Chip("ChipError", DebugHubIcon.Symbol.Error, "chip--error", () => model.Toggle(LogGroup.Error));
+            var spacer = new VisualElement();
+            spacer.AddToClassList("log-bar__spacer");
+            chipUnity = Chip("ChipUnity", null, null, () => model.UnityOnly = !model.UnityOnly, "Unity");
+            chipCollapse = Chip("ChipCollapse", DebugHubIcon.Symbol.Collapse, null, () => model.Collapse = !model.Collapse, "Gộp");
+            bar.Add(chipLog);
+            bar.Add(chipWarning);
+            bar.Add(chipError);
+            bar.Add(spacer);
+            bar.Add(chipUnity);
+            bar.Add(chipCollapse);
+            bar.Show(false);
+            window.Insert(window.IndexOf(scroll), bar);
+
+            list = new ListView(items, ROW_HEIGHT, () => new LogRowView(OnRowClicked), (element, index) => Bind((LogRowView)element, index))
+            {
+                name = "LogList",
+                virtualizationMethod = CollectionVirtualizationMethod.FixedHeight,
+                selectionType = SelectionType.None,
+                unbindItem = (element, _) => ((LogRowView)element).Index = -1,
+            };
+            list.AddToClassList("log-list");
+            listScroll = list.Q<ScrollView>();
+            listScroll.verticalScroller.valueChanged += _ => OnScrolled();
+            listScroll.contentContainer.RegisterCallback<GeometryChangedEvent>(_ => OnListSized());
+            list.Show(false);
+            window.Insert(window.IndexOf(scroll) + 1, list);
+
+            pill = Ui.NewButton("LogPill", "log-pill", () =>
+            {
+                model.Follow = true;
+                pendingBottom = true;
+            });
+            pill.Add(new HubIcon(DebugHubIcon.Symbol.Down));
+            pill.Add(pillLabel = Ui.NewLabel("log-pill__label"));
+            pill.Show(false);
+            window.Add(pill);
+
+            empty = new VisualElement { name = "LogEmpty" };
+            empty.AddToClassList("log-empty");
+            empty.Add(emptyLabel = Ui.NewLabel("log-empty__label"));
+            empty.Add(emptyReset = Ui.NewButton("Reset", "log-empty__reset", () =>
+            {
+                model.ResetFilters();
+                // Từ khoá nằm ở ô tìm của header: không đóng nó thì ô vẫn ghi chữ cũ mà danh sách đã bỏ lọc.
+                panel.CloseSearch();
+            }, "Bỏ lọc"));
+            empty.Show(false);
+            window.Add(empty);
+        }
+
+        /// Panel gọi từ Build của trang log. Không cuộn ở đây: Tick (LateUpdate) cuộn sau khi đã kéo log mới.
+        internal void Open(LogModel logModel, long focusSeq)
+        {
             model = logModel;
-            Wire();
             if (!IsOpen)
             {
-                previousContent = scrollRect.content;
-                previousContent.gameObject.SetActive(false);
-                gameObject.SetActive(true);
-                bar.gameObject.SetActive(true);
-                scrollRect.content = Content;
-                foreach (var row in pool) row.Index = -1;
+                IsOpen = true;
+                panelScroll.Show(false);
+                list.Show(true);
+                bar.Show(true);
                 seenVersion = shownNewRows = shownEmpty = -1;
                 for (var i = 0; i < shownCounts.Length; i++) shownCounts[i] = -1;
             }
@@ -108,35 +144,27 @@ namespace Hlight.Debug.Hub
         internal void Close()
         {
             if (!IsOpen) return;
-            scrollRect.content = previousContent;
-            previousContent.gameObject.SetActive(true);
-            gameObject.SetActive(false);
-            bar.gameObject.SetActive(false);
-            pill.gameObject.SetActive(false);
-            empty.SetActive(false);
+            IsOpen = false;
+            scrollTarget = -1f;
+            panelScroll.Show(true);
+            list.Show(false);
+            bar.Show(false);
+            pill.Show(false);
+            empty.Show(false);
         }
-
-        /// Thanh lọc nằm ngay dưới header, ngoài vùng cuộn nên không trôi theo danh sách.
-        internal void PlaceBar(float headerHeight) => bar.anchoredPosition = new Vector2(bar.anchoredPosition.x, -headerHeight);
-
-        private void LateUpdate() => Tick();
 
         internal void Tick()
         {
             if (!IsOpen || model == null) return;
 
             var appended = model.Pull();
+            // Version lúc dựng lần cuối, so ở đây chứ không đầu Tick: lọc/gộp/xoá chạy từ handler bấm, tức trước LateUpdate.
             var changed = appended > 0 || model.Version != seenVersion;
             seenVersion = model.Version;
-            // Cao đúng số hàng trước khi cuộn: ScrollTo kẹp theo chiều cao content.
-            var resized = changed || pendingFocus > 0 || pendingBottom;
-            if (resized)
+            if (changed)
             {
-                Content.sizeDelta = new Vector2(Content.sizeDelta.x, model.RowCount * ROW_HEIGHT);
-                // Lọc làm danh sách ngắn lại thì vị trí cũ có thể nằm quá đáy: kẹp lại, không thì trang trống.
-                // Chỉ khi quá đáy — ScrollTo dừng quán tính, gọi mỗi log mới là cắt ngang cú vuốt.
-                var max = Mathf.Max(0f, Content.rect.height - Viewport.rect.height);
-                if (Content.anchoredPosition.y > max) ScrollTo(max);
+                Resize();
+                list.RefreshItems();
             }
 
             if (pendingFocus > 0)
@@ -156,98 +184,71 @@ namespace Hlight.Debug.Hub
             }
             else if (appended > 0) newRows += appended;
             if (model.Follow) newRows = 0;
-            // Sau khi cuộn xong để thanh cuộn nhận cả cỡ lẫn vị trí mới.
-            if (resized) panel.SyncScrollbar();
 
             for (var group = 0; group < model.Seen.Length; group++) model.Seen[group] = LogRecorder.CountOf((LogGroup)group);
-            BindRows();
             UpdateChrome();
         }
 
-        /// Gắn ở đây chứ không ở Awake: EditMode test instantiate prefab không chắc gọi Awake.
-        private void Wire()
+        private void Resize()
         {
-            if (wired) return;
-            wired = true;
-            chipLog.button.onClick.AddListener(() => model.Toggle(LogGroup.Log));
-            chipWarning.button.onClick.AddListener(() => model.Toggle(LogGroup.Warning));
-            chipError.button.onClick.AddListener(() => model.Toggle(LogGroup.Error));
-            chipCollapse.button.onClick.AddListener(() => model.Collapse = !model.Collapse);
-            chipUnity.button.onClick.AddListener(() => model.UnityOnly = !model.UnityOnly);
-            pill.onClick.AddListener(() =>
-            {
-                model.Follow = true;
-                pendingBottom = true;
-            });
-            emptyReset.onClick.AddListener(() =>
-            {
-                model.ResetFilters();
-                // Từ khoá nằm ở ô tìm của header: không đóng nó thì ô vẫn ghi chữ cũ mà danh sách đã bỏ lọc.
-                panel.CloseSearch();
-            });
-            scrollRect.onValueChanged.AddListener(_ => OnScrolled());
-        }
-
-        private void OnScrolled()
-        {
-            if (!IsOpen || model == null) return;
-            var max = Mathf.Max(0f, Content.rect.height - Viewport.rect.height);
-            model.Follow = Content.anchoredPosition.y >= max - ROW_HEIGHT * 0.5f;
-        }
-
-        private void ScrollTo(float y)
-        {
-            scrollRect.StopMovement();
-            var max = Mathf.Max(0f, Content.rect.height - Viewport.rect.height);
-            Content.anchoredPosition = new Vector2(Content.anchoredPosition.x, Mathf.Clamp(y, 0f, max));
+            var count = model.RowCount;
+            if (items.Count > count) items.RemoveRange(count, items.Count - count);
+            while (items.Count < count) items.Add(null);
         }
 
         private void ScrollToBottom()
         {
-            ScrollTo(float.MaxValue);
             model.Follow = true;
+            ScrollTo(float.MaxValue);
         }
 
-        private void BindRows()
+        /// Đặt ngay (đủ khi danh sách không đổi cao) và giữ làm đích cho lần layout kế. ScrollView tự kẹp về [0, cuối].
+        private void ScrollTo(float offset)
         {
-            var needed = Mathf.CeilToInt(Viewport.rect.height / ROW_HEIGHT) + EXTRA_ROWS;
-            while (pool.Count < needed) pool.Add(CreateRow());
-
-            var count = pool.Count;
-            var first = Mathf.Max(0, Mathf.FloorToInt(Content.anchoredPosition.y / ROW_HEIGHT));
-            for (var k = 0; k < count; k++)
-            {
-                // Hàng chỉ số i luôn ở ô i % count: cuộn một hàng chỉ phải gán lại một ô.
-                var index = first + ((k - first) % count + count) % count;
-                var row = pool[k];
-                if (index >= model.RowCount)
-                {
-                    if (row.gameObject.activeSelf) row.gameObject.SetActive(false);
-                    row.Index = -1;
-                    continue;
-                }
-                if (!row.gameObject.activeSelf) row.gameObject.SetActive(true);
-
-                var item = model.RowAt(index);
-                var isSelected = item != null && item.Entry.Seq == model.SelectedSeq;
-                if (row.Index == index && row.Version == model.Version && row.Selected == isSelected) continue;
-                row.Index = index;
-                row.Version = model.Version;
-                row.Selected = isSelected;
-                ((RectTransform)row.transform).anchoredPosition = new Vector2(0f, -index * ROW_HEIGHT);
-
-                if (item == null) row.BindMarker(LogText.Escape(model.NoteText()), false, false);
-                else if (item.IsMarker) row.BindMarker(item.MarkerLine, true, isSelected);
-                else row.BindEntry(item, model.Query, isSelected, model.Collapse);
-            }
+            scrollTarget = offset;
+            Apply();
         }
 
-        private LogRowView CreateRow()
+        private void Apply()
         {
-            var row = Instantiate(rowTemplate, Content);
-            row.gameObject.SetActive(false);
-            row.button.onClick.AddListener(() => OnRowClicked(row));
-            return row;
+            autoScrolling = true;
+            try { listScroll.scrollOffset = new Vector2(0f, scrollTarget); }
+            finally { autoScrolling = false; }
+        }
+
+        /// Danh sách đã cao đúng số hàng của mô hình. Lần layout đầu viewport có cỡ trước content: ScrollView kẹp vị trí
+        /// theo content còn 0 và bắn valueChanged — không phải người dùng cuộn, cũng chưa phải lúc đặt đích.
+        private bool Settled => Mathf.Abs(listScroll.contentContainer.layout.height - items.Count * ROW_HEIGHT) < 1f;
+
+        private void OnListSized()
+        {
+            if (!IsOpen || model == null || !Settled) return;
+            if (model.Follow) scrollTarget = float.MaxValue;
+            if (scrollTarget < 0f) return;
+            Apply();
+            scrollTarget = -1f;
+        }
+
+        private void OnScrolled()
+        {
+            if (autoScrolling || !IsOpen || model == null || !Settled) return;
+            // Người dùng tự cuộn: bỏ đích đang chờ, không thì lần layout sau kéo họ về.
+            scrollTarget = -1f;
+            var scroller = listScroll.verticalScroller;
+            model.Follow = scroller.value >= scroller.highValue - ROW_HEIGHT * 0.5f;
+        }
+
+        private void Bind(LogRowView row, int index)
+        {
+            var item = model.RowAt(index);
+            var isSelected = item != null && item.Entry.Seq == model.SelectedSeq;
+            if (row.Index == index && row.Version == model.Version && row.Selected == isSelected) return;
+            row.Index = index;
+            row.Version = model.Version;
+            row.Selected = isSelected;
+            if (item == null) row.BindMarker(LogText.Escape(model.NoteText()), false, false);
+            else if (item.IsMarker) row.BindMarker(item.MarkerLine, true, isSelected);
+            else row.BindEntry(item, model.Query, isSelected, model.Collapse);
         }
 
         private void OnRowClicked(LogRowView row)
@@ -265,49 +266,47 @@ namespace Hlight.Debug.Hub
         /// Chỉ gán chữ khi con số đổi: trang đang mở mà không có log mới thì không cấp phát gì mỗi frame.
         private void UpdateChrome()
         {
-            SetChip(chipLog, 0, model.IsShown(LogGroup.Log), ChipOn, model.Count(LogGroup.Log));
-            SetChip(chipWarning, 1, model.IsShown(LogGroup.Warning), WarningOn, model.Count(LogGroup.Warning));
-            SetChip(chipError, 2, model.IsShown(LogGroup.Error), ErrorOn, model.Count(LogGroup.Error));
-            SetLook(chipCollapse, model.Collapse, ChipOn);
-            // Chưa có log native (Editor) thì không có gì để lọc: ẩn chip, khỏi thành nút chết. Đang bật thì luôn hiện — sau Xoá
-            // chưa có log native mới mà ẩn chip thì không tắt lọc được.
+            SetChip(chipLog, 0, model.IsShown(LogGroup.Log), model.Count(LogGroup.Log));
+            SetChip(chipWarning, 1, model.IsShown(LogGroup.Warning), model.Count(LogGroup.Warning));
+            SetChip(chipError, 2, model.IsShown(LogGroup.Error), model.Count(LogGroup.Error));
+            chipCollapse.EnableInClassList("chip--off", !model.Collapse);
+            // Chưa có log native (Editor) thì không có gì để lọc: ẩn chip, khỏi thành nút chết. Đang bật thì luôn hiện.
             var chipShown = model.HasNative || model.UnityOnly;
-            if (chipUnity.button.gameObject.activeSelf != chipShown) chipUnity.button.gameObject.SetActive(chipShown);
-            SetLook(chipUnity, model.UnityOnly, ChipOn);
+            if (chipUnity.Shown() != chipShown) chipUnity.Show(chipShown);
+            chipUnity.EnableInClassList("chip--off", !model.UnityOnly);
 
             var showPill = newRows > 0 && !model.Follow;
-            if (pill.gameObject.activeSelf != showPill) pill.gameObject.SetActive(showPill);
+            if (pill.Shown() != showPill) pill.Show(showPill);
             if (showPill && shownNewRows != newRows)
             {
                 shownNewRows = newRows;
                 pillLabel.text = $"{LogText.Count(newRows)} log mới";
             }
 
-            // 0 = có hàng, 1 = chưa có log nào, 2 = có log nhưng bộ lọc ẩn hết, 3 = đã Xoá, chưa có log mới
-            // (Total không đếm log đã ẩn). Ca 3 không có nút Bỏ lọc: dòng ghi chú đầu danh sách đã có "hiện lại".
+            // 0 = có hàng, 1 = chưa có log nào, 2 = có log nhưng bộ lọc ẩn hết, 3 = đã Xoá, chưa có log mới.
             var state = model.RowCount > 1 ? 0 : model.Total > 0 ? 2 : model.Cleared ? 3 : 1;
             if (state == shownEmpty) return;
             shownEmpty = state;
-            empty.SetActive(state != 0);
+            empty.Show(state != 0);
             emptyLabel.text = state == 1 ? "Chưa có log" : state == 3 ? "Đã xoá – chưa có log mới" : "Không có log khớp bộ lọc";
-            emptyReset.gameObject.SetActive(state == 2);
+            emptyReset.Show(state == 2);
         }
 
-        private void SetChip(Chip chip, int slot, bool on, Color onColor, int count)
+        private void SetChip(Button chip, int slot, bool on, int count)
         {
-            SetLook(chip, on, onColor);
+            chip.EnableInClassList("chip--off", !on);
             if (shownCounts[slot] == count) return;
             shownCounts[slot] = count;
-            chip.label.text = LogText.Count(count);
+            chip.Q<Label>().text = LogText.Count(count);
         }
 
-        /// So trước khi gán: gán alpha của CanvasGroup mỗi frame có thể làm canvas dựng lại dù không đổi gì.
-        private static void SetLook(Chip chip, bool on, Color onColor)
+        private static Button Chip(string name, DebugHubIcon.Symbol? symbol, string kind, System.Action onClick, string text = null)
         {
-            var color = on ? onColor : Color.clear;
-            if (chip.background.color != color) chip.background.color = color;
-            var alpha = on ? 1f : 0.45f;
-            if (!Mathf.Approximately(chip.group.alpha, alpha)) chip.group.alpha = alpha;
+            var chip = Ui.NewButton(name, "chip", onClick);
+            if (kind != null) chip.AddToClassList(kind);
+            if (symbol.HasValue) chip.Add(new HubIcon(symbol.Value));
+            chip.Add(Ui.NewLabel("chip__label", text ?? "0"));
+            return chip;
         }
     }
 }

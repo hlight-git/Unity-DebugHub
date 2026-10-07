@@ -1,48 +1,51 @@
 using System;
-using TMPro;
-using UnityEngine;
-using UnityEngine.UI;
+using UnityEngine.UIElements;
 
 namespace Hlight.Debug.Hub
 {
-    /// Footer ghim đáy window, ngoài vùng cuộn: nút chính ở giữa, hai nút phụ hai bên.
-    /// Trang chi tiết log dùng cho Trước / Copy / Sau. Một instance duy nhất trong prefab (DebugHubPanel.ShowBar).
-    public class DebugHubBar : MonoBehaviour
+    /// Footer ghim đáy window, ngoài vùng cuộn: nút chính ở giữa, hai nút phụ hai bên. Trang chi tiết log dùng cho
+    /// Trước / Copy / Sau. Một bản duy nhất trong panel (DebugHubPanel.ShowBar).
+    internal sealed class DebugHubBar
     {
-        [SerializeField] private Button previous;
-        [SerializeField] private TMP_Text previousLabel;
-        [SerializeField] private CanvasGroup previousGroup;
-        [SerializeField] private Button primary;
-        [SerializeField] private TMP_Text primaryLabel;
-        [SerializeField] private Button next;
-        [SerializeField] private TMP_Text nextLabel;
-        [SerializeField] private CanvasGroup nextGroup;
+        internal readonly VisualElement Root = new() { name = "Footer" };
+        private readonly Button previous;
+        private readonly Button primary;
+        private readonly Button next;
+        private Action onPrevious;
+        private Action onPrimary;
+        private Action onNext;
 
-        internal void Set(string previousText, Action onPrevious, string primaryText, Action onPrimary,
-            string nextText, Action onNext)
+        internal DebugHubBar()
         {
-            Side(previous, previousLabel, previousGroup, previousText, onPrevious);
-            Side(next, nextLabel, nextGroup, nextText, onNext);
-            primaryLabel.text = primaryText;
-            primary.onClick.RemoveAllListeners();
-            primary.onClick.AddListener(() => onPrimary?.Invoke());
+            Root.AddToClassList("hub-footer");
+            previous = Ui.NewButton("Previous", "hub-footer__side", () => onPrevious?.Invoke());
+            primary = Ui.NewButton("Primary", "hub-footer__primary", () => onPrimary?.Invoke());
+            next = Ui.NewButton("Next", "hub-footer__side", () => onNext?.Invoke());
+            Root.Add(previous);
+            Root.Add(primary);
+            Root.Add(next);
         }
 
+        internal void Set(string previousText, Action previousAction, string primaryText, Action primaryAction,
+            string nextText, Action nextAction)
+        {
+            onPrevious = previousAction;
+            onPrimary = primaryAction;
+            onNext = nextAction;
+            previous.text = previousText;
+            primary.text = primaryText;
+            next.text = nextText;
+            // Không có log kế bên thì nút mờ đi chứ không biến mất: nút chính giữ nguyên chỗ, ngón tay khỏi hụt.
+            previous.SetEnabled(previousAction != null);
+            next.SetEnabled(nextAction != null);
+        }
+
+        /// Bỏ hành động khi footer tắt: nút giữ closure của trang (model, item) nếu để nguyên.
         internal void Release()
         {
-            previous.onClick.RemoveAllListeners();
-            primary.onClick.RemoveAllListeners();
-            next.onClick.RemoveAllListeners();
-        }
-
-        /// Không có log kế bên thì nút mờ đi chứ không biến mất: nút chính giữ nguyên chỗ, ngón tay khỏi hụt.
-        private static void Side(Button button, TMP_Text label, CanvasGroup group, string text, Action action)
-        {
-            label.text = text;
-            button.interactable = action != null;
-            group.alpha = action != null ? 1f : 0.35f;
-            button.onClick.RemoveAllListeners();
-            if (action != null) button.onClick.AddListener(() => action());
+            onPrevious = null;
+            onPrimary = null;
+            onNext = null;
         }
     }
 }

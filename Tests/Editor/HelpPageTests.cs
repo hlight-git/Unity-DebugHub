@@ -92,7 +92,7 @@ namespace Hlight.Debug.Hub.Tests
         {
             panel.ShowFromRoot(HelpPage.AddressSyntax());
 
-            var details = TestPanel.Rows(panel).Where(row => row.detail).Select(row => row.detail.text).ToList();
+            var details = TestPanel.Rows(panel).Where(row => row.detail != null).Select(row => row.detail.text).ToList();
             Assert.IsTrue(details.Any(text => text.Contains("@economy.coin")));
             Assert.IsTrue(details.Any(text => text.Contains("#UnityEngine.Camera[0].fieldOfView")));
         }

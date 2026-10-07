@@ -106,7 +106,7 @@ namespace Hlight.Debug.Hub.Tests
                 panel.ShowFromRoot(ActionsPage.For(node, go, (n, v) => { }));
                 TestPanel.ClickRowContaining(panel, "Lưu vào");
                 // page nhập tên biến
-                TestPanel.Rows(panel)[0].input.text = "g";
+                TestPanel.Rows(panel)[0].input.value = "g";
                 TestPanel.ClickRowContaining(panel, "Lưu");
 
                 Assert.IsTrue(Vars.TryGet("g", out var bound));
@@ -122,7 +122,7 @@ namespace Hlight.Debug.Hub.Tests
             var node = Node.Value<int>("n", () => 3, null);
             panel.ShowFromRoot(ActionsPage.For(node, 3, (n, v) => { }));
             TestPanel.ClickRowContaining(panel, "Lưu vào");
-            TestPanel.Rows(panel)[0].input.text = "my var";
+            TestPanel.Rows(panel)[0].input.value = "my var";
             TestPanel.ClickRowContaining(panel, "Lưu");
 
             Assert.IsFalse(Vars.TryGet("my var", out _));

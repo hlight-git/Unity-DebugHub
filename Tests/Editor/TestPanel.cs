@@ -3,16 +3,16 @@ using System.Reflection;
 using NUnit.Framework;
 using UnityEditor;
 using UnityEngine;
-using UnityEngine.UI;
+using UnityEngine.UIElements;
 
 namespace Hlight.Debug.Hub.Tests
 {
-    /// Dựng panel từ prefab thật cho test. Pool trả row về Content ở trạng thái inactive, nên
-    /// "row đang hiện" vẫn là "child đang active" — template cũng inactive và không bao giờ
-    /// nằm trong spawnedRows.
+    /// Dựng panel từ prefab thật cho test. Panel dựng row mới mỗi lần nên "row đang hiện" = spawnedRows. UI Toolkit trong
+    /// EditMode không có vòng lặp player: test cần chiều cao/vị trí thì gọi Layout trước khi đọc.
     internal static class TestPanel
     {
         private const string PREFAB_PATH = "Packages/com.hlight.debug-hub/Prefabs/DebugHub.prefab";
+        private const BindingFlags ANY = BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic;
 
         private static readonly Dictionary<DebugHubPanel, GameObject> roots = new();
 
@@ -33,17 +33,14 @@ namespace Hlight.Debug.Hub.Tests
             roots.Remove(panel);
         }
 
-        public static List<DebugHubRow> Rows(DebugHubPanel panel)
-        {
-            return (List<DebugHubRow>)Field("spawnedRows").GetValue(panel);
-        }
+        public static List<DebugHubRow> Rows(DebugHubPanel panel) => (List<DebugHubRow>)Field(panel, "spawnedRows");
 
         public static List<string> LabelsOf(DebugHubPanel panel)
         {
             var labels = new List<string>();
             foreach (var row in Rows(panel))
             {
-                if (row && row.label) labels.Add(row.label.text);
+                if (row.label != null) labels.Add(row.label.text);
             }
             return labels;
         }
@@ -52,22 +49,22 @@ namespace Hlight.Debug.Hub.Tests
         {
             foreach (var row in Rows(panel))
             {
-                if (!row || !row.label || !row.label.text.Contains(fragment) || !row.button) continue;
-                row.button.onClick.Invoke();
+                if (row.label == null || !row.label.text.Contains(fragment) || row.button == null) continue;
+                Click(row.button);
                 return;
             }
             Assert.Fail($"không thấy row nào chứa \"{fragment}\"");
         }
 
-        /// Đọc một field private của panel. Test về layout phải xem được `window`/`scrollRect` mà không
-        /// mở chúng ra public chỉ vì test.
-        public static object Field(DebugHubPanel panel, string name) => Field(name).GetValue(panel);
+        /// Đọc một field private của panel mà không mở nó ra public chỉ vì test.
+        public static object Field(DebugHubPanel panel, string name) =>
+            typeof(DebugHubPanel).GetField(name, ANY).GetValue(panel);
 
         /// Dòng address dưới tiêu đề. Nó nằm trong Header nên không có trong spawnedRows.
         public static string SubtitleOf(DebugHubPanel panel)
         {
-            var text = (TMPro.TMP_Text)Field(panel, "subtitle");
-            return text == null || !text.gameObject.activeSelf ? string.Empty : text.text;
+            var subtitle = (Button)Field(panel, "subtitle");
+            return subtitle == null || !subtitle.Shown() ? string.Empty : subtitle.text;
         }
 
         /// Trang bộ chọn lấy gợi ý từ thread nền: dựng lại tới khi điều kiện đúng hoặc quá hạn.
@@ -82,40 +79,66 @@ namespace Hlight.Debug.Hub.Tests
             Assert.IsTrue(done(), "quá hạn chờ gợi ý");
         }
 
-        public static ScrollRect ScrollOf(DebugHubPanel panel) => (ScrollRect)Field("scrollRect").GetValue(panel);
+        public static ScrollView ScrollOf(DebugHubPanel panel) => (ScrollView)Field(panel, "scroll");
 
-        public static Button SearchButtonOf(DebugHubPanel panel) => (Button)Field("searchButton").GetValue(panel);
+        public static Button SearchButtonOf(DebugHubPanel panel) => (Button)Field(panel, "searchButton");
 
-        public static GameObject ToastOf(DebugHubPanel panel) => ((DebugHubToast)Field("toast").GetValue(panel)).gameObject;
+        public static GameObject ToastOf(DebugHubPanel panel) => ((DebugHubToast)Field(panel, "toast")).gameObject;
 
-        /// Bấm như người: Button của UI Toolkit nhận NavigationSubmitEvent và chạy clicked ngay (đồng bộ).
-        public static void Click(UnityEngine.UIElements.Button button)
+        public static RepeatButton BuildRepeatButton()
         {
-            using var submit = UnityEngine.UIElements.NavigationSubmitEvent.GetPooled();
+            var instance = Object.Instantiate(AssetDatabase.LoadAssetAtPath<GameObject>(PREFAB_PATH));
+            return instance.GetComponentInChildren<RepeatButton>(true);
+        }
+
+        /// Element có tên trong cây của hub (BG, Next, ChipError…).
+        public static T Find<T>(DebugHubPanel panel, string name) where T : VisualElement =>
+            panel.GetComponentInParent<UIDocument>(true).rootVisualElement.Q<T>(name);
+
+        /// Hàng của trang log đang gắn dữ liệu.
+        public static List<LogRowView> LogRows(DebugHubPanel panel)
+        {
+            var rows = new List<LogRowView>();
+            ((LogView)Field(panel, "logView")).ScrollView.Query<LogRowView>().ForEach(row =>
+            {
+                if (row.Index >= 0) rows.Add(row);
+            });
+            return rows;
+        }
+
+        /// Bấm như người: Button nhận NavigationSubmitEvent và chạy clicked ngay (đồng bộ).
+        public static void Click(Button button)
+        {
+            using var submit = NavigationSubmitEvent.GetPooled();
             submit.target = button;
             button.SendEvent(submit);
         }
 
-        /// Ép panel của UI Toolkit tính style + layout ngay. EditMode không có vòng lặp player nên không ai làm hộ;
-        /// API công khai không có nên gọi qua reflection (đã thử ở Unity 6000.3).
+        /// Gõ rồi Enter, như onEndEdit của TMP: đổi giá trị (bắn onChanged) rồi chốt.
+        public static void Submit(TextField field, string value)
+        {
+            field.value = value;
+            using var enter = KeyDownEvent.GetPooled('\n', KeyCode.Return, EventModifiers.None);
+            enter.target = field;
+            field.SendEvent(enter);
+        }
+
+        /// Ép panel tính style + layout ngay (reflection — API công khai không có; đã thử ở Unity 6000.3). Callback
+        /// GeometryChanged (danh sách log, khôi phục cuộn) chạy trong lần này.
         public static void Layout(Component any)
         {
-            const BindingFlags ANY = BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic;
-            var panel = any.GetComponentInParent<UnityEngine.UIElements.UIDocument>(true).rootVisualElement.panel;
+            var panel = any.GetComponentInParent<UIDocument>(true).rootVisualElement.panel;
             panel.GetType().GetMethod("ApplyStyles", ANY, null, System.Type.EmptyTypes, null)?.Invoke(panel, null);
             panel.GetType().GetMethod("ValidateLayout", ANY, null, System.Type.EmptyTypes, null).Invoke(panel, null);
         }
 
-        public static RepeatButton BuildRepeatButton()
+        /// Chạy việc UI Toolkit hẹn sang lượt cập nhật sau — ListView gán lại hàng sau khi cuộn theo lịch, không ngay
+        /// trong valueChanged. EditMode không có vòng lặp player nên không ai chạy hộ (reflection như Layout).
+        public static void RunScheduled(Component any)
         {
-            var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(PREFAB_PATH);
-            var instance = Object.Instantiate(prefab);
-            return instance.GetComponentInChildren<RepeatButton>(true);
-        }
-
-        private static FieldInfo Field(string name)
-        {
-            return typeof(DebugHubPanel).GetField(name, BindingFlags.Instance | BindingFlags.NonPublic);
+            var panel = any.GetComponentInParent<UIDocument>(true).rootVisualElement.panel;
+            var scheduler = panel.GetType().GetProperty("scheduler", ANY).GetValue(panel);
+            scheduler.GetType().GetMethod("UpdateScheduledEvents", ANY, null, System.Type.EmptyTypes, null).Invoke(scheduler, null);
         }
     }
 }

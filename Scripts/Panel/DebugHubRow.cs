@@ -1,29 +1,32 @@
-using TMPro;
-using UnityEngine;
-using UnityEngine.UI;
+using UnityEngine.UIElements;
 
 namespace Hlight.Debug.Hub
 {
-    /// Refs của một row template. Phải nằm trên root của row: bản Instantiate ra sẽ trỏ vào
-    /// con của chính nó, còn serialized ref của panel thì vẫn trỏ về template.
-    public class DebugHubRow : MonoBehaviour
+    /// Một row của panel: element nền + tham chiếu tới phần con, để panel và test khỏi tra theo tên. Phần nào row không
+    /// có thì null (row text không có button, row nav không có input…).
+    public sealed class DebugHubRow : VisualElement
     {
-        public TMP_Text label;
+        public Label label;
         public Button button;
         public Toggle toggle;
-        public TMP_InputField input;
+        public TextField input;
 
-        /// Chữ phụ căn phải (số lượng command trong thư mục). Chỉ row nav có.
-        public TMP_Text detail;
+        /// Chữ phụ: dưới nhãn (giá trị, tên object), hoặc cùng dòng bên phải khi ngắn (số command trong thư mục).
+        public Label detail;
 
-        /// Núm của switch: panel dịch sang phải khi bật. Không có núm thì trạng thái tắt chỉ là một
-        /// thanh trống, nhìn không ra là switch.
-        public RectTransform knob;
+        /// Núm của switch, con của checkmark; USS dời nó theo trạng thái :checked.
+        public VisualElement knob;
 
-        /// Template sinh ra row này — pool trả nó về đúng ngăn của nó.
-        [HideInInspector] public DebugHubRow Template;
-
-        /// Nút `…` mở page Thao tác. Chỉ row của ValueNode bật nó.
+        /// Nút `…` mở page Thao tác, hoặc nút icon (sao yêu thích) — chỉ có khi được gắn.
         public Button more;
+
+        /// Cột chữ (nhãn + chữ phụ dưới nhãn).
+        internal VisualElement column;
+
+        internal DebugHubRow(string kind)
+        {
+            AddToClassList("row");
+            if (kind != null) AddToClassList("row--" + kind);
+        }
     }
 }

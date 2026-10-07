@@ -154,19 +154,19 @@ namespace Hlight.Debug.Hub.Tests
             panel.Push(BrowsePage.At("Hlight.Debug.Hub.Tests.AddressFixture.Instance", "fixture"));
             TestPanel.ClickRowContaining(panel, "Box");
 
-            Assert.IsFalse(((UnityEngine.UI.Button)TestPanel.Field(panel, "advancedButton")).gameObject.activeSelf);
+            Assert.IsFalse(((UnityEngine.UIElements.Button)TestPanel.Field(panel, "advancedButton")).Shown());
         }
 
         [Test]
         public void AdvButton_ShowsOnlyOnCommandsRoot()
         {
             panel.ShowFromRoot(CommandsPage.Root());
-            Assert.IsTrue(((UnityEngine.UI.Button)TestPanel.Field(panel, "advancedButton")).gameObject.activeSelf);
+            Assert.IsTrue(((UnityEngine.UIElements.Button)TestPanel.Field(panel, "advancedButton")).Shown());
             panel.Push(CommandsPage.Folder(new[] { "info" }, "info"));
-            Assert.IsFalse(((UnityEngine.UI.Button)TestPanel.Field(panel, "advancedButton")).gameObject.activeSelf);
+            Assert.IsFalse(((UnityEngine.UIElements.Button)TestPanel.Field(panel, "advancedButton")).Shown());
             panel.ShowFromRoot(BrowsePage.At("Hlight.Debug.Hub.Tests.AddressFixture.Instance", "fixture"));
 
-            Assert.IsFalse(((UnityEngine.UI.Button)TestPanel.Field(panel, "advancedButton")).gameObject.activeSelf);
+            Assert.IsFalse(((UnityEngine.UIElements.Button)TestPanel.Field(panel, "advancedButton")).Shown());
         }
 
         /// Root static có Value null — trang Method vẫn phải liệt kê được, không ra chữ "null".
