@@ -67,8 +67,9 @@ Features, API `DebugHub.*` cho game. Thay: `Panel/*`, `Logs/LogView`, `Logs/LogR
 
 - `DebugHub.prefab` giữ object gốc với `DebugHub` + trigger (scene `Root.unity` đang ghi đè `password`, `autoUnlock`,
   `triggerArea` trên nó). Bỏ Canvas, ~370 object con, `EmbeddedEventSystem`. Thêm `UIDocument`.
-- Một panel, một cây; thứ tự trong cây = thứ tự vẽ: lớp bubble (entry, repeat, vùng X) → toast → ô password → lớp
-  panel (nền tối + window). Gốc `pickingMode = Ignore`: chỗ trống không nuốt chạm của game.
+- Một panel, một cây; thứ tự trong cây = thứ tự vẽ: lớp bubble (entry, repeat, vùng X) → ô password → lớp panel (nền
+  tối + window) → toast (trên cùng như Canvas uGUI: toast hiện cả lúc panel mở). Gốc `pickingMode = Ignore`: chỗ trống
+  không nuốt chạm của game.
 - `PanelSettings` của package: Scale With Screen Size, 1080×1920, Expand — y CanvasScaler hiện tại; theme `.tss` của
   package import theme mặc định runtime. Component `HubDocument` (cùng object gốc với `DebugHub`) giữ field
   `sortingOrder` (mặc định 30000 = giá trị scene đang ghi đè lên Canvas); khác asset thì **clone** PanelSettings rồi gán,

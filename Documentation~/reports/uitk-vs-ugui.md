@@ -228,6 +228,20 @@ khác nhau.
 
 ## 4. Khác biệt đã biết của bản UI Toolkit
 
+**Sửa sau khi đo.** Các sửa sau đến từ review cuối nhánh, làm **sau** mọi số đo ở mục 2. Số đo giữ nguyên, không đo lại.
+
+- Toast vẽ trên panel. Thứ tự lớp đổi thành bubble → ô password → panel → toast, giống Canvas bản uGUI. Trước đó toast
+  hiện lúc panel mở bị nền tối che, và bấm vào toast trúng nền nên panel đóng.
+- Máy chưa mở khoá không dựng UI nào. Trước đó frame đầu đã dựng gốc, bốn lớp, entry và tạo `FontAsset`, còn
+  `DebugHub.Visible = false` dựng cả panel dù chưa mở lần nào. Giờ không dựng element nào và không tạo font.
+- Tắt rồi bật UIDocument (component hoặc cả object) không còn làm mất hub. Bốn lớp cũ được gắn lại vào gốc mới.
+- `LogView.Settled` nới sai số từ 1 pt lên nửa hàng (88 pt). Màn hẹp hơn 1080 px làm tròn pixel lệch khoảng 1.5 pt, nên
+  bám đáy và thôi bám có thể hỏng ở vài số hàng.
+- Kiểm glyph dùng chính font của hub, không tra font TMP nữa, và không còn nạp glyph vào atlas TMP của game.
+
+Dòng "hub đóng" của tiêu chí 3 (mục 2 và 2.1) đo khi UI **đã dựng**, vì bộ đo chạy từ chính hub. Nó không phải chi phí
+của người chơi chưa mở khoá. Cần đo lại trên máy khi hub còn khoá.
+
 - **Thanh cuộn hẹp vùng chạm.** Vùng chạm chỉ rộng bằng hình, tức 40 px tham chiếu (khoảng 13 dp trên máy rộng 1080 px).
   uGUI nới vùng chạm thêm 44 px bằng `raycastPadding`, còn UI Toolkit không có cơ chế tương tự. Kéo nội dung vẫn cuộn
   được.
@@ -241,8 +255,9 @@ khác nhau.
   bị cắt bằng `…` thay vì co nhỏ lại.
 - **Atlas font thứ hai.** Hub tạo `FontAsset` riêng từ TTF của game, nên tốn thêm khoảng 2 MB texture từ lần mở đầu và
   không trả lại khi đóng hub (tiêu chí 3).
-- **`LogText.HasGlyph` vẫn tra font TMP và các fallback của TMP.** Một ký tự chỉ có trong fallback TMP sẽ qua được bước
-  kiểm, nhưng UI Toolkit vẽ ra ô vuông. Bước kiểm này còn nạp glyph thừa vào atlas TMP.
+- **Font của hub không có fallback.** Ký tự mà TTF của font TMP mặc định không có sẽ hiện thành `?`, kể cả khi fallback
+  TMP của game có ký tự đó. (Đã sửa: trước đó bước kiểm tra font TMP, nên ký tự chỉ có trong fallback lọt qua rồi vẽ ra ô
+  vuông.)
 - **Không pool row.** Mỗi lần dựng lại sinh rác gấp khoảng 7 lần uGUI (tiêu chí 1). Ảnh hưởng nhiều nhất ở trang Live,
   vì trang này dựng lại 4 lần mỗi giây.
 - **Cảm giác kéo bubble.** Toán giống bản cũ, nhưng nhịp sự kiện pointer khác uGUI. Chỉ kiểm được trên máy.
