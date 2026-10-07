@@ -1,56 +1,96 @@
 using System;
-using TMPro;
-using UnityEngine;
-using UnityEngine.UI;
+using UnityEngine.UIElements;
 
 namespace Hlight.Debug.Hub
 {
     /// Nút nổi mở hub: một ô đếm log mới chưa xem — Log / Cảnh báo / Lỗi — như nút nổi của IngameDebugConsole.
-    public class DebugHubEntry : MonoBehaviour
+    public class DebugHubEntry : UnityEngine.MonoBehaviour
     {
         /// Số 0 mờ đi để số khác 0 nổi lên; vẫn hiện để ô không đổi hình.
         private const float ZERO_ALPHA = 0.45f;
 
-        [SerializeField] private Button button;
-        [SerializeField] private FloatingBubble floatingBubble;
+        private static readonly string[] Names = { "Log", "Warning", "Error" };
+        private static readonly DebugHubIcon.Symbol[] Icons =
+            { DebugHubIcon.Symbol.Info, DebugHubIcon.Symbol.Warning, DebugHubIcon.Symbol.Error };
 
-        [Tooltip("Thứ tự theo LogGroup: Log, Cảnh báo, Lỗi.")]
-        [SerializeField] private CanvasGroup[] countGroups = new CanvasGroup[3];
-        [SerializeField] private TMP_Text[] countLabels = new TMP_Text[3];
+        [UnityEngine.SerializeField] private HubDocument document;
+        [UnityEngine.SerializeField] private FloatingBubble floatingBubble;
+
+        private VisualElement view;
+        private readonly VisualElement[] groups = new VisualElement[3];
+        private readonly Label[] labels = new Label[3];
 
         public event Action Clicked;
 
+        /// Bật cả hai: object (Update của bubble) và element (vẽ, nhận chạm).
         public bool Activating
         {
-            get => button.gameObject.activeInHierarchy;
+            get => gameObject.activeInHierarchy;
             set
             {
-                if (value == button.gameObject.activeInHierarchy) return;
-                button.gameObject.SetActive(value);
+                if (value == gameObject.activeInHierarchy) return;
+                Build();
+                view.Show(value);
+                gameObject.SetActive(value);
+            }
+        }
+
+        internal VisualElement View
+        {
+            get
+            {
+                Build();
+                return view;
             }
         }
 
         /// Log Unity mới chưa xem theo loại, từ lần mở trang log gần nhất (spec ① §5.1). Quá 99 thì 99+.
         public void SetCounts(long logs, long warnings, long errors)
         {
+            Build();
             SetCount(LogGroup.Log, logs);
             SetCount(LogGroup.Warning, warnings);
             SetCount(LogGroup.Error, errors);
         }
 
-        private void SetCount(LogGroup group, long value)
+        internal string CountText(LogGroup group)
         {
-            countLabels[(int)group].text = LogText.Badge(value);
-            countGroups[(int)group].alpha = value > 0 ? 1f : ZERO_ALPHA;
+            Build();
+            return labels[(int)group].text;
         }
 
-        private void Awake()
+        internal float CountOpacity(LogGroup group)
         {
-            button.onClick.AddListener(() =>
+            Build();
+            return groups[(int)group].style.opacity.value;
+        }
+
+        private void SetCount(LogGroup group, long value)
+        {
+            labels[(int)group].text = LogText.Badge(value);
+            groups[(int)group].style.opacity = value > 0 ? 1f : ZERO_ALPHA;
+        }
+
+        /// Dựng lười chứ không ở Awake: object lưu tắt trong prefab, EditMode test không gọi Awake.
+        private void Build()
+        {
+            if (view != null) return;
+            view = new VisualElement { name = "Entry" };
+            view.AddToClassList("hub-entry");
+            for (var i = 0; i < Names.Length; i++)
             {
-                if (!floatingBubble.SuppressClick) Clicked?.Invoke();
-            });
-            floatingBubble.DragStateChanged += value => button.enabled = !value;
+                var group = groups[i] = new VisualElement { name = Names[i] };
+                group.AddToClassList("hub-entry__count");
+                group.AddToClassList("hub-entry__count--" + Names[i].ToLowerInvariant());
+                group.Add(new HubIcon(Icons[i]));
+                group.Add(labels[i] = Ui.NewLabel("hub-entry__label", "0"));
+                group.style.opacity = ZERO_ALPHA;
+                view.Add(group);
+            }
+            view.Show(false);
+            document.Layer(HubLayer.Bubble).Add(view);
+            floatingBubble.Attach(view);
+            floatingBubble.Tapped += () => Clicked?.Invoke();
             // Kéo vào X là tester cố ý tắt bong bóng: nhớ cho phiên sau.
             floatingBubble.Dismissed += () =>
             {

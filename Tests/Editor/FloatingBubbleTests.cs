@@ -1,16 +1,15 @@
-using NUnit.Framework;
-using System.Linq;
 using System.Reflection;
+using NUnit.Framework;
 using UnityEditor;
 using UnityEngine;
-using UnityEngine.EventSystems;
+using UnityEngine.UIElements;
 
 namespace Hlight.Debug.Hub.Tests
 {
     public class FloatingBubbleTests
     {
+        private const BindingFlags PRIVATE = BindingFlags.Instance | BindingFlags.NonPublic;
         private GameObject instance;
-        private GameObject events;
         private int edgeBackup;
         private float alongBackup;
 
@@ -19,14 +18,12 @@ namespace Hlight.Debug.Hub.Tests
         {
             edgeBackup = PlayerPrefs.GetInt("DebugHub.BubbleEdge", -1);
             alongBackup = PlayerPrefs.GetFloat("DebugHub.BubbleAlong", -1f);
-            events = new GameObject("events", typeof(EventSystem));
         }
 
         [TearDown]
         public void TearDown()
         {
             if (instance) Object.DestroyImmediate(instance);
-            Object.DestroyImmediate(events);
             if (edgeBackup < 0) PlayerPrefs.DeleteKey("DebugHub.BubbleEdge");
             else PlayerPrefs.SetInt("DebugHub.BubbleEdge", edgeBackup);
             if (alongBackup < 0f) PlayerPrefs.DeleteKey("DebugHub.BubbleAlong");
@@ -37,22 +34,43 @@ namespace Hlight.Debug.Hub.Tests
         public void DraggingOntoTheTarget_CapturesTheBubble_AndReleasingDismisses()
         {
             var bubble = BuildBubble(FloatingBubble.Edge.Left);
-            var target = instance.GetComponentsInChildren<RectTransform>(true)
-                .First(item => item.name == "Bubble Dismiss");
-            Assert.IsFalse(target.gameObject.activeSelf);
+            var target = GetPrivate<VisualElement>(bubble, "dismissTarget");
+            Assert.IsFalse(target.Shown());
 
             var dismissed = false;
             bubble.Dismissed += () => dismissed = true;
-            var data = PointerAt((RectTransform)bubble.transform);
-            bubble.OnBeginDrag(data);
-            Assert.IsTrue(target.gameObject.activeSelf);
-            data.position = RectTransformUtility.WorldToScreenPoint(null, target.position);
-            bubble.OnDrag(data);
-            bubble.OnEndDrag(data);
+            bubble.BeginDrag(bubble.Position);
+            Assert.IsTrue(target.Shown());
+            bubble.Drag(GetPrivate<Vector2>(bubble, "dismissPosition"));
+            bubble.EndDrag();
 
             Assert.IsTrue(dismissed);
-            Assert.IsTrue(bubble.SuppressClick);
-            Assert.IsFalse(target.gameObject.activeSelf);
+            Assert.IsFalse(target.Shown());
+        }
+
+        /// Chạm rồi nhấc tại chỗ là bấm; nhích quá ngưỡng là kéo, không bấm — thay cho SuppressClick của bản uGUI.
+        [Test]
+        public void Tap_IsAClick_DragPastTheThreshold_IsNot()
+        {
+            var bubble = BuildBubble(FloatingBubble.Edge.Left);
+            var view = GetPrivate<VisualElement>(bubble, "view");
+            var taps = 0;
+            var drags = 0;
+            bubble.Tapped += () => taps++;
+            bubble.DragStateChanged += dragging => { if (dragging) drags++; };
+            var center = view.worldBound.center;
+
+            Send(view, EventType.MouseDown, center);
+            Send(view, EventType.MouseUp, center);
+            Assert.AreEqual(1, taps);
+            Assert.AreEqual(0, drags);
+
+            var away = center + new Vector2(200f, 0f);
+            Send(view, EventType.MouseDown, center);
+            Send(view, EventType.MouseDrag, away);
+            Send(view, EventType.MouseUp, away);
+            Assert.AreEqual(1, taps, "kéo không phải bấm");
+            Assert.AreEqual(1, drags);
         }
 
         /// Kéo nhanh tới chỗ, dừng lại rồi mới nhấc tay: quãng đứng yên nằm trong cửa sổ đo nên vận tốc là 0.
@@ -71,8 +89,7 @@ namespace Hlight.Debug.Hub.Tests
         public void Release_DocksToTheSideOfTheProjectedRestPoint()
         {
             var bubble = BuildBubble(FloatingBubble.Edge.Left);
-            var rect = (RectTransform)bubble.transform;
-            var start = rect.anchoredPosition;
+            var start = bubble.Position;
 
             bubble.Release(new Vector2(800f, 0f));
             Assert.AreEqual(FloatingBubble.Edge.Left, bubble.DockedEdge, "đà nhẹ không qua nổi nửa màn hình");
@@ -82,31 +99,45 @@ namespace Hlight.Debug.Hub.Tests
             var target = GetPrivate<Vector2>(bubble, "target");
             Assert.AreEqual(start.y + 300f * GetPrivate<float>(bubble, "momentum"), target.y, 1f);
 
-            var before = rect.anchoredPosition;
-            typeof(FloatingBubble).GetMethod("StepSpring", BindingFlags.Instance | BindingFlags.NonPublic)
-                .Invoke(bubble, new object[] { 1f / 60f });
-            Assert.Greater(rect.anchoredPosition.x, before.x, "lò xo nhận nguyên đà tay, chuyển động nối liền cú thả");
+            var before = bubble.Position;
+            typeof(FloatingBubble).GetMethod("StepSpring", PRIVATE).Invoke(bubble, new object[] { 1f / 60f });
+            Assert.Greater(bubble.Position.x, before.x, "lò xo nhận nguyên đà tay, chuyển động nối liền cú thả");
         }
 
         private FloatingBubble BuildBubble(FloatingBubble.Edge edge)
         {
             PlayerPrefs.SetInt("DebugHub.BubbleEdge", (int)edge);
             PlayerPrefs.SetFloat("DebugHub.BubbleAlong", 0.5f);
-            var prefab = AssetDatabase.LoadAssetAtPath<GameObject>("Packages/com.hlight.debug-hub/Prefabs/DebugHub.prefab");
-            instance = Object.Instantiate(prefab);
-            var bubble = instance.GetComponentInChildren<FloatingBubble>(true);
-            bubble.gameObject.SetActive(true);
-            typeof(FloatingBubble).GetMethod("OnEnable", BindingFlags.Instance | BindingFlags.NonPublic).Invoke(bubble, null);
+            instance = Object.Instantiate(AssetDatabase.LoadAssetAtPath<GameObject>("Packages/com.hlight.debug-hub/Prefabs/DebugHub.prefab"));
+            var entry = instance.GetComponentInChildren<DebugHubEntry>(true);
+            entry.Activating = true;
+            TestPanel.Layout(entry);
+            var bubble = entry.GetComponent<FloatingBubble>();
+            // EditMode không gọi OnEnable cho component thường.
+            typeof(FloatingBubble).GetMethod("OnEnable", PRIVATE).Invoke(bubble, null);
+            Assert.IsTrue(GetPrivate<bool>(bubble, "initialized"), "đặt bubble cần layout");
+            TestPanel.Layout(entry);
             return bubble;
         }
 
-        private PointerEventData PointerAt(RectTransform rect) =>
-            new PointerEventData(events.GetComponent<EventSystem>())
+        /// Sự kiện pointer từ Event của IMGUI, gửi thẳng vào element (đồng bộ, không qua hit test).
+        private static void Send(VisualElement target, EventType type, Vector2 position)
+        {
+            var source = new Event { type = type, mousePosition = position, button = 0 };
+            EventBase pointer = type switch
             {
-                position = RectTransformUtility.WorldToScreenPoint(null, rect.position)
+                EventType.MouseDown => PointerDownEvent.GetPooled(source),
+                EventType.MouseUp => PointerUpEvent.GetPooled(source),
+                _ => PointerMoveEvent.GetPooled(source),
             };
+            using (pointer)
+            {
+                pointer.target = target;
+                target.SendEvent(pointer);
+            }
+        }
 
         private static T GetPrivate<T>(object target, string name) =>
-            (T)target.GetType().GetField(name, BindingFlags.Instance | BindingFlags.NonPublic).GetValue(target);
+            (T)target.GetType().GetField(name, PRIVATE).GetValue(target);
     }
 }

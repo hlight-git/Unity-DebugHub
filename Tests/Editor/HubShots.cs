@@ -267,7 +267,7 @@ namespace Hlight.Debug.Hub.Tests
             var entry = EntryOf(panel);
             entryWasActive = entry.Activating;
             entry.Activating = false;
-            RepeatOf(panel).gameObject.SetActive(false);
+            RepeatOf(panel).SetShown(false);
 
             var canvas = panel.GetComponentInParent<Canvas>();
             savedMode = canvas.renderMode;
@@ -310,22 +310,21 @@ namespace Hlight.Debug.Hub.Tests
         }
 
         /// Bong bóng một mình (panel đóng) dính mép phải, nút repeat dưới entry như sau khi đã chạy một lệnh.
-        /// `target` của lò xo đặt trùng chỗ đặt bubble: không thì nó trượt về mép cũ ngay trong các frame chờ.
+        /// Lò xo ghim ở chỗ đặt: `target` trùng vị trí, vận tốc 0 — không thì nó trượt về mép cũ ngay trong các frame chờ.
         private static void ShowBubble(DebugHubPanel panel, long logs, long warnings, long errors)
         {
             var entry = EntryOf(panel);
             entry.Activating = true;
             var bubble = entry.GetComponent<FloatingBubble>();
-            var rect = (RectTransform)entry.transform;
-            var canvas = (RectTransform)rect.parent;
-            var position = new Vector2(canvas.rect.width * 0.5f - rect.rect.width * 0.5f - 24f, rect.anchoredPosition.y);
-            rect.anchoredPosition = position;
             typeof(FloatingBubble).GetField("dockedEdge", Private).SetValue(bubble, FloatingBubble.Edge.Right);
-            typeof(FloatingBubble).GetField("target", Private).SetValue(bubble, position);
+            var screen = entry.View.parent.layout.size;
+            var spot = new Vector2(screen.x * 0.5f - bubble.Size.x * 0.5f - 24f, bubble.Position.y);
+            typeof(FloatingBubble).GetProperty("Position", Private).SetValue(bubble, spot);
+            typeof(FloatingBubble).GetField("target", Private).SetValue(bubble, spot);
             typeof(FloatingBubble).GetField("springVelocity", Private).SetValue(bubble, Vector2.zero);
             entry.SetCounts(logs, warnings, errors);
             var repeat = RepeatOf(panel);
-            repeat.gameObject.SetActive(true);
+            repeat.SetShown(true);
             repeat.Present("network.ping");
         }
 

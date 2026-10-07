@@ -81,21 +81,21 @@ namespace Hlight.Debug.Hub.Tests
             finally { Object.DestroyImmediate(button.transform.root.gameObject); }
         }
 
-        /// Nút một chạm chạy lại lệnh cuối phải cho thấy đó là lệnh gì: icon + tên lá, và nút rộng ra
-        /// vừa đủ tên.
+        /// Nút một chạm chạy lại lệnh cuối phải cho thấy đó là lệnh gì: icon + tên lá, và nút rộng ra vừa đủ tên.
         [Test]
         public void RepeatButton_ShowsTheLeafNameNextToItsIcon()
         {
             var repeat = TestPanel.BuildRepeatButton();
             try
             {
-                repeat.gameObject.SetActive(true);
+                repeat.SetShown(true);
                 repeat.Present("level.goto 5");
+                TestPanel.Layout(repeat);
 
-                var label = repeat.GetComponentInChildren<TMPro.TMP_Text>(true);
+                var label = UnityEngine.UIElements.UQueryExtensions.Q<UnityEngine.UIElements.Label>(repeat.View);
                 Assert.AreEqual("goto", label.text);
-                Assert.AreEqual(DebugHubIcon.Symbol.Replay, repeat.GetComponentInChildren<DebugHubIcon>(true).symbol);
-                Assert.Greater(((RectTransform)repeat.transform).sizeDelta.x, 92f + label.preferredWidth - 1f);
+                Assert.AreEqual(DebugHubIcon.Symbol.Replay, UnityEngine.UIElements.UQueryExtensions.Q<HubIcon>(repeat.View).symbol);
+                Assert.Greater(repeat.View.layout.width, label.layout.width + 54f, "rộng vừa icon + tên");
             }
             finally { Object.DestroyImmediate(repeat.transform.root.gameObject); }
         }
@@ -108,29 +108,34 @@ namespace Hlight.Debug.Hub.Tests
             var repeat = TestPanel.BuildRepeatButton();
             try
             {
-                var bubble = (FloatingBubble)typeof(RepeatButton).GetField("bubble",
-                    System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance).GetValue(repeat);
-                var edge = typeof(FloatingBubble).GetField("dockedEdge",
-                    System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance);
-                var entry = (RectTransform)bubble.transform;
-                var button = (RectTransform)repeat.transform;
-                repeat.gameObject.SetActive(true);
+                const System.Reflection.BindingFlags PRIVATE =
+                    System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance;
+                var bubble = (FloatingBubble)typeof(RepeatButton).GetField("bubble", PRIVATE).GetValue(repeat);
+                var entry = repeat.transform.root.GetComponentInChildren<DebugHubEntry>(true);
+                var edge = typeof(FloatingBubble).GetField("dockedEdge", PRIVATE);
+                var position = typeof(FloatingBubble).GetProperty("Position", PRIVATE);
+                entry.Activating = true;
+                repeat.SetShown(true);
+                repeat.Present("level.goto 5");
+                TestPanel.Layout(repeat);
 
                 edge.SetValue(bubble, FloatingBubble.Edge.Right);
-                entry.anchoredPosition = new Vector2(300f, 200f);
-                repeat.Present("level.goto 5");
-                Assert.AreEqual(entry.anchoredPosition.x + entry.rect.width / 2, button.anchoredPosition.x + button.rect.width / 2, 0.01f,
-                    "mép phải thẳng mép phải entry");
-                Assert.Less(button.anchoredPosition.y + button.rect.height / 2, entry.anchoredPosition.y - entry.rect.height / 2,
-                    "nửa trên màn hình: nằm dưới entry, không chồng");
+                position.SetValue(bubble, new Vector2(300f, 200f));
+                repeat.PositionNextToBubble();
+                TestPanel.Layout(repeat);
+                var e = entry.View.worldBound;
+                var b = repeat.View.worldBound;
+                Assert.AreEqual(e.xMax, b.xMax, 0.5f, "mép phải thẳng mép phải entry");
+                Assert.Greater(b.yMin, e.yMax, "nửa trên màn hình: nằm dưới entry (y panel hướng xuống), không chồng");
 
                 edge.SetValue(bubble, FloatingBubble.Edge.Left);
-                entry.anchoredPosition = new Vector2(-300f, -200f);
-                repeat.Present("level.goto 5");
-                Assert.AreEqual(entry.anchoredPosition.x - entry.rect.width / 2, button.anchoredPosition.x - button.rect.width / 2, 0.01f,
-                    "mép trái thẳng mép trái entry");
-                Assert.Greater(button.anchoredPosition.y - button.rect.height / 2, entry.anchoredPosition.y + entry.rect.height / 2,
-                    "nửa dưới màn hình: nằm trên entry");
+                position.SetValue(bubble, new Vector2(-300f, -200f));
+                repeat.PositionNextToBubble();
+                TestPanel.Layout(repeat);
+                e = entry.View.worldBound;
+                b = repeat.View.worldBound;
+                Assert.AreEqual(e.xMin, b.xMin, 0.5f, "mép trái thẳng mép trái entry");
+                Assert.Less(b.yMax, e.yMin, "nửa dưới màn hình: nằm trên entry");
             }
             finally { Object.DestroyImmediate(repeat.transform.root.gameObject); }
         }

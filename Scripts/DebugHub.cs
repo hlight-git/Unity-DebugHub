@@ -102,7 +102,7 @@ namespace Hlight.Debug.Hub
                 // Ẩn cả dòng kết quả: "ẩn hub" là để màn hình sạch (chụp ảnh level, xem UI game),
                 // chừa lại một dòng chữ nổi ở đáy thì vẫn dính vào ảnh.
                 instance.entry.Activating = false;
-                instance.repeat.gameObject.SetActive(false);
+                instance.repeat.SetShown(false);
                 instance.panel.HideResult();
                 instance.panel.Close();
             }

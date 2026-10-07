@@ -28,15 +28,12 @@ namespace Hlight.Debug.Hub.Tests
         public void Entry_ShowsAllThreeCounts_DimsZeros_CapsAt99()
         {
             var entry = panel.transform.root.GetComponentInChildren<DebugHubEntry>(true);
-            TMP_Text Label(string group) => entry.transform.Find(group + "/Label").GetComponent<TMP_Text>();
-            float Alpha(string group) => entry.transform.Find(group).GetComponent<CanvasGroup>().alpha;
-
             entry.SetCounts(3, 0, 120);
-            Assert.AreEqual("3", Label("Log").text);
-            Assert.AreEqual(1f, Alpha("Log"));
-            Assert.AreEqual("0", Label("Warning").text, "số 0 vẫn hiện, ô không đổi hình");
-            Assert.Less(Alpha("Warning"), 1f, "số 0 mờ đi");
-            Assert.AreEqual("99+", Label("Error").text);
+            Assert.AreEqual("3", entry.CountText(LogGroup.Log));
+            Assert.AreEqual(1f, entry.CountOpacity(LogGroup.Log));
+            Assert.AreEqual("0", entry.CountText(LogGroup.Warning), "số 0 vẫn hiện, ô không đổi hình");
+            Assert.Less(entry.CountOpacity(LogGroup.Warning), 1f, "số 0 mờ đi");
+            Assert.AreEqual("99+", entry.CountText(LogGroup.Error));
         }
 
         /// DebugHub.Update: đếm log Unity mới theo loại, chỉ khi máy đang ghi. Log native (MIUI, SDK…) không đếm.
@@ -45,22 +42,22 @@ namespace Hlight.Debug.Hub.Tests
         {
             var root = panel.transform.root;
             var hub = root.GetComponentInChildren<DebugHub>(true);
-            var entry = root.GetComponentInChildren<DebugHubEntry>(true).transform;
-            TMP_Text Label(string group) => entry.Find(group + "/Label").GetComponent<TMP_Text>();
+            var entry = root.GetComponentInChildren<DebugHubEntry>(true);
+            string Count(LogGroup group) => entry.CountText(group);
             var update = typeof(DebugHub).GetMethod("Update",
                 System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance);
             LogRecorder.Receive("e", null, LogType.Error);
 
             update.Invoke(hub, null);
-            Assert.AreEqual("0", Label("Error").text, "máy không ghi thì không đếm");
+            Assert.AreEqual("0", Count(LogGroup.Error), "máy không ghi thì không đếm");
 
             LogRecorder.Start();
             LogRecorder.Receive("w", null, LogType.Warning);
             LogRecorder.ReceiveNative(System.DateTime.Now, LogType.Error, "MIUIInput", "noise", null);
             update.Invoke(hub, null);
-            Assert.AreEqual("0", Label("Log").text);
-            Assert.AreEqual("1", Label("Warning").text);
-            Assert.AreEqual("1", Label("Error").text, "lỗi native không đếm");
+            Assert.AreEqual("0", Count(LogGroup.Log));
+            Assert.AreEqual("1", Count(LogGroup.Warning));
+            Assert.AreEqual("1", Count(LogGroup.Error), "lỗi native không đếm");
         }
 
         /// Mở trang log là "đã xem": quay về gốc thì chấm đỏ trên nút Log tắt.

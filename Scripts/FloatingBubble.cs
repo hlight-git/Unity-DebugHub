@@ -1,6 +1,6 @@
 using System;
 using UnityEngine;
-using UnityEngine.EventSystems;
+using UnityEngine.UIElements;
 
 namespace Hlight.Debug.Hub
 {
@@ -11,7 +11,10 @@ namespace Hlight.Debug.Hub
     ///   mép trái/phải, y dừng đúng ở điểm đó. Không có ngưỡng "ném" hay "đặt chỗ": thả nhẹ thì đà nhỏ, tự về
     ///   mép gần; hất mạnh thì đà lớn, tự sang mép bên kia.
     /// - Sau khi thả: lò xo nhận nguyên vận tốc tay, nên chuyển động nối liền cú thả.
-    public class FloatingBubble : MonoBehaviour, IBeginDragHandler, IDragHandler, IEndDragHandler
+    ///
+    /// Toán chạy trong hệ "gốc giữa màn hình, y hướng lên" như anchoredPosition của bản uGUI; chỉ đầu vào (pointer của
+    /// UI Toolkit) và đầu ra (translate) đổi hệ. DebugHubEntry dựng nội dung rồi Attach; bubble lo vị trí và kéo.
+    public class FloatingBubble : MonoBehaviour
     {
         public enum Edge { Left, Right }
 
@@ -23,25 +26,31 @@ namespace Hlight.Debug.Hub
         private const float ReleaseRadius = 230f;
         private const float CatchUpDistance = 8f;
 
+        /// Nhích dưới ngưỡng này rồi nhấc là bấm, quá là kéo — như pixelDragThreshold của EventSystem (10 px) trên
+        /// canvas tham chiếu 1080.
+        private const float DragThreshold = 20f;
+
         /// Vận tốc thả đo trên chừng này giây cuối tính tới lúc nhấc tay, như VelocityTracker của Android.
         /// Ngón tay đứng yên trước khi nhấc thì quãng đứng yên nằm trong phép đo — vận tốc tự về 0.
         private const float VelocityWindow = 0.1f;
         private const int SampleCount = 16;
 
-        [SerializeField] private RectTransform rectTransform;
-        [SerializeField] private Canvas canvas;
         [SerializeField] private float snapSpeed = 14f;
         [Tooltip("Giây đà khi thả: điểm dừng = chỗ nhấc tay + vận tốc × momentum. Lớn = ném đi xa hơn.")]
         [SerializeField, Min(0.05f)] private float momentum = 0.18f;
-        [Tooltip("Vùng thả để ẩn bubble, con trực tiếp của canvas.")]
-        [SerializeField] private RectTransform dismissTarget;
-        [SerializeField] private CanvasGroup dismissGroup;
-        [SerializeField] private CanvasGroup bubbleGroup;
 
         private readonly Vector2[] samplePositions = new Vector2[SampleCount];
         private readonly float[] sampleTimes = new float[SampleCount];
         private int sampleHead;
         private int sampleFill;
+
+        private VisualElement view;
+        private VisualElement dismissTarget;
+        private Vector2 dismissPosition;
+        private Vector2 position;
+        private bool pressing;
+        private int pressId;
+        private Vector2 pressAt;
 
         private bool initialized;
         private bool isDragging;
@@ -53,7 +62,6 @@ namespace Hlight.Debug.Hub
         private Vector2 springVelocity;
         private Vector2 canvasSize;
         private Edge dockedEdge;
-        private float suppressClickUntil;
         private float visualScale = 1f;
         private float scaleVelocity;
         private float desiredScale = 1f;
@@ -61,18 +69,57 @@ namespace Hlight.Debug.Hub
 
         public event Action<bool> DragStateChanged;
         public event Action Dismissed;
-        public bool SuppressClick => Time.unscaledTime < suppressClickUntil;
+
+        /// Chạm rồi nhấc mà chưa kéo quá ngưỡng.
+        public event Action Tapped;
+
         public bool IsDragging => isDragging;
         public Edge DockedEdge => dockedEdge;
 
         /// Đã nằm yên ở mép: không kéo, không trượt. Nút repeat hỏi cái này để khỏi dời theo mỗi frame.
         public bool Settled { get; private set; }
-        private RectTransform CanvasRect => (RectTransform)canvas.transform;
+
+        /// Tâm bubble trong hệ gốc giữa, y hướng lên. Gán là đặt luôn element.
+        internal Vector2 Position
+        {
+            get => position;
+            private set
+            {
+                position = value;
+                Ui.PlaceCentered(view, value);
+            }
+        }
+
+        /// NaN khi entry chưa từng dựng (nút repeat hỏi trước khi có bubble): chỗ gọi bỏ qua như chưa có layout.
+        internal Vector2 Size => view?.layout.size ?? new Vector2(float.NaN, float.NaN);
+
+        /// Lớp Bubble phủ kín màn hình nên cỡ của nó là cỡ "canvas".
+        private Vector2 ScreenSize => view.parent.layout.size;
+
+        /// DebugHubEntry gọi một lần khi dựng. Vùng X nằm dưới bubble nên chèn trước entry trong cùng lớp.
+        internal void Attach(VisualElement entryView)
+        {
+            view = entryView;
+            dismissTarget = new VisualElement { name = "Bubble Dismiss", pickingMode = PickingMode.Ignore };
+            dismissTarget.AddToClassList("hub-dismiss");
+            dismissTarget.Add(new HubIcon(DebugHubIcon.Symbol.Close));
+            dismissTarget.Show(false);
+            view.parent.Insert(view.parent.IndexOf(view), dismissTarget);
+
+            view.RegisterCallback<PointerDownEvent>(OnPointerDown);
+            view.RegisterCallback<PointerMoveEvent>(OnPointerMove);
+            view.RegisterCallback<PointerUpEvent>(OnPointerUp);
+            view.RegisterCallback<PointerCaptureOutEvent>(_ => pressing = false);
+            // Cỡ đổi (ô đếm thành "99+", xoay màn hình) hay vừa có layout lần đầu: đặt lại theo tâm đang giữ.
+            view.RegisterCallback<GeometryChangedEvent>(_ => Ui.PlaceCentered(view, position));
+            dismissTarget.RegisterCallback<GeometryChangedEvent>(_ => Ui.PlaceCentered(dismissTarget, dismissPosition));
+            HideUntilPlaced();
+        }
 
         private void OnEnable()
         {
-            bubbleGroup.alpha = 0f;
-            bubbleGroup.blocksRaycasts = false;
+            if (view == null) return;
+            HideUntilPlaced();
             initialized = false;
             TryInitialize();
         }
@@ -81,89 +128,127 @@ namespace Hlight.Debug.Hub
         {
             isDragging = false;
             captured = false;
+            pressing = false;
             springVelocity = Vector2.zero;
             desiredScale = visualScale = 1f;
-            rectTransform.localScale = Vector3.one;
-            if (dismissTarget) dismissTarget.gameObject.SetActive(false);
+            if (view == null) return;
+            view.style.scale = new Scale(Vector3.one);
+            dismissTarget.Show(false);
+        }
+
+        /// Chưa đặt chỗ thì đừng hiện ở góc trên-trái và đừng nhận chạm.
+        private void HideUntilPlaced()
+        {
+            view.style.opacity = 0f;
+            view.pickingMode = PickingMode.Ignore;
         }
 
         private bool TryInitialize()
         {
-            Canvas.ForceUpdateCanvases();
-            if (CanvasRect.rect.width < 2f || CanvasRect.rect.height < 2f ||
-                rectTransform.rect.width < 2f || rectTransform.rect.height < 2f) return false;
+            var screen = ScreenSize;
+            var own = Size;
+            if (!(screen.x >= 2f && screen.y >= 2f && own.x >= 2f && own.y >= 2f)) return false;
 
-            rectTransform.anchorMin = rectTransform.anchorMax = new Vector2(0.5f, 0.5f);
-            rectTransform.pivot = new Vector2(0.5f, 0.5f);
-            canvasSize = CanvasRect.rect.size;
+            canvasSize = screen;
             lastSafeArea = Screen.safeArea;
             PositionDismissTarget();
 
             // Bản cũ còn lưu Top/Bottom (2/3): quy về phải.
             dockedEdge = PlayerPrefs.GetInt(EdgeKey, (int)Edge.Right) == (int)Edge.Left ? Edge.Left : Edge.Right;
             target = Dock(dockedEdge, PlayerPrefs.GetFloat(AlongKey, 0.65f));
-            rectTransform.anchoredPosition = target;
-            rectTransform.localScale = Vector3.one;
+            Position = target;
+            view.style.scale = new Scale(Vector3.one);
             springVelocity = Vector2.zero;
             initialized = true;
-            bubbleGroup.alpha = 1f;
-            bubbleGroup.blocksRaycasts = true;
+            view.style.opacity = 1f;
+            view.pickingMode = PickingMode.Position;
             return true;
         }
 
-        public void OnBeginDrag(PointerEventData eventData)
+        private void OnPointerDown(PointerDownEvent e)
+        {
+            if (pressing) return;
+            pressing = true;
+            pressId = e.pointerId;
+            pressAt = e.position;
+            view.CapturePointer(e.pointerId);
+        }
+
+        private void OnPointerMove(PointerMoveEvent e)
+        {
+            if (!pressing || e.pointerId != pressId) return;
+            if (!isDragging)
+            {
+                if (((Vector2)e.position - pressAt).sqrMagnitude < DragThreshold * DragThreshold) return;
+                BeginDrag(ToCanvas(pressAt));
+            }
+            Drag(ToCanvas(e.position));
+        }
+
+        private void OnPointerUp(PointerUpEvent e)
+        {
+            if (!pressing || e.pointerId != pressId) return;
+            pressing = false;
+            view.ReleasePointer(e.pointerId);
+            if (isDragging) EndDrag();
+            else Tapped?.Invoke();
+        }
+
+        /// Toạ độ panel (gốc trên-trái, y hướng xuống) → hệ của toán bubble.
+        private Vector2 ToCanvas(Vector2 point) =>
+            new(point.x - canvasSize.x * 0.5f, canvasSize.y * 0.5f - point.y);
+
+        internal void BeginDrag(Vector2 pointer)
         {
             if (!initialized && !TryInitialize()) return;
-            if (!Local(eventData, out var pointer)) return;
             isDragging = true;
             captured = false;
             following = true;
             springVelocity = Vector2.zero;
-            pointerOffset = rectTransform.anchoredPosition - pointer;
-            finger = rectTransform.anchoredPosition;
+            pointerOffset = Position - pointer;
+            finger = Position;
             sampleFill = 0;
             Sample(finger, Time.realtimeSinceStartup);
             desiredScale = 1.08f;
-            dismissTarget.gameObject.SetActive(true);
-            dismissGroup.alpha = 0.72f;
-            dismissTarget.localScale = Vector3.one;
+            dismissTarget.Show(true);
+            dismissTarget.style.opacity = 0.72f;
+            dismissTarget.style.scale = new Scale(Vector3.one);
             DragStateChanged?.Invoke(true);
         }
 
-        public void OnDrag(PointerEventData eventData)
+        internal void Drag(Vector2 pointer)
         {
-            if (!isDragging || !Local(eventData, out var pointer)) return;
+            if (!isDragging) return;
             var now = Time.realtimeSinceStartup;
             var fingerDelta = pointer + pointerOffset - finger;
             finger += fingerDelta;
             Sample(finger, now);
 
             var wasCaptured = captured;
-            captured = Vector2.Distance(finger, dismissTarget.anchoredPosition) < (captured ? ReleaseRadius : CaptureRadius);
+            captured = Vector2.Distance(finger, dismissPosition) < (captured ? ReleaseRadius : CaptureRadius);
             if (captured && !wasCaptured)
             {
                 // Bị hút đi với chính đà của ngón tay, không khựng lại rồi mới bay.
                 following = false;
                 springVelocity = VelocityAt(finger, now);
             }
-            target = captured ? dismissTarget.anchoredPosition : finger;
+            target = captured ? dismissPosition : finger;
             // Vừa thoát khỏi X: bubble đi theo tay ngay, lò xo chỉ co khoảng hở — đuổi theo đích đang chạy thì
             // tay càng nhanh càng trễ, đọc như dây thun.
-            if (following) rectTransform.anchoredPosition = finger;
-            else if (!captured) rectTransform.anchoredPosition += fingerDelta;
+            if (following) Position = finger;
+            else if (!captured) Position += fingerDelta;
 
-            dismissGroup.alpha = captured ? 1f : 0.72f;
-            dismissTarget.localScale = Vector3.one * (captured ? 1.12f : 1f);
+            dismissTarget.style.opacity = captured ? 1f : 0.72f;
+            dismissTarget.style.scale = new Scale(Vector3.one * (captured ? 1.12f : 1f));
             desiredScale = captured ? 0.76f : 1.08f;
         }
 
-        public void OnEndDrag(PointerEventData eventData)
+        internal void EndDrag()
         {
             if (!isDragging) return;
             isDragging = false;
-            suppressClickUntil = Time.unscaledTime + 0.2f;
             desiredScale = 1f;
-            dismissTarget.gameObject.SetActive(false);
+            dismissTarget.Show(false);
             DragStateChanged?.Invoke(false);
 
             if (captured)
@@ -179,25 +264,25 @@ namespace Hlight.Debug.Hub
         internal void Release(Vector2 velocity)
         {
             var bounds = Bounds();
-            var rest = rectTransform.anchoredPosition + velocity * momentum;
+            var rest = Position + velocity * momentum;
             dockedEdge = rest.x < bounds.center.x ? Edge.Left : Edge.Right;
             target = Dock(dockedEdge, Mathf.InverseLerp(bounds.yMin, bounds.yMax, rest.y));
             springVelocity = velocity;
             Save();
         }
 
-        internal void Sample(Vector2 position, float time)
+        internal void Sample(Vector2 point, float time)
         {
             sampleHead = (sampleHead + 1) % SampleCount;
-            samplePositions[sampleHead] = position;
+            samplePositions[sampleHead] = point;
             sampleTimes[sampleHead] = time;
             sampleFill = Mathf.Min(sampleFill + 1, SampleCount);
         }
 
         /// Quãng đường ngón tay đi trong VelocityWindow cuối (tính tới `now`) chia cho thời gian.
-        internal Vector2 VelocityAt(Vector2 position, float now)
+        internal Vector2 VelocityAt(Vector2 point, float now)
         {
-            var fromPosition = position;
+            var fromPosition = point;
             var fromTime = now;
             for (var i = 0; i < sampleFill; i++)
             {
@@ -208,24 +293,25 @@ namespace Hlight.Debug.Hub
             }
             var elapsed = now - fromTime;
             return elapsed > 1e-3f
-                ? Vector2.ClampMagnitude((position - fromPosition) / elapsed, MaxReleaseSpeed)
+                ? Vector2.ClampMagnitude((point - fromPosition) / elapsed, MaxReleaseSpeed)
                 : Vector2.zero;
         }
 
         private void Update()
         {
+            if (view == null) return;
             if (!initialized)
             {
                 TryInitialize();
                 return;
             }
-            // Nằm yên thì không gán gì: gán RectTransform mỗi frame là canvas dựng lại batch mỗi frame.
+            // Nằm yên thì không gán gì: đổi style mỗi frame là panel tính lại mỗi frame.
             if (!Mathf.Approximately(visualScale, desiredScale))
             {
                 visualScale = Mathf.SmoothDamp(visualScale, desiredScale, ref scaleVelocity,
                     0.075f, Mathf.Infinity, Time.unscaledDeltaTime);
                 if (Mathf.Abs(visualScale - desiredScale) < 0.001f) visualScale = desiredScale;
-                rectTransform.localScale = Vector3.one * visualScale;
+                view.style.scale = new Scale(Vector3.one * visualScale);
             }
             var deltaTime = Mathf.Min(Time.unscaledDeltaTime, 1f / 30f);
             if (isDragging)
@@ -234,17 +320,18 @@ namespace Hlight.Debug.Hub
                 if (following) return;
                 // Bị hút vào X, hoặc vừa thoát ra và đang đuổi theo ngón tay.
                 StepSpring(deltaTime);
-                if (!captured && (finger - rectTransform.anchoredPosition).sqrMagnitude < CatchUpDistance * CatchUpDistance)
+                if (!captured && (finger - Position).sqrMagnitude < CatchUpDistance * CatchUpDistance)
                 {
                     following = true;
-                    rectTransform.anchoredPosition = finger;
+                    Position = finger;
                 }
                 return;
             }
-            if (CanvasRect.rect.size != canvasSize || Screen.safeArea != lastSafeArea)
+            var screen = ScreenSize;
+            if ((screen != canvasSize && screen.x >= 2f) || Screen.safeArea != lastSafeArea)
             {
                 var along = Along(target);
-                canvasSize = CanvasRect.rect.size;
+                canvasSize = screen;
                 lastSafeArea = Screen.safeArea;
                 PositionDismissTarget();
                 target = Dock(dockedEdge, along);
@@ -255,13 +342,13 @@ namespace Hlight.Debug.Hub
         /// true = đã nằm yên ở target.
         private bool StepSpring(float deltaTime)
         {
-            var position = rectTransform.anchoredPosition;
-            if (position == target && springVelocity == Vector2.zero) return true;
+            var current = Position;
+            if (current == target && springVelocity == Vector2.zero) return true;
             if (deltaTime <= 0f) return false;
-            var distance = target - position;
+            var distance = target - current;
             if (distance.sqrMagnitude < 0.08f && springVelocity.sqrMagnitude < 9f)
             {
-                rectTransform.anchoredPosition = target;
+                Position = target;
                 springVelocity = Vector2.zero;
                 return true;
             }
@@ -273,7 +360,7 @@ namespace Hlight.Debug.Hub
             springVelocity += new Vector2(
                 distance.x * frequency * frequency - springVelocity.x * frequency * 1.35f,
                 distance.y * frequencyY * frequencyY - springVelocity.y * frequencyY * 2f) * deltaTime;
-            var next = position + springVelocity * deltaTime;
+            var next = current + springVelocity * deltaTime;
             var flightBounds = Bounds();
             var min = flightBounds.min - Vector2.one * FlightOverflow;
             var max = flightBounds.max + Vector2.one * FlightOverflow;
@@ -287,7 +374,7 @@ namespace Hlight.Debug.Hub
                 next.y = Mathf.Clamp(next.y, min.y, max.y);
                 springVelocity.y *= -0.18f;
             }
-            rectTransform.anchoredPosition = next;
+            Position = next;
             return false;
         }
 
@@ -311,29 +398,26 @@ namespace Hlight.Debug.Hub
             PlayerPrefs.Save();
         }
 
+        /// Vùng tâm bubble được đứng: safe area thu vào nửa cỡ bubble, nới 18 cho bóng đổ chạm mép. Safe area tính theo
+        /// pixel màn hình, gốc dưới-trái — cùng chiều y với hệ của toán này.
         private Rect Bounds()
         {
-            var canvasRect = CanvasRect.rect;
-            var half = rectTransform.rect.size * 0.5f;
+            var half = Size * 0.5f;
             var safe = Screen.safeArea;
-            var sx = canvasRect.width / Mathf.Max(1f, Screen.width);
-            var sy = canvasRect.height / Mathf.Max(1f, Screen.height);
-            var min = new Vector2(canvasRect.xMin + safe.xMin * sx, canvasRect.yMin + safe.yMin * sy);
-            var max = new Vector2(canvasRect.xMin + safe.xMax * sx, canvasRect.yMin + safe.yMax * sy);
+            var sx = canvasSize.x / Mathf.Max(1f, Screen.width);
+            var sy = canvasSize.y / Mathf.Max(1f, Screen.height);
+            var origin = -canvasSize * 0.5f;
+            var min = new Vector2(origin.x + safe.xMin * sx, origin.y + safe.yMin * sy);
+            var max = new Vector2(origin.x + safe.xMax * sx, origin.y + safe.yMax * sy);
             return Rect.MinMaxRect(min.x + half.x - 18f, min.y + half.y - 18f,
                 max.x - half.x + 18f, max.y - half.y + 18f);
         }
 
-        private bool Local(PointerEventData eventData, out Vector2 point) =>
-            RectTransformUtility.ScreenPointToLocalPointInRectangle(CanvasRect, eventData.position,
-                eventData.pressEventCamera, out point);
-
         private void PositionDismissTarget()
         {
-            var canvasRect = CanvasRect.rect;
-            var safe = Screen.safeArea;
-            var safeBottom = canvasRect.yMin + safe.yMin / Mathf.Max(1f, Screen.height) * canvasRect.height;
-            dismissTarget.anchoredPosition = new Vector2(0f, safeBottom + 105f);
+            var safeBottom = -canvasSize.y * 0.5f + Screen.safeArea.yMin / Mathf.Max(1f, Screen.height) * canvasSize.y;
+            dismissPosition = new Vector2(0f, safeBottom + 105f);
+            Ui.PlaceCentered(dismissTarget, dismissPosition);
         }
     }
 }
