@@ -75,5 +75,33 @@ namespace Hlight.Debug.Hub.Tests
             Assert.AreEqual(Length.Percent(0f), fill.style.width.value);
             Assert.AreEqual("2 / 0", text.text);
         }
+
+        [Test]
+        public void Bars_ScaleToTheLargest_CapAt12_WithARemainderLine()
+        {
+            var items = new List<(string label, float value)>();
+            for (var i = 0; i < 15; i++) items.Add(($"Cỡ {i}", i == 2 ? 10f : 5f));
+            items[3] = ("âm", -4f);
+            panel.Show(Live(Node.Bars("Cỡ quả", () => items)));
+
+            List<VisualElement> Visible() => TestPanel.Rows(panel)[0].Query(className: "widget-bars__line")
+                .Where(line => line.Shown()).ToList();
+            Length Width(VisualElement line) => line.Q(className: "widget-bars__bar").style.width.value;
+            var more = TestPanel.Rows(panel)[0].Q<Label>(className: "widget-bars__more");
+
+            var lines = Visible();
+            Assert.AreEqual(BarsWidget.MaxLines, lines.Count);
+            Assert.AreEqual(Length.Percent(100f), Width(lines[2]), "số lớn nhất là thanh đầy");
+            Assert.AreEqual(Length.Percent(50f), Width(lines[0]));
+            Assert.AreEqual(Length.Percent(0f), Width(lines[3]), "số âm coi như 0");
+            Assert.IsTrue(more.Shown());
+            Assert.AreEqual("… còn 3", more.text);
+
+            items.RemoveRange(4, 11);
+            panel.Refresh();
+
+            Assert.AreEqual(4, Visible().Count, "ít mục hơn: ẩn bớt hàng, không dựng lại");
+            Assert.IsFalse(more.Shown());
+        }
     }
 }

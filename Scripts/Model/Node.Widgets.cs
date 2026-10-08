@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using UnityEngine.UIElements;
 
 namespace Hlight.Debug.Hub
@@ -22,5 +23,10 @@ namespace Hlight.Debug.Hub
         /// Bậc 1: thanh tiến độ + "value / max".
         public static WidgetNode Progress(string label, Func<(float value, float max)> get, string description = null) =>
             Widget(label, () => new ProgressWidget(get), description);
+
+        /// Bậc 1: biểu đồ thanh ngang, mỗi mục (nhãn, số) một hàng; tối đa 12 hàng.
+        public static WidgetNode Bars(string label, Func<IReadOnlyList<(string label, float value)>> get,
+            string description = null) =>
+            Widget(label, () => new BarsWidget(get), description);
     }
 }
