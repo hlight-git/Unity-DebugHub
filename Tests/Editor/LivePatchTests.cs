@@ -79,7 +79,7 @@ namespace Hlight.Debug.Hub.Tests
             }
             finally { GUIUtility.systemCopyBuffer = saved; }
 
-            StringAssert.Contains("b", rows[3].label.text);
+            StringAssert.Contains($"<b>{LogText.Escape("b")}</b>", rows[3].label.text, "giá trị đang chọn của lượt mới");
             TestPanel.Click(rows[3].button);
             Assert.AreEqual(2, panel.StackDepth, "mở trang chọn của lượt mới");
             TestPanel.ClickRowContaining(panel, "a");
@@ -220,12 +220,13 @@ namespace Hlight.Debug.Hub.Tests
             input.Focus();
             input.SetValueWithoutNotify("77");
             current = "3";
+            pass = 3;
             panel.Refresh();
             Assert.AreEqual(2, panel.PatchCount, "ô đang gõ vẫn vá được, không dựng lại");
             Assert.AreEqual("77", input.value, "ô đang gõ không bị đè");
 
             TestPanel.Submit(input, "9");
-            CollectionAssert.AreEqual(new[] { "9 2" }, log);
+            CollectionAssert.AreEqual(new[] { "9 3" }, log, "lượt vá lúc ô đang focus vẫn thay onSubmit");
             input.Blur();
         }
 
