@@ -200,6 +200,7 @@ namespace Hlight.Debug.Hub.Tests
             input.SetValueWithoutNotify("77");
             current = "3";
             panel.Refresh();
+            Assert.AreEqual(2, panel.PatchCount, "ô đang gõ vẫn vá được, không dựng lại");
             Assert.AreEqual("77", input.value, "ô đang gõ không bị đè");
 
             TestPanel.Submit(input, "9");
@@ -277,6 +278,74 @@ namespace Hlight.Debug.Hub.Tests
             Assert.AreSame(swatch, TestPanel.Rows(panel)[0].Q("Swatch"));
             Assert.AreEqual(Color.blue, swatch.style.backgroundColor.value);
             Assert.AreSame(statusParent, status.parent, "element widget không bị tháo ra gắn lại");
+        }
+
+        /// Gõ dở rồi chạm ra ngoài mà chốt hỏng: ô không còn focus, field.current (đang chốt) và giá trị của game đều
+        /// không đổi — nhịp sau vẫn phải trả ô về giá trị của game, và bỏ chữ đỏ.
+        [Test]
+        public void Field_UnfocusedWithAnUnchangedGameValue_ResetsTheTypedTextAndTheInvalidMark()
+        {
+            panel.ShowFromRoot(Page(p => p.AddField("Số", typeof(int), "1", null, _ => { })));
+            var input = TestPanel.Rows(panel)[0].input;
+            input.value = "abc";
+            Assert.IsTrue(input.ClassListContains("row__input--invalid"), "gõ sai thì chữ đỏ (điều kiện đầu của test)");
+
+            panel.Refresh();
+
+            Assert.AreEqual(1, panel.PatchCount);
+            Assert.AreSame(input, TestPanel.Rows(panel)[0].input);
+            Assert.AreEqual("1", input.value);
+            Assert.IsFalse(input.ClassListContains("row__input--invalid"));
+        }
+
+        /// Class --placeholder (chữ mờ, nhỏ) chỉ được tính lúc gán placeholder: vá tại chỗ giá trị từ rỗng sang có chữ
+        /// (và ngược lại) thì class còn sai — ô có chữ mà trông như chữ gợi ý. Rỗng ↔ có chữ nên dựng lại ô; đổi chữ mà
+        /// vẫn có chữ thì vẫn vá tại chỗ.
+        [Test]
+        public void Field_BetweenEmptyAndText_FollowsThePlaceholderLook_OtherChangesStayInPlace()
+        {
+            var current = string.Empty;
+            panel.ShowFromRoot(Page(p => p.AddField("Tên", typeof(string), current, null, _ => { })));
+            TextField Input() => TestPanel.Rows(panel)[0].input;
+            bool Dim() => Input().Q(className: TextInputBaseField<string>.inputUssClassName)
+                .ClassListContains(TextInputBaseField<string>.placeholderUssClassName);
+            Assert.IsTrue(Dim(), "ô rỗng hiện chữ gợi ý (điều kiện đầu của test)");
+
+            current = "abc";
+            panel.Refresh();
+            Assert.AreEqual("abc", Input().value);
+            Assert.IsFalse(Dim(), "có chữ rồi thì không còn kiểu chữ gợi ý");
+
+            var input = Input();
+            var patches = panel.PatchCount;
+            current = "abd";
+            panel.Refresh();
+            Assert.AreEqual(patches + 1, panel.PatchCount, "đổi chữ mà vẫn có chữ: vá tại chỗ");
+            Assert.AreSame(input, Input());
+            Assert.AreEqual("abd", input.value);
+            Assert.IsFalse(Dim());
+
+            current = string.Empty;
+            panel.Refresh();
+            Assert.AreEqual(string.Empty, Input().value);
+            Assert.IsTrue(Dim(), "rỗng lại thì hiện lại chữ gợi ý");
+        }
+
+        [Test]
+        public void Field_SameLabelWithAnotherType_FallsBackToARebuild()
+        {
+            var type = typeof(int);
+            panel.ShowFromRoot(Page(p => p.AddField("Giá trị", type, "1", null, _ => { })));
+            var before = TestPanel.Rows(panel)[0];
+            Assert.AreEqual(TouchScreenKeyboardType.NumberPad, before.input.keyboardType);
+
+            type = typeof(string);
+            panel.Refresh();
+
+            Assert.AreEqual(0, panel.PatchCount);
+            var after = TestPanel.Rows(panel)[0];
+            Assert.AreNotSame(before, after);
+            Assert.AreEqual(TouchScreenKeyboardType.Default, after.input.keyboardType, "ô mới theo kiểu mới");
         }
     }
 }

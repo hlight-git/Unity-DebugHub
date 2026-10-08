@@ -276,8 +276,7 @@ namespace Hlight.Debug.Hub
                 return;
             }
 
-            // Cùng nhãn mà đổi kiểu là ô khác (bàn phím, placeholder, cách parse): kiểu nằm trong khoá.
-            var row = Acquire("input", "input", label + "\n" + type.AssemblyQualifiedName, out var fresh);
+            var row = Acquire("input", "input", label, out var fresh);
             var field = row.field ??= new DebugHubRow.FieldState();
             if (fresh)
             {
@@ -325,6 +324,9 @@ namespace Hlight.Debug.Hub
             }
 
             row.label.text = Describe(label, description);
+            // Khoá chỉ có nhãn (không nối tên kiểu: tốn chuỗi mỗi nhịp). Cùng nhãn mà đổi kiểu là ô khác (bàn phím,
+            // placeholder, cách parse): dựng lại.
+            if (!fresh && field.type != type) patchFailed = true;
             field.label = label;
             field.type = type;
             field.allowVars = allowVars;
@@ -332,9 +334,18 @@ namespace Hlight.Debug.Hub
             field.onChanged = onChanged;
             field.onSubmit = onSubmit;
             // Ô đang gõ: không đè chữ, không đổi giá trị đang chốt — lượt vá chỉ đổi callback.
-            if (!fresh && (Focused(row.input) || field.current == current)) return;
+            if (!fresh && Focused(row.input)) return;
+            // Ô không focus luôn theo game, kể cả khi giá trị của game không đổi: gõ dở rồi chạm ra ngoài mà chốt hỏng thì
+            // field.current vẫn là giá trị cũ, chữ đỏ không được sống qua các nhịp sau.
             field.current = current;
-            if (!fresh) row.input.SetValueWithoutNotify(current ?? string.Empty);
+            var text = current ?? string.Empty;
+            if (!fresh && row.input.value != text)
+            {
+                // Class --placeholder chỉ được tính lúc gán placeholder (xem trên): rỗng ↔ có chữ mà vá giá trị thì class
+                // sai — dựng lại ô để gán giá trị trước placeholder.
+                if (text.Length == 0 || row.input.value.Length == 0) patchFailed = true;
+                else row.input.SetValueWithoutNotify(text);
+            }
             row.input.EnableInClassList("row__input--invalid",
                 field.liveCheck && !DebugValues.TryParse(current, type, out _, out _, allowVars));
         }
