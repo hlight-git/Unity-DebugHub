@@ -196,6 +196,12 @@
 .hub .row__input--invalid .unity-base-text-field__input { color: var(--hub-invalid); }
 .hub .row__input .unity-base-text-field__input--placeholder { font-size: var(--hub-font-detail); }
 
+/* Widget (spec ⑥): hub vẽ nhãn, widget lấp phần nội dung. Inline: ô bên phải nhãn. Block: dải rộng dưới nhãn. */
+.row--widget { padding: 8px 28px 8px 28px; }
+.row__widget { flex-shrink: 0; max-width: 45%; margin-left: 24px; }
+.row--widget-block { flex-direction: column; align-items: stretch; padding: 16px 28px 20px 28px; }
+.row--widget-block .row__widget { max-width: none; margin: 12px 0 0 0; }
+
 /* Switch: Toggle với checkmark làm đường ray, núm là con của checkmark. */
 .hub-switch { margin: 0 24px 0 12px; flex-shrink: 0; }
 .hub .hub-switch .unity-toggle__checkmark {

@@ -33,7 +33,7 @@ namespace Hlight.Debug.Hub
     /// Kiểu chữ của TextNode. Table = monospace + tắt wrap, để cột không lệch.
     public enum TextStyle { Normal, Note, Good, Warn, Bad, Table }
 
-    /// Một dòng hiện được trên panel. Bốn loại con, và NodeRenderer là nơi duy nhất
+    /// Một dòng hiện được trên panel. Năm loại con, và NodeRenderer là nơi duy nhất
     /// biết loại nào ra row nào.
     public abstract class DebugNode
     {
@@ -101,5 +101,11 @@ namespace Hlight.Debug.Hub
     {
         public string Text;
         public TextStyle Style;
+    }
+
+    /// Row mà phần nội dung là widget (Node.Status, Node.Custom…). Label/Description do hub vẽ. Không chạy được.
+    public sealed class WidgetNode : DebugNode
+    {
+        public Func<DebugWidget> Widget;
     }
 }

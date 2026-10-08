@@ -5,7 +5,7 @@ namespace Hlight.Debug.Hub
 {
     /// Factory ngắn cho chỗ dựng nội dung. Chỗ gọi viết `Node.Value(...)`, không phải
     /// `new ValueNode { ... }` với sáu dòng khởi tạo.
-    public static class Node
+    public static partial class Node
     {
         public static ValueNode Value<T>(string label, Func<T> get, Action<T> set = null, string description = null)
         {

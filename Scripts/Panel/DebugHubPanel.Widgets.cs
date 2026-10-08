@@ -1,0 +1,149 @@
+using System;
+using System.Collections.Generic;
+using UnityEngine.UIElements;
+
+namespace Hlight.Debug.Hub
+{
+    /// Widget của trang đang mở, giữ qua các lần dựng lại (spec ⑥ §6, giai đoạn 1): row thường dựng mới mỗi lần, widget
+    /// thì gắn lại đúng element cũ rồi Update. Đổi trang, đóng hub là Release hết.
+    /// ponytail: row thường chưa cập nhật tại chỗ (giai đoạn 2) — làm khi đo thấy trang Live thật khựng mỗi 0.25 s.
+    public partial class DebugHubPanel
+    {
+        private sealed class WidgetSlot
+        {
+            public DebugWidget Widget;
+            public VisualElement Element;
+
+            /// Lượt dựng gần nhất có row này. Cuối lượt mà khác lượt hiện tại = row đã biến mất.
+            public int Pass;
+
+            /// Vừa Create (đã Update đầu) trong lượt này: cuối lượt khỏi Update lần nữa.
+            public bool Fresh;
+
+            /// Create/Update đã ném: row là dòng lỗi này tới lần mở trang sau, không gọi lại.
+            public string Error;
+        }
+
+        private readonly Dictionary<string, WidgetSlot> widgets = new();
+        private readonly Dictionary<string, int> widgetSeen = new();
+        private readonly List<string> widgetGone = new();
+        private object widgetsPage;
+        private int widgetPass;
+
+        /// Số widget đang giữ. Test đọc để biết đã Release hết chưa.
+        internal int WidgetCount => widgets.Count;
+
+        internal void AddWidget(string label, string description, string key, Func<DebugWidget> create)
+        {
+            key = WidgetKey(key ?? label ?? string.Empty);
+            if (!widgets.TryGetValue(key, out var slot))
+            {
+                slot = widgets[key] = new WidgetSlot { Fresh = true };
+                try
+                {
+                    slot.Widget = create();
+                    slot.Element = slot.Widget.Create();
+                    slot.Widget.Update();
+                }
+                catch (Exception exception)
+                {
+                    Fail(slot, exception);
+                }
+            }
+            slot.Pass = widgetPass;
+            if (slot.Error != null)
+            {
+                AddError(label, slot.Error);
+                return;
+            }
+
+            var row = Spawn(slot.Widget.Layout == WidgetLayout.Block ? "widget-block" : "widget");
+            Column(row, row, label, description);
+            var content = new VisualElement();
+            content.AddToClassList("row__widget");
+            content.Add(slot.Element);
+            row.Add(content);
+        }
+
+        /// node.Key (node đăng ký) hoặc nhãn, cộng thứ tự xuất hiện trong lượt: hai row trùng nhãn vẫn là hai widget. Con
+        /// của folder là node mới mỗi lần gọi nên không so theo instance.
+        private string WidgetKey(string name)
+        {
+            widgetSeen.TryGetValue(name, out var count);
+            widgetSeen[name] = count + 1;
+            return count == 0 ? name : $"{name}#{count}";
+        }
+
+        /// Một lỗi = một dòng log cho cả lần mở trang: trang Live dựng 4 lần/giây.
+        private static void Fail(WidgetSlot slot, Exception exception)
+        {
+            exception = exception.Unwrap();
+            slot.Error = exception.Message;
+            UnityEngine.Debug.LogException(exception);
+        }
+
+        /// Đầu mỗi lần dựng. Trang trên cùng khác trang đang giữ (Push, Pop, Replace, ShowFromRoot) thì Release hết trước.
+        private void BeginWidgets()
+        {
+            var top = stack.Count > 0 ? stack.Peek() : null;
+            if (top != widgetsPage) ReleaseWidgets();
+            widgetsPage = top;
+            widgetPass++;
+            widgetSeen.Clear();
+        }
+
+        /// Cuối mỗi lần dựng: row không còn thì Release, còn thì Update (trừ cái vừa Create).
+        private void EndWidgets()
+        {
+            widgetGone.Clear();
+            foreach (var pair in widgets)
+            {
+                var slot = pair.Value;
+                if (slot.Pass != widgetPass)
+                {
+                    widgetGone.Add(pair.Key);
+                    continue;
+                }
+                if (slot.Fresh)
+                {
+                    slot.Fresh = false;
+                    continue;
+                }
+                if (slot.Error != null) continue;
+                try
+                {
+                    slot.Widget.Update();
+                }
+                catch (Exception exception)
+                {
+                    Fail(slot, exception);
+                    // Row của lượt này vẫn là widget: xin một nhịp để nó thành dòng lỗi (trang không Live cũng vậy).
+                    refreshLater = true;
+                }
+            }
+            foreach (var key in widgetGone) ReleaseWidget(key);
+        }
+
+        private void ReleaseWidgets()
+        {
+            widgetGone.Clear();
+            widgetGone.AddRange(widgets.Keys);
+            foreach (var key in widgetGone) ReleaseWidget(key);
+            widgetsPage = null;
+        }
+
+        private void ReleaseWidget(string key)
+        {
+            var slot = widgets[key];
+            widgets.Remove(key);
+            try
+            {
+                slot.Widget?.Release();
+            }
+            catch (Exception exception)
+            {
+                UnityEngine.Debug.LogException(exception.Unwrap());
+            }
+        }
+    }
+}

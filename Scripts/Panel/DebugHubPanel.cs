@@ -113,9 +113,11 @@ namespace Hlight.Debug.Hub
             if (Time.unscaledTime < nextRefresh) return;
             nextRefresh = Time.unscaledTime + 0.25f;
 
-            // Chỉ bỏ nhịp khi người dùng đang **gõ** trong nội dung. Ô tìm nằm ở header, ngoài vùng dựng lại: chặn theo
-            // nó là trang bộ chọn không bao giờ hiện được gợi ý về từ thread nền đúng lúc đang gõ.
-            if (TypingInContent()) return;
+            // Bỏ nhịp khi người dùng đang **gõ** trong nội dung, hoặc đang giữ pointer trên element của nội dung (nút đang
+            // nhấn, slider đang kéo): dựng lại là tháo element đó khỏi panel — mất pointer, cú bấm/kéo đứt. Ô tìm nằm ở
+            // header, ngoài vùng dựng lại: chặn theo nó là trang bộ chọn không bao giờ hiện được gợi ý về từ thread nền
+            // đúng lúc đang gõ.
+            if (LiveRefreshPaused) return;
 
             refreshLater = false;
             Refresh();
@@ -124,10 +126,26 @@ namespace Hlight.Debug.Hub
         /// Trang log mở thì danh sách kéo log mới mỗi frame — sau Update để thấy cả log in trong frame này.
         private void LateUpdate() => logView.Tick();
 
+        /// Chỉ ô nhập mới là "đang gõ": Button nhận focus ngay lúc bấm và giữ nó sau khi nhả, nên đếm mọi element có focus
+        /// là một cú bấm nút trong trang Live làm trang đó hết làm mới cho tới khi focus đi chỗ khác. Focus nằm ở
+        /// TextField hoặc ở phần chữ bên trong nó.
+        /// ponytail: chỉ nhận TextField (ô nhập duy nhất của hub); widget dùng IntegerField/FloatField thì mở rộng chỗ này.
         private bool TypingInContent()
         {
             var focused = overlay.focusController?.focusedElement as VisualElement;
-            return focused != null && scroll.contentContainer.Contains(focused);
+            return focused != null && scroll.contentContainer.Contains(focused) && focused.GetFirstOfType<TextField>() != null;
+        }
+
+        /// Nhịp Live bỏ qua lượt này: đang gõ, hoặc đang giữ pointer trên element của nội dung.
+        internal bool LiveRefreshPaused => TypingInContent() || HoldingPointerInContent();
+
+        private bool HoldingPointerInContent()
+        {
+            var panel = scroll.panel;
+            if (panel == null) return false;
+            for (var id = 0; id < PointerId.maxPointers; id++)
+                if (panel.GetCapturingElement(id) is VisualElement held && scroll.contentContainer.Contains(held)) return true;
+            return false;
         }
 
         /// Xin **một** nhịp dựng lại ở lượt refresh kế tiếp, cho trang không Live. Trang bộ chọn gọi cái này khi còn chờ
@@ -190,6 +208,7 @@ namespace Hlight.Debug.Hub
             if (stack.Count == 0)
             {
                 Clear();
+                ReleaseWidgets();
                 SetOpen(false);
                 return;
             }
@@ -221,6 +240,7 @@ namespace Hlight.Debug.Hub
             if (!built) return;
             if (IsOpen) SavePageState();
             Clear();
+            ReleaseWidgets();
             SetOpen(false);
         }
 
@@ -287,6 +307,7 @@ namespace Hlight.Debug.Hub
             refreshLater = false;
             // Mọi trang đều qua đây: rời trang log thì trả vùng cuộn của row về.
             logView.Close();
+            BeginWidgets();
             Clear();
             var page = stack.Peek().Page;
             var searching = page.Searchable && stack.Peek().SearchOpen;
@@ -328,6 +349,9 @@ namespace Hlight.Debug.Hub
                 lastBuildError = message;
                 AddError("Trang này bị lỗi", message);
             }
+
+            // Sau cả lỗi trang: widget của row đã dựng vẫn cần Update, row đã mất vẫn cần Release.
+            EndWidgets();
         }
     }
 }

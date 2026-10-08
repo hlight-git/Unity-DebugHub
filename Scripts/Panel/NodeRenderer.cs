@@ -26,6 +26,7 @@ namespace Hlight.Debug.Hub
                 case FolderNode folder: RenderFolder(panel, folder, run, label); return;
                 case ActionNode action: RenderAction(panel, action, run, label); return;
                 case ValueNode value: RenderValue(panel, value, run, label); return;
+                case WidgetNode widget: panel.AddWidget(label, widget.Description, widget.Key, widget.Widget); return;
             }
         }
 

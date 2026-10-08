@@ -1,0 +1,18 @@
+using System;
+using UnityEngine.UIElements;
+
+namespace Hlight.Debug.Hub
+{
+    /// Lối tắt cho widget (spec ⑥ §2): bậc 1 là widget dựng sẵn, bậc 3 là Custom / Widget.
+    public static partial class Node
+    {
+        /// Widget tự viết (lớp con DebugWidget), dùng lại nhiều chỗ.
+        public static WidgetNode Widget(string label, Func<DebugWidget> widget, string description = null) =>
+            new WidgetNode { Label = label, Description = description, Widget = widget };
+
+        /// UI dùng một chỗ: create dựng một lần, update chạy mỗi nhịp. block = dải rộng dưới nhãn thay vì ô bên phải.
+        public static WidgetNode Custom(string label, Func<VisualElement> create, Action<VisualElement> update = null,
+            bool block = false, string description = null) =>
+            Widget(label, () => new CustomWidget(create, update, block), description);
+    }
+}
