@@ -9,6 +9,7 @@
 - Bỏ `EmbeddedEventSystem` (và EventSystem tắt sẵn trong prefab): UI Toolkit tự đọc input khi scene không có EventSystem.
 
 ### Thêm
+- Mở rộng UI bằng widget (spec ⑥): `DebugWidget` (Create / Update / Release, `Inline` / `Block`), giữ nguyên instance qua các nhịp trang Live. Dựng sẵn `Node.Status`, `Node.Progress`, `Node.Bars`, `Node.Slider`; tự dựng `Node.Custom`, `Node.Widget`; `DebugHub.AddWidget`; `DebugHub.Register<T>` thay row mặc định theo kiểu. Row `Color` có ô màu. Class `hub-drag` cho phần tử tự kéo.
 - Bộ đo `hub.bench.rows <n>` / `hub.bench.log` / `hub.bench.memory` (chỉ ở nhánh thử).
 
 ### Thay đổi

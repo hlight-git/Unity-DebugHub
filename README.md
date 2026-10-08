@@ -89,6 +89,7 @@ Mặc định: `ActionNode` → đóng panel; `ValueNode` → ở lại; node do
 |---|---|---|
 | `ValueNode` | `Get()` ném exception | dòng lỗi |
 | `ValueNode` | có `Options` (`Node.Choice`) và setter | row chọn trong danh sách lấy lúc dựng trang |
+| `ValueNode` | kiểu khai báo đã `DebugHub.Register<T>` | widget đã đăng ký (vẫn có `…`) |
 | `ValueNode` | `Get()` ra null (kể cả fake-null), trừ `string`/`int?`… có setter | row `null`, có nút `…` |
 | `ValueNode` | giá trị đơn (số, bool, enum, vector, `int?`…), `Set == null` | giá trị căn phải, **bấm = copy** |
 | `ValueNode` | `bool` có setter | switch |
@@ -99,9 +100,12 @@ Mặc định: `ActionNode` → đóng panel; `ValueNode` → ở lại; node do
 | `ActionNode` | có tham số (hoặc awaitable) | row nav → page nhập liệu + nút **Chạy** |
 | `FolderNode` | `Inline == false` | row nav, không gọi `Children` |
 | `FolderNode` | `Inline == true` | tiêu đề + con dựng tại chỗ |
+| `WidgetNode` | | row widget (`Node.Status/Progress/Bars/Slider/Custom/Widget`, `DebugHub.AddWidget`) |
 | `TextNode` | | chữ theo `Style` |
 
 `FolderNode` chỉ gọi `Children` khi trang của nó đang mở. `Children` (hay bất kỳ trang nào) ném exception thì trang hiện một dòng lỗi thay vì vỡ panel; trang Live ném liên tục thì chỉ log một lần.
+
+Row `Color` (bậc 0) có ô màu cạnh giá trị / ô nhập.
 
 ### `Execute`
 
@@ -121,6 +125,50 @@ Tách tham số bằng `DebugValues.SplitArguments`: quote và ngoặc (lồng �
 DebugHub.Visible = false;   // đóng panel + ẩn entry (chỉ phiên này, không nhớ qua phiên)
 DebugHub.Visible = true;    // hiện entry lại (chỉ ăn khi đã mở khoá)
 ```
+
+## Mở rộng UI
+
+Chọn bậc thấp nhất đủ dùng. Bậc nào cũng ra một row cùng khung, cùng theme: hub vẽ nhãn và mô tả, widget lấp phần nội dung (`Inline` bên phải nhãn, `Block` dải rộng dưới nhãn).
+
+**Bậc 0 — không viết gì.** `bool` → công tắc, `enum` → trang chọn, `Color` → ô màu.
+
+**Bậc 1 — widget dựng sẵn**, trong `AddFolder` / `Node.Section` như node khác:
+
+```csharp
+Node.Status("Remote", () => ready ? Status.Good("đã nhận") : Status.Warn("chưa có"))
+Node.Progress("Khay", () => (used, capacity))
+Node.Bars("Cỡ quả", () => sizeCounts)            // IReadOnlyList<(string label, float value)>, tối đa 12 hàng
+Node.Slider("Tốc độ", () => speed, v => speed = v, 0f, 3f)   // set khi thả tay; chạm số để gõ
+```
+
+Đặt thẳng trong cây Commands: `DebugHub.AddWidget(this, "remote.status", "…", () => new StatusWidget(() => …))`.
+
+**Bậc 2 — đăng ký theo kiểu** (lúc khởi động, toàn cục, đè được): mọi `AddValue` / `Node.Value` khai đúng kiểu đó hiện bằng widget này.
+
+```csharp
+DebugHub.Register<LevelPreset>(node => new LevelPresetWidget(node));
+```
+
+**Bậc 3 — tự dựng.** Một chỗ: `Node.Custom("Preview", create: () => new Image(), update: e => ((Image)e).image = tex, block: true)`. Dùng lại: lớp con `DebugWidget`:
+
+```csharp
+public sealed class HeatmapWidget : DebugWidget
+{
+    public override WidgetLayout Layout => WidgetLayout.Block;
+    public override VisualElement Create() { … }   // dựng khung một lần
+    public override void Update() { … }            // đọc dữ liệu, sửa phần đã dựng — mỗi nhịp Live và lúc mở trang
+    public override void Release() { … }           // rời trang: gỡ sự kiện, giải phóng texture
+}
+```
+
+Luật:
+- Qua các nhịp Live (0.25 s) hub giữ nguyên instance và element, chỉ gọi `Update`; rời trang / đóng hub là `Release`, quay lại là `Create` lại. Đừng dọn dẹp trong `DetachFromPanelEvent` (bắn mỗi nhịp). Cần nhanh hơn 4 lần/giây thì tự `element.schedule.Execute(…).Every(ms)`.
+- `Create` hay `Update` ném exception: row đó thành dòng lỗi, log một lần, các row khác không sao.
+- Phần tử tự kéo (slider, biểu đồ kéo ngang) gắn class `hub-drag` để kéo-cuộn bằng chuột không giành nó.
+- Style: widget nằm trong `.hub` nên dùng thẳng biến `--hub-*`; class của widget dựng sẵn (`.widget-status--warn .widget-status__dot`, `.widget-progress__fill`, `.widget-bars__bar`…) ghi đè được qua **Theme Override**. Widget của project để class trong USS Theme Override của project. Không đặt `absolute` ra ngoài phần của mình.
+- Gỡ theo owner như mọi node: owner huỷ → node mất → row mất → `Release`.
+- Trang Live bỏ nhịp khi đang gõ trong ô nhập (TextField) của nội dung hoặc đang giữ pointer trên element của nội dung (nút đang nhấn, slider đang kéo) — dựng lại lúc đó là mất cú bấm/kéo.
+- `Register<T>` khớp đúng kiểu khai báo (`Color` không ăn cho `Color?` hay `Color32`); đăng ký lại cùng kiểu thì đè.
 
 ## Panel
 
