@@ -13,6 +13,7 @@
 - Bộ đo `hub.bench.rows <n>` / `hub.bench.log` / `hub.bench.memory` (chỉ ở nhánh thử).
 
 ### Thay đổi
+- Trang Live (và Refresh) vá row tại chỗ khi cấu trúc trang không đổi: không tạo / gỡ element mỗi nhịp, ô đang gõ không mất focus, callback theo node mới nhất; cấu trúc đổi thì dựng lại toàn bộ như cũ (spec ⑦).
 - Thứ tự vẽ của hub: bubble → ô password → panel → toast. Toast trên cùng như Canvas bản uGUI: hiện lúc panel mở (copy, lỗi nhập, kết quả `Stay`) không bị nền tối che, bấm vào là mở log chứ không đóng panel.
 - Trang Log: tìm từ khoá mới khi đang không bám đáy thì danh sách nhảy về đầu (bản uGUI giữ chỗ đang đọc).
 - Máy chưa mở khoá không dựng UI nào (không element, không font); tắt rồi bật UIDocument / object của hub không làm mất hub.

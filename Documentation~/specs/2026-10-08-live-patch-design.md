@@ -114,3 +114,38 @@ EditMode, `TestPanel`:
 
 - Vá trang Log; diff thông minh (chèn / xoá giữa danh sách mà không dựng lại); pool row cho đường dựng lại.
 - Bỏ các luật `LiveRefreshPaused` (giữ làm lưới an toàn).
+
+## 8. Kết quả đo (2026-10-08)
+
+Điều kiện: Editor Unity 6000.3, Play mode scene Root, Editor không focus (`Application.runInBackground = true` đặt lúc chạy
+qua eval, không ghi ProjectSettings), sau khi game đã ổn định (rác nền ~23.5 KB/frame). "Trước" = 10adac7 (dựng lại toàn bộ
+mỗi nhịp); "sau" = 0580e0b.
+
+`hub.bench.rows` (`Refresh` mỗi frame, 120 frame đo; median / p95):
+
+| n | trước: frame | trước: GC/frame | sau: frame | sau: GC/frame | base (hub đóng) |
+|---|---|---|---|---|---|
+| 55 | 41.72 / 60.50 ms | 567.9 KB | 9.88 / 12.14 ms | 33.9 KB | 9.81 ms, 23.2 KB |
+| 170 | 91.46 / 99.26 ms | 1712.1 KB | 10.25 / 11.99 ms | 56.3 KB | 9.69 ms, 23.2 KB |
+
+Trang Live, driver từng frame (1500 frame; frame có nhịp so với frame thường, median):
+
+| trang | frame có nhịp | frame thường | ValidateLayout (nhịp / thường) | PrepareRepaint (nhịp / thường) | GC thêm mỗi nhịp |
+|---|---|---|---|---|---|
+| demo `hub.demo.widgets`, trước (đo sáng 2026-10-08) | 12.0 ms | 9.3 ms | — | — | ~30.6 KB |
+| demo `hub.demo.widgets`, sau (65 nhịp vá, 0 dựng lại) | 11.82 ms | 10.67 ms | 0.66 / 0.46 ms | 1.04 / 0.50 ms | ~10.2 KB |
+| Live tĩnh 15 row (`HubBench.MixedRows`), sau (63 nhịp vá) | 10.26 ms | 10.04 ms | 0.01 / 0.01 ms | 0.07 / 0.07 ms | ~3.0 KB |
+
+Tách rác trên trang demo (sau, ghi theo frame recorder, 10 lần gọi/frame): ~10.2 KB mỗi `Refresh`, trong đó ~4.4 KB là chính
+hàm `Page()` của demo tạo node mới mỗi nhịp (phía game, không phải hub).
+
+Đọc số:
+
+- Lượt vá không làm layout / repaint chạy thừa: trang tĩnh có nhịp chỉ +0.2 ms, layout / repaint không đổi. Bench 55 / 170
+  row: frame từ 41.72 / 91.46 ms xuống gần mức nền (9.88 / 10.25 ms so với 9.8 / 9.7 ms), rác từ 568 / 1712 KB xuống 34 / 56 KB.
+- Trang demo còn +1.2 ms ở frame có nhịp vì widget thật sự đổi dữ liệu (layout +0.2, repaint +0.5 ms) — chi phí của dữ liệu
+  đổi, không phải của cơ chế vá.
+- Mục tiêu §6 ("chênh ≤ 1 ms, GC < ~2 KB/nhịp"): **đạt về thời gian trên trang Live tĩnh** (+0.2 ms); GC 3 KB cho 15 row, hơi
+  trên ngưỡng, phần lớn là chuỗi / closure của hàm dựng. **Chưa đạt trên trang demo widget**: +1.2 ms, ~10 KB/nhịp, trong
+  đó ~4.4 KB là node của chính trang demo. Phần còn lại là thay đổi nội dung thật (widget cập nhật nên layout và repaint
+  chạy), không phải chi phí của lượt vá. Muốn thấp hơn phải cache chuỗi / closure qua các nhịp — ngoài phạm vi, không làm.

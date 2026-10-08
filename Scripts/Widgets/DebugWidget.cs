@@ -11,8 +11,9 @@ namespace Hlight.Debug.Hub
     ///
     /// Vòng đời: Create một lần khi row xuất hiện lần đầu lúc mở trang, ngay sau đó một lần Update; Update mỗi nhịp Live
     /// (0.25 s) và mỗi lần trang làm mới; Release khi rời trang, đóng hub hay row biến mất (quay lại là Create lại). Qua
-    /// các nhịp, hub gắn lại đúng element cũ vào row mới — đừng dọn dẹp trong DetachFromPanelEvent: nó bắn mỗi nhịp.
-    /// Cần nhanh hơn 4 lần/giây thì tự hẹn trong Create bằng `element.schedule.Execute(…).Every(ms)`.
+    /// các nhịp, element nằm yên trong row (hub vá row tại chỗ); khi cấu trúc trang đổi, hub dựng lại và gắn element vào
+    /// row mới — vẫn đừng dọn dẹp trong DetachFromPanelEvent. Cần nhanh hơn 4 lần/giây thì tự hẹn
+    /// trong Create bằng `element.schedule.Execute(…).Every(ms)`.
     ///
     /// Nhịp 0.25 s chỉ có ở trang Live: folder `live: true` (`AddFolder(…, live: true)`, `Node.Folder(…, live: true)`). Cây
     /// Commands không Live: widget của `DebugHub.AddWidget` ở đó cập nhật lúc mở trang và sau mỗi lệnh chạy.
