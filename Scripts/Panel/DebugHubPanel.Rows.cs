@@ -18,8 +18,8 @@ namespace Hlight.Debug.Hub
         /// Đang gỡ row cũ: ô nhập đang focus bị gỡ khỏi cây thì bắn FocusOut — lúc đó không được chốt giá trị.
         private bool clearing;
 
-        /// ponytail: không pool — mỗi lần dựng tạo element mới. `hub.bench.rows` mà cho thấy thời gian dựng hay rác là
-        /// vấn đề thì thêm pool theo loại row.
+        /// ponytail: không pool — dựng lại toàn bộ tạo element mới; nhịp Live thì vá tại chỗ (spec ⑦), dựng lại chỉ khi
+        /// cấu trúc đổi.
         private void Clear()
         {
             Build();
@@ -28,6 +28,7 @@ namespace Hlight.Debug.Hub
             try { scroll.Clear(); }
             finally { clearing = false; }
             spawnedRows.Clear();
+            lastRow = null;
         }
 
         #region Elements
@@ -53,39 +54,59 @@ namespace Hlight.Debug.Hub
 
         /// Row trung tính, không ngụ ý sẽ đi đâu hay chạy gì.
         internal void AddButton(string label, Action onClick, string description = null) =>
-            Clickable(null, label, description, onClick);
+            Clickable("button", null, label, label, description, onClick, out _);
 
         /// Row có chevron: bấm là mở page khác. <paramref name="detail"/> nằm dưới nhãn để tên và giá trị không tranh
         /// chiều rộng trên màn hình hẹp; ngắn (số command) thì cùng dòng bên phải.
-        internal void AddNavigation(string label, DebugPage page, string description = null, string detail = null)
+        internal void AddNavigation(string label, DebugPage page, string description = null, string detail = null) =>
+            Navigation("nav", label, label, page, description, detail);
+
+        /// Khoá là nhãn gốc, chữ hiện có thể chứa giá trị (row chọn): giá trị đổi mà vẫn vá được.
+        private void Navigation(string kind, string key, string text, DebugPage page, string description, string detail)
         {
-            var row = Clickable("nav", label, description, () => Push(page));
+            var row = Clickable(kind, "nav", key, text, description, () => Push(page), out var fresh);
             // Không có mô tả thì nhãn vốn là một dòng: để nó wrap là tên dài vỡ giữa từ (`AllIn1SpriteShaderAss` /
             // `embly`) và row cao gấp ba. Cắt bằng `…` đọc được hơn hẳn.
-            if (string.IsNullOrEmpty(description)) row.label.AddToClassList("row__label--single");
-            if (!string.IsNullOrEmpty(detail)) Detail(row, detail, detail.Length <= 4);
-            row.button.Add(Ui.NewLabel("row__chevron", "›"));
+            row.label.EnableInClassList("row__label--single", string.IsNullOrEmpty(description));
+            var hasDetail = !string.IsNullOrEmpty(detail);
+            if (fresh)
+            {
+                if (hasDetail) Detail(row, detail, detail.Length <= 4);
+                row.button.Add(Ui.NewLabel("row__chevron", "›"));
+                return;
+            }
+            // Có/không chữ phụ, hay chữ phụ đổi chỗ (ngắn cùng dòng ↔ dài dưới nhãn): cấu trúc đổi, dựng lại.
+            if ((row.detail != null) != hasDetail || (hasDetail && row.detailCompact != detail.Length <= 4)) patchFailed = true;
+            else if (hasDetail) row.detail.text = detail;
         }
 
         /// Nút icon ở mép phải của row vừa dựng (sao yêu thích). Là một vùng bấm riêng nên không vô tình mở/chạy row.
         internal void AttachTrailingAction(DebugHubIcon.Symbol symbol, Color color, Action action)
         {
             if (spawnedRows.Count == 0) return;
+            // ponytail: chưa vá tại chỗ (Task 2) — gặp giữa lượt vá thì dựng lại.
+            if (patching)
+            {
+                patchFailed = true;
+                return;
+            }
             More(spawnedRows[spawnedRows.Count - 1], action, string.Empty).Add(new DebugHubIcon(symbol) { color = color });
         }
 
         /// Row tối, tên màu accent: bấm là chạy ngay. Không tô nền accent — một page toàn row nền accent thì thành tường
         /// màu, và description trên nền đó đọc không nổi.
         internal void AddAction(string label, Action onClick, string description = null) =>
-            Clickable(null, label, description, onClick).label.AddToClassList("row__label--accent");
+            Clickable("action", null, label, label, description, onClick, out _).label.AddToClassList("row__label--accent");
 
         /// Row nền accent: hành động chính của page (nút Run). Mỗi page chỉ nên có một cái.
-        internal void AddPrimary(string label, Action onClick) => Clickable("primary", label, null, onClick);
+        internal void AddPrimary(string label, Action onClick) =>
+            Clickable("primary", "primary", label, label, null, onClick, out _);
 
         /// Footer ghim đáy window (ngoài vùng cuộn, không phải một row): nút chính ở giữa, hai nút phụ hai bên
         /// (action null = mờ). Rebuild tắt nó trước khi dựng trang kế, nên trang nào cần thì tự gọi lại.
         internal void ShowBar(string previous, Action onPrevious, string primary, Action onPrimary, string next, Action onNext)
         {
+            footerSet = true;
             FooterShown = true;
             footer.Set(previous, onPrevious, primary, onPrimary, next, onNext);
         }
@@ -123,13 +144,22 @@ namespace Hlight.Debug.Hub
         /// Dòng lỗi của **một mục**, không phải của cả trang: có nền row như mọi dòng khác, chỉ khác màu chữ. Nhãn và lời
         /// lỗi là dữ liệu: qua Escape.
         internal void AddError(string label, string message) =>
-            Clickable(null, $"<color={Palette.BAD}>{LogText.Escape(label)}</color>", LogText.Escape(message), null);
+            Clickable("error", null, label, $"<color={Palette.BAD}>{LogText.Escape(label)}</color>", LogText.Escape(message),
+                null, out _);
 
         internal Label AddText(string content)
         {
-            var row = Spawn("text");
-            row.label = Ui.NewLabel("row__label", content);
-            row.Add(row.label);
+            // Khoá theo vị trí: nội dung của dòng chữ thường chính là dữ liệu (bảng, trạng thái), cho vào khoá là nhịp nào
+            // cũng lệch.
+            var row = Acquire("text", "text", null, out var fresh);
+            if (fresh)
+            {
+                row.label = Ui.NewLabel("row__label");
+                row.Add(row.label);
+            }
+            row.label.text = content;
+            // Bảng (NodeRenderer.RenderText) đặt NoWrap sau khi lấy Label: trả về mặc định trước, row vá lại không giữ kiểu cũ.
+            row.label.style.whiteSpace = StyleKeyword.Null;
             row.Show(!string.IsNullOrEmpty(content));
             return row.label;
         }
@@ -137,12 +167,13 @@ namespace Hlight.Debug.Hub
         /// Row chỉ đọc: nhãn trên, giá trị dưới, bấm là copy. Giá trị là dữ liệu của game: qua LogText.Escape.
         internal void AddCopyRow(string label, string value, string description = null)
         {
-            var row = Clickable(null, label, description, () =>
+            var row = Clickable("copy", null, label, label, description, () =>
             {
                 GUIUtility.systemCopyBuffer = value;
                 ShowResult($"đã copy {label}", false);
-            });
-            Detail(row, LogText.Escape(value), false);
+            }, out var fresh);
+            if (fresh) Detail(row, LogText.Escape(value), false);
+            else row.detail.text = LogText.Escape(value);
         }
 
         /// Ô màu cho row Color vừa dựng (bậc 0): cạnh ô nhập nếu sửa được, trước cột chữ nếu chỉ đọc. Không phải widget:
@@ -151,6 +182,12 @@ namespace Hlight.Debug.Hub
         internal void AttachSwatch(Color color)
         {
             if (spawnedRows.Count == 0) return;
+            // ponytail: chưa vá tại chỗ (Task 2) — gặp giữa lượt vá thì dựng lại.
+            if (patching)
+            {
+                patchFailed = true;
+                return;
+            }
             var row = spawnedRows[spawnedRows.Count - 1];
             var swatch = new VisualElement { name = "Swatch" };
             swatch.AddToClassList("row__swatch");
@@ -164,6 +201,12 @@ namespace Hlight.Debug.Hub
         internal void AttachActions(ValueNode node, object current, Action<DebugNode, string[]> run)
         {
             if (spawnedRows.Count == 0) return;
+            // ponytail: chưa vá tại chỗ (Task 2) — gặp giữa lượt vá thì dựng lại.
+            if (patching)
+            {
+                patchFailed = true;
+                return;
+            }
             More(spawnedRows[spawnedRows.Count - 1], () => Push(ActionsPage.For(node, current, run)), "…");
         }
 
@@ -172,7 +215,7 @@ namespace Hlight.Debug.Hub
         internal void AddChoice(string label, IReadOnlyList<string> options, string current, Action<string> onChanged,
             string description = null)
         {
-            AddNavigation($"{label}:  <b>{LogText.Escape(current)}</b>", new DebugPage(label, page =>
+            Navigation("choice", label, $"{label}:  <b>{LogText.Escape(current)}</b>", new DebugPage(label, page =>
             {
                 var any = false;
                 foreach (var option in options)
@@ -196,7 +239,7 @@ namespace Hlight.Debug.Hub
                     });
                 }
                 if (!any) page.AddText("Chưa có lựa chọn nào.");
-            }), description);
+            }), description, null);
         }
 
         /// Field cho một giá trị kiểu <paramref name="type"/>: enum ra page chọn, bool ra switch, còn lại là ô nhập. Mọi
@@ -288,29 +331,50 @@ namespace Hlight.Debug.Hub
         private DebugHubRow Spawn(string kind)
         {
             var row = new DebugHubRow(kind);
+            // ponytail: rào tạm tới Task 2 — builder chưa theo khuôn Acquire mà chạy giữa lượt vá thì dựng mới là chen row
+            // vào cây: đánh dấu lệch, trả row tạm.
+            if (patching)
+            {
+                patchFailed = true;
+                return row;
+            }
             scroll.Add(row);
             spawnedRows.Add(row);
             return row;
         }
 
-        /// Row bấm được: nút chính chiếm hết bề ngang (cột chữ, chữ phụ ngắn, chevron); cột `…` gắn sau nếu cần.
-        private DebugHubRow Clickable(string kind, string label, string description, Action onClick)
+        /// Row bấm được: nút chính chiếm hết bề ngang (cột chữ, chữ phụ ngắn, chevron); cột `…` gắn sau nếu cần. Nút gọi
+        /// qua row.onClick để lượt vá chỉ cần gán hành động mới.
+        private DebugHubRow Clickable(string kind, string cssKind, string key, string text, string description, Action onClick,
+            out bool fresh)
         {
-            var row = Spawn(kind);
-            row.button = Ui.NewButton("Main", "row__main", () => onClick?.Invoke());
-            Column(row.button, row, label, description);
-            row.Add(row.button);
+            var row = Acquire(kind, cssKind, key, out fresh);
+            if (fresh)
+            {
+                row.button = Ui.NewButton("Main", "row__main", () => row.onClick?.Invoke());
+                Column(row.button, row);
+                row.Add(row.button);
+            }
+            row.label.text = Describe(text, description);
+            row.onClick = onClick;
             return row;
         }
 
-        /// Cột chữ: nhãn (kèm description là dòng thứ hai), chữ phụ dài nằm dưới.
-        private static void Column(VisualElement parent, DebugHubRow row, string label, string description)
+        /// Cột chữ: nhãn (chữ gán sau, ở phần "điền"), chữ phụ dài nằm dưới.
+        private static void Column(VisualElement parent, DebugHubRow row)
         {
             row.column = new VisualElement();
             row.column.AddToClassList("row__text");
-            row.label = Ui.NewLabel("row__label", Describe(label, description));
+            row.label = Ui.NewLabel("row__label");
             row.column.Add(row.label);
             parent.Add(row.column);
+        }
+
+        /// ponytail: bản cũ cho AddToggle / AddWidget tới khi chúng theo khuôn Acquire (Task 2 gỡ).
+        private static void Column(VisualElement parent, DebugHubRow row, string label, string description)
+        {
+            Column(parent, row);
+            row.label.text = Describe(label, description);
         }
 
         private static string Describe(string label, string description) => string.IsNullOrEmpty(description)
@@ -320,6 +384,7 @@ namespace Hlight.Debug.Hub
         /// Chữ phụ: dưới nhãn (giá trị, tên object), hoặc cùng dòng bên phải khi ngắn (số command trong thư mục).
         private static void Detail(DebugHubRow row, string text, bool compact)
         {
+            row.detailCompact = compact;
             row.detail = Ui.NewLabel("row__detail", text);
             if (!compact)
             {

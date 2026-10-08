@@ -247,6 +247,7 @@ namespace Hlight.Debug.Hub
         internal void Refresh()
         {
             if (stack.Count == 0 || !IsOpen) return;
+            if (TryPatch()) return;
             var offset = VisibleScroll.scrollOffset.y;
             // Đang kéo lố / lò xo đang kéo về (ngoài [0, cuối]): giữ nguyên, không kẹp. RestoreScroll kẹp về biên, nên trang Live
             // giật nội dung về biên giữa cú kéo lố rồi nhảy lại mỗi nhịp (đo trên trang demo: −156 → 0 mỗi 0.25 s).
@@ -320,6 +321,31 @@ namespace Hlight.Debug.Hub
             // cùng thứ tự với Close().
             BeginWidgets();
             var page = stack.Peek().Page;
+            ApplyHeader(page);
+
+            // Chỗ duy nhất mọi trang đi qua, nên cũng là chỗ duy nhất bắt lỗi: folder của game ném (chưa load
+            // level, service chưa có) thì trang hiện một dòng lỗi, không dừng giữa chừng.
+            try
+            {
+                BuildContent(page);
+                lastBuildError = null;
+            }
+            catch (Exception exception)
+            {
+                var message = exception.Unwrap().Message;
+                // Trang Live dựng lại 4 lần/giây: cùng một lỗi chỉ log một lần.
+                if (message != lastBuildError) UnityEngine.Debug.LogException(exception);
+                lastBuildError = message;
+                AddError("Trang này bị lỗi", message);
+            }
+
+            // Sau cả lỗi trang: widget của row đã dựng vẫn cần Update, row đã mất vẫn cần Release.
+            EndWidgets();
+        }
+
+        /// Tiêu đề, nút công cụ, badge, subtitle, chiều cao window — chỉ gán giá trị, dùng chung cho dựng lại và vá.
+        private void ApplyHeader(DebugPage page)
+        {
             var searching = page.Searchable && stack.Peek().SearchOpen;
             searchRow.Show(searching);
             searchInput.SetValueWithoutNotify(query);
@@ -341,27 +367,13 @@ namespace Hlight.Debug.Hub
             window.style.height = page.FixedHeight
                 ? new StyleLength(Length.Percent(maxScreenHeight * 100f))
                 : new StyleLength(StyleKeyword.Auto);
+        }
 
-            // Chỗ duy nhất mọi trang đi qua, nên cũng là chỗ duy nhất bắt lỗi: folder của game ném (chưa load
-            // level, service chưa có) thì trang hiện một dòng lỗi, không dừng giữa chừng.
-            try
-            {
-                // Trang nhập liệu/xác nhận không bị thay bằng kết quả command search.
-                if (string.IsNullOrEmpty(query) || !page.Searchable) page.Build?.Invoke(this);
-                else if (page.Search != null) page.Search(this, query);
-                lastBuildError = null;
-            }
-            catch (Exception exception)
-            {
-                var message = exception.Unwrap().Message;
-                // Trang Live dựng lại 4 lần/giây: cùng một lỗi chỉ log một lần.
-                if (message != lastBuildError) UnityEngine.Debug.LogException(exception);
-                lastBuildError = message;
-                AddError("Trang này bị lỗi", message);
-            }
-
-            // Sau cả lỗi trang: widget của row đã dựng vẫn cần Update, row đã mất vẫn cần Release.
-            EndWidgets();
+        private void BuildContent(DebugPage page)
+        {
+            // Trang nhập liệu/xác nhận không bị thay bằng kết quả command search.
+            if (string.IsNullOrEmpty(query) || !page.Searchable) page.Build?.Invoke(this);
+            else if (page.Search != null) page.Search(this, query);
         }
     }
 }

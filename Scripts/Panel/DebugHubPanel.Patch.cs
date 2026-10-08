@@ -1,0 +1,92 @@
+using System;
+
+namespace Hlight.Debug.Hub
+{
+    /// Vá trang đang hiện tại chỗ (spec ⑦): Refresh chạy lại hàm dựng, mỗi Add* lấy lại row ở con trỏ nếu cùng kind + key
+    /// thay vì dựng mới — nhịp Live không tạo, không gỡ element nào. Lệch ở đâu là quay về dựng lại toàn bộ như cũ.
+    public partial class DebugHubPanel
+    {
+        private bool patching;
+        private bool patchFailed;
+        private int patchCursor;
+        private bool footerSet;
+
+        /// Row Add* vừa lấy (dựng mới hoặc vá): Attach* gắn vào nó. Khi vá thì không phải row cuối của danh sách.
+        private DebugHubRow lastRow;
+
+        /// Số lượt vá được của panel này. Test và bộ đo đọc.
+        internal int PatchCount { get; private set; }
+
+        /// Một chỗ cho cả dựng mới lẫn vá: dựng → Spawn row mới; vá → row ở con trỏ nếu cùng kind + key. Lệch thì đánh dấu
+        /// hỏng và trả row tạm (không gắn vào cây) để code của trang chạy tiếp mà không lỗi; Refresh sẽ dựng lại toàn bộ.
+        private DebugHubRow Acquire(string kind, string cssKind, string key, out bool fresh)
+        {
+            Settle(lastRow);
+            if (patching && !patchFailed && patchCursor < spawnedRows.Count)
+            {
+                var existing = spawnedRows[patchCursor];
+                if (existing.kind == kind && existing.key == key)
+                {
+                    patchCursor++;
+                    existing.fresh = false;
+                    existing.moreSeen = false;
+                    existing.swatchSeen = false;
+                    fresh = false;
+                    return lastRow = existing;
+                }
+            }
+            if (patching) patchFailed = true;
+            var row = patching ? new DebugHubRow(cssKind) : Spawn(cssKind);
+            row.kind = kind;
+            row.key = key;
+            row.fresh = true;
+            fresh = true;
+            return lastRow = row;
+        }
+
+        /// Row vừa đi qua còn phần gắn thêm (`…`, ô màu) mà lượt này không gắn nữa: cấu trúc đã đổi.
+        private void Settle(DebugHubRow row)
+        {
+            if (!patching || row == null || row.fresh) return;
+            if ((row.more != null && !row.moreSeen) || (row.swatch != null && !row.swatchSeen)) patchFailed = true;
+        }
+
+        /// Vá được thì không row nào bị gỡ — khỏi khôi phục vị trí cuộn. Trang Log, lệch, hay trang ném → false: Refresh dựng
+        /// lại toàn bộ (lo cả dòng lỗi và log một lần). Không cần biết row đang hiện là của trang nào: lượt vá chạy lại hàm
+        /// dựng của trang trên cùng và gán lại mọi chữ, mọi callback — cùng cấu trúc thì kết quả như dựng lại.
+        private bool TryPatch()
+        {
+            var page = stack.Peek().Page;
+            if (page.IsLog || logView.IsOpen) return false;
+            refreshLater = false;
+            BeginWidgets();
+            ApplyHeader(page);
+            patching = true;
+            patchFailed = false;
+            patchCursor = 0;
+            footerSet = false;
+            lastRow = null;
+            try
+            {
+                BuildContent(page);
+                Settle(lastRow);
+                if (patchCursor != spawnedRows.Count) patchFailed = true;
+            }
+            catch (Exception)
+            {
+                patchFailed = true;
+            }
+            finally
+            {
+                patching = false;
+                lastRow = null;
+            }
+            if (patchFailed) return false;
+            if (!footerSet) FooterShown = false;
+            lastBuildError = null;
+            EndWidgets();
+            PatchCount++;
+            return true;
+        }
+    }
+}

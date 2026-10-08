@@ -1,3 +1,4 @@
+using System;
 using UnityEngine.UIElements;
 
 namespace Hlight.Debug.Hub
@@ -22,6 +23,42 @@ namespace Hlight.Debug.Hub
 
         /// Cột chữ (nhãn + chữ phụ dưới nhãn).
         internal VisualElement column;
+
+        // Vá tại chỗ (spec ⑦): khoá để lượt vá nhận ra row cũ, và hành động hiện tại — element gọi qua các field này nên
+        // lượt vá chỉ gán lại, không đăng ký lại sự kiện.
+        internal string kind;
+        internal string key;
+
+        /// Vừa tạo trong lượt này (dựng mới, hoặc row tạm của lượt vá đã lệch): chưa có phần gắn thêm nào để so.
+        internal bool fresh;
+
+        internal Action onClick;
+        internal Action<bool> onToggle;
+        internal Action onMore;
+        internal FieldState field;
+
+        /// Ô màu (AttachSwatch) và ô chứa widget (AddWidget) — chỉ có ở row tương ứng.
+        internal VisualElement swatch;
+        internal VisualElement widgetContent;
+
+        /// Chữ phụ ngắn cùng dòng (true) hay dài dưới nhãn: đổi kiểu là cấu trúc đổi.
+        internal bool detailCompact;
+
+        /// Lượt vá có gắn lại `…` / ô màu cho row này không — có ở lượt trước mà lượt này không gắn là cấu trúc đổi.
+        internal bool moreSeen;
+        internal bool swatchSeen;
+
+        /// Trạng thái ô nhập: giá trị đang chốt (khỏi chốt trùng), kiểu, callback mới nhất.
+        internal sealed class FieldState
+        {
+            public string label;
+            public Type type;
+            public string current;
+            public bool allowVars;
+            public bool liveCheck;
+            public Action<string> onChanged;
+            public Action<string> onSubmit;
+        }
 
         internal DebugHubRow(string kind)
         {
