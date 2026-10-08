@@ -151,6 +151,27 @@ namespace Hlight.Debug.Hub.Tests
             StringAssert.Contains("patch boom", TestPanel.LabelsOf(panel).Last());
         }
 
+        /// Ném ở một lượt vá rồi dựng lại vẫn qua (lỗi thoáng qua, hay lỗi trong chính code vá của hub): vẫn phải log, không
+        /// nuốt im — không thì nhịp nào cũng dựng lại mà không ai biết vì sao.
+        [Test]
+        public void PageThrowsOnOnePatchOnly_LogsItOnce_AndTheRebuildShowsThePage()
+        {
+            var boom = false;
+            panel.ShowFromRoot(Page(p =>
+            {
+                p.AddButton("Nút", () => { });
+                if (!boom) return;
+                boom = false;
+                throw new InvalidOperationException("patch blip");
+            }));
+
+            boom = true;
+            LogAssert.Expect(LogType.Exception, new Regex("patch blip"));
+            panel.Refresh();
+
+            CollectionAssert.AreEqual(new[] { "Nút" }, TestPanel.LabelsOf(panel), "dựng lại bình thường, không có dòng lỗi");
+        }
+
         [Test]
         public void Toggle_PatchesTheValueWithoutFiring_AndRunsTheNewCallback()
         {
@@ -346,6 +367,38 @@ namespace Hlight.Debug.Hub.Tests
             var after = TestPanel.Rows(panel)[0];
             Assert.AreNotSame(before, after);
             Assert.AreEqual(TouchScreenKeyboardType.Default, after.input.keyboardType, "ô mới theo kiểu mới");
+        }
+
+        /// Lo ngại: dựng lại mà nội dung giữ chiều cao thì callback khôi phục cuộn (RestoreScroll) nằm chờ, lượt vá không
+        /// đụng tới nó — người dùng cuộn đi, một lượt vá làm trang cao thêm là nó kéo về chỗ cũ. Unity 6000.3 không ra
+        /// vậy: thêm / gỡ con của contentContainer (Clear của dựng lại luôn làm) là layout kế bắn GeometryChanged với
+        /// oldRect cao 0 dù cỡ không đổi — callback gỡ ngay sau lần dựng lại. Test giữ để bắt bản Unity đổi điều đó.
+        [Test]
+        public void PatchThatGrowsThePage_AfterASameHeightRebuild_KeepsWhereTheUserScrolled()
+        {
+            var flipped = false;
+            var tall = false;
+            panel.ShowFromRoot(Page(p =>
+            {
+                p.AddText(tall ? "dòng 1\ndòng 2\ndòng 3\ndòng 4" : "dòng 1");
+                p.AddButton(flipped ? "Tắt" : "Bật", () => { });
+                for (var i = 0; i < 60; i++) p.AddButton($"Nút {i}", () => { });
+            }));
+            TestPanel.Layout(panel);
+            var scroll = TestPanel.ScrollOf(panel);
+
+            flipped = true;
+            panel.Refresh();
+            Assert.AreEqual(0, panel.PatchCount, "nhãn là khoá: đổi nhãn thì dựng lại (điều kiện đầu của test)");
+            TestPanel.Layout(panel);
+
+            scroll.scrollOffset = new Vector2(0f, 500f);
+            tall = true;
+            panel.Refresh();
+            Assert.AreEqual(1, panel.PatchCount, "chữ đổi mà cấu trúc giữ nguyên: vá");
+            TestPanel.Layout(panel);
+
+            Assert.AreEqual(500f, scroll.scrollOffset.y, 0.5f);
         }
     }
 }

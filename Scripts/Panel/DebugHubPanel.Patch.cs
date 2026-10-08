@@ -72,8 +72,9 @@ namespace Hlight.Debug.Hub
                 Settle(lastRow);
                 if (patchCursor != spawnedRows.Count) patchFailed = true;
             }
-            catch (Exception)
+            catch (Exception exception)
             {
+                LogBuildError(exception);
                 patchFailed = true;
             }
             finally

@@ -271,16 +271,24 @@ namespace Hlight.Debug.Hub.Tests
             Assert.AreEqual(0, clicks, "row mới vẫn gọi hành động của trang cũ");
         }
 
-        [Test]
-        public void Refresh_KeepsScrollPosition_WhileShowResetsIt()
+        /// <paramref name="rebuild"/>: đổi nhãn một row (nhãn là khoá) ngay trước Refresh để đi đường dựng lại thay vì vá.
+        [TestCase(false)]
+        [TestCase(true)]
+        public void Refresh_KeepsScrollPosition_WhileShowResetsIt(bool rebuild)
         {
-            panel.ShowFromRoot(Rows("long", 60));
+            var flipped = false;
+            panel.ShowFromRoot(new DebugPage("long", p =>
+            {
+                for (var i = 0; i < 60; i++) p.AddButton(i == 0 && flipped ? "long đổi" : $"long {i}", () => { });
+            }));
             TestPanel.Layout(panel);
             var scroll = TestPanel.ScrollOf(panel);
             scroll.scrollOffset = new Vector2(0f, 500f);
             Assert.AreEqual(500f, scroll.scrollOffset.y, 0.5f, "60 row phải cuộn được tới 500");
 
+            flipped = rebuild;
             panel.Refresh();
+            Assert.AreEqual(rebuild ? 0 : 1, panel.PatchCount, rebuild ? "phải đi đường dựng lại" : "phải đi đường vá");
             TestPanel.Layout(panel);
             Assert.AreEqual(500f, scroll.scrollOffset.y, 0.5f);
 
@@ -690,32 +698,40 @@ namespace Hlight.Debug.Hub.Tests
 
         /// Trang Live dựng lại 4 lần/giây. Đang kéo lố biên (dây cao su, lò xo kéo về) mà Refresh kẹp vị trí về [0, cuối] thì
         /// nội dung giật về biên giữa cú kéo rồi nhảy lại — đo trên trang demo: −156 → 0 đúng mỗi nhịp dựng lại.
-        [Test]
-        public void Refresh_KeepsAnOverscrolledOffset()
+        /// <paramref name="rebuild"/>: mỗi nhịp đổi nhãn một row (nhãn là khoá, cùng chiều cao) để đi đường dựng lại.
+        [TestCase(false)]
+        [TestCase(true)]
+        public void Refresh_KeepsAnOverscrolledOffset(bool rebuild)
         {
+            var flipped = false;
             panel.ShowFromRoot(new DebugPage("dài", p =>
             {
-                for (var i = 0; i < 40; i++) p.AddButton($"Lệnh {i}", () => { });
+                for (var i = 0; i < 40; i++) p.AddButton(i == 0 && flipped ? "Lệnh đổi" : $"Lệnh {i}", () => { });
             }, live: true));
             TestPanel.Layout(panel);
             TestPanel.Layout(panel);
             var scroll = TestPanel.ScrollOf(panel);
 
+            void Tick()
+            {
+                if (rebuild) flipped = !flipped;
+                panel.Refresh();
+                TestPanel.Layout(panel);
+            }
+
             scroll.scrollOffset = new Vector2(0f, -120f);
-            panel.Refresh();
-            TestPanel.Layout(panel);
+            Tick();
             Assert.AreEqual(-120f, scroll.scrollOffset.y, 0.5f, "lố đầu giữ nguyên qua nhịp Live");
 
             var max = scroll.MaxScroll();
             scroll.scrollOffset = new Vector2(0f, max + 80f);
-            panel.Refresh();
-            TestPanel.Layout(panel);
+            Tick();
             Assert.AreEqual(max + 80f, scroll.scrollOffset.y, 0.5f, "lố đáy giữ nguyên qua nhịp Live");
 
             scroll.scrollOffset = new Vector2(0f, 300f);
-            panel.Refresh();
-            TestPanel.Layout(panel);
+            Tick();
             Assert.AreEqual(300f, scroll.scrollOffset.y, 0.5f, "trong biên: vẫn giữ chỗ như cũ");
+            Assert.AreEqual(rebuild ? 0 : 3, panel.PatchCount, rebuild ? "phải đi đường dựng lại" : "phải đi đường vá");
         }
 
         /// Row công tắc bắt chạm bằng ClickEvent thì không giữ pointer: trang Live dựng lại giữa nhấn và nhả là gỡ row, mất cú

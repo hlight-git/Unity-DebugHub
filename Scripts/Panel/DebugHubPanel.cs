@@ -332,15 +332,20 @@ namespace Hlight.Debug.Hub
             }
             catch (Exception exception)
             {
-                var message = exception.Unwrap().Message;
-                // Trang Live dựng lại 4 lần/giây: cùng một lỗi chỉ log một lần.
-                if (message != lastBuildError) UnityEngine.Debug.LogException(exception);
-                lastBuildError = message;
-                AddError("Trang này bị lỗi", message);
+                LogBuildError(exception);
+                AddError("Trang này bị lỗi", lastBuildError);
             }
 
             // Sau cả lỗi trang: widget của row đã dựng vẫn cần Update, row đã mất vẫn cần Release.
             EndWidgets();
+        }
+
+        /// Trang Live làm mới 4 lần/giây: cùng một lỗi chỉ log một lần. Chung cho lượt vá và dựng lại.
+        private void LogBuildError(Exception exception)
+        {
+            var message = exception.Unwrap().Message;
+            if (message != lastBuildError) UnityEngine.Debug.LogException(exception);
+            lastBuildError = message;
         }
 
         /// Tiêu đề, nút công cụ, badge, subtitle, chiều cao window — chỉ gán giá trị, dùng chung cho dựng lại và vá.
