@@ -72,7 +72,7 @@ public sealed class WidgetNode : DebugNode
     public Func<DebugWidget> Widget;
 }
 
-public enum StatusLevel { Good, Warn, Bad, Off }
+public enum StatusLevel { Off, Good, Warn, Bad }   // Off đứng đầu: default(Status) là Off
 
 public readonly struct Status
 {
@@ -105,8 +105,8 @@ public partial class DebugHub
 ```
 
 Widget dựng sẵn là lớp public của package: `StatusWidget`, `ProgressWidget`, `BarsWidget`, `SliderWidget`. `Node.*` chỉ
-là lối tắt tạo `WidgetNode` bọc chúng. Project muốn biến thể thì chép một lớp ra sửa. Ô màu của `Color` không phải
-widget (xem §4, §11).
+là lối tắt tạo `WidgetNode` bọc chúng. Widget dựng sẵn dùng helper nội bộ của package nên không chép ra sửa được:
+project muốn biến thể thì viết widget riêng (xem §11). Ô màu của `Color` không phải widget (xem §4, §11).
 
 `Register<T>` không gắn owner: bảng kiểu sống cả đời app, đăng ký lúc khởi động. Đăng ký lại cùng kiểu thì đè (không lỗi
 khi Enter Play Mode không reload domain).
@@ -230,3 +230,26 @@ README thêm mục "Mở rộng UI" theo bậc 0 → 3, mỗi bậc một ví d�
   `Execute`.
 - Nhịp Live bỏ qua khi đang giữ pointer trong nội dung (§6). Thiếu luật này thì slider trên trang Live đứt mỗi 0.25 s; nó
   cũng sửa luôn lỗi có sẵn: nhấn row trên trang Live đúng lúc dựng lại là mất cú bấm.
+
+Sau review cuối cùng ngày, bổ sung:
+
+- Widget chỉ có nhịp (Update mỗi 0.25 s) ở trang Live: folder `live: true` (`AddFolder(…, live: true)` / `Node.Folder(…,
+  live: true)`). Cây Commands không Live: `AddWidget` ở đó cập nhật lúc mở trang và sau mỗi lệnh chạy.
+- Đặt lớp con `DebugWidget` vào trang: `Node.Widget("Heatmap", () => new HeatmapWidget(…))` (trong folder) hoặc
+  `DebugHub.AddWidget(owner, path, mô tả, () => new HeatmapWidget(…))`.
+- Widget dựng sẵn theo getter của node mới nhất mỗi nhịp (hook nội bộ `Adopt`: node con của folder Live là node mới mỗi
+  nhịp). Widget của project giữ trạng thái factory đã bắt ở lần dựng đầu — đọc trạng thái sống trong lambda; hub không gọi
+  lại factory của project. Nhãn là khoá giữ widget: giữ nó ổn định (`$"FPS {x}"` làm nhãn là dựng lại mỗi nhịp). Đổi loại
+  widget dưới cùng nhãn (factory khác) thì widget cũ Release, dựng cái mới.
+- `Register<T>`: áp cho mọi `ValueNode` hub dựng (`AddValue`, `Node.Value`, node hub tự dựng cho inspector); khớp đúng kiểu
+  khai báo (`Color` ≠ `Color?` / `Color32`); đăng ký lại thì đè; `Register<T>(null)` gỡ; widget có thể nhận node có giá trị
+  null. Bảng xoá ở `SubsystemRegistration` như `DebugRegistry`.
+- `Layout` đọc một lần, lúc Create.
+- Sửa §3: widget dựng sẵn không chép ra sửa được (helper nội bộ). Project tự viết widget và đặt
+  `label.enableRichText = false` cho chữ của game thay vì hàm escape nội bộ.
+- Nhận diện ô đang gõ cho mọi kiểu ô nhập (class `unity-base-text-field`: TextField, IntegerField, FloatField…), không chỉ
+  TextField — cả nhịp Live lẫn `MouseDragScroll`.
+- `Status` chạm qua `Clickable` (giữ pointer, nhịp Live không cắt cú chạm); chữ rỗng không copy; toast qua Escape.
+  `StatusLevel` đứng `Off` đầu để `default(Status)` là Off.
+- Ô widget Inline co và cắt trong row; ô widget truyền chữ + cỡ chữ của hub xuống, nên `Label` trần trong `Node.Custom` đọc
+  được.

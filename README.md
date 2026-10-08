@@ -149,7 +149,7 @@ Node.Slider("Tốc độ", () => speed, v => speed = v, 0f, 3f)   // set khi th�
 DebugHub.Register<LevelPreset>(node => new LevelPresetWidget(node));
 ```
 
-**Bậc 3 — tự dựng.** Một chỗ: `Node.Custom("Preview", create: () => new Image(), update: e => ((Image)e).image = tex, block: true)`. Dùng lại: lớp con `DebugWidget`:
+**Bậc 3 — tự dựng.** Một chỗ: `Node.Custom("Preview", create: () => new Image(), update: e => ((Image)e).image = tex, block: true)`. Dùng lại: lớp con `DebugWidget`, đặt vào trang bằng `Node.Widget("Heatmap", () => new HeatmapWidget(…))` (trong folder) hoặc `DebugHub.AddWidget(this, "stats.heatmap", "…", () => new HeatmapWidget(…))` (cây Commands):
 
 ```csharp
 public sealed class HeatmapWidget : DebugWidget
@@ -163,12 +163,16 @@ public sealed class HeatmapWidget : DebugWidget
 
 Luật:
 - Qua các nhịp Live (0.25 s) hub giữ nguyên instance và element, chỉ gọi `Update`; rời trang / đóng hub là `Release`, quay lại là `Create` lại. Đừng dọn dẹp trong `DetachFromPanelEvent` (bắn mỗi nhịp). Cần nhanh hơn 4 lần/giây thì tự `element.schedule.Execute(…).Every(ms)`.
+- Nhịp chỉ có ở trang **Live**: folder `live: true` (`AddFolder(…, live: true)`, `Node.Folder(…, live: true)`). Cây Commands không Live: `AddWidget` ở đó cập nhật lúc mở trang và sau mỗi lệnh chạy.
+- Dữ liệu: widget dựng sẵn theo getter của node mới nhất mỗi nhịp. Widget của project giữ trạng thái factory đã bắt ở lần dựng đầu — đọc trạng thái sống bên trong lambda / `Update`, đừng bắt giá trị vào factory. Nhãn là khoá giữ widget qua các nhịp: giữ nó ổn định (nhãn `$"FPS {x}"` là dựng lại widget mỗi nhịp). Đổi loại widget dưới cùng nhãn thì widget dựng lại.
+- `Layout` hub đọc một lần, lúc `Create`.
+- Chữ của game trong element tự dựng: đặt `label.enableRichText = false`. Widget dựng sẵn dùng helper nội bộ của package (escape rich text…) mà project không với tới — project viết widget thì tự dựng element, không "chép một widget dựng sẵn ra sửa".
 - `Create` hay `Update` ném exception: row đó thành dòng lỗi, log một lần, các row khác không sao.
 - Phần tử tự kéo (slider, biểu đồ kéo ngang) gắn class `hub-drag` để kéo-cuộn bằng chuột không giành nó.
 - Style: widget nằm trong `.hub` nên dùng thẳng biến `--hub-*`; class của widget dựng sẵn (`.widget-status--warn .widget-status__dot`, `.widget-progress__fill`, `.widget-bars__bar`…) ghi đè được qua **Theme Override**. Widget của project để class trong USS Theme Override của project. Không đặt `absolute` ra ngoài phần của mình.
 - Gỡ theo owner như mọi node: owner huỷ → node mất → row mất → `Release`.
-- Trang Live bỏ nhịp khi đang gõ trong ô nhập (TextField) của nội dung hoặc đang giữ pointer trên element của nội dung (nút đang nhấn, slider đang kéo) — dựng lại lúc đó là mất cú bấm/kéo.
-- `Register<T>` khớp đúng kiểu khai báo (`Color` không ăn cho `Color?` hay `Color32`); đăng ký lại cùng kiểu thì đè.
+- Trang Live bỏ nhịp khi đang gõ trong một ô nhập (`TextField`, `IntegerField`, `FloatField`…) của nội dung hoặc đang giữ pointer trên element của nội dung (nút đang nhấn, slider đang kéo) — dựng lại lúc đó là mất cú bấm/kéo.
+- `Register<T>` áp cho mọi `ValueNode` hub dựng (`AddValue`, `Node.Value`, và node hub tự dựng cho inspector). Khớp đúng kiểu khai báo (`Color` không ăn cho `Color?` hay `Color32`, lớp con không tính); đăng ký lại cùng kiểu thì đè; `Register<T>(null)` gỡ đăng ký. Widget có thể nhận node có giá trị null.
 
 ## Panel
 
