@@ -104,8 +104,9 @@ public partial class DebugHub
 }
 ```
 
-Widget dựng sẵn là lớp public của package: `StatusWidget`, `ProgressWidget`, `BarsWidget`, `SliderWidget`,
-`SwatchWidget`. `Node.*` chỉ là lối tắt tạo `WidgetNode` bọc chúng. Project muốn biến thể thì chép một lớp ra sửa.
+Widget dựng sẵn là lớp public của package: `StatusWidget`, `ProgressWidget`, `BarsWidget`, `SliderWidget`. `Node.*` chỉ
+là lối tắt tạo `WidgetNode` bọc chúng. Project muốn biến thể thì chép một lớp ra sửa. Ô màu của `Color` không phải
+widget (xem §4, §11).
 
 `Register<T>` không gắn owner: bảng kiểu sống cả đời app, đăng ký lúc khởi động. Đăng ký lại cùng kiểu thì đè (không lỗi
 khi Enter Play Mode không reload domain).
@@ -119,7 +120,7 @@ Mỗi widget phải thay một chỗ game đang lách hoặc đóng một lỗ h
 | `Status` (Good / Warn / Bad / Off) | chuỗi trạng thái và ✓✗⚠ | Inline: chấm màu + chữ ngắn | chạm để copy chữ, như row giá trị hiện nay |
 | `Progress` (value, max) | "3/5" bằng chữ; đợt 2 cần cho tiến độ upload | Block: thanh + "3 / 5" | không |
 | `Bars` (nhãn, số) | biểu đồ bằng `'█'` | Block: mỗi mục một hàng nhãn / thanh ngang / số, tỉ lệ theo số lớn nhất | không |
-| `Swatch` (mặc định cho `Color`) | `Color` là ô chữ "r g b a" | chỉ đọc: Inline ô màu + hex. Sửa được: ô nhập như cũ, thêm ô màu cạnh ô nhập | ô nhập giữ cách parse cũ |
+| Ô màu (mặc định cho `Color`) | `Color` là ô chữ "r g b a" | gắn vào row mặc định: trước giá trị nếu chỉ đọc, cạnh ô nhập nếu sửa được | chữ vẫn "r g b a", ô nhập giữ cách parse cũ |
 | `Slider` (get, set, min, max) | gõ số cho giá trị chỉnh tay (`cursor.scale`…) | Block: thanh kéo + số hiện tại | kéo để đổi, `set` chỉ khi thả tay; chạm vào số để gõ |
 
 Giới hạn và trường hợp biên:
@@ -177,7 +178,8 @@ không còn row → `Release`. Widget giữ tham chiếu object đã chết thì
   - Gặp node có widget: khoá có rồi → gắn lại element cũ vào row mới; chưa có → `Create` + `Update` đầu.
   - Dựng xong: widget nào không còn xuất hiện → `Release` và bỏ khỏi bảng; widget giữ lại → `Update`.
 - Đổi trang → `Release` toàn bộ, xoá bảng.
-- Vị trí cuộn và luật bỏ nhịp khi đang gõ giữ như hiện nay.
+- Vị trí cuộn giữ như hiện nay. Nhịp Live bỏ qua khi đang gõ (như hiện nay) **và khi đang giữ pointer trên element của
+  nội dung** (nút đang nhấn, slider đang kéo): dựng lại là tháo element khỏi panel, mất pointer, cú bấm/kéo đứt.
 - Kết quả: widget không tạo rác mỗi nhịp; row thường vẫn tốn như hiện nay.
 
 **Giai đoạn 2 (chỉ ghi điều kiện, không làm).** Cập nhật tại chỗ cả row thường theo khoá, bỏ rác GC của trang Live. Làm
@@ -193,7 +195,7 @@ EditMode, dùng `TestPanel`:
 3. Lỗi cô lập: `Create` ném → một dòng lỗi, các row khác đủ; `Update` ném → 1 dòng log qua nhiều nhịp, không gọi tiếp.
 4. Từng widget: `Status` chữ + class theo mức; `Progress` tỉ lệ thanh; `Bars` tối đa 12 + "… còn N"; `Swatch` hex;
    `Slider` `set` chỉ khi thả, chạm số gõ được.
-5. Kéo: bấm trong `hub-drag` rồi kéo (thứ tự sự kiện Editor, `TestPanel.EditorClick`) → không cuộn.
+5. Kéo: bấm trong `hub-drag` rồi kéo → không cuộn. Nhịp Live bỏ qua khi đang giữ pointer trong nội dung.
 6. Theme: ghi đè `--hub-warn` trong fixture `ThemeProbe` → màu `Status.Warn` đổi theo.
 
 Play mode: bộ kịch bản gửi sự kiện đúng đường dispatcher (như lần kiểm cuộn 2026-10-08) cho slider và kéo-cuộn. Máy thật:
@@ -220,3 +222,11 @@ README thêm mục "Mở rộng UI" theo bậc 0 → 3, mỗi bậc một ví d�
 - Tên `Status` vừa là kiểu vừa là hàm `Node.Status`: trong lớp `Node` phải gọi kiểu bằng tên đầy đủ.
 - Slider trong ScrollView trên máy thật (chạm) mới kiểm được ở máy.
 - API public lớn thêm: bản phát hành sau 4.0.0 (UI Toolkit) là bản minor.
+
+## 11. Sửa khi lập plan (2026-10-08)
+
+- Ô màu của `Color` là phần gắn vào row mặc định, không phải `SwatchWidget`: widget sửa màu sẽ phải gọi thẳng `Set`, bỏ
+  qua luồng chạy của node (Confirm, dòng kết quả). Bỏ mã hex: hub không parse hex, copy ra hex là không dán lại được vào
+  `Execute`.
+- Nhịp Live bỏ qua khi đang giữ pointer trong nội dung (§6). Thiếu luật này thì slider trên trang Live đứt mỗi 0.25 s; nó
+  cũng sửa luôn lỗi có sẵn: nhấn row trên trang Live đúng lúc dựng lại là mất cú bấm.
