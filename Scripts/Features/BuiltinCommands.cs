@@ -69,6 +69,7 @@ namespace Hlight.Debug.Hub
                 repeat.Refresh();
             });
             HubBench.Register(this);
+            WidgetDemo.Register(this);
         }
 
         #region Commands
