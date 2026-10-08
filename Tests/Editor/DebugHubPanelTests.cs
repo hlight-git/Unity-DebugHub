@@ -562,6 +562,56 @@ namespace Hlight.Debug.Hub.Tests
             Assert.AreEqual(1, flips, "kéo trên row công tắc không gạt");
         }
 
+        /// Cú bấm trước nhả ngoài vùng cuộn (trên tiêu đề) thì vùng cuộn không thấy nhả. Move đã-bấm tới trước down của cú
+        /// bấm sau từng bị coi là kéo xa chỗ bấm cũ: giành pointer, nuốt cú bấm, rồi giữ luôn — mọi cú bấm sau đều mất.
+        [Test]
+        public void PressReleasedOutsideTheScroll_DoesNotSwallowLaterClicks()
+        {
+            var clicks = 0;
+            panel.ShowFromRoot(new DebugPage("p", p =>
+            {
+                p.AddToggle("Công tắc", false, _ => { });
+                for (var i = 0; i < 30; i++) p.AddButton($"Lệnh {i}", () => clicks++);
+            }));
+            TestPanel.Layout(panel);
+            TestPanel.Layout(panel);
+            var rows = TestPanel.Rows(panel);
+            var title = (Label)TestPanel.Field(panel, "title");
+
+            TestPanel.Mouse(rows[0].label, EventType.MouseDown, rows[0].label.worldBound.center);
+            TestPanel.Mouse(title, EventType.MouseUp, title.worldBound.center);
+            TestPanel.EditorClick(rows[8].button);
+            TestPanel.EditorClick(rows[5].button);
+
+            Assert.AreEqual(2, clicks);
+            Assert.IsNull(panel.GetComponentInParent<UIDocument>(true).rootVisualElement.panel
+                .GetCapturingElement(PointerId.mousePointerId), "không ai được giữ pointer sau khi nhả");
+        }
+
+        /// Row chuyển trang thì nút rời panel ngay trong cú nhả của chính nó; vùng cuộn vẫn phải biết cú bấm đã xong.
+        [Test]
+        public void ClickThatNavigates_DoesNotSwallowTheNextClick()
+        {
+            var clicks = 0;
+            var second = new DebugPage("second", p =>
+            {
+                for (var i = 0; i < 30; i++) p.AddButton($"B {i}", () => clicks++);
+            });
+            panel.ShowFromRoot(new DebugPage("first", p =>
+            {
+                for (var i = 0; i < 30; i++) p.AddButton($"A {i}", () => panel.Push(second));
+            }));
+            TestPanel.Layout(panel);
+            TestPanel.Layout(panel);
+
+            TestPanel.EditorClick(TestPanel.Rows(panel)[0].button);
+            TestPanel.Layout(panel);
+            TestPanel.Layout(panel);
+            TestPanel.EditorClick(TestPanel.Rows(panel)[8].button);
+
+            Assert.AreEqual(1, clicks);
+        }
+
         /// Kéo chuột trong ô nhập là bôi chữ như ô TMP bản uGUI, không cuộn.
         [Test]
         public void MouseDrag_InATextField_DoesNotScroll()
@@ -575,6 +625,41 @@ namespace Hlight.Debug.Hub.Tests
 
             MouseDrag(TestPanel.Rows(panel)[0].input.Q<TextElement>(), 300f);
             Assert.AreEqual(0f, TestPanel.ScrollOf(panel).scrollOffset.y, 0.5f);
+        }
+
+        /// Trang ngắn (như Commands) vẫn kéo được: lố biên thì giãn, đi ít hơn chuột — như ScrollRect Elastic.
+        [Test]
+        public void MouseDrag_OnAShortPage_StretchesPastTheTop()
+        {
+            panel.ShowFromRoot(new DebugPage("short", p =>
+            {
+                for (var i = 0; i < 3; i++) p.AddButton($"Lệnh {i}", () => { });
+            }));
+            TestPanel.Layout(panel);
+            TestPanel.Layout(panel);
+
+            MouseDrag(TestPanel.Rows(panel)[0].button, -300f);
+            var y = TestPanel.ScrollOf(panel).scrollOffset.y;
+            Assert.Less(y, -1f, "nội dung đi theo chuột");
+            Assert.Greater(y, -300f, "lố biên thì nặng tay hơn chuột");
+        }
+
+        /// Thả tay: đà trôi tiếp rồi dừng; trôi lố đáy hay đang lố đầu thì lò xo kéo về đúng biên — như LateUpdate của
+        /// ScrollRect với hệ số của prefab uGUI.
+        [Test]
+        public void Settle_GlidesThenStops_AndSpringsBackToTheBound()
+        {
+            static float Run(float y, float velocity, float max)
+            {
+                for (var i = 0; i < 600; i++)
+                    y = MouseDragScroll.Settle(y, max, ref velocity, Ui.ELASTICITY, Ui.DECELERATION, 1f / 60f);
+                Assert.AreEqual(0f, velocity, "hết đà");
+                return y;
+            }
+
+            Assert.That(Run(500f, 3000f, 10000f), Is.GreaterThan(1000f).And.LessThan(2000f), "trôi theo đà");
+            Assert.AreEqual(1000f, Run(900f, 3000f, 1000f), "trôi lố đáy thì bật về đáy");
+            Assert.AreEqual(0f, Run(-200f, 0f, 1000f), "lố đầu thì về đầu");
         }
 
         /// Một nấc lăn chuột đi bằng một nấc của ScrollRect bản uGUI: 48 × 6 = 288 (Ui.WHEEL_STEP).

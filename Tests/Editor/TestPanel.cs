@@ -119,18 +119,37 @@ namespace Hlight.Debug.Hub.Tests
         /// khác thì UI Toolkit bỏ qua capture (UUM-99628) — vì thế gửi thẳng cho element đang giữ, như dispatcher.
         public static void Mouse(VisualElement target, EventType type, Vector2 position)
         {
+            using var pointer = MouseEvent(type, position);
+            SendMouse(target, pointer);
+        }
+
+        /// Tạo MouseDown là PointerDeviceState ghi nút đang bấm ngay (GetPooled), trước cả lúc gửi.
+        public static EventBase MouseEvent(EventType type, Vector2 position)
+        {
             var source = new Event { type = type, mousePosition = position, button = 0 };
-            EventBase pointer = type switch
+            return type switch
             {
                 EventType.MouseDown => PointerDownEvent.GetPooled(source),
                 EventType.MouseUp => PointerUpEvent.GetPooled(source),
                 _ => PointerMoveEvent.GetPooled(source),
             };
-            using (pointer)
-            {
-                pointer.target = target.panel.GetCapturingElement(PointerId.mousePointerId) as VisualElement ?? target;
-                target.SendEvent(pointer);
-            }
+        }
+
+        public static void SendMouse(VisualElement target, EventBase pointer)
+        {
+            pointer.target = target.panel.GetCapturingElement(PointerId.mousePointerId) as VisualElement ?? target;
+            target.SendEvent(pointer);
+        }
+
+        /// Cú bấm như InputSystemUIInputModule gửi trên Editor (đọc từ log thật): PointerMove đã-bấm tới TRƯỚC
+        /// PointerDown, cùng một frame.
+        public static void EditorClick(VisualElement at)
+        {
+            var position = at.worldBound.center;
+            using var down = MouseEvent(EventType.MouseDown, position);
+            Mouse(at, EventType.MouseDrag, position);
+            SendMouse(at, down);
+            Mouse(at, EventType.MouseUp, position);
         }
 
         /// Gõ rồi Enter, như onEndEdit của TMP: đổi giá trị (bắn onChanged) rồi chốt.

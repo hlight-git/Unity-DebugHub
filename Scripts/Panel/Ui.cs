@@ -39,11 +39,18 @@ namespace Hlight.Debug.Hub
         /// thì ScrollView lấy chiều cao dòng của theme (36): 108, chậm gần ba lần.
         internal const float WHEEL_STEP = 96f;
 
-        /// Cuộn như ScrollRect bản uGUI: chạm kéo lố rồi bật về (vị trí đặt bằng code phải tự kẹp — ScrollClamped), lăn
-        /// chuột cùng tốc độ, kéo bằng chuột được.
+        /// ScrollRect của bản uGUI (prefab cũ): Elastic 0.12, quán tính giảm 0.08. ScrollView dùng cùng nghĩa (lò xo
+        /// SmoothDamp, đà nhân Pow(rate, dt)) nhưng mặc định 0.1 / 0.135.
+        internal const float ELASTICITY = 0.12f;
+        internal const float DECELERATION = 0.08f;
+
+        /// Cuộn như ScrollRect bản uGUI: kéo lố rồi bật về, thả ra trôi theo đà (vị trí đặt bằng code phải tự kẹp —
+        /// ScrollClamped), lăn chuột cùng tốc độ, kéo bằng chuột được.
         internal static void Scrollable(ScrollView view)
         {
             view.touchScrollBehavior = ScrollView.TouchScrollBehavior.Elastic;
+            view.elasticity = ELASTICITY;
+            view.scrollDecelerationRate = DECELERATION;
             view.mouseWheelScrollSize = WHEEL_STEP;
             view.contentViewport.AddManipulator(new MouseDragScroll(view));
         }

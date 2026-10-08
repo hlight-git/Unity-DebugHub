@@ -239,8 +239,10 @@ khác nhau.
   bám đáy và thôi bám có thể hỏng ở vài số hàng.
 - Kiểm glyph dùng chính font của hub, không tra font TMP nữa, và không còn nạp glyph vào atlas TMP của game.
 - Chuột (Editor, bản Windows) kéo nội dung là cuộn, như ScrollRect. ScrollView của UI Toolkit chỉ kéo-cuộn bằng chạm,
-  nên trước đó chuột chỉ cuộn được bằng bánh xe hoặc thanh cuộn. Kéo bằng chuột thả là dừng, không trôi theo đà. Một nấc
-  bánh xe giờ đi 288 px, bằng bản uGUI; trước đó là 108 px. Bộ đo cuộn bằng code nên số đo không đổi.
+  nên trước đó chuột chỉ cuộn được bằng bánh xe hoặc thanh cuộn. Kéo bằng chuột chạy đúng toán của ScrollRect: kéo lố
+  biên thì giãn, thả ra trôi theo đà, lố biên lò xo kéo về — kể cả trang ngắn như Commands. Kéo bằng tay dùng cùng hệ số
+  của prefab uGUI (Elastic 0.12, quán tính 0.08; trước đó mặc định của UI Toolkit 0.1 / 0.135). Một nấc bánh xe giờ đi
+  288 px, bằng bản uGUI; trước đó là 108 px. Bộ đo cuộn bằng code nên số đo không đổi.
 
 Dòng "hub đóng" của tiêu chí 3 (mục 2 và 2.1) đo khi UI **đã dựng**, vì bộ đo chạy từ chính hub. Nó không phải chi phí
 của người chơi chưa mở khoá. Cần đo lại trên máy khi hub còn khoá.
