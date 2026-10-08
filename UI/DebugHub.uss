@@ -319,3 +319,17 @@
 .widget-bars__bar { height: 100%; border-radius: 8px; background-color: var(--hub-accent); }
 .hub .widget-bars__value { width: 120px; font-size: var(--hub-font-detail); color: var(--hub-muted); -unity-text-align: middle-right; }
 .hub .widget-bars__more { margin-top: 8px; font-size: var(--hub-font-detail); color: var(--hub-muted); }
+
+.widget-slider { flex-direction: row; align-items: center; min-height: 96px; }
+.hub .widget-slider__slider { flex-grow: 1; margin: 0; }
+.hub .widget-slider__slider .unity-base-slider__tracker {
+    height: 12px; margin-top: -6px; border-width: 0; border-radius: 6px; background-color: var(--hub-input);
+}
+.hub .widget-slider__slider .unity-base-slider__dragger {
+    width: 56px; height: 56px; margin-top: -28px; border-width: 0; border-radius: 28px; background-color: var(--hub-accent);
+}
+.hub .widget-slider__number {
+    width: 160px; margin: 0 0 0 20px; border-width: 0; border-radius: 16px;
+    font-size: var(--hub-font-detail); color: var(--hub-text-label); background-color: var(--hub-input);
+}
+.hub .widget-slider__field { width: 160px; height: 96px; margin: 0 0 0 20px; }

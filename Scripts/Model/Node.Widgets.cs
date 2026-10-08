@@ -28,5 +28,10 @@ namespace Hlight.Debug.Hub
         public static WidgetNode Bars(string label, Func<IReadOnlyList<(string label, float value)>> get,
             string description = null) =>
             Widget(label, () => new BarsWidget(get), description);
+
+        /// Bậc 1: thanh kéo trong [min, max]; `set` khi thả tay, chạm số để gõ.
+        public static WidgetNode Slider(string label, Func<float> get, Action<float> set, float min, float max,
+            string description = null) =>
+            Widget(label, () => new SliderWidget(get, set, min, max), description);
     }
 }

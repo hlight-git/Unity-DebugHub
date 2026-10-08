@@ -79,16 +79,25 @@ namespace Hlight.Debug.Hub
             root?.RegisterCallback(onUp, TrickleDown.TrickleDown);
         }
 
-        /// Chạm/bút để ScrollView tự lo. Bấm trong ô nhập thì kéo là bôi chữ, như ô TMP bản uGUI.
+        /// Chạm/bút để ScrollView tự lo. Bấm trong ô nhập thì kéo là bôi chữ, như ô TMP bản uGUI. Phần tử hub-drag cũng
+        /// vậy: kéo là việc của nó.
         private void OnDown(PointerDownEvent e)
         {
             if (e.pointerType != PointerType.mouse || !CanStartManipulation(e)) return;
-            if (e.target is VisualElement hit && hit.GetFirstOfType<TextField>() != null) return;
+            if (e.target is VisualElement hit && (hit.GetFirstOfType<TextField>() != null || OwnsDrag(hit))) return;
             pressing = true;
             dragging = false;
             anchor = e.position;
             // Bấm xuống là chặn đà đang trôi, như ScrollRect.
             velocity = 0f;
+        }
+
+        /// Phần tử tự kéo (slider, biểu đồ kéo ngang) gắn class hub-drag: cú bấm trong đó không thành kéo-cuộn (spec ⑥ §5).
+        private static bool OwnsDrag(VisualElement element)
+        {
+            for (; element != null; element = element.parent)
+                if (element.ClassListContains("hub-drag")) return true;
+            return false;
         }
 
         private void OnMove(PointerMoveEvent e)

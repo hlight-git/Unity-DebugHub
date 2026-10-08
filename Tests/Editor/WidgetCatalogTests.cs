@@ -103,5 +103,53 @@ namespace Hlight.Debug.Hub.Tests
             Assert.AreEqual(4, Visible().Count, "ít mục hơn: ẩn bớt hàng, không dựng lại");
             Assert.IsFalse(more.Shown());
         }
+
+        [Test]
+        public void Slider_SetsOnlyOnRelease_TypingSetsClamped()
+        {
+            var value = 1f;
+            var sets = new List<float>();
+            panel.Show(Live(Node.Slider("Tốc độ", () => value, v => { sets.Add(v); value = v; }, 0f, 3f)));
+            TestPanel.Layout(panel);
+            TestPanel.Layout(panel);
+            var slider = TestPanel.Rows(panel)[0].Q<Slider>();
+            Assert.AreEqual(1f, slider.value);
+
+            var dragger = slider.Q(className: BaseSlider<float>.draggerUssClassName);
+            TestPanel.Mouse(dragger, EventType.MouseDown, dragger.worldBound.center);
+            slider.value = 2f;   // đang kéo
+            Assert.IsTrue(panel.LiveRefreshPaused, "đang kéo: nhịp Live bỏ qua (Task 1)");
+            Assert.IsEmpty(sets, "chưa thả thì chưa set");
+            TestPanel.Mouse(dragger, EventType.MouseUp, dragger.worldBound.center);
+            CollectionAssert.AreEqual(new[] { 2f }, sets, "thả tay: set đúng một lần");
+
+            var row = TestPanel.Rows(panel)[0];
+            TestPanel.Click(row.Q<Button>("Number"));
+            var field = row.Q<TextField>("Edit");
+            Assert.IsTrue(field.Shown());
+            TestPanel.Submit(field, "9");
+            CollectionAssert.AreEqual(new[] { 2f, 3f }, sets, "gõ số: kẹp vào [min, max]");
+        }
+
+        [Test]
+        public void DraggingTheSlider_DoesNotScrollThePage()
+        {
+            panel.ShowFromRoot(new DebugPage("dài", page =>
+            {
+                Render(page, Node.Slider("Tốc độ", () => 1f, _ => { }, 0f, 3f));
+                for (var i = 0; i < 40; i++) page.AddButton($"Lệnh {i}", () => { });
+            }));
+            TestPanel.Layout(panel);
+            TestPanel.Layout(panel);
+            var dragger = TestPanel.Rows(panel)[0].Q<Slider>().Q(className: BaseSlider<float>.draggerUssClassName);
+            var start = dragger.worldBound.center;
+
+            TestPanel.Mouse(dragger, EventType.MouseDown, start);
+            TestPanel.Mouse(dragger, EventType.MouseDrag, start + new Vector2(0f, -30f));
+            TestPanel.Mouse(dragger, EventType.MouseDrag, start + new Vector2(0f, -330f));
+            TestPanel.Mouse(dragger, EventType.MouseUp, start + new Vector2(0f, -330f));
+
+            Assert.AreEqual(0f, TestPanel.ScrollOf(panel).scrollOffset.y, 0.5f, "hub-drag: vùng cuộn không giành cú kéo");
+        }
     }
 }
