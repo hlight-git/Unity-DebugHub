@@ -243,7 +243,8 @@ namespace Hlight.Debug.Hub
             SetOpen(false);
         }
 
-        /// Dựng lại trang hiện tại mà giữ vị trí cuộn. Trang Live gọi cái này 4 lần/giây.
+        /// Làm mới trang hiện tại: vá tại chỗ trước, cấu trúc đổi mới dựng lại toàn bộ (giữ vị trí cuộn). Trang Live gọi cái
+        /// này 4 lần/giây.
         internal void Refresh()
         {
             if (stack.Count == 0 || !IsOpen) return;

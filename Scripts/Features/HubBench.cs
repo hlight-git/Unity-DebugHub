@@ -36,7 +36,7 @@ namespace Hlight.Debug.Hub
 
         internal static void Register(MonoBehaviour owner)
         {
-            DebugHub.Add<int>(owner, "hub.bench.rows", "Đo: dựng lại một trang n row mỗi frame.",
+            DebugHub.Add<int>(owner, "hub.bench.rows", "Đo: làm mới một trang n row mỗi frame.",
                 n => owner.StartCoroutine(Rows(n)), "n");
             DebugHub.Add(owner, "hub.bench.log", "Đo: cuộn trang Log đầy 4 MB từ đầu tới cuối.",
                 () => owner.StartCoroutine(Log()));
@@ -102,7 +102,7 @@ namespace Hlight.Debug.Hub
             var measured = sampler.Take();
             panel.ShowFromRoot(CommandsPage.Root());
             panel.Close();
-            Report(panel, $"rows={n} {Format("base", baseline)} {Format("rebuild", measured)}");
+            Report(panel, $"rows={n} {Format("base", baseline)} {Format("refresh", measured)}");
         }
 
         private static IEnumerator Log()

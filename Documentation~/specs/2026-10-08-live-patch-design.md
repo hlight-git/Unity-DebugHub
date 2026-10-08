@@ -47,7 +47,8 @@ Live, `RefreshLater` (trang Duyệt), bấm sao yêu thích, gỡ trong Objects,
 
 **Khoá.** `kind` = loại row (`button`, `action`, `primary`, `error`, `nav`, `choice`, `copy`, `text`, `toggle`, `input`,
 `widget`); `key` = nhãn gốc nơi gọi truyền vào (không phải chuỗi hiển thị — mô tả, chữ phụ, giá trị không nằm trong khoá).
-Riêng `text`: khoá theo vị trí (nội dung thường chính là dữ liệu). `input`: nhãn + kiểu. `widget`: khoá của khe widget.
+Riêng `text`: khoá theo vị trí (nội dung thường chính là dữ liệu). `input`: chỉ nhãn (nối tên kiểu vào khoá tốn chuỗi mỗi
+nhịp) — cùng nhãn mà đổi kiểu là lệch, xem §3. `widget`: khoá của khe widget.
 
 **Header / footer.** Phần đặt header của `Rebuild` (tiêu đề, nút back / tìm / công cụ / `…`, badge log, subtitle, chiều cao
 window) tách thành một hàm chung, chạy ở cả hai đường — chỉ gán giá trị, không tạo element. Footer: trang gọi `ShowBar` thì
@@ -70,14 +71,15 @@ field này.
 | `AddCopyRow` | `copy` / nhãn | giá trị (qua Escape), `onClick` copy giá trị mới |
 | `AddText` | `text` / vị trí | nội dung, ẩn khi rỗng; trả `Label` |
 | `AddToggle` | `toggle` / nhãn | chữ, giá trị (`SetValueWithoutNotify`, không bắn sự kiện), `onToggle` |
-| `AddField` (ô nhập) | `input` / nhãn + kiểu | chữ, trạng thái ô; giá trị + class `--invalid` **chỉ khi ô không focus** |
+| `AddField` (ô nhập) | `input` / nhãn | chữ, trạng thái ô; giá trị + class `--invalid` **chỉ khi ô không focus** |
 | `AddWidget` | `widget` / khoá widget | như hiện nay (khe widget) |
 | `AttachActions`, `AttachTrailingAction` | theo row vừa lấy | `onMore`; nút sao: icon + màu |
 | `AttachSwatch` | theo row vừa lấy | màu |
 | `AddPaged` | tổ hợp các hàm trên | tự vá theo |
 
 Lệch (→ dựng lại toàn bộ): khác `kind` hoặc `key`; khác số row; phần gắn thêm (`…`, chữ phụ, ô màu) có ở lượt này mà không
-có ở lượt trước hoặc ngược lại.
+có ở lượt trước hoặc ngược lại; ô nhập cùng nhãn mà đổi kiểu (bàn phím, placeholder, cách parse khác); ô nhập không focus
+chuyển giữa rỗng ↔ có chữ (class chữ gợi ý chỉ được tính lúc gán placeholder).
 
 ## 4. Biên
 
@@ -128,7 +130,8 @@ mỗi nhịp); "sau" = 0580e0b.
 | 55 | 41.72 / 60.50 ms | 567.9 KB | 9.88 / 12.14 ms | 33.9 KB | 9.81 ms, 23.2 KB |
 | 170 | 91.46 / 99.26 ms | 1712.1 KB | 10.25 / 11.99 ms | 56.3 KB | 9.69 ms, 23.2 KB |
 
-Trang Live, driver từng frame (1500 frame; frame có nhịp so với frame thường, median):
+Trang Live, driver từng frame (1500 frame; frame có nhịp so với frame thường, median). Hai dòng demo đo ở hai lúc khác điều
+kiện (frame thường 9.3 so với 10.67 ms): so chênh trong từng dòng, đừng so số tuyệt đối giữa các dòng.
 
 | trang | frame có nhịp | frame thường | ValidateLayout (nhịp / thường) | PrepareRepaint (nhịp / thường) | GC thêm mỗi nhịp |
 |---|---|---|---|---|---|
@@ -145,7 +148,9 @@ hàm `Page()` của demo tạo node mới mỗi nhịp (phía game, không phả
   row: frame từ 41.72 / 91.46 ms xuống gần mức nền (9.88 / 10.25 ms so với 9.8 / 9.7 ms), rác từ 568 / 1712 KB xuống 34 / 56 KB.
 - Trang demo còn +1.2 ms ở frame có nhịp vì widget thật sự đổi dữ liệu (layout +0.2, repaint +0.5 ms) — chi phí của dữ liệu
   đổi, không phải của cơ chế vá.
-- Mục tiêu §6 ("chênh ≤ 1 ms, GC < ~2 KB/nhịp"): **đạt về thời gian trên trang Live tĩnh** (+0.2 ms); GC 3 KB cho 15 row, hơi
-  trên ngưỡng, phần lớn là chuỗi / closure của hàm dựng. **Chưa đạt trên trang demo widget**: +1.2 ms, ~10 KB/nhịp, trong
-  đó ~4.4 KB là node của chính trang demo. Phần còn lại là thay đổi nội dung thật (widget cập nhật nên layout và repaint
-  chạy), không phải chi phí của lượt vá. Muốn thấp hơn phải cache chuỗi / closure qua các nhịp — ngoài phạm vi, không làm.
+- Mục tiêu §6 ("frame có nhịp ngang frame thường; rác GC mỗi nhịp dưới ~2 KB" — plan đọc "ngang" là chênh ≤ 1 ms): **đạt về
+  thời gian trên trang Live tĩnh** (+0.2 ms); GC 3 KB cho 15 row, hơi trên ngưỡng, phần lớn là chuỗi / closure của hàm dựng.
+  **Chưa đạt trên trang demo widget**: +1.2 ms, ~10 KB/nhịp, trong đó ~4.4 KB là node của chính trang demo. Phần còn lại chủ
+  yếu là thay đổi nội dung thật (widget cập nhật nên layout và repaint chạy), không phải chi phí của lượt vá. Muốn thấp hơn
+  phải cache chuỗi / closure qua các nhịp — ngoài phạm vi, không làm.
+- Máy thật (bản Development): chưa đo.

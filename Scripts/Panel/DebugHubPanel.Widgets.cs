@@ -5,10 +5,9 @@ using UnityEngine.UIElements;
 
 namespace Hlight.Debug.Hub
 {
-    /// Widget của trang đang mở, giữ qua các lần dựng lại (spec ⑥ §6, giai đoạn 1): row thường dựng mới mỗi lần, widget
-    /// thì gắn lại đúng element cũ rồi Update. Đổi trang, đóng hub là Release hết.
-    /// Nhịp Live vá row tại chỗ (spec ⑦): element widget nằm yên trong row cũ; chỉ khi dựng lại toàn bộ nó mới được gắn
-    /// vào row mới.
+    /// Widget của trang đang mở, giữ qua các lần làm mới (spec ⑥ §6). Lượt vá (spec ⑦): element widget nằm yên trong row
+    /// cũ, chỉ Update. Dựng lại toàn bộ: row là element mới, widget gắn lại đúng element cũ rồi Update. Đổi trang, đóng
+    /// hub là Release hết.
     public partial class DebugHubPanel
     {
         private sealed class WidgetSlot

@@ -162,7 +162,7 @@ public sealed class HeatmapWidget : DebugWidget
 ```
 
 Luật:
-- Qua các nhịp Live (0.25 s) hub giữ nguyên instance và element, chỉ gọi `Update`; rời trang / đóng hub là `Release`, quay lại là `Create` lại. Hub vá row tại chỗ mỗi nhịp; chỉ dựng lại khi cấu trúc trang đổi (thêm / bớt / đổi loại row). Vẫn đừng dọn dẹp trong `DetachFromPanelEvent`: nó bắn khi trang dựng lại. Cần nhanh hơn 4 lần/giây thì tự `element.schedule.Execute(…).Every(ms)`.
+- Qua các nhịp Live (0.25 s) hub giữ nguyên instance và element, chỉ gọi `Update`; rời trang / đóng hub là `Release`, quay lại là `Create` lại. Hub vá row tại chỗ mỗi nhịp; chỉ dựng lại khi cấu trúc trang đổi: thêm / bớt / đổi thứ tự / đổi loại row, ô nhập đổi kiểu hay chuyển giữa rỗng ↔ có chữ, nút `…` / ô màu xuất hiện hay biến mất. **Nhãn là khoá**: nhãn đổi mỗi nhịp (`$"Gold {n}"`) là nhịp nào cũng dựng lại — chạy hàm dựng hai lần mỗi nhịp, tệ hơn cả trước khi có vá; để số ở mô tả / chữ phụ. Vẫn đừng dọn dẹp trong `DetachFromPanelEvent`: nó bắn khi trang dựng lại. Cần nhanh hơn 4 lần/giây thì tự `element.schedule.Execute(…).Every(ms)`.
 - Nhịp chỉ có ở trang **Live**: folder `live: true` (`AddFolder(…, live: true)`, `Node.Folder(…, live: true)`). Cây Commands không Live: `AddWidget` ở đó cập nhật lúc mở trang và sau mỗi lệnh chạy.
 - Dữ liệu: widget dựng sẵn theo getter của node mới nhất mỗi nhịp. Widget của project giữ trạng thái factory đã bắt ở lần dựng đầu — đọc trạng thái sống bên trong lambda / `Update`, đừng bắt giá trị vào factory. Nhãn là khoá giữ widget qua các nhịp: giữ nó ổn định (nhãn `$"FPS {x}"` là dựng lại widget mỗi nhịp). Đổi loại widget dưới cùng nhãn thì widget dựng lại.
 - `Layout` hub đọc một lần, lúc `Create`.

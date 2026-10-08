@@ -7,8 +7,8 @@ using UnityEngine.UIElements;
 
 namespace Hlight.Debug.Hub.Tests
 {
-    /// Dựng panel từ prefab thật cho test. Panel dựng row mới mỗi lần nên "row đang hiện" = spawnedRows. UI Toolkit trong
-    /// EditMode không có vòng lặp player: test cần chiều cao/vị trí thì gọi Layout trước khi đọc.
+    /// Dựng panel từ prefab thật cho test. "Row đang hiện" = spawnedRows (dựng lại là row mới, vá là row cũ). UI
+    /// Toolkit trong EditMode không có vòng lặp player: test cần chiều cao/vị trí thì gọi Layout trước khi đọc.
     internal static class TestPanel
     {
         private const string PREFAB_PATH = "Packages/com.hlight.debug-hub/Prefabs/DebugHub.prefab";

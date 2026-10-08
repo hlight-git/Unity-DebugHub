@@ -5,7 +5,8 @@ using UnityEngine.UIElements;
 
 namespace Hlight.Debug.Hub
 {
-    /// Row của panel: các hàm Add* mà page gọi. Mỗi lần dựng là element mới (xem Clear).
+    /// Row của panel: các hàm Add* mà page gọi. Dựng lại toàn bộ là element mới (xem Clear); lượt vá lấy lại row cũ (xem
+    /// Acquire).
     public partial class DebugHubPanel
     {
         private const string DescriptionColor = Palette.DIM;

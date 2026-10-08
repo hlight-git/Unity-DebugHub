@@ -92,7 +92,7 @@ namespace Hlight.Debug.Hub
         /// Dựng thẳng trong trang cha dưới một dòng tiêu đề, không phải row nav.
         public bool Inline;
 
-        /// Trang tự dựng lại 4 lần/giây.
+        /// Trang tự làm mới 4 lần/giây. Giữ nhãn ổn định (nhãn là khoá): nhãn đổi mỗi nhịp là dựng lại cả trang mỗi nhịp.
         public bool Live;
     }
 

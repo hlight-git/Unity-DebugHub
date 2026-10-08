@@ -137,7 +137,8 @@ Giới hạn và trường hợp biên:
 - `Create` khi row xuất hiện lần đầu lúc mở trang; hub gọi ngay một lần `Update` sau đó — `Create` chỉ dựng khung.
 - `Update` mỗi nhịp Live (0.25 s) và sau mỗi lần trang làm mới (ví dụ vừa chạy lệnh trên trang).
 - Rời trang (vào trang khác, lùi, thay trang, đóng hub) → `Release`. Quay lại → `Create` lại từ đầu.
-- Không dựa vào `DetachFromPanelEvent` để dọn: widget được gắn lại mỗi nhịp nên Detach bắn liên tục.
+- Không dựa vào `DetachFromPanelEvent` để dọn: widget được gắn lại mỗi nhịp nên Detach bắn liên tục. (Từ spec ⑦: chỉ bắn
+  khi trang dựng lại.)
 - Cần nhịp nhanh hơn 4 lần/giây thì widget tự hẹn trong `Create` (`element.schedule.Execute(…).Every(ms)`).
 
 **Chỗ trong row.** Hub vẽ nhãn và mô tả; widget chỉ lấp phần nội dung:

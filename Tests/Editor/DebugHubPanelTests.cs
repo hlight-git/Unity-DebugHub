@@ -253,7 +253,8 @@ namespace Hlight.Debug.Hub.Tests
             Assert.Greater(wrapped, single + 1f, $"row có description phải cao hơn: {single} -> {wrapped}");
         }
 
-        /// Mỗi lần dựng là element mới: row của trang cũ rời khỏi cây (kéo theo closure của nó), panel chỉ nhớ row mới.
+        /// Đổi trang là dựng lại toàn bộ, element mới: row của trang cũ rời khỏi cây (kéo theo closure của nó), panel
+        /// chỉ nhớ row mới.
         [Test]
         public void Rebuild_DropsThePreviousRows()
         {

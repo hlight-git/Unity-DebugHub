@@ -74,6 +74,9 @@ namespace Hlight.Debug.Hub
             }
             catch (Exception exception)
             {
+                // ponytail: lệch cấu trúc thì quay về dựng lại im lặng, không log — trang Live mà PatchCount đứng yên là
+                // lượt vá nào cũng hỏng, đó là cách nhận ra. Ném thì log; ném chỉ ở đường vá mà dựng lại vẫn qua thì log
+                // lại mỗi nhịp (dựng lại xong xoá lastBuildError) — thường là lỗi của chính code vá, ồn là có chủ đích.
                 LogBuildError(exception);
                 patchFailed = true;
             }

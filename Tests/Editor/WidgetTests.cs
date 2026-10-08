@@ -57,8 +57,8 @@ namespace Hlight.Debug.Hub.Tests
             for (var i = 0; i < 3; i++) panel.Refresh();
 
             Assert.AreEqual(1, counts.Created);
-            Assert.AreEqual(4, counts.Updated, "1 lần ngay sau Create + 3 lần dựng lại");
-            Assert.AreSame(TestPanel.Rows(panel)[0], element.parent.parent, "đúng element cũ, gắn vào row mới");
+            Assert.AreEqual(4, counts.Updated, "1 lần ngay sau Create + 3 lần làm mới");
+            Assert.AreSame(TestPanel.Rows(panel)[0], element.parent.parent, "đúng element cũ, trong row đang hiện");
         }
 
         [Test]
