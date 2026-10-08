@@ -62,6 +62,14 @@ namespace Hlight.Debug.Hub
                 return;
             }
 
+            // Bậc 2: project đăng ký widget cho đúng kiểu này. Sau Node.Choice (khai báo rõ thắng), trước mọi row mặc định.
+            if (node.Declared != null && WidgetRegistry.TryGet(node.Declared, out var widget))
+            {
+                panel.AddWidget(label, node.Description, node.Key, () => widget(node));
+                panel.AttachActions(node, current, run);
+                return;
+            }
+
             // string/int? đang null mà có setter vẫn là ô nhập: null là một giá trị hợp lệ của chúng.
             var nullIsAValue = node.Set != null &&
                                (node.Declared == typeof(string) || Nullable.GetUnderlyingType(node.Declared) != null);
@@ -86,6 +94,7 @@ namespace Hlight.Debug.Hub
                     panel.AddField(label, node.Declared, DebugValues.ToText(current), null,
                         value => run(node, new[] { DebugValues.Literal(value) }), node.Description);
                 }
+                if (current is Color color) panel.AttachSwatch(color);
                 panel.AttachActions(node, current, run);
                 return;
             }

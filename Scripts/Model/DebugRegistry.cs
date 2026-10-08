@@ -83,8 +83,8 @@ namespace Hlight.Debug.Hub
                 // exact path của mình: `Execute("view.fps true")` không được phép lưỡng lự giữa
                 // một ValueNode và một ActionNode một tham số ở cùng path.
                 var sameShape = entry.Node.Key == node.Key;
-                var exclusive = entry.Node is ValueNode || entry.Node is FolderNode ||
-                                node is ValueNode || node is FolderNode;
+                var exclusive = entry.Node is ValueNode || entry.Node is FolderNode || entry.Node is WidgetNode ||
+                                node is ValueNode || node is FolderNode || node is WidgetNode;
                 if (!sameShape && !exclusive) continue;
 
                 // LogError chứ không throw: một cheat không có quyền làm sập game. Vẫn trả node
@@ -209,6 +209,9 @@ namespace Hlight.Debug.Hub
             {
                 case ActionNode action: return RunAction(action, values, out message);
                 case ValueNode value: return RunValue(value, values, out message);
+                case WidgetNode:
+                    message = $"{node.Label} chỉ để xem, không chạy được.";
+                    return false;
                 default:
                     message = $"{node.Label} là thư mục, không chạy trực tiếp được.";
                     return false;

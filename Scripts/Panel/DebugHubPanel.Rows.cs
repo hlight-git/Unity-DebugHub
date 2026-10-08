@@ -150,6 +150,20 @@ namespace Hlight.Debug.Hub
             Detail(row, LogText.Escape(value), false);
         }
 
+        /// Ô màu cho row Color vừa dựng (bậc 0): cạnh ô nhập nếu sửa được, trước cột chữ nếu chỉ đọc. Không phải widget:
+        /// sửa màu vẫn đi đúng luồng chạy của node (Confirm, dòng kết quả) qua ô nhập. Project Register<Color> thì không
+        /// tới đây.
+        internal void AttachSwatch(Color color)
+        {
+            if (spawnedRows.Count == 0) return;
+            var row = spawnedRows[spawnedRows.Count - 1];
+            var swatch = new VisualElement { name = "Swatch" };
+            swatch.AddToClassList("row__swatch");
+            swatch.style.backgroundColor = color;
+            if (row.input != null) row.input.parent.Insert(0, swatch);
+            else row.column.parent.Insert(row.column.parent.IndexOf(row.column), swatch);
+        }
+
         /// Gắn nút `…` (page Thao tác) cho row vừa dựng. `run` đi kèm vì page Thao tác có thao tác `Gán` — nó phải đi
         /// qua đúng luồng chạy của node (Confirm, Dismiss, dòng kết quả), không được gọi thẳng node.Set.
         internal void AttachActions(ValueNode node, object current, Action<DebugNode, string[]> run)

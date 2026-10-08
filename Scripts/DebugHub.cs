@@ -449,6 +449,16 @@ namespace Hlight.Debug.Hub
                 new FolderNode { Description = description, Children = children, Live = live });
         }
 
+        /// Widget đặt thẳng trong cây Commands. Trong folder thì dùng Node.Status/Progress/… (spec ⑥ §2).
+        public static WidgetNode AddWidget(Object owner, string path, string description, Func<DebugWidget> widget)
+        {
+            return DebugRegistry.Register(owner, path, new WidgetNode { Description = description, Widget = widget });
+        }
+
+        /// Mọi ValueNode khai đúng kiểu <typeparamref name="T"/> hiện bằng widget này thay row mặc định (bậc 2). Toàn cục,
+        /// đăng ký lúc khởi động; đăng ký lại cùng kiểu thì đè. Node.Choice vẫn là trang chọn.
+        public static void Register<T>(Func<ValueNode, DebugWidget> widget) => WidgetRegistry.Set(typeof(T), widget);
+
         public static void Remove(DebugNode node) => DebugRegistry.Remove(node);
 
         /// Nút repeat: chạy lại dòng lệnh qua đúng luồng của panel — xác nhận, dòng kết quả, Dismiss, ghi

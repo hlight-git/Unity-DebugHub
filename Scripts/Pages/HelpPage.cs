@@ -132,6 +132,10 @@ namespace Hlight.Debug.Hub
                 case FolderNode:
                     line.Append(" ›");
                     break;
+
+                case WidgetNode:
+                    line.Append(" (hiển thị)");
+                    break;
             }
             if (!string.IsNullOrEmpty(entry.Node.Description))
                 line.Append("\n<size=85%><color=").Append(Palette.DIM).Append('>').Append(entry.Node.Description).Append("</color></size>");
