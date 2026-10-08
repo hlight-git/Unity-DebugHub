@@ -8,7 +8,7 @@ namespace Hlight.Debug.Hub
     /// Thanh + "3 / 5", Block. max <= 0: thanh rỗng, chữ vẫn hiện. Đợt 2 (gửi ảnh/video) dùng cho tiến độ upload.
     public sealed class ProgressWidget : DebugWidget
     {
-        private readonly Func<(float value, float max)> get;
+        private Func<(float value, float max)> get;
         private VisualElement fill;
         private Label text;
 
@@ -28,6 +28,15 @@ namespace Hlight.Debug.Hub
             root.Add(track);
             root.Add(text = Ui.NewLabel("widget-progress__text"));
             return root;
+        }
+
+        internal override bool Adopts => true;
+
+        internal override bool Adopt(DebugWidget fresh)
+        {
+            if (fresh is not ProgressWidget other) return false;
+            get = other.get;
+            return true;
         }
 
         public override void Update()

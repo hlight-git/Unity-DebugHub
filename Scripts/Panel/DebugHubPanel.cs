@@ -127,13 +127,12 @@ namespace Hlight.Debug.Hub
         private void LateUpdate() => logView.Tick();
 
         /// Chỉ ô nhập mới là "đang gõ": Button nhận focus ngay lúc bấm và giữ nó sau khi nhả, nên đếm mọi element có focus
-        /// là một cú bấm nút trong trang Live làm trang đó hết làm mới cho tới khi focus đi chỗ khác. Focus nằm ở
-        /// TextField hoặc ở phần chữ bên trong nó.
-        /// ponytail: chỉ nhận TextField (ô nhập duy nhất của hub); widget dùng IntegerField/FloatField thì mở rộng chỗ này.
+        /// là một cú bấm nút trong trang Live làm trang đó hết làm mới cho tới khi focus đi chỗ khác. Focus nằm ở một ô nhập
+        /// (TextField, và cả IntegerField/FloatField của widget project) hoặc ở phần chữ bên trong nó.
         private bool TypingInContent()
         {
             var focused = overlay.focusController?.focusedElement as VisualElement;
-            return focused != null && scroll.contentContainer.Contains(focused) && focused.GetFirstOfType<TextField>() != null;
+            return focused != null && scroll.contentContainer.Contains(focused) && focused.InTextInput();
         }
 
         /// Nhịp Live bỏ qua lượt này: đang gõ, hoặc đang giữ pointer trên element của nội dung.
@@ -307,8 +306,10 @@ namespace Hlight.Debug.Hub
             refreshLater = false;
             // Mọi trang đều qua đây: rời trang log thì trả vùng cuộn của row về.
             logView.Close();
-            BeginWidgets();
             Clear();
+            // Sau Clear: row của trang cũ đã tháo khỏi panel (FocusOut, detach của widget chạy xong) rồi mới tới Release,
+            // cùng thứ tự với Close().
+            BeginWidgets();
             var page = stack.Peek().Page;
             var searching = page.Searchable && stack.Peek().SearchOpen;
             searchRow.Show(searching);

@@ -1,3 +1,5 @@
+using System;
+using System.Reflection;
 using System.Text.RegularExpressions;
 using NUnit.Framework;
 using UnityEngine;
@@ -51,6 +53,39 @@ namespace Hlight.Debug.Hub.Tests
             Assert.IsNotNull(row.more, "vẫn có … (copy, ghim)");
         }
 
+        /// Enter Play Mode không reload domain giữ nguyên static: đăng ký của lần Play trước trỏ vào code đã chết. Như
+        /// DebugRegistry, bảng được xoá ở SubsystemRegistration.
+        [Test]
+        public void ResetStatics_ClearsTheRegisteredTypes()
+        {
+            DebugHub.Register<Marker>(_ => new MarkerWidget());
+            Assert.IsTrue(WidgetRegistry.TryGet(typeof(Marker), out _));
+
+            typeof(WidgetRegistry).GetMethod("ResetStatics", BindingFlags.Static | BindingFlags.NonPublic).Invoke(null, null);
+
+            Assert.IsFalse(WidgetRegistry.TryGet(typeof(Marker), out _));
+        }
+
+        /// Widget dựng sẵn đăng ký theo kiểu: hub gọi lại factory mỗi nhịp để nó nhận node mới. Factory ném ở nhịp sau thì
+        /// row thành dòng lỗi, log một lần, hub thôi gọi — cùng luật lỗi như Create/Update.
+        [Test]
+        public void RegisteredBuiltIn_FactoryThrowsOnALaterTick_RowIsAnError_LoggedOnce()
+        {
+            var calls = 0;
+            DebugHub.Register<Marker>(_ =>
+            {
+                if (++calls > 1) throw new InvalidOperationException("adopt boom");
+                return new StatusWidget(() => Status.Good("ok"));
+            });
+            LogAssert.Expect(LogType.Exception, new Regex("adopt boom"));
+            panel.Show(new DebugPage("p", page => Render(page, Node.Value("m", () => new Marker())), live: true));
+
+            for (var i = 0; i < 3; i++) panel.Refresh();
+
+            StringAssert.Contains("adopt boom", TestPanel.LabelsOf(panel)[0]);
+            Assert.AreEqual(2, calls, "lỗi rồi hub thôi gọi factory");
+        }
+
         [Test]
         public void Choice_StaysAChoice_EvenWhenItsTypeIsRegistered()
         {
@@ -93,6 +128,7 @@ namespace Hlight.Debug.Hub.Tests
         {
             var node = DebugHub.AddWidget(owner, "zz.widget.probe", "mô tả", () => new MarkerWidget());
             Assert.AreEqual("probe", node.Label);
+            Assert.AreEqual("cmd:zz.widget.probe#widget", node.Key, "không rơi vào nhánh #text của node chữ");
 
             panel.Show(new DebugPage("p", page => Render(page, node)));
             Assert.IsTrue(TestPanel.Rows(panel)[0].ClassListContains("row--widget"));

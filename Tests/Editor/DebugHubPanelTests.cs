@@ -627,6 +627,22 @@ namespace Hlight.Debug.Hub.Tests
             Assert.AreEqual(0f, TestPanel.ScrollOf(panel).scrollOffset.y, 0.5f);
         }
 
+        /// IntegerField/FloatField của widget project cũng là ô nhập: kéo trong đó là bôi chữ, không phải cuộn trang.
+        [Test]
+        public void MouseDrag_InAnIntegerField_DoesNotScroll()
+        {
+            panel.ShowFromRoot(new DebugPage("field", p =>
+            {
+                for (var i = 0; i < 40; i++)
+                    NodeRenderer.Render(p, Node.Custom($"Số {i}", () => new IntegerField()), (_, _) => { });
+            }));
+            TestPanel.Layout(panel);
+            TestPanel.Layout(panel);
+
+            MouseDrag(TestPanel.Rows(panel)[0].Q<IntegerField>().Q<TextElement>(), 300f);
+            Assert.AreEqual(0f, TestPanel.ScrollOf(panel).scrollOffset.y, 0.5f);
+        }
+
         /// Trang ngắn (như Commands) vẫn kéo được: lố biên thì giãn, đi ít hơn chuột — như ScrollRect Elastic.
         [Test]
         public void MouseDrag_OnAShortPage_StretchesPastTheTop()

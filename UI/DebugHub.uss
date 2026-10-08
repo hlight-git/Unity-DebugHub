@@ -196,9 +196,14 @@
 .hub .row__input--invalid .unity-base-text-field__input { color: var(--hub-invalid); }
 .hub .row__input .unity-base-text-field__input--placeholder { font-size: var(--hub-font-detail); }
 
-/* Widget (spec ⑥): hub vẽ nhãn, widget lấp phần nội dung. Inline: ô bên phải nhãn. Block: dải rộng dưới nhãn. */
+/* Widget (spec ⑥): hub vẽ nhãn, widget lấp phần nội dung. Inline: ô bên phải nhãn. Block: dải rộng dưới nhãn.
+   Ô widget co được và cắt trong row (chữ dài không đẩy ra ngoài mép); chữ + cỡ chữ của hub truyền xuống để Label trần của
+   project trong Node.Custom đọc được như phần còn lại. */
 .row--widget { padding: 8px 28px 8px 28px; }
-.row__widget { flex-shrink: 0; max-width: 45%; margin-left: 24px; }
+.row__widget {
+    flex-shrink: 1; min-width: 0; max-width: 45%; margin-left: 24px; overflow: hidden;
+    color: var(--hub-text-label); font-size: var(--hub-font-detail);
+}
 .row--widget-block { flex-direction: column; align-items: stretch; padding: 16px 28px 20px 28px; }
 .row--widget-block .row__widget { max-width: none; margin: 12px 0 0 0; }
 .row__swatch {
@@ -301,7 +306,7 @@
 .widget-status--warn .widget-status__dot { background-color: var(--hub-warn); }
 .widget-status--bad .widget-status__dot { background-color: var(--hub-bad); }
 .hub .widget-status__text {
-    font-size: var(--hub-font-detail); color: var(--hub-text-label);
+    flex-shrink: 1; min-width: 0; font-size: var(--hub-font-detail); color: var(--hub-text-label);
     white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
 }
 

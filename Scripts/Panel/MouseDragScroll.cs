@@ -84,7 +84,7 @@ namespace Hlight.Debug.Hub
         private void OnDown(PointerDownEvent e)
         {
             if (e.pointerType != PointerType.mouse || !CanStartManipulation(e)) return;
-            if (e.target is VisualElement hit && (hit.GetFirstOfType<TextField>() != null || OwnsDrag(hit))) return;
+            if (e.target is VisualElement hit && (hit.InTextInput() || OwnsDrag(hit))) return;
             pressing = true;
             dragging = false;
             anchor = e.position;

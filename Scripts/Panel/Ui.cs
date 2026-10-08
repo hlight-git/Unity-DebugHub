@@ -63,6 +63,15 @@ namespace Hlight.Debug.Hub
         /// highValue âm khi nội dung lọt thỏm trong khung.
         internal static float MaxScroll(this ScrollView view) => Mathf.Max(0f, view.verticalScroller.highValue);
 
+        /// Element là, hoặc nằm trong, một ô nhập chữ. TextField, IntegerField, FloatField… đều mang class gốc
+        /// unity-base-text-field của TextInputBaseField — chỗ chung để nhận ra mọi kiểu ô nhập, không đếm từng lớp.
+        internal static bool InTextInput(this VisualElement element)
+        {
+            for (; element != null; element = element.parent)
+                if (element.ClassListContains(TextInputBaseField<string>.ussClassName)) return true;
+            return false;
+        }
+
         /// "Chốt" ô nhập như onEndEdit của TMP: Enter, hoặc rời ô (bàn phím ảo bấm Xong là rời ô). Enter rồi rời ô là
         /// hai lần chốt — chỗ gọi tự bỏ lần trùng giá trị.
         internal static void OnSubmit(TextField field, Action<string> submit)

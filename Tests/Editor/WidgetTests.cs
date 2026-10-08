@@ -249,6 +249,144 @@ namespace Hlight.Debug.Hub.Tests
             Assert.IsTrue(panel.LiveRefreshPaused, "đang gõ trong ô nhập");
         }
 
+        /// IntegerField/FloatField cũng là ô nhập, không chỉ TextField: widget của project dùng chúng thì nhịp Live phải
+        /// bỏ lượt khi đang gõ, không thì dựng lại giữa chừng là mất ô đang gõ.
+        [Test]
+        public void LiveRefresh_PausesWhileTypingInAnyTextInput_NotOnlyATextField()
+        {
+            IntegerField field = null;
+            panel.Show(Live(Node.Custom("Số", () => field = new IntegerField())));
+            TestPanel.Layout(panel);
+            Assert.IsFalse(panel.LiveRefreshPaused);
+
+            field.Q(className: TextInputBaseField<int>.inputUssClassName).Focus();
+
+            Assert.IsTrue(panel.LiveRefreshPaused, "đang gõ trong IntegerField");
+        }
+
+        /// Cùng nhãn mà game đổi loại widget giữa hai nhịp: giữ widget cũ là hiện sai loại (Update của nó đọc getter của
+        /// loại cũ). Đổi loại = widget mới; cái cũ Release đúng một lần.
+        [Test]
+        public void SameLabel_ChangingTheWidgetKind_RecreatesTheWidget()
+        {
+            var kind = true;
+            panel.Show(new DebugPage("p", page => Render(page, kind
+                ? Node.Progress("X", () => (1f, 2f))
+                : Node.Status("X", () => Status.Good("ok"))), live: true));
+            Assert.IsNotNull(TestPanel.Rows(panel)[0].Q(className: "widget-progress"));
+
+            kind = false;
+            panel.Refresh();
+
+            var row = TestPanel.Rows(panel)[0];
+            Assert.IsNotNull(row.Q(className: "widget-status"), "đã đổi sang Status");
+            Assert.IsNull(row.Q(className: "widget-progress"), "không còn thanh tiến độ cũ");
+            Assert.AreEqual(1, panel.WidgetCount);
+        }
+
+        [Test]
+        public void SameLabel_ChangingTheWidgetKind_ReleasesTheOldOneOnce()
+        {
+            var counts = new Counts();
+            var kind = true;
+            panel.Show(new DebugPage("p", page => Render(page, kind
+                ? Node.Widget("X", () => new Probe(counts))
+                : Node.Status("X", () => Status.Good("ok"))), live: true));
+
+            kind = false;
+            for (var i = 0; i < 3; i++) panel.Refresh();
+
+            Assert.AreEqual(1, counts.Released);
+            Assert.AreEqual(1, panel.WidgetCount);
+        }
+
+        /// Widget của project giữ trạng thái factory đã bắt lần đầu: hub không gọi lại factory mỗi nhịp (tốn, và nó dựng
+        /// instance mới vô ích). Chỉ widget dựng sẵn mới nhận getter của node mới.
+        [Test]
+        public void ProjectWidget_FactoryIsCalledOnce_NotEveryTick()
+        {
+            var counts = new Counts();
+            var factoryCalls = 0;
+            panel.Show(Live(Node.Widget("A", () =>
+            {
+                factoryCalls++;
+                return new Probe(counts);
+            })));
+
+            for (var i = 0; i < 3; i++) panel.Refresh();
+
+            Assert.AreEqual(1, factoryCalls);
+        }
+
+        [Test]
+        public void FactoryReturnsNull_RowIsAnError_WithAReadableMessage()
+        {
+            LogAssert.Expect(LogType.Exception, new Regex("widget factory trả null"));
+            panel.Show(Live(
+                Node.Widget("Rỗng", () => null),
+                Node.Value("Số", () => 1)));
+
+            var labels = TestPanel.LabelsOf(panel);
+            Assert.AreEqual(2, labels.Count);
+            StringAssert.Contains("widget factory trả null", labels[0]);
+        }
+
+        private sealed class AttachProbe : DebugWidget
+        {
+            private VisualElement element;
+            public bool AttachedAtRelease;
+
+            public override VisualElement Create() => element = new Label("probe");
+
+            public override void Release() => AttachedAtRelease = element.panel != null;
+        }
+
+        /// Rời trang: row cũ tháo khỏi panel TRƯỚC khi widget bị Release, như lúc đóng hub — FocusOut / detach của chính
+        /// widget chạy xong rồi mới tới Release, không phải sau.
+        [Test]
+        public void LeavingThePage_DetachesTheRowsBeforeReleasingTheWidgets()
+        {
+            var probe = new AttachProbe();
+            panel.Show(Live(Node.Widget("A", () => probe)));
+
+            panel.Push(new DebugPage("other", page => page.AddText("x")));
+
+            Assert.IsFalse(probe.AttachedAtRelease, "Release chạy khi element đã rời panel");
+        }
+
+        /// Hàng widget Inline với chữ rất dài: ô widget phải co lại và cắt trong row, không đẩy ra ngoài mép.
+        [Test]
+        public void InlineWidget_WithLongText_ShrinksInsideTheRow()
+        {
+            panel.Show(Live(Node.Status("Dài", () => Status.Bad(new string('x', 120)))));
+            TestPanel.Layout(panel);
+            TestPanel.Layout(panel);
+
+            var row = TestPanel.Rows(panel)[0];
+            var widget = row.Q(className: "row__widget");
+            Assert.LessOrEqual(widget.worldBound.xMax, row.worldBound.xMax - 27f, "padding phải của row là 28");
+            Assert.LessOrEqual(widget.worldBound.width, row.layout.width * 0.46f, "tối đa ~45% row");
+            var text = widget.Q<Label>(className: "widget-status__text");
+            Assert.LessOrEqual(text.worldBound.xMax, widget.worldBound.xMax + 0.5f, "chữ co lại trong ô widget, không tràn ra");
+        }
+
+        /// Label trần trong Node.Custom (không class của hub) vẫn đọc được: ô widget truyền chữ + màu của hub xuống.
+        [Test]
+        public void RawLabelInCustom_InheritsTheHubTextLook()
+        {
+            panel.Show(Live(Node.Custom("Thô", () => new Label("x"))));
+            TestPanel.Layout(panel);
+            TestPanel.Layout(panel);
+
+            var label = TestPanel.Rows(panel)[0].Q(className: "row__widget").Q<Label>();
+            Assert.AreEqual(46f, label.resolvedStyle.fontSize, 0.01f, "--hub-font-detail");
+            ColorUtility.TryParseHtmlString("#D5E1EF", out var expected);
+            var color = label.resolvedStyle.color;
+            Assert.AreEqual(expected.r, color.r, 0.01f, "--hub-text-label (r)");
+            Assert.AreEqual(expected.g, color.g, 0.01f, "--hub-text-label (g)");
+            Assert.AreEqual(expected.b, color.b, 0.01f, "--hub-text-label (b)");
+        }
+
         [Test]
         public void Custom_InlineSitsBesideTheLabel_BlockSitsBelow()
         {

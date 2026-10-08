@@ -12,7 +12,7 @@ namespace Hlight.Debug.Hub
     {
         internal const int MaxLines = 12;
 
-        private readonly Func<IReadOnlyList<(string label, float value)>> get;
+        private Func<IReadOnlyList<(string label, float value)>> get;
         private readonly List<(VisualElement line, Label name, VisualElement bar, Label value)> lines = new();
         private VisualElement root;
         private Label more;
@@ -27,6 +27,15 @@ namespace Hlight.Debug.Hub
             root.AddToClassList("widget-bars");
             root.Add(more = Ui.NewLabel("widget-bars__more"));
             return root;
+        }
+
+        internal override bool Adopts => true;
+
+        internal override bool Adopt(DebugWidget fresh)
+        {
+            if (fresh is not BarsWidget other) return false;
+            get = other.get;
+            return true;
         }
 
         public override void Update()

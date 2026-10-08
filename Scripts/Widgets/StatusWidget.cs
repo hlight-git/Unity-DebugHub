@@ -7,10 +7,10 @@ namespace Hlight.Debug.Hub
     /// Chấm màu + chữ ngắn, Inline. Chạm để copy chữ như row giá trị. Thay chuỗi "yes/no", "(chưa có)", ✓✗⚠ của game.
     public sealed class StatusWidget : DebugWidget
     {
-        private static readonly string[] Levels =
+        private static readonly string[] Classes =
             { "widget-status--good", "widget-status--warn", "widget-status--bad", "widget-status--off" };
 
-        private readonly Func<Status> get;
+        private Func<Status> get;
         private VisualElement root;
         private Label text;
         private string current = string.Empty;
@@ -25,12 +25,28 @@ namespace Hlight.Debug.Hub
             dot.AddToClassList("widget-status__dot");
             root.Add(dot);
             root.Add(text = Ui.NewLabel("widget-status__text"));
-            root.RegisterCallback<ClickEvent>(_ =>
-            {
-                GUIUtility.systemCopyBuffer = current;
-                DebugHub.Panel?.ShowResult($"đã copy {current}", false);
-            });
+            // Clickable giữ pointer lúc nhấn: LiveRefreshPaused bỏ nhịp dựng lại giữa nhấn và nhả. ClickEvent trần thì nhịp
+            // Live rơi vào giữa là tháo element khỏi panel, mất cú chạm.
+            root.AddManipulator(new Clickable(Copy));
             return root;
+        }
+
+        /// Chữ rỗng thì không copy: xoá mất clipboard của người dùng để lấy một dòng toast "đã copy ".
+        private void Copy()
+        {
+            if (current.Length == 0) return;
+            GUIUtility.systemCopyBuffer = current;
+            // Chữ của game: qua Escape như mọi chỗ khác hiện dữ liệu.
+            DebugHub.Panel?.ShowResult($"đã copy {LogText.Escape(current)}", false);
+        }
+
+        internal override bool Adopts => true;
+
+        internal override bool Adopt(DebugWidget fresh)
+        {
+            if (fresh is not StatusWidget other) return false;
+            get = other.get;
+            return true;
         }
 
         public override void Update()
@@ -38,7 +54,17 @@ namespace Hlight.Debug.Hub
             var status = get();
             current = status.Text ?? string.Empty;
             text.text = LogText.Escape(current);
-            for (var i = 0; i < Levels.Length; i++) root.EnableInClassList(Levels[i], (int)status.Level == i);
+            var active = ClassOf(status.Level);
+            foreach (var name in Classes) root.EnableInClassList(name, name == active);
         }
+
+        /// Ánh xạ tường minh, không đánh chỉ số theo giá trị enum: đổi thứ tự StatusLevel không làm lệch màu.
+        private static string ClassOf(StatusLevel level) => level switch
+        {
+            StatusLevel.Good => "widget-status--good",
+            StatusLevel.Warn => "widget-status--warn",
+            StatusLevel.Bad => "widget-status--bad",
+            _ => "widget-status--off",
+        };
     }
 }

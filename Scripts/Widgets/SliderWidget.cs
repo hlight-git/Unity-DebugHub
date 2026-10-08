@@ -10,10 +10,10 @@ namespace Hlight.Debug.Hub
     /// kéo-cuộn bằng chuột không giành cú kéo của nó. Chỉ float; giá trị nguyên thì làm tròn trong `set`.
     public sealed class SliderWidget : DebugWidget
     {
-        private readonly Func<float> get;
-        private readonly Action<float> set;
-        private readonly float min;
-        private readonly float max;
+        private Func<float> get;
+        private Action<float> set;
+        private float min;
+        private float max;
         private Slider slider;
         private Button number;
         private TextField field;
@@ -39,7 +39,9 @@ namespace Hlight.Debug.Hub
             slider.AddToClassList("widget-slider__slider");
             slider.AddToClassList("hub-drag");
             slider.RegisterValueChangedCallback(e => number.text = ProgressWidget.Number(e.newValue));
-            slider.RegisterCallback<PointerDownEvent>(_ => dragging = true, TrickleDown.TrickleDown);
+            // Chỉ nút chính: Dragger của Slider chỉ nhận nút trái, nhấn nút phải / giữa không có cú kéo nào để thả — cờ bật
+            // thì Commit sau đó `set` với giá trị chưa ai kéo.
+            slider.RegisterCallback<PointerDownEvent>(e => { if (e.button == 0) dragging = true; }, TrickleDown.TrickleDown);
             // Dragger của Slider giữ pointer: PointerUp chỉ tới đúng drag container, tổ tiên không thấy. Capture-out thì
             // nổi lên — đủ cho lúc mất pointer giữa chừng (vuốt back của Android).
             slider.Q(className: BaseSlider<float>.dragContainerUssClassName).RegisterCallback<PointerUpEvent>(_ => Commit());
@@ -56,6 +58,20 @@ namespace Hlight.Debug.Hub
             Ui.OnSubmit(field, Submit);
             root.Add(field);
             return root;
+        }
+
+        internal override bool Adopts => true;
+
+        internal override bool Adopt(DebugWidget fresh)
+        {
+            if (fresh is not SliderWidget other) return false;
+            get = other.get;
+            set = other.set;
+            min = other.min;
+            max = other.max;
+            if (!Mathf.Approximately(slider.lowValue, min)) slider.lowValue = min;
+            if (!Mathf.Approximately(slider.highValue, max)) slider.highValue = max;
+            return true;
         }
 
         public override void Update()
@@ -90,6 +106,8 @@ namespace Hlight.Debug.Hub
             field.Show(false);
             number.Show(true);
             if (!float.TryParse(text, NumberStyles.Float, CultureInfo.InvariantCulture, out var value)) return;
+            // "NaN" và "Infinity" parse được nhưng không phải giá trị: Clamp để NaN nguyên là NaN.
+            if (float.IsNaN(value) || float.IsInfinity(value)) return;
             value = Mathf.Clamp(value, min, max);
             slider.SetValueWithoutNotify(value);
             number.text = ProgressWidget.Number(value);

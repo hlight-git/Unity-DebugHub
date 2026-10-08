@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Reflection;
 using UnityEngine.UIElements;
 
 namespace Hlight.Debug.Hub
@@ -13,6 +14,9 @@ namespace Hlight.Debug.Hub
         {
             public DebugWidget Widget;
             public VisualElement Element;
+
+            /// Hàm factory đã dựng widget này. Lượt sau cùng khoá mà factory khác = game đổi loại widget: dựng cái mới.
+            public MethodInfo Factory;
 
             /// Đọc một lần lúc Create (trong try): getter ném thì chỉ row này lỗi, và mỗi lần dựng khỏi gọi lại getter.
             public WidgetLayout Layout;
@@ -39,16 +43,36 @@ namespace Hlight.Debug.Hub
         internal void AddWidget(string label, string description, string key, Func<DebugWidget> create)
         {
             key = WidgetKey(key ?? label ?? string.Empty);
-            if (!widgets.TryGetValue(key, out var slot))
+            if (widgets.TryGetValue(key, out var slot) && !Equals(slot.Factory, create.Method))
             {
-                slot = widgets[key] = new WidgetSlot { Fresh = true };
+                // Cùng nhãn mà game đổi loại widget (Progress hôm qua, Status hôm nay): giữ cái cũ là hiện sai loại, và
+                // Update của nó đọc getter của loại cũ. Bỏ cái cũ rồi đi tiếp như khoá mới.
+                ReleaseWidget(key);
+                slot = null;
+            }
+            if (slot == null)
+            {
+                slot = widgets[key] = new WidgetSlot { Fresh = true, Factory = create.Method };
                 try
                 {
                     // Biên cô lập lỗi của callback do game viết: null hay getter ném đều chỉ làm hỏng row này.
-                    slot.Widget = create();
+                    slot.Widget = create() ?? throw new InvalidOperationException("widget factory trả null");
                     slot.Element = slot.Widget.Create() ?? throw new InvalidOperationException("Create trả null");
                     slot.Layout = slot.Widget.Layout;
                     slot.Widget.Update();
+                }
+                catch (Exception exception)
+                {
+                    Fail(slot, exception);
+                }
+            }
+            else if (slot.Error == null && slot.Widget.Adopts)
+            {
+                // Node mỗi nhịp là node mới: widget dựng sẵn lấy getter của nó, khỏi đóng băng ở dữ liệu lượt đầu. Factory
+                // của project không gọi lại — nó chạy một lần như hợp đồng, project tự đọc trạng thái sống trong lambda.
+                try
+                {
+                    slot.Widget.Adopt(create());
                 }
                 catch (Exception exception)
                 {

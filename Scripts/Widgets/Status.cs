@@ -1,6 +1,7 @@
 namespace Hlight.Debug.Hub
 {
-    public enum StatusLevel { Good, Warn, Bad, Off }
+    /// Off đứng đầu để `default(Status)` đọc là Off (không có trạng thái), không phải Good.
+    public enum StatusLevel { Off, Good, Warn, Bad }
 
     /// Trạng thái ngắn có mức cho Node.Status: chấm màu + chữ. Màu theo mức nằm ở USS (--hub-accent/warn/bad/dim), project
     /// ghi đè được — không lấy từ Palette.

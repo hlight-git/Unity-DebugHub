@@ -118,6 +118,7 @@ namespace Hlight.Debug.Hub
                 ActionNode action => $"cmd:{lookup}#{action.Parameters.Length}",
                 ValueNode => $"cmd:{lookup}#value",
                 FolderNode => $"cmd:{lookup}#folder",
+                WidgetNode => $"cmd:{lookup}#widget",
                 _ => $"cmd:{lookup}#text",
             };
         }

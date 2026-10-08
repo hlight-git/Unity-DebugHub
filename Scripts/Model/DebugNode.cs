@@ -104,6 +104,11 @@ namespace Hlight.Debug.Hub
     }
 
     /// Row mà phần nội dung là widget (Node.Status, Node.Custom…). Label/Description do hub vẽ. Không chạy được.
+    ///
+    /// Nhãn (hoặc Key của node đăng ký) là khoá giữ widget qua các nhịp Live: giữ nó ổn định. <see cref="Widget"/> là
+    /// factory — hub gọi lúc row xuất hiện lần đầu, và chỉ gọi lại mỗi nhịp để widget dựng sẵn nhận getter mới; factory của
+    /// project (lớp con DebugWidget) chạy một lần, nên trạng thái sống đọc trong lambda của widget. Đổi loại widget dưới
+    /// cùng nhãn thì widget dựng lại. Nhịp chỉ có ở trang Live; xem <see cref="DebugWidget"/>.
     public sealed class WidgetNode : DebugNode
     {
         public Func<DebugWidget> Widget;

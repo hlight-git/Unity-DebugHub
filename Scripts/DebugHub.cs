@@ -455,8 +455,10 @@ namespace Hlight.Debug.Hub
             return DebugRegistry.Register(owner, path, new WidgetNode { Description = description, Widget = widget });
         }
 
-        /// Mọi ValueNode khai đúng kiểu <typeparamref name="T"/> hiện bằng widget này thay row mặc định (bậc 2). Toàn cục,
-        /// đăng ký lúc khởi động; đăng ký lại cùng kiểu thì đè. Node.Choice vẫn là trang chọn.
+        /// Mọi ValueNode khai đúng kiểu <typeparamref name="T"/> hiện bằng widget này thay row mặc định (bậc 2): cả `AddValue`,
+        /// `Node.Value` và node hub tự dựng cho inspector. Khớp đúng kiểu khai báo — `Color` không ăn cho `Color?` hay
+        /// `Color32`, lớp con không tính. Toàn cục, đăng ký lúc khởi động; đăng ký lại cùng kiểu thì đè, `Register&lt;T&gt;(null)`
+        /// gỡ đăng ký. Giá trị của node có thể null: widget phải chịu được. Node.Choice vẫn là trang chọn.
         public static void Register<T>(Func<ValueNode, DebugWidget> widget) => WidgetRegistry.Set(typeof(T), widget);
 
         public static void Remove(DebugNode node) => DebugRegistry.Remove(node);

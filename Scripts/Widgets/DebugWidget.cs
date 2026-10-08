@@ -13,9 +13,23 @@ namespace Hlight.Debug.Hub
     /// (0.25 s) và mỗi lần trang làm mới; Release khi rời trang, đóng hub hay row biến mất (quay lại là Create lại). Qua
     /// các nhịp, hub gắn lại đúng element cũ vào row mới — đừng dọn dẹp trong DetachFromPanelEvent: nó bắn mỗi nhịp.
     /// Cần nhanh hơn 4 lần/giây thì tự hẹn trong Create bằng `element.schedule.Execute(…).Every(ms)`.
+    ///
+    /// Nhịp 0.25 s chỉ có ở trang Live: folder `live: true` (`AddFolder(…, live: true)`, `Node.Folder(…, live: true)`). Cây
+    /// Commands không Live: widget của `DebugHub.AddWidget` ở đó cập nhật lúc mở trang và sau mỗi lệnh chạy.
+    ///
+    /// Đặt lớp con vào trang: `Node.Widget("Heatmap", () => new HeatmapWidget(…))` trong folder, hoặc
+    /// `DebugHub.AddWidget(owner, "stats.heatmap", "mô tả", () => new HeatmapWidget(…))` trong cây Commands.
+    ///
+    /// Dữ liệu: widget dựng sẵn (Status, Progress, Bars, Slider) theo getter của node mới nhất mỗi nhịp. Widget của project
+    /// giữ nguyên trạng thái factory đã bắt ở lần dựng đầu — đọc trạng thái sống bên trong lambda / Update, đừng bắt giá
+    /// trị vào factory. Nhãn của row là khoá giữ widget qua các nhịp: giữ nó ổn định (nhãn `$"FPS {x}"` là dựng lại widget
+    /// mỗi nhịp); đổi loại widget dưới cùng nhãn thì widget dựng lại.
+    ///
+    /// Chữ của game trong element tự dựng: `label.enableRichText = false`. Widget dựng sẵn dùng helper nội bộ của package
+    /// (escape rich text…) mà project không với tới — project viết widget thì tự dựng element, không chép từ bản dựng sẵn.
     public abstract class DebugWidget
     {
-        /// Hub đọc một lần lúc Create.
+        /// Hub đọc một lần, lúc Create: đổi sau đó không có tác dụng.
         public virtual WidgetLayout Layout => WidgetLayout.Inline;
 
         /// Dựng khung. Dữ liệu để Update lo: hub gọi Update ngay sau Create.
@@ -27,6 +41,14 @@ namespace Hlight.Debug.Hub
 
         /// Hub bỏ widget: gỡ đăng ký sự kiện, giải phóng texture…
         public virtual void Release() { }
+
+        /// Hub giữ instance qua các nhịp, nhưng node mỗi nhịp là node mới (con của folder Live dựng lại mỗi lần): widget dựng
+        /// sẵn nhận getter/setter của node mới ở đây, khỏi đóng băng ở dữ liệu lượt đầu. Widget của project không có hook này —
+        /// đọc trạng thái sống bên trong lambda (xem README).
+        internal virtual bool Adopt(DebugWidget fresh) => false;
+
+        /// Chỉ widget có `Adopt` mới đáng để hub gọi lại factory mỗi nhịp: factory của project chạy một lần, như hợp đồng.
+        internal virtual bool Adopts => false;
     }
 
     /// Node.Custom: widget từ hai lambda, cho UI dùng một chỗ.
