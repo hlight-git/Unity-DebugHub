@@ -150,5 +150,133 @@ namespace Hlight.Debug.Hub.Tests
 
             StringAssert.Contains("patch boom", TestPanel.LabelsOf(panel).Last());
         }
+
+        [Test]
+        public void Toggle_PatchesTheValueWithoutFiring_AndRunsTheNewCallback()
+        {
+            var value = false;
+            var pass = 1;
+            var log = new List<string>();
+            panel.ShowFromRoot(Page(p =>
+            {
+                var mine = pass;
+                p.AddToggle("Bật", value, on => log.Add($"{on} {mine}"));
+            }));
+            var row = TestPanel.Rows(panel)[0];
+
+            value = true;
+            pass = 2;
+            panel.Refresh();
+
+            Assert.AreEqual(1, panel.PatchCount);
+            Assert.AreSame(row, TestPanel.Rows(panel)[0]);
+            Assert.IsTrue(row.toggle.value);
+            Assert.IsEmpty(log, "vá giá trị không bắn onChanged");
+            row.toggle.value = false;
+            CollectionAssert.AreEqual(new[] { "False 2" }, log);
+        }
+
+        [Test]
+        public void Field_UnfocusedTakesTheNewValue_FocusedKeepsWhatIsTyped_SubmitRunsTheNewCallback()
+        {
+            var current = "1";
+            var pass = 1;
+            var log = new List<string>();
+            panel.ShowFromRoot(Page(p =>
+            {
+                var mine = pass;
+                p.AddField("Số", typeof(int), current, null, value => log.Add($"{value} {mine}"));
+            }));
+            var input = TestPanel.Rows(panel)[0].input;
+
+            current = "2";
+            pass = 2;
+            panel.Refresh();
+            Assert.AreEqual(1, panel.PatchCount);
+            Assert.AreSame(input, TestPanel.Rows(panel)[0].input);
+            Assert.AreEqual("2", input.value);
+
+            input.Focus();
+            input.SetValueWithoutNotify("77");
+            current = "3";
+            panel.Refresh();
+            Assert.AreEqual("77", input.value, "ô đang gõ không bị đè");
+
+            TestPanel.Submit(input, "9");
+            CollectionAssert.AreEqual(new[] { "9 2" }, log);
+            input.Blur();
+        }
+
+        [Test]
+        public void TrailingIcon_FollowsTheNewAction_AndItsSymbolChanges()
+        {
+            var pass = 1;
+            var starred = false;
+            var log = new List<string>();
+            panel.ShowFromRoot(Page(p =>
+            {
+                var mine = pass;
+                p.AddNavigation("Mục", new DebugPage("x", _ => { }));
+                p.AttachTrailingAction(starred ? DebugHubIcon.Symbol.StarFilled : DebugHubIcon.Symbol.Star, Color.white,
+                    () => log.Add("sao " + mine));
+            }));
+            var row = TestPanel.Rows(panel)[0];
+            var icon = row.more.Q<DebugHubIcon>();
+
+            pass = 2;
+            starred = true;
+            panel.Refresh();
+
+            Assert.AreEqual(1, panel.PatchCount);
+            Assert.AreSame(icon, row.more.Q<DebugHubIcon>());
+            Assert.AreEqual(DebugHubIcon.Symbol.StarFilled, icon.symbol);
+            TestPanel.Click(row.more);
+            CollectionAssert.AreEqual(new[] { "sao 2" }, log);
+        }
+
+        [Test]
+        public void AttachmentAppearsOrDisappears_FallsBackToARebuild()
+        {
+            var attached = true;
+            panel.ShowFromRoot(Page(p =>
+            {
+                p.AddButton("Nút", () => { });
+                if (attached) p.AttachTrailingAction(DebugHubIcon.Symbol.Star, Color.white, () => { });
+            }));
+
+            attached = false;
+            panel.Refresh();
+            Assert.IsNull(TestPanel.Rows(panel)[0].more);
+
+            attached = true;
+            panel.Refresh();
+            Assert.IsNotNull(TestPanel.Rows(panel)[0].more);
+            Assert.AreEqual(0, panel.PatchCount);
+        }
+
+        [Test]
+        public void ColorRow_AndWidgetRow_StayInPlace()
+        {
+            var color = Color.red;
+            panel.ShowFromRoot(Page(p =>
+            {
+                NodeRenderer.Render(p, Node.Value("Màu", () => color), (_, _) => { });
+                NodeRenderer.Render(p, Node.Status("Máy chủ", () => Status.Good("ok")), (_, _) => { });
+            }));
+            var rows = TestPanel.Rows(panel).ToArray();
+            var swatch = rows[0].Q("Swatch");
+            var status = rows[1].Q(className: "widget-status");
+            var statusParent = status.parent;
+
+            color = Color.blue;
+            panel.Refresh();
+
+            Assert.AreEqual(1, panel.PatchCount);
+            Assert.AreSame(rows[0], TestPanel.Rows(panel)[0]);
+            Assert.AreSame(rows[1], TestPanel.Rows(panel)[1]);
+            Assert.AreSame(swatch, TestPanel.Rows(panel)[0].Q("Swatch"));
+            Assert.AreEqual(Color.blue, swatch.style.backgroundColor.value);
+            Assert.AreSame(statusParent, status.parent, "element widget không bị tháo ra gắn lại");
+        }
     }
 }

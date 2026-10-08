@@ -7,7 +7,8 @@ namespace Hlight.Debug.Hub
 {
     /// Widget của trang đang mở, giữ qua các lần dựng lại (spec ⑥ §6, giai đoạn 1): row thường dựng mới mỗi lần, widget
     /// thì gắn lại đúng element cũ rồi Update. Đổi trang, đóng hub là Release hết.
-    /// ponytail: row thường chưa cập nhật tại chỗ (giai đoạn 2) — làm khi đo thấy trang Live thật khựng mỗi 0.25 s.
+    /// Nhịp Live vá row tại chỗ (spec ⑦): element widget nằm yên trong row cũ; chỉ khi dựng lại toàn bộ nó mới được gắn
+    /// vào row mới.
     public partial class DebugHubPanel
     {
         private sealed class WidgetSlot
@@ -86,12 +87,22 @@ namespace Hlight.Debug.Hub
                 return;
             }
 
-            var row = Spawn(slot.Layout == WidgetLayout.Block ? "widget-block" : "widget");
-            Column(row, row, label, description);
-            var content = new VisualElement();
-            content.AddToClassList("row__widget");
-            content.Add(slot.Element);
-            row.Add(content);
+            var css = slot.Layout == WidgetLayout.Block ? "widget-block" : "widget";
+            var row = Acquire(css, css, key, out var fresh);
+            if (fresh)
+            {
+                Column(row, row);
+                row.widgetContent = new VisualElement();
+                row.widgetContent.AddToClassList("row__widget");
+                row.Add(row.widgetContent);
+            }
+            row.label.text = Describe(label, description);
+            // Khe vừa dựng lại (factory đổi) thì element mới: thay vào. Cùng element thì để yên — không tháo ra gắn lại.
+            if (slot.Element.parent != row.widgetContent)
+            {
+                row.widgetContent.Clear();
+                row.widgetContent.Add(slot.Element);
+            }
         }
 
         /// node.Key (node đăng ký) hoặc nhãn, cộng thứ tự xuất hiện trong lượt: hai row trùng nhãn vẫn là hai widget. Con

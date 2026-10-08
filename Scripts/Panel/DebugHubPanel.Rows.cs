@@ -83,14 +83,17 @@ namespace Hlight.Debug.Hub
         /// Nút icon ở mép phải của row vừa dựng (sao yêu thích). Là một vùng bấm riêng nên không vô tình mở/chạy row.
         internal void AttachTrailingAction(DebugHubIcon.Symbol symbol, Color color, Action action)
         {
-            if (spawnedRows.Count == 0) return;
-            // ponytail: chưa vá tại chỗ (Task 2) — gặp giữa lượt vá thì dựng lại.
-            if (patching)
+            var row = lastRow;
+            if (row == null) return;
+            var more = More(row, action, string.Empty);
+            var icon = more.Q<DebugHubIcon>();
+            if (icon == null)
             {
-                patchFailed = true;
+                more.Add(new DebugHubIcon(symbol) { color = color });
                 return;
             }
-            More(spawnedRows[spawnedRows.Count - 1], action, string.Empty).Add(new DebugHubIcon(symbol) { color = color });
+            icon.symbol = symbol;
+            icon.color = color;
         }
 
         /// Row tối, tên màu accent: bấm là chạy ngay. Không tô nền accent — một page toàn row nền accent thì thành tường
@@ -125,20 +128,26 @@ namespace Hlight.Debug.Hub
 
         internal void AddToggle(string label, bool value, Action<bool> onChanged, string description = null)
         {
-            var row = Spawn("toggle");
-            Column(row, row, label, description);
-            row.toggle = new Toggle { name = "Switch" };
-            row.toggle.AddToClassList("hub-switch");
-            row.knob = new VisualElement { name = "Knob" };
-            row.knob.AddToClassList("hub-switch__knob");
-            row.toggle.Q(className: Toggle.checkmarkUssClassName).Add(row.knob);
-            row.toggle.SetValueWithoutNotify(value);
-            row.toggle.RegisterValueChangedCallback(e => onChanged?.Invoke(e.newValue));
-            row.Add(row.toggle);
-            // Chạm vào tên cũng gạt, như bản cũ; switch và nút `…` nằm ngoài cột chữ nên tự lo phần của chúng. Clickable chứ không
-            // ClickEvent: nó giữ pointer lúc nhấn nên trang Live bỏ nhịp dựng lại tới khi nhả — ClickEvent trần thì nhịp dựng lại
-            // giữa nhấn và nhả gỡ row, mất cú gạt.
-            row.column.AddManipulator(new Clickable(() => row.toggle.value = !row.toggle.value));
+            var row = Acquire("toggle", "toggle", label, out var fresh);
+            if (fresh)
+            {
+                Column(row, row);
+                row.toggle = new Toggle { name = "Switch" };
+                row.toggle.AddToClassList("hub-switch");
+                row.knob = new VisualElement { name = "Knob" };
+                row.knob.AddToClassList("hub-switch__knob");
+                row.toggle.Q(className: Toggle.checkmarkUssClassName).Add(row.knob);
+                row.toggle.RegisterValueChangedCallback(e => row.onToggle?.Invoke(e.newValue));
+                row.Add(row.toggle);
+                // Chạm vào tên cũng gạt, như bản cũ; switch và nút `…` nằm ngoài cột chữ nên tự lo phần của chúng. Clickable
+                // chứ không ClickEvent: nó giữ pointer lúc nhấn nên trang Live bỏ nhịp dựng lại tới khi nhả — ClickEvent trần
+                // thì nhịp dựng lại giữa nhấn và nhả gỡ row, mất cú gạt.
+                row.column.AddManipulator(new Clickable(() => row.toggle.value = !row.toggle.value));
+            }
+            row.label.text = Describe(label, description);
+            row.onToggle = onChanged;
+            // Không bắn sự kiện: giá trị đến từ game, không phải người dùng gạt.
+            if (row.toggle.value != value) row.toggle.SetValueWithoutNotify(value);
         }
 
         /// Dòng lỗi của **một mục**, không phải của cả trang: có nền row như mọi dòng khác, chỉ khác màu chữ. Nhãn và lời
@@ -181,33 +190,27 @@ namespace Hlight.Debug.Hub
         /// tới đây.
         internal void AttachSwatch(Color color)
         {
-            if (spawnedRows.Count == 0) return;
-            // ponytail: chưa vá tại chỗ (Task 2) — gặp giữa lượt vá thì dựng lại.
-            if (patching)
+            var row = lastRow;
+            if (row == null) return;
+            row.swatchSeen = true;
+            if (row.swatch == null)
             {
-                patchFailed = true;
-                return;
+                // Row cũ chưa có ô màu mà lượt này gắn: cấu trúc đổi.
+                if (!row.fresh) patchFailed = true;
+                row.swatch = new VisualElement { name = "Swatch" };
+                row.swatch.AddToClassList("row__swatch");
+                if (row.input != null) row.input.parent.Insert(0, row.swatch);
+                else row.column.parent.Insert(row.column.parent.IndexOf(row.column), row.swatch);
             }
-            var row = spawnedRows[spawnedRows.Count - 1];
-            var swatch = new VisualElement { name = "Swatch" };
-            swatch.AddToClassList("row__swatch");
-            swatch.style.backgroundColor = color;
-            if (row.input != null) row.input.parent.Insert(0, swatch);
-            else row.column.parent.Insert(row.column.parent.IndexOf(row.column), swatch);
+            row.swatch.style.backgroundColor = color;
         }
 
         /// Gắn nút `…` (page Thao tác) cho row vừa dựng. `run` đi kèm vì page Thao tác có thao tác `Gán` — nó phải đi
         /// qua đúng luồng chạy của node (Confirm, Dismiss, dòng kết quả), không được gọi thẳng node.Set.
         internal void AttachActions(ValueNode node, object current, Action<DebugNode, string[]> run)
         {
-            if (spawnedRows.Count == 0) return;
-            // ponytail: chưa vá tại chỗ (Task 2) — gặp giữa lượt vá thì dựng lại.
-            if (patching)
-            {
-                patchFailed = true;
-                return;
-            }
-            More(spawnedRows[spawnedRows.Count - 1], () => Push(ActionsPage.For(node, current, run)), "…");
+            if (lastRow == null) return;
+            More(lastRow, () => Push(ActionsPage.For(node, current, run)), "…");
         }
 
         /// Chọn một giá trị trong danh sách: row hiện giá trị hiện tại, bấm vào thì mở page liệt kê lựa chọn, chọn xong
@@ -273,50 +276,72 @@ namespace Hlight.Debug.Hub
                 return;
             }
 
-            var row = Spawn("input");
-            row.label = Ui.NewLabel("row__label", Describe(label, description));
-            row.Add(row.label);
-            var line = new VisualElement();
-            line.AddToClassList("row__line");
-            row.Add(line);
-            var input = row.input = new TextField { name = "Input" };
-            input.AddToClassList("row__input");
-            line.Add(input);
-
-            var shape = Nullable.GetUnderlyingType(type) ?? type;
-            // ponytail: chỉ đổi bàn phím ảo, không lọc ký tự như contentType của TMP — gõ sai thì chữ đỏ và không chốt.
-            input.keyboardType = KeyboardFor(shape);
-            input.maxLength = shape == typeof(char) ? 1 : -1;
-            // Giá trị trước placeholder: class --placeholder (chữ mờ, nhỏ) chỉ được tính lúc gán placeholder, gán giá trị
-            // bằng code sau đó không gỡ nó.
-            input.SetValueWithoutNotify(current ?? string.Empty);
-            input.textEdition.placeholder = DebugValues.ReadableName(shape);
-
-            // GameObject/Component parse bằng GameObject.Find: tô màu theo từng phím là quét scene theo từng phím.
-            // Kiểu đó chỉ kiểm lúc chốt hoặc lúc bấm Run.
-            var liveCheck = DebugValues.IsInlineValue(type);
-            input.EnableInClassList("row__input--invalid",
-                liveCheck && !DebugValues.TryParse(current, type, out _, out _, allowVars));
-            input.RegisterValueChangedCallback(e =>
+            // Cùng nhãn mà đổi kiểu là ô khác (bàn phím, placeholder, cách parse): kiểu nằm trong khoá.
+            var row = Acquire("input", "input", label + "\n" + type.AssemblyQualifiedName, out var fresh);
+            var field = row.field ??= new DebugHubRow.FieldState();
+            if (fresh)
             {
-                if (liveCheck)
-                    input.EnableInClassList("row__input--invalid", !DebugValues.TryParse(e.newValue, type, out _, out _, allowVars));
-                onChanged?.Invoke(e.newValue);
-            });
-            if (onSubmit == null) return;
-            // ponytail: không có Esc-huỷ như wasCanceled của TMP — máy không có phím Esc; PC gõ lại là được.
-            Ui.OnSubmit(input, value =>
-            {
-                if (clearing || input.panel == null || value == current) return;
-                if (!DebugValues.TryParse(value, type, out _, out var error, allowVars))
+                row.label = Ui.NewLabel("row__label");
+                row.Add(row.label);
+                var line = new VisualElement();
+                line.AddToClassList("row__line");
+                row.Add(line);
+                var input = row.input = new TextField { name = "Input" };
+                input.AddToClassList("row__input");
+                line.Add(input);
+
+                var shape = Nullable.GetUnderlyingType(type) ?? type;
+                // ponytail: chỉ đổi bàn phím ảo, không lọc ký tự như contentType của TMP — gõ sai thì chữ đỏ và không chốt.
+                input.keyboardType = KeyboardFor(shape);
+                input.maxLength = shape == typeof(char) ? 1 : -1;
+                // Giá trị trước placeholder: class --placeholder (chữ mờ, nhỏ) chỉ được tính lúc gán placeholder, gán giá
+                // trị bằng code sau đó không gỡ nó.
+                input.SetValueWithoutNotify(current ?? string.Empty);
+                input.textEdition.placeholder = DebugValues.ReadableName(shape);
+
+                input.RegisterValueChangedCallback(e =>
                 {
-                    ShowResult($"{label}: {error}", true);
-                    return;
-                }
-                current = value;
-                onSubmit(value);
-            });
+                    var state = row.field;
+                    // GameObject/Component parse bằng GameObject.Find: tô màu theo từng phím là quét scene theo từng phím.
+                    // Kiểu đó chỉ kiểm lúc chốt hoặc lúc bấm Run.
+                    if (state.liveCheck)
+                        input.EnableInClassList("row__input--invalid",
+                            !DebugValues.TryParse(e.newValue, state.type, out _, out _, state.allowVars));
+                    state.onChanged?.Invoke(e.newValue);
+                });
+                // ponytail: không có Esc-huỷ như wasCanceled của TMP — máy không có phím Esc; PC gõ lại là được.
+                Ui.OnSubmit(input, value =>
+                {
+                    var state = row.field;
+                    if (state.onSubmit == null || clearing || input.panel == null || value == state.current) return;
+                    if (!DebugValues.TryParse(value, state.type, out _, out var error, state.allowVars))
+                    {
+                        ShowResult($"{state.label}: {error}", true);
+                        return;
+                    }
+                    state.current = value;
+                    state.onSubmit(value);
+                });
+            }
+
+            row.label.text = Describe(label, description);
+            field.label = label;
+            field.type = type;
+            field.allowVars = allowVars;
+            field.liveCheck = DebugValues.IsInlineValue(type);
+            field.onChanged = onChanged;
+            field.onSubmit = onSubmit;
+            // Ô đang gõ: không đè chữ, không đổi giá trị đang chốt — lượt vá chỉ đổi callback.
+            if (!fresh && (Focused(row.input) || field.current == current)) return;
+            field.current = current;
+            if (!fresh) row.input.SetValueWithoutNotify(current ?? string.Empty);
+            row.input.EnableInClassList("row__input--invalid",
+                field.liveCheck && !DebugValues.TryParse(current, type, out _, out _, allowVars));
         }
+
+        private static bool Focused(VisualElement element) =>
+            element.focusController?.focusedElement is VisualElement focused &&
+            (focused == element || element.Contains(focused));
 
         private static TouchScreenKeyboardType KeyboardFor(Type type)
         {
@@ -331,13 +356,6 @@ namespace Hlight.Debug.Hub
         private DebugHubRow Spawn(string kind)
         {
             var row = new DebugHubRow(kind);
-            // ponytail: rào tạm tới Task 2 — builder chưa theo khuôn Acquire mà chạy giữa lượt vá thì dựng mới là chen row
-            // vào cây: đánh dấu lệch, trả row tạm.
-            if (patching)
-            {
-                patchFailed = true;
-                return row;
-            }
             scroll.Add(row);
             spawnedRows.Add(row);
             return row;
@@ -370,13 +388,6 @@ namespace Hlight.Debug.Hub
             parent.Add(row.column);
         }
 
-        /// ponytail: bản cũ cho AddToggle / AddWidget tới khi chúng theo khuôn Acquire (Task 2 gỡ).
-        private static void Column(VisualElement parent, DebugHubRow row, string label, string description)
-        {
-            Column(parent, row);
-            row.label.text = Describe(label, description);
-        }
-
         private static string Describe(string label, string description) => string.IsNullOrEmpty(description)
             ? label
             : $"{label}\n<size={DescriptionSize}><color={DescriptionColor}>{description}</color></size>";
@@ -397,12 +408,20 @@ namespace Hlight.Debug.Hub
             parent.Insert(parent.IndexOf(row.column) + 1, row.detail);
         }
 
-        /// Cột `…` / nút icon ở mép phải: vùng bấm riêng. Row nhập liệu đặt nó cạnh ô nhập.
-        private static Button More(DebugHubRow row, Action action, string text)
+        /// Cột `…` / nút icon ở mép phải: vùng bấm riêng. Row nhập liệu đặt nó cạnh ô nhập. Nút gọi qua row.onMore để lượt
+        /// vá chỉ cần gán hành động mới.
+        private Button More(DebugHubRow row, Action action, string text)
         {
-            row.more?.RemoveFromHierarchy();
-            row.more = Ui.NewButton("More", "row__more", action, text);
-            (row.input != null ? row.input.parent : row).Add(row.more);
+            row.moreSeen = true;
+            if (row.more == null)
+            {
+                // Row cũ chưa có `…` mà lượt này gắn: cấu trúc đổi.
+                if (!row.fresh) patchFailed = true;
+                row.more = Ui.NewButton("More", "row__more", () => row.onMore?.Invoke());
+                (row.input != null ? row.input.parent : row).Add(row.more);
+            }
+            row.onMore = action;
+            row.more.text = text;
             return row.more;
         }
 

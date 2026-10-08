@@ -404,14 +404,24 @@ namespace Hlight.Debug.Hub.Tests
         /// UI Toolkit 6000.3 gỡ ô đang focus thì bỏ focus im lặng, không bắn FocusOut/Blur (đã thử bằng eval). Test giả
         /// lập FocusOut ngay lúc ô rời panel (DetachFromPanelEvent: ô còn panel, còn focus) — điều bản Unity khác có thể
         /// làm — để chốt chặn `clearing` trong AddField thật sự bị thử: gỡ nó là test đỏ.
+        ///
+        /// Refresh chỉ dựng lại khi cấu trúc trang đổi (cùng cấu trúc thì vá tại chỗ, không gỡ ô nào — spec ⑦): nên test
+        /// đổi cấu trúc (thêm một dòng chữ) ngay trước Refresh để đi đường dựng lại, nơi chốt chặn `clearing` có việc làm.
+        /// Đường vá không chốt ô đang gõ có test riêng bên LivePatchTests.
         [Test]
         public void Rebuild_DoesNotCommitTheFieldBeingEdited()
         {
             var writes = 0;
             var focusOuts = 0;
-            panel.ShowFromRoot(new DebugPage("field", p => p.AddField("number", typeof(int), "1", null, _ => writes++)));
+            var extra = false;
+            panel.ShowFromRoot(new DebugPage("field", p =>
+            {
+                p.AddField("number", typeof(int), "1", null, _ => writes++);
+                if (extra) p.AddText("x");
+            }));
 
             EditFirstField("5", () => focusOuts++);
+            extra = true;
             panel.Refresh();
             Assert.AreEqual(1, focusOuts, "FocusOut giả lập không tới được ô nhập — test không thử gì");
             Assert.AreEqual(0, writes, "Refresh chốt ô đang gõ");
