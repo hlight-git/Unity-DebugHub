@@ -15,6 +15,7 @@ namespace Hlight.Debug.Hub
     /// Cần nhanh hơn 4 lần/giây thì tự hẹn trong Create bằng `element.schedule.Execute(…).Every(ms)`.
     public abstract class DebugWidget
     {
+        /// Hub đọc một lần lúc Create.
         public virtual WidgetLayout Layout => WidgetLayout.Inline;
 
         /// Dựng khung. Dữ liệu để Update lo: hub gọi Update ngay sau Create.

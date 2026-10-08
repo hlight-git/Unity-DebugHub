@@ -14,6 +14,9 @@ namespace Hlight.Debug.Hub
             public DebugWidget Widget;
             public VisualElement Element;
 
+            /// Đọc một lần lúc Create (trong try): getter ném thì chỉ row này lỗi, và mỗi lần dựng khỏi gọi lại getter.
+            public WidgetLayout Layout;
+
             /// Lượt dựng gần nhất có row này. Cuối lượt mà khác lượt hiện tại = row đã biến mất.
             public int Pass;
 
@@ -41,8 +44,10 @@ namespace Hlight.Debug.Hub
                 slot = widgets[key] = new WidgetSlot { Fresh = true };
                 try
                 {
+                    // Biên cô lập lỗi của callback do game viết: null hay getter ném đều chỉ làm hỏng row này.
                     slot.Widget = create();
-                    slot.Element = slot.Widget.Create();
+                    slot.Element = slot.Widget.Create() ?? throw new InvalidOperationException("Create trả null");
+                    slot.Layout = slot.Widget.Layout;
                     slot.Widget.Update();
                 }
                 catch (Exception exception)
@@ -57,7 +62,7 @@ namespace Hlight.Debug.Hub
                 return;
             }
 
-            var row = Spawn(slot.Widget.Layout == WidgetLayout.Block ? "widget-block" : "widget");
+            var row = Spawn(slot.Layout == WidgetLayout.Block ? "widget-block" : "widget");
             Column(row, row, label, description);
             var content = new VisualElement();
             content.AddToClassList("row__widget");
