@@ -14,5 +14,13 @@ namespace Hlight.Debug.Hub
         public static WidgetNode Custom(string label, Func<VisualElement> create, Action<VisualElement> update = null,
             bool block = false, string description = null) =>
             Widget(label, () => new CustomWidget(create, update, block), description);
+
+        /// Bậc 1: chấm màu + chữ ngắn. `get` trả Status.Good/Warn/Bad/Off("…").
+        public static WidgetNode Status(string label, Func<Hlight.Debug.Hub.Status> get, string description = null) =>
+            Widget(label, () => new StatusWidget(get), description);
+
+        /// Bậc 1: thanh tiến độ + "value / max".
+        public static WidgetNode Progress(string label, Func<(float value, float max)> get, string description = null) =>
+            Widget(label, () => new ProgressWidget(get), description);
     }
 }

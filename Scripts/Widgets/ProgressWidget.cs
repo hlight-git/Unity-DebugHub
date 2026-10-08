@@ -1,0 +1,44 @@
+using System;
+using System.Globalization;
+using UnityEngine;
+using UnityEngine.UIElements;
+
+namespace Hlight.Debug.Hub
+{
+    /// Thanh + "3 / 5", Block. max <= 0: thanh rỗng, chữ vẫn hiện. Đợt 2 (gửi ảnh/video) dùng cho tiến độ upload.
+    public sealed class ProgressWidget : DebugWidget
+    {
+        private readonly Func<(float value, float max)> get;
+        private VisualElement fill;
+        private Label text;
+
+        public ProgressWidget(Func<(float value, float max)> get) => this.get = get;
+
+        public override WidgetLayout Layout => WidgetLayout.Block;
+
+        public override VisualElement Create()
+        {
+            var root = new VisualElement();
+            root.AddToClassList("widget-progress");
+            var track = new VisualElement();
+            track.AddToClassList("widget-progress__track");
+            fill = new VisualElement();
+            fill.AddToClassList("widget-progress__fill");
+            track.Add(fill);
+            root.Add(track);
+            root.Add(text = Ui.NewLabel("widget-progress__text"));
+            return root;
+        }
+
+        public override void Update()
+        {
+            var (value, max) = get();
+            var ratio = max > 0f ? Mathf.Clamp01(value / max) : 0f;
+            fill.style.width = Length.Percent(ratio * 100f);
+            text.text = $"{Number(value)} / {Number(max)}";
+        }
+
+        /// Số gọn cho chữ của widget: tối đa hai chữ số lẻ, dấu chấm bất kể locale máy.
+        internal static string Number(float value) => value.ToString("0.##", CultureInfo.InvariantCulture);
+    }
+}
