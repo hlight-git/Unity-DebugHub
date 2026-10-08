@@ -312,7 +312,11 @@
 
 .widget-progress { flex-direction: row; align-items: center; }
 .widget-progress__track { flex-grow: 1; height: 36px; border-radius: 18px; overflow: hidden; background-color: var(--hub-input); }
-.widget-progress__fill { height: 100%; width: 0; border-radius: 18px; background-color: var(--hub-accent); }
+/* Widget chỉ cập nhật theo nhịp Live (4 lần/giây): nội suy độ dài giữa hai nhịp, khỏi nhảy nấc. */
+.widget-progress__fill {
+    height: 100%; width: 0; border-radius: 18px; background-color: var(--hub-accent);
+    transition-property: width; transition-duration: 0.25s; transition-timing-function: linear;
+}
 .hub .widget-progress__text { margin-left: 24px; font-size: var(--hub-font-detail); color: var(--hub-muted); }
 
 .widget-bars__line { flex-direction: row; align-items: center; height: 64px; }
@@ -321,7 +325,10 @@
     white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
 }
 .widget-bars__track { flex-grow: 1; height: 28px; margin: 0 20px; }
-.widget-bars__bar { height: 100%; border-radius: 8px; background-color: var(--hub-accent); }
+.widget-bars__bar {
+    height: 100%; border-radius: 8px; background-color: var(--hub-accent);
+    transition-property: width; transition-duration: 0.25s; transition-timing-function: linear;
+}
 .hub .widget-bars__value { width: 120px; font-size: var(--hub-font-detail); color: var(--hub-muted); -unity-text-align: middle-right; }
 .hub .widget-bars__more { margin-top: 8px; font-size: var(--hub-font-detail); color: var(--hub-muted); }
 

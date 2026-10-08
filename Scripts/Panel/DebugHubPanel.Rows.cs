@@ -114,16 +114,11 @@ namespace Hlight.Debug.Hub
             row.toggle.SetValueWithoutNotify(value);
             row.toggle.RegisterValueChangedCallback(e => onChanged?.Invoke(e.newValue));
             row.Add(row.toggle);
-            // Cả row là vùng bấm như bản cũ: chạm vào tên cũng gạt. Chạm vào chính switch hay nút `…` thì để chúng lo.
-            row.RegisterCallback<ClickEvent>(e =>
-            {
-                if (e.target is VisualElement hit && (Within(row.toggle, hit) || Within(row.more, hit))) return;
-                row.toggle.value = !row.toggle.value;
-            });
+            // Chạm vào tên cũng gạt, như bản cũ; switch và nút `…` nằm ngoài cột chữ nên tự lo phần của chúng. Clickable chứ không
+            // ClickEvent: nó giữ pointer lúc nhấn nên trang Live bỏ nhịp dựng lại tới khi nhả — ClickEvent trần thì nhịp dựng lại
+            // giữa nhấn và nhả gỡ row, mất cú gạt.
+            row.column.AddManipulator(new Clickable(() => row.toggle.value = !row.toggle.value));
         }
-
-        private static bool Within(VisualElement owner, VisualElement hit) =>
-            owner != null && (hit == owner || owner.Contains(hit));
 
         /// Dòng lỗi của **một mục**, không phải của cả trang: có nền row như mọi dòng khác, chỉ khác màu chữ. Nhãn và lời
         /// lỗi là dữ liệu: qua Escape.

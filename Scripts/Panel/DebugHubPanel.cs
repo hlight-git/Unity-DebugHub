@@ -248,8 +248,17 @@ namespace Hlight.Debug.Hub
         {
             if (stack.Count == 0 || !IsOpen) return;
             var offset = VisibleScroll.scrollOffset.y;
+            // Đang kéo lố / lò xo đang kéo về (ngoài [0, cuối]): giữ nguyên, không kẹp. RestoreScroll kẹp về biên, nên trang Live
+            // giật nội dung về biên giữa cú kéo lố rồi nhảy lại mỗi nhịp (đo trên trang demo: −156 → 0 mỗi 0.25 s).
+            var overscrolled = !logView.IsOpen && (offset < 0f || offset > scroll.MaxScroll());
             Rebuild();
-            RestoreScroll(offset);
+            if (!overscrolled)
+            {
+                RestoreScroll(offset);
+                return;
+            }
+            scroll.contentContainer.UnregisterCallback<GeometryChangedEvent>(OnContentSized);
+            scroll.scrollOffset = new Vector2(0f, offset);
         }
 
         /// Bộ đo cuộn vùng nội dung đang hiện (cả trang log) tới t: 0 = đầu, 1 = cuối.

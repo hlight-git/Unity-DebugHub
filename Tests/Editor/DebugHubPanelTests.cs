@@ -678,6 +678,59 @@ namespace Hlight.Debug.Hub.Tests
             Assert.AreEqual(0f, Run(-200f, 0f, 1000f), "lố đầu thì về đầu");
         }
 
+        /// Trang Live dựng lại 4 lần/giây. Đang kéo lố biên (dây cao su, lò xo kéo về) mà Refresh kẹp vị trí về [0, cuối] thì
+        /// nội dung giật về biên giữa cú kéo rồi nhảy lại — đo trên trang demo: −156 → 0 đúng mỗi nhịp dựng lại.
+        [Test]
+        public void Refresh_KeepsAnOverscrolledOffset()
+        {
+            panel.ShowFromRoot(new DebugPage("dài", p =>
+            {
+                for (var i = 0; i < 40; i++) p.AddButton($"Lệnh {i}", () => { });
+            }, live: true));
+            TestPanel.Layout(panel);
+            TestPanel.Layout(panel);
+            var scroll = TestPanel.ScrollOf(panel);
+
+            scroll.scrollOffset = new Vector2(0f, -120f);
+            panel.Refresh();
+            TestPanel.Layout(panel);
+            Assert.AreEqual(-120f, scroll.scrollOffset.y, 0.5f, "lố đầu giữ nguyên qua nhịp Live");
+
+            var max = scroll.MaxScroll();
+            scroll.scrollOffset = new Vector2(0f, max + 80f);
+            panel.Refresh();
+            TestPanel.Layout(panel);
+            Assert.AreEqual(max + 80f, scroll.scrollOffset.y, 0.5f, "lố đáy giữ nguyên qua nhịp Live");
+
+            scroll.scrollOffset = new Vector2(0f, 300f);
+            panel.Refresh();
+            TestPanel.Layout(panel);
+            Assert.AreEqual(300f, scroll.scrollOffset.y, 0.5f, "trong biên: vẫn giữ chỗ như cũ");
+        }
+
+        /// Row công tắc bắt chạm bằng ClickEvent thì không giữ pointer: trang Live dựng lại giữa nhấn và nhả là gỡ row, mất cú
+        /// gạt (đo trên trang demo: mất 1/3 số lần). Giữ pointer lúc nhấn thì nhịp Live chờ tới khi nhả.
+        [Test]
+        public void ToggleRowTap_HoldsThePointer_SoLiveWaits_AndToggles()
+        {
+            var on = false;
+            panel.ShowFromRoot(new DebugPage("p", p => p.AddToggle("Online", on, value => on = value), live: true));
+            TestPanel.Layout(panel);
+            var row = TestPanel.Rows(panel)[0];
+            var at = row.label.worldBound.center;
+
+            TestPanel.Mouse(row.label, EventType.MouseDown, at);
+            Assert.IsTrue(panel.LiveRefreshPaused, "đang nhấn tên của row công tắc");
+            TestPanel.Mouse(row.label, EventType.MouseUp, at);
+            Assert.IsTrue(on, "chạm vào tên vẫn gạt");
+            Assert.IsFalse(panel.LiveRefreshPaused);
+
+            var toggle = row.toggle;
+            TestPanel.Mouse(toggle, EventType.MouseDown, toggle.worldBound.center);
+            TestPanel.Mouse(toggle, EventType.MouseUp, toggle.worldBound.center);
+            Assert.IsFalse(on, "chạm chính switch: gạt đúng một lần");
+        }
+
         /// Một nấc lăn chuột đi bằng một nấc của ScrollRect bản uGUI: 48 × 6 = 288 (Ui.WHEEL_STEP).
         [Test]
         public void WheelNotch_ScrollsLikeTheUguiScrollRect()
