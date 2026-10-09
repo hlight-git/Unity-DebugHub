@@ -6,13 +6,11 @@
 
 .hub {
     --hub-surface: #171F2C;
-    --hub-surface-raised: #283548;
     --hub-row: #253246;
     --hub-row-primary: #347E7A;
     --hub-input: #111C2C;
     --hub-search: #101825;
     --hub-divider: #303C4F;
-    --hub-scroller: #212D3E;
     --hub-thumb: #829CB5;
     --hub-backdrop: rgba(3, 8, 18, 0.70);
     --hub-text: #EFF3F9;
@@ -45,11 +43,19 @@
 }
 /* Reset này là (0,2,0): nhãn nào có margin/padding riêng thì selector cũng phải bắt đầu bằng `.hub `, không thì margin bị nó
    xoá im lặng. */
+/* Nhấn là thấy: mọi nút mờ đi lúc giữ (Clickable đặt :active). Không làm :hover — trên máy cảm ứng hover có thể kẹt lại
+   sau cú chạm. Row và nút … sáng nền thay vì mờ chữ; nền tối ngoài panel thì không đổi (bấm là đóng). */
+.hub .unity-button:active { opacity: 0.6; }
+.hub .hub-backdrop:active { opacity: 1; }
+.hub .row__main:active, .hub .row__more:active {
+    opacity: 1; background-color: rgba(255, 255, 255, 0.07); border-radius: var(--hub-radius);
+}
 .hub .unity-label { margin: 0; padding: 0; }
 .hub .unity-base-text-field { margin: 0; }
 .hub .unity-base-text-field__input {
     background-color: var(--hub-input); border-width: 0; border-radius: var(--hub-radius);
     padding: 0 24px; font-size: var(--hub-font); color: var(--hub-text-strong); -unity-text-align: middle-left;
+    --unity-selection-color: rgba(153, 222, 212, 0.35); --unity-cursor-color: #99DED4;
 }
 
 .hub .unity-base-text-field__input--placeholder { color: var(--hub-text-dim); }
@@ -58,6 +64,7 @@
 /* Hai class: màu mặc định theo chỗ đặt (.log-row__icon…) cũng một class và nằm dưới, cùng độ ưu tiên thì nó thắng. */
 .icon.icon--warn { color: var(--hub-warn); }
 .icon.icon--bad { color: var(--hub-bad); }
+.icon.icon--accent { color: var(--hub-accent); }
 
 /* ---- Toast ---- */
 .hub .hub-toast {
@@ -100,7 +107,7 @@
 /* ---- Panel ---- */
 .hub-overlay {
     position: absolute; left: 0; top: 0; right: 0; bottom: 0; padding: 0 32px;
-    justify-content: center; align-items: center;
+    justify-content: flex-start; align-items: center;
 }
 .hub .hub-backdrop { position: absolute; left: 0; top: 0; right: 0; bottom: 0; background-color: var(--hub-backdrop); }
 .hub-window {
@@ -114,8 +121,8 @@
 /* Lề trái 10 và khoảng 18 tới tiêu đề nằm ở nút back: trang gốc ẩn back thì "Commands" 58 px lấy lại cả hai, khỏi bị
    cắt `…` (uGUI tự co chữ). */
 .hub .hub-header__back {
-    width: 132px; height: 132px; margin: 0 18px 0 10px; background-color: var(--hub-surface-raised);
-    border-radius: var(--hub-radius); font-size: 68px; color: #D5DFEC;
+    width: 132px; height: 132px; margin: 0 18px 0 10px; border-radius: var(--hub-radius); font-size: 68px;
+    color: #D5DFEC;
 }
 .hub .hub-header__title {
     flex-grow: 1; flex-shrink: 1; font-size: 58px; -unity-font-style: bold;
@@ -138,8 +145,12 @@
     height: 72px; padding: 0 10px; font-size: 46px; color: var(--hub-text-dim);
     -unity-text-align: middle-left; white-space: nowrap; overflow: hidden;
 }
-.hub-header__search { height: 144px; justify-content: center; }
-.hub .hub-header__search .unity-base-text-field__input { height: 132px; background-color: var(--hub-search); font-size: 60px; }
+.hub-header__search { height: 144px; justify-content: center; padding: 0 8px; }
+.hub .hub-header__search .unity-base-text-field__input {
+    height: 132px; padding-right: 132px; background-color: var(--hub-search); font-size: 60px;
+}
+.hub .hub-header__clear { position: absolute; top: 6px; right: 8px; width: 132px; height: 132px; }
+.hub-header__clear .icon { width: 48px; height: 48px; color: var(--hub-muted); }
 .hub .hub-header__search .unity-base-text-field__input--placeholder { font-size: 50px; }
 .hub-header__divider { height: 2px; margin: 0 10px; background-color: var(--hub-divider); }
 
@@ -148,13 +159,22 @@
 /* uGUI: padding 4/12, spacing 10 chỉ GIỮA các row. Ở đây mọi row có margin-bottom 10 (USS không có :last-child), nên đáy
    2 + 10 của row cuối = 12 — không thì nội dung dư 10 px và trang vừa khít (Commands gốc) hiện thanh cuộn. */
 .hub-scroll .unity-scroll-view__content-container { padding: 4px 8px 2px 8px; }
-.hub .unity-scroller--vertical { width: 40px; margin-left: 4px; border-width: 0; background-color: rgba(0, 0, 0, 0); }
+/* Thanh cuộn nổi, không chiếm chỗ: row trang dài rộng bằng row trang ngắn. Hộp rộng 40 (vùng chạm — UI Toolkit không có
+   raycastPadding) đè mép phải nội dung, nhưng chỉ con trượt nhận chạm (Ui.Scrollable); phần nhìn thấy là vạch 6 nằm trong
+   khe 8 giữa row và mép vùng cuộn. Không đẩy ra lề window được: ScrollView cắt phần lòi ra ngoài nó. */
+.hub .unity-scroller--vertical {
+    position: absolute; top: 0; bottom: 0; right: 0; width: 40px; margin: 0;
+    border-width: 0; background-color: rgba(0, 0, 0, 0);
+}
 .hub .unity-scroller__low-button, .hub .unity-scroller__high-button { display: none; }
+/* Theme mặc định cho slider rộng 24 và cắt con trượt: vạch ở mép phải hộp 40 sẽ mất. */
+.hub .unity-scroller--vertical .unity-scroller__slider { width: 40px; margin: 0; }
 .hub .unity-scroller--vertical .unity-base-slider__tracker {
-    background-color: var(--hub-scroller); border-width: 0; border-radius: 20px;
+    background-color: rgba(0, 0, 0, 0); border-width: 0;
 }
 .hub .unity-scroller--vertical .unity-base-slider__dragger {
-    left: 10px; width: 20px; min-height: 96px; border-width: 0; border-radius: 10px; background-color: var(--hub-thumb);
+    left: 0; width: 40px; min-height: 96px; border-width: 0 6px 0 0; border-color: var(--hub-thumb); border-radius: 3px;
+    background-color: rgba(0, 0, 0, 0);
 }
 
 /* Row */
@@ -183,8 +203,10 @@
     width: 132px; align-self: stretch; flex-shrink: 0; justify-content: center; align-items: center;
     font-size: 52px; color: #B5C9DE;
 }
-.row__more .icon { width: 64px; height: 64px; }
+.row__more .icon { width: 64px; height: 64px; color: #B5C9DE; }
+.row__more .icon.icon--accent { color: var(--hub-accent); }
 .row--primary { background-color: var(--hub-row-primary); }
+.row--primary .row__label { -unity-text-align: middle-center; }
 .row--text { min-height: 0; padding: 12px 28px 8px 28px; background-color: rgba(0, 0, 0, 0); }
 .row--text .row__label { font-size: 50px; color: var(--hub-text-dim); }
 .row--toggle { padding: 8px 0 8px 28px; }
@@ -192,6 +214,7 @@
 .row--input { flex-direction: column; align-items: stretch; padding: 8px 20px 8px 28px; }
 .row--input .row__label { margin-bottom: 4px; color: var(--hub-text-label); }
 .row__line { flex-direction: row; align-items: center; }
+.row--input .row__more { margin-right: -20px; }
 .hub .row__input { flex-grow: 1; height: 132px; }
 .hub .row__input--invalid .unity-base-text-field__input { color: var(--hub-invalid); }
 .hub .row__input .unity-base-text-field__input--placeholder { font-size: var(--hub-font-detail); }
@@ -200,6 +223,7 @@
    Ô widget co được và cắt trong row (chữ dài không đẩy ra ngoài mép); chữ + cỡ chữ của hub truyền xuống để Label trần của
    project trong Node.Custom đọc được như phần còn lại. */
 .row--widget { padding: 8px 28px 8px 28px; }
+.row--widget .row__more { margin-right: -28px; }
 .row__widget {
     flex-shrink: 1; min-width: 0; max-width: 45%; margin-left: 24px; overflow: hidden;
     color: var(--hub-text-label); font-size: var(--hub-font-detail);
@@ -211,7 +235,7 @@
     border-width: 2px; border-color: rgba(255, 255, 255, 0.25);
 }
 /* Nút … của row Block: góc trên phải, ngang nhãn — không rơi xuống dưới widget. */
-.row--widget-block .row__more { position: absolute; top: 0; right: 0; height: 132px; }
+.row--widget-block .row__more { position: absolute; top: 0; right: 0; height: 104px; }
 
 /* Switch: Toggle với checkmark làm đường ray, núm là con của checkmark. */
 .hub-switch { margin: 0 24px 0 12px; flex-shrink: 0; }
@@ -266,7 +290,9 @@
 .log-row__divider { position: absolute; left: 0; right: 0; bottom: 0; height: 2px; background-color: #222C3D; }
 .log-row__entry { flex-grow: 1; flex-direction: row; padding: 16px 28px 14px 30px; }
 .log-row__icon { width: 44px; height: 44px; margin: 2px 22px 0 0; color: var(--hub-dim); }
-.log-row__text { flex-grow: 1; flex-shrink: 1; justify-content: space-between; }
+/* Dòng giờ ngay dưới nội dung: row cao cố định (danh sách ảo) — space-between làm log một dòng có khoảng trống ở giữa. */
+.log-row__text { flex-grow: 1; flex-shrink: 1; justify-content: flex-start; }
+.log-row__meta-line { margin-top: 6px; }
 .log-row__message {
     max-height: 100px; overflow: hidden; font-size: 40px; color: #FFFFFF; white-space: normal;
     -unity-text-align: upper-left;

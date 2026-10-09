@@ -515,5 +515,26 @@ namespace Hlight.Debug.Hub.Tests
             TestPanel.ClickRowContaining(panel, "Chạy");
             Assert.AreEqual(LogType.Warning, level);
         }
+
+        /// Dòng dưới tiêu đề là thư mục CHA: tên thư mục / lệnh đã là tiêu đề ngay trên. Tầng đầu (cha là "Commands") thì
+        /// không có dòng đó; trang nhập tham số có, như trang thư mục.
+        [Test]
+        public void Subtitle_IsTheParentFolder_OnFoldersAndParamsPages()
+        {
+            Track(DebugHub.Add(null, "flowtest.deep.leaf", "Lá sâu", () => { }));
+            panel.Show(CommandsPage.Root());
+
+            TestPanel.ClickRowContaining(panel, "flowtest");
+            Assert.AreEqual(string.Empty, TestPanel.SubtitleOf(panel), "tầng đầu: cha chỉ là Commands");
+
+            TestPanel.ClickRowContaining(panel, "deep");
+            StringAssert.Contains("Commands › flowtest", TestPanel.SubtitleOf(panel));
+            StringAssert.DoesNotContain("deep", TestPanel.SubtitleOf(panel), "tên thư mục này đã là tiêu đề");
+
+            panel.Pop();
+            TestPanel.ClickRowContaining(panel, "takeint");
+            Assert.AreEqual("takeint", Title);
+            StringAssert.Contains("Commands › flowtest", TestPanel.SubtitleOf(panel));
+        }
     }
 }

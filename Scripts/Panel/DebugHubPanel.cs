@@ -355,6 +355,7 @@ namespace Hlight.Debug.Hub
             var searching = page.Searchable && stack.Peek().SearchOpen;
             searchRow.Show(searching);
             searchInput.SetValueWithoutNotify(query);
+            clearSearch.Show(query.Length > 0);
             searchInput.textEdition.placeholder = page.ShowTools ? "Tìm tất cả lệnh…" : $"Tìm trong {page.Title}…";
             searchButton.EnableInClassList("hub-tool--on", searching);
             title.text = page.Title;

@@ -870,5 +870,36 @@ namespace Hlight.Debug.Hub.Tests
                 LogRecorder.Reset();
             }
         }
+
+        /// Nút × trong ô tìm: hiện khi có chữ, bấm là xoá từ khoá (dựng lại danh sách đầy đủ) và tự ẩn.
+        [Test]
+        public void SearchClearButton_ShowsWithText_AndClearsTheQuery()
+        {
+            panel.ShowFromRoot(new DebugPage("tìm", p => p.AddText("đủ"), (p, query) => p.AddText("lọc " + query)));
+            panel.OpenSearch();
+            var clear = (Button)TestPanel.Field(panel, "clearSearch");
+            Assert.IsFalse(clear.Shown(), "ô trống thì không có gì để xoá");
+
+            panel.Query = "abc";
+            Assert.IsTrue(clear.Shown());
+            StringAssert.Contains("lọc abc", TestPanel.LabelsOf(panel)[0]);
+
+            TestPanel.Click(clear);
+            Assert.AreEqual(string.Empty, panel.Query);
+            Assert.IsFalse(clear.Shown());
+            Assert.AreEqual("đủ", TestPanel.LabelsOf(panel)[0]);
+        }
+
+        /// Lựa chọn đang chọn có dấu ✓ (hình vẽ), không chỉ khác màu chữ.
+        [Test]
+        public void ChoicePage_MarksTheCurrentOptionWithACheck()
+        {
+            panel.ShowFromRoot(new DebugPage("chọn", p => p.AddChoice("Cỡ", new[] { "S", "M" }, "M", _ => { })));
+            TestPanel.ClickRowContaining(panel, "Cỡ");
+
+            var rows = TestPanel.Rows(panel);
+            Assert.IsNull(rows[0].more, "S không phải lựa chọn hiện tại");
+            Assert.AreEqual(DebugHubIcon.Symbol.Check, rows[1].more.Q<DebugHubIcon>().symbol);
+        }
     }
 }

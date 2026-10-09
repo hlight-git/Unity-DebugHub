@@ -17,7 +17,8 @@ namespace Hlight.Debug.Hub
         {
             return new DebugPage(title, panel => BuildFolder(panel, prefix),
                 (panel, query) => SearchFolder(panel, query, prefix),
-                subtitle: prefix.Length == 0 ? null : "Commands › " + string.Join(" › ", prefix),
+                // Thư mục cha: tên thư mục này đã là tiêu đề ngay trên. Tầng đầu thì cha chỉ là "Commands" — khỏi hiện.
+                subtitle: prefix.Length <= 1 ? null : "Commands › " + string.Join(" › ", prefix, 0, prefix.Length - 1),
                 showTools: prefix.Length == 0);
         }
 

@@ -108,9 +108,9 @@ namespace Hlight.Debug.Hub
             foreach (var value in Speeds)
             {
                 var button = new Button(() => speed = value) { text = $"{value}×", userData = value };
-                button.style.width = 120;
+                button.style.width = 100;
                 button.style.height = 88;
-                button.style.marginLeft = 12;
+                button.style.marginLeft = 10;
                 button.style.fontSize = 42;
                 button.style.borderTopLeftRadius = button.style.borderTopRightRadius =
                     button.style.borderBottomLeftRadius = button.style.borderBottomRightRadius = 20;

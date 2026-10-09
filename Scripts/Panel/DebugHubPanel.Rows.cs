@@ -211,7 +211,18 @@ namespace Hlight.Debug.Hub
         internal void AttachActions(ValueNode node, object current, Action<DebugNode, string[]> run)
         {
             if (lastRow == null) return;
-            More(lastRow, () => Push(ActionsPage.For(node, current, run)), "…");
+            AttachIcon(DebugHubIcon.Symbol.More, () => Push(ActionsPage.For(node, current, run)));
+        }
+
+        /// Nút icon cùng màu với chữ của cột `…`. Hình vẽ chứ không phải ký tự: dấu "…" nằm ở chân dòng chữ nên lệch xuống
+        /// so với nhãn, và font của game có thể không có ✓.
+        private void AttachIcon(DebugHubIcon.Symbol symbol, Action action, string className = null)
+        {
+            var more = More(lastRow, action, string.Empty);
+            if (more.Q<DebugHubIcon>() != null) return;
+            var icon = new DebugHubIcon(symbol);
+            if (className != null) icon.AddToClassList(className);
+            more.Add(icon);
         }
 
         /// Chọn một giá trị trong danh sách: row hiện giá trị hiện tại, bấm vào thì mở page liệt kê lựa chọn, chọn xong
@@ -231,6 +242,8 @@ namespace Hlight.Debug.Hub
                     if (picked == current)
                     {
                         page.AddAction(LogText.Escape(picked), page.Pop);
+                        // Không chỉ khác màu chữ: người khó phân biệt màu vẫn thấy cái đang chọn.
+                        page.AttachIcon(DebugHubIcon.Symbol.Check, page.Pop, "icon--accent");
                         continue;
                     }
                     page.AddButton(LogText.Escape(picked), () =>

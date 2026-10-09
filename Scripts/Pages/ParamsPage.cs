@@ -45,7 +45,15 @@ namespace Hlight.Debug.Hub
                     }
                     run(node, (string[])values.Clone());
                 });
-            }, searchable: false);
+            }, searchable: false, subtitle: FolderOf(node));
+        }
+
+        /// Thư mục chứa lệnh, cùng dạng với trang thư mục (Commands › hub › bench): tiêu đề chỉ còn tên lá.
+        private static string FolderOf(DebugNode node)
+        {
+            var path = DebugRegistry.PathOf(node);
+            var cut = path?.LastIndexOf('.') ?? -1;
+            return cut < 0 ? null : "Commands › " + path.Substring(0, cut).Replace(".", " › ");
         }
     }
 }

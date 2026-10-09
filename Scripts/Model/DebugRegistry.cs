@@ -49,6 +49,15 @@ namespace Hlight.Debug.Hub
             }
         }
 
+        /// Path lúc đăng ký của node, null nếu node không đăng ký (con của folder). Không dọn entry chết như All: được gọi
+        /// giữa lúc trang Commands đang duyệt All.
+        internal static string PathOf(DebugNode node)
+        {
+            foreach (var entry in entries)
+                if (entry.Node == node) return entry.Path;
+            return null;
+        }
+
         public static string LastCommand => PlayerPrefs.GetString(LAST_KEY, string.Empty);
 
         public static void ClearLastCommand()

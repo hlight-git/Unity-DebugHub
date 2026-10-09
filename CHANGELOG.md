@@ -9,10 +9,12 @@
 - Bỏ `EmbeddedEventSystem` (và EventSystem tắt sẵn trong prefab): UI Toolkit tự đọc input khi scene không có EventSystem.
 
 ### Thêm
+- `DebugHubIcon.Symbol.Check`.
 - Mở rộng UI bằng widget (spec ⑥): `DebugWidget` (Create / Update / Release, `Inline` / `Block`), giữ nguyên instance qua các nhịp trang Live. Dựng sẵn `Node.Status`, `Node.Progress`, `Node.Bars`, `Node.Slider`; tự dựng `Node.Custom`, `Node.Widget`; `DebugHub.AddWidget`; `DebugHub.Register<T>` thay row mặc định theo kiểu. Row `Color` có ô màu. Class `hub-drag` cho phần tử tự kéo.
 - Bộ đo `hub.bench.rows <n>` / `hub.bench.log` / `hub.bench.memory` (chỉ ở nhánh thử).
 
 ### Thay đổi
+- Giao diện: nút mờ đi khi đang nhấn (row và nút `…` sáng nền); window neo phía trên, không còn nhảy chỗ khi đổi trang hay gõ tìm; ô tìm thẳng lề với row, có nút × xoá từ khoá, màu bôi chọn chữ theo theme; lựa chọn đang chọn có dấu ✓; nút `…` là icon, thẳng cột ở mọi loại row (cả row widget Block); thanh cuộn nổi, row trang dài rộng bằng trang ngắn (vùng chạm vẫn 40, chỉ con trượt nhận chạm); log một dòng không còn khoảng trống giữa nội dung và dòng giờ; nút back không nền như các nút công cụ; chữ nút Chạy căn giữa; dòng dưới tiêu đề là thư mục cha (trang nhập tham số cũng có). Bỏ biến theme `--hub-surface-raised`, `--hub-scroller` (không còn dùng).
 - Trang Live (và Refresh) vá row tại chỗ khi cấu trúc trang không đổi: không tạo / gỡ element mỗi nhịp, ô đang gõ không mất focus, callback theo node mới nhất; cấu trúc đổi thì dựng lại toàn bộ như cũ (spec ⑦).
 - Thứ tự vẽ của hub: bubble → ô password → panel → toast. Toast trên cùng như Canvas bản uGUI: hiện lúc panel mở (copy, lỗi nhập, kết quả `Stay`) không bị nền tối che, bấm vào là mở log chứ không đóng panel.
 - Trang Log: tìm từ khoá mới khi đang không bám đáy thì danh sách nhảy về đầu (bản uGUI giữ chỗ đang đọc).

@@ -53,6 +53,13 @@ namespace Hlight.Debug.Hub
             view.scrollDecelerationRate = DECELERATION;
             view.mouseWheelScrollSize = WHEEL_STEP;
             view.contentViewport.AddManipulator(new MouseDragScroll(view));
+            // Thanh cuộn nổi đè mép phải nội dung (USS): chỉ con trượt nhận chạm, chạm vào rãnh phải tới row bên dưới (nút …,
+            // sao) chứ không nhảy trang.
+            var slider = view.verticalScroller.slider;
+            view.verticalScroller.pickingMode = PickingMode.Ignore;
+            slider.pickingMode = PickingMode.Ignore;
+            slider.Q(className: BaseSlider<float>.dragContainerUssClassName).pickingMode = PickingMode.Ignore;
+            slider.Q(className: BaseSlider<float>.trackerUssClassName).pickingMode = PickingMode.Ignore;
         }
 
         /// ScrollView Elastic (như ScrollRect bản uGUI) bỏ kẹp của Scroller để kéo lố được khi chạm: vị trí đặt bằng code

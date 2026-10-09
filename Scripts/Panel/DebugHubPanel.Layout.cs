@@ -18,6 +18,7 @@ namespace Hlight.Debug.Hub
         private Button advancedButton;
         private Button helpButton;
         private Button closeButton;
+        private Button clearSearch;
         private Button subtitle;
         private Label title;
         private Label logBadge;
@@ -37,6 +38,12 @@ namespace Hlight.Debug.Hub
             overlay.AddToClassList("hub-overlay");
             overlay.Show(false);
             overlay.Add(Ui.NewButton("BG", "hub-backdrop", Close));
+            // Neo trên chứ không căn giữa: mỗi trang cao một khác, căn giữa là header (back, ×) nhảy chỗ sau mỗi cú bấm và
+            // mỗi phím gõ tìm. Khoảng trên = nửa phần dư khi window cao tối đa: trang đầy vẫn đứng đúng chỗ cũ.
+            var top = new VisualElement { name = "Top", pickingMode = PickingMode.Ignore };
+            top.style.flexShrink = 0;
+            top.style.height = Length.Percent((1f - maxScreenHeight) * 50f);
+            overlay.Add(top);
 
             window = new VisualElement { name = "Window" };
             window.AddToClassList("hub-window");
@@ -91,10 +98,13 @@ namespace Hlight.Debug.Hub
             searchRow = new VisualElement { name = "SearchRow" };
             searchRow.AddToClassList("hub-header__search");
             searchRow.Add(searchInput = new TextField { name = "SearchInput" });
+            searchRow.Add(clearSearch = Ui.NewIconButton("ClearSearch", DebugHubIcon.Symbol.Close, ClearSearch));
+            clearSearch.AddToClassList("hub-header__clear");
             searchInput.RegisterValueChangedCallback(e =>
             {
                 pendingQuery = e.newValue;
                 searchDue = Time.unscaledTime + 0.12f;
+                clearSearch.Show(e.newValue.Length > 0);
             });
             searchRow.Show(false);
             header.Add(searchRow);
@@ -109,6 +119,15 @@ namespace Hlight.Debug.Hub
         {
             if (searchRow.Shown()) CloseSearch();
             else OpenSearch();
+        }
+
+        /// Xoá từ khoá và gõ tiếp ngay: trên máy, giữ phím xoá từng chữ là cách duy nhất trước đây.
+        private void ClearSearch()
+        {
+            searchInput.SetValueWithoutNotify(string.Empty);
+            clearSearch.Show(false);
+            Query = string.Empty;
+            searchInput.Focus();
         }
 
         private void CopySubtitle()
