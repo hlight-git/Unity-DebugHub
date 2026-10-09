@@ -89,10 +89,10 @@ namespace Hlight.Debug.Hub
             var favorites = new HashSet<string>(CommandCategoryFavorites.All, StringComparer.OrdinalIgnoreCase);
             bool IsFavorite(Row row) => row.Folder != null && favorites.Contains(row.Folder);
             var favoriteCount = rows.FindAll(IsFavorite).Count;
-            if (favoriteCount > 0) panel.AddText($"<color={Palette.FAVORITE}><b>Yêu thích</b></color>");
+            if (favoriteCount > 0) panel.AddHeading($"<color={Palette.FAVORITE}>Yêu thích</color>");
             foreach (var row in rows)
                 if (IsFavorite(row)) AddRow(panel, row, prefix, leaves, true);
-            if (favoriteCount > 0 && favoriteCount < rows.Count) panel.AddText($"<color={Palette.MUTED}><b>Tất cả</b></color>");
+            if (favoriteCount > 0 && favoriteCount < rows.Count) panel.AddHeading($"<color={Palette.MUTED}>Tất cả</color>");
             foreach (var row in rows)
                 if (!IsFavorite(row)) AddRow(panel, row, prefix, leaves, false);
         }

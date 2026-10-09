@@ -14,6 +14,7 @@
 - Bộ đo `hub.bench.rows <n>` / `hub.bench.log` / `hub.bench.memory` (chỉ ở nhánh thử).
 
 ### Thay đổi
+- Chữ dài (trang Trợ giúp, dòng log, stack trace, giá trị dưới nhãn) dùng Liberation Sans của TMP Essentials: nó nằm trong Resources nên build có TMP đã mang sẵn — không nặng thêm build, chỉ thêm một atlas động (~1 MB RAM) khi mở hub. Tiêu đề, tên row, nút, tiêu đề nhóm vẫn font của game. Project không có TMP Essentials thì như cũ.
 - Giao diện: nút mờ đi khi đang nhấn (row và nút `…` sáng nền); window neo phía trên, không còn nhảy chỗ khi đổi trang hay gõ tìm; ô tìm thẳng lề với row, có nút × xoá từ khoá, màu bôi chọn chữ theo theme; lựa chọn đang chọn có dấu ✓; nút `…` là icon, thẳng cột ở mọi loại row (cả row widget Block); thanh cuộn nổi, row trang dài rộng bằng trang ngắn (vùng chạm vẫn 40, chỉ con trượt nhận chạm); log một dòng không còn khoảng trống giữa nội dung và dòng giờ; nút back không nền như các nút công cụ; chữ nút Chạy căn giữa; dòng dưới tiêu đề là thư mục cha (trang nhập tham số cũng có). Bỏ biến theme `--hub-surface-raised`, `--hub-scroller` (không còn dùng).
 - Trang Live (và Refresh) vá row tại chỗ khi cấu trúc trang không đổi: không tạo / gỡ element mỗi nhịp, ô đang gõ không mất focus, callback theo node mới nhất; cấu trúc đổi thì dựng lại toàn bộ như cũ (spec ⑦).
 - Thứ tự vẽ của hub: bubble → ô password → panel → toast. Toast trên cùng như Canvas bản uGUI: hiện lúc panel mở (copy, lỗi nhập, kết quả `Stay`) không bị nền tối che, bấm vào là mở log chứ không đóng panel.

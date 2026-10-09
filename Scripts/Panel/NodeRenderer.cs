@@ -127,7 +127,7 @@ namespace Hlight.Debug.Hub
                 return;
             }
 
-            panel.AddText($"<b>{label}</b>");
+            panel.AddHeading(label);
             foreach (var child in node.Children()) Render(panel, child, run);
         }
 
