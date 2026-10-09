@@ -38,10 +38,8 @@ namespace Hlight.Debug.Hub
             entryGroup.Add(icon);
             var text = Part(entryGroup, "log-row__text");
             text.Add(message = Ui.NewLabel("log-row__message"));
-            message.style.unityFontDefinition = HubDocument.BodyFont;
             var line = Part(text, "log-row__meta-line");
             line.Add(meta = Ui.NewLabel("log-row__meta"));
-            meta.style.unityFontDefinition = HubDocument.BodyFont;
             repeatGroup = Part(line, "log-row__repeat");
             repeatGroup.Add(repeat = Ui.NewLabel("log-row__repeat-label"));
 

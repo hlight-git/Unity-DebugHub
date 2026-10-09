@@ -57,7 +57,7 @@ namespace Hlight.Debug.Hub
         /// từng mục khi đọc lướt.
         private static void Section(DebugHubPanel panel, string title, IEnumerable<string> lines)
         {
-            panel.AddHeading(title);
+            panel.AddText($"<b>{title}</b>");
             panel.AddText("<size=90%>" + string.Join("\n", lines.Select(line => $"–<indent=1.1em>{line}</indent>")) + "</size>");
         }
 
@@ -96,7 +96,7 @@ namespace Hlight.Debug.Hub
                     var entries = new List<DebugRegistry.Entry>();
                     Collect(all, row, Array.Empty<string>(), entries);
                     // Tên nhóm mờ, như tiêu đề nhóm ở Commands gốc: khác hẳn đường dẫn lệnh in đậm bên dưới.
-                    if (row.Folder != null) panel.AddHeading($"<color={Palette.MUTED}>{row.Folder}</color>");
+                    if (row.Folder != null) panel.AddText($"<color={Palette.MUTED}><b>{row.Folder}</b></color>");
                     panel.AddText(string.Join(GAP, entries.ConvertAll(Describe)));
                 }
             }, searchable: false);

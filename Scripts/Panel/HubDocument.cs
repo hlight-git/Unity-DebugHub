@@ -32,13 +32,6 @@ namespace Hlight.Debug.Hub
         private static FontAsset font;
         private static bool fontLoaded;
 
-        /// Font của chữ dài (trợ giúp, stack trace, log, giá trị): font game là font tiêu đề rất đậm, đọc đoạn dài mệt.
-        /// Lấy Liberation Sans của TMP Essentials — nằm trong Resources nên build có TMP nào cũng đã mang sẵn: dùng nó không
-        /// làm build nặng thêm (chỉ thêm một atlas động lúc mở hub). Project không có thì chữ dài vẽ bằng font game như cũ.
-        private const string BODY_FONT = "Fonts & Materials/LiberationSans SDF - Fallback";
-        private static FontAsset body;
-        private static bool bodyLoaded;
-
         private readonly VisualElement[] layers = new VisualElement[4];
         private PanelSettings shared;
 
@@ -47,23 +40,6 @@ namespace Hlight.Debug.Hub
         {
             font = null;
             fontLoaded = false;
-            body = null;
-            bodyLoaded = false;
-        }
-
-        /// Gán cho element chứa chữ dài; Null (không có font) = kế thừa font game từ gốc.
-        internal static StyleFontDefinition BodyFont
-        {
-            get
-            {
-                if (!bodyLoaded || ((object)body != null && !body))
-                {
-                    bodyLoaded = true;
-                    var tmp = Resources.Load<TMP_FontAsset>(BODY_FONT);
-                    body = tmp && tmp.sourceFontFile ? FontAsset.CreateFontAsset(tmp.sourceFontFile) : null;
-                }
-                return body ? new StyleFontDefinition(FontDefinition.FromSDFFont(body)) : new StyleFontDefinition(StyleKeyword.Null);
-            }
         }
 
         internal VisualElement Layer(HubLayer layer)

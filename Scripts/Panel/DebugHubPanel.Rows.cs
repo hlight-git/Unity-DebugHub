@@ -157,20 +157,14 @@ namespace Hlight.Debug.Hub
             Clickable("error", null, label, $"<color={Palette.BAD}>{LogText.Escape(label)}</color>", LogText.Escape(message),
                 null, out _);
 
-        internal Label AddText(string content) => AddText("text", content, HubDocument.BodyFont);
-
-        /// Tiêu đề nhóm (Node.Section, trang Trợ giúp): font game như nhãn row — chỉ chữ dài bên dưới đổi sang font đọc.
-        internal void AddHeading(string title) => AddText("heading", $"<b>{title}</b>", StyleKeyword.Null);
-
-        private Label AddText(string kind, string content, StyleFontDefinition font)
+        internal Label AddText(string content)
         {
             // Khoá theo vị trí: nội dung của dòng chữ thường chính là dữ liệu (bảng, trạng thái), cho vào khoá là nhịp nào
-            // cũng lệch. Tiêu đề và chữ thường khác kind: đổi chỗ cho nhau là cấu trúc đổi, font chỉ gán lúc dựng mới.
-            var row = Acquire(kind, "text", null, out var fresh);
+            // cũng lệch.
+            var row = Acquire("text", "text", null, out var fresh);
             if (fresh)
             {
                 row.label = Ui.NewLabel("row__label");
-                row.label.style.unityFontDefinition = font;
                 row.Add(row.label);
             }
             row.label.text = content;
@@ -430,8 +424,6 @@ namespace Hlight.Debug.Hub
             row.detail = Ui.NewLabel("row__detail", text);
             if (!compact)
             {
-                // Giá trị (số, tên object, đường dẫn) là chữ để đọc; số đếm ngắn cạnh chevron thì giữ font của nhãn.
-                row.detail.style.unityFontDefinition = HubDocument.BodyFont;
                 row.column.Add(row.detail);
                 row.AddToClassList("row--value");
                 return;
