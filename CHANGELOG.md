@@ -1,6 +1,6 @@
 # Changelog
 
-## Chưa phát hành (nhánh `uitk` — thử nghiệm, chưa chọn)
+## 4.0.0
 
 ### Phá vỡ tương thích
 - Lớp UI chạy UI Toolkit: prefab không còn Canvas / EventSystem nhúng; `HubDocument` (UIDocument) trên object gốc. Mọi thứ về nhìn ở `UI/DebugHub.uss`, đổi từ project qua ô **Theme Override**.
@@ -11,7 +11,6 @@
 ### Thêm
 - `DebugHubIcon.Symbol.Check`.
 - Mở rộng UI bằng widget (spec ⑥): `DebugWidget` (Create / Update / Release, `Inline` / `Block`), giữ nguyên instance qua các nhịp trang Live. Dựng sẵn `Node.Status`, `Node.Progress`, `Node.Bars`, `Node.Slider`; tự dựng `Node.Custom`, `Node.Widget`; `DebugHub.AddWidget`; `DebugHub.Register<T>` thay row mặc định theo kiểu. Row `Color` có ô màu. Class `hub-drag` cho phần tử tự kéo.
-- Bộ đo `hub.bench.rows <n>` / `hub.bench.log` / `hub.bench.memory` (chỉ ở nhánh thử).
 
 ### Thay đổi
 - Giao diện: nút mờ đi khi đang nhấn (row và nút `…` sáng nền); window neo phía trên, không còn nhảy chỗ khi đổi trang hay gõ tìm; ô tìm thẳng lề với row, có nút × xoá từ khoá, màu bôi chọn chữ theo theme; lựa chọn đang chọn có dấu ✓; nút `…` là icon, thẳng cột ở mọi loại row (cả row widget Block); thanh cuộn nổi, row trang dài rộng bằng trang ngắn (vùng chạm vẫn 40, chỉ con trượt nhận chạm); log một dòng không còn khoảng trống giữa nội dung và dòng giờ; nút back không nền như các nút công cụ; chữ nút Chạy căn giữa; dòng dưới tiêu đề là thư mục cha (trang nhập tham số cũng có). Bỏ biến theme `--hub-surface-raised`, `--hub-scroller` (không còn dùng).

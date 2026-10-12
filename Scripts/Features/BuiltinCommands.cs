@@ -68,7 +68,6 @@ namespace Hlight.Debug.Hub
                 DebugHub.RememberEntry(value);
                 repeat.Refresh();
             });
-            HubBench.Register(this);
             WidgetDemo.Register(this);
         }
 
