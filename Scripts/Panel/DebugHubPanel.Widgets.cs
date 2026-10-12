@@ -88,6 +88,9 @@ namespace Hlight.Debug.Hub
 
             var css = slot.Layout == WidgetLayout.Block ? "widget-block" : "widget";
             var row = Acquire(css, css, key, out var fresh);
+            // Lượt vá đã lệch: row là row tạm, Refresh sắp dựng lại. Đừng kéo element widget ra khỏi row đang hiện sang row
+            // tạm — mỗi nhịp lệch là một cặp Detach/Attach vô ích cho widget.
+            if (patching && patchFailed) return;
             if (fresh)
             {
                 Column(row, row);

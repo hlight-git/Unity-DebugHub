@@ -305,7 +305,7 @@ namespace Hlight.Debug.Hub
 
         private void OnAuthenticationInputFieldSubmitted(string input)
         {
-            // Ẩn ô là rời ô — bắn chốt lần nữa; cờ này chặn lần thứ hai.
+            // Enter rồi rời ô là hai lần chốt (HidePassword cũng rời ô); cờ này chặn lần thứ hai.
             if (!askingPassword) return;
             if (!string.IsNullOrEmpty(password) && input == password)
             {
@@ -313,15 +313,23 @@ namespace Hlight.Debug.Hub
                 return;
             }
             askingPassword = false;
-            PasswordField.Show(false);
+            HidePassword();
             if (!string.IsNullOrEmpty(input)) panel.ShowResult("Sai mật khẩu.", true);
+        }
+
+        /// display:none không lấy focus đi: không Blur thì ô ẩn vẫn giữ focus (phím gõ tiếp vào ô vô hình, bàn phím ảo có
+        /// thể còn nằm đó). Gọi sau khi đã hạ askingPassword — Blur bắn chốt lần nữa.
+        private void HidePassword()
+        {
+            PasswordField.Blur();
+            PasswordField.Show(false);
         }
 
         private void AcceptAuthentication()
         {
             askingPassword = false;
             PasswordField.value = string.Empty;
-            PasswordField.Show(false);
+            HidePassword();
             Remember();
             Visible = true;
             RememberEntry(true);

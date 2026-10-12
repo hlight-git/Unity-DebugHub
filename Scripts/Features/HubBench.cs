@@ -36,6 +36,8 @@ namespace Hlight.Debug.Hub
 
         internal static void Register(MonoBehaviour owner)
         {
+            // Số "Main Thread"/GC chỉ có ở Editor và Development Build; bản store không có gì để đo, cũng không được lộ lệnh.
+            if (!UnityEngine.Debug.isDebugBuild) return;
             DebugHub.Add<int>(owner, "hub.bench.rows", "Đo: làm mới một trang n row mỗi frame.",
                 n => owner.StartCoroutine(Rows(n)), "n");
             DebugHub.Add(owner, "hub.bench.log", "Đo: cuộn trang Log đầy 4 MB từ đầu tới cuối.",

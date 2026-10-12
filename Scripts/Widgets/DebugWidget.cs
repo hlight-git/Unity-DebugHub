@@ -16,7 +16,8 @@ namespace Hlight.Debug.Hub
     /// trong Create bằng `element.schedule.Execute(…).Every(ms)`.
     ///
     /// Nhịp 0.25 s chỉ có ở trang Live: folder `live: true` (`AddFolder(…, live: true)`, `Node.Folder(…, live: true)`). Cây
-    /// Commands không Live: widget của `DebugHub.AddWidget` ở đó cập nhật lúc mở trang và sau mỗi lệnh chạy.
+    /// Commands không Live: widget của `DebugHub.AddWidget` ở đó chỉ cập nhật lúc trang dựng lại (mở trang, quay lại,
+    /// tìm) — chạy lệnh xong không tự làm mới. Cần số sống thì đặt widget trong folder Live.
     ///
     /// Đặt lớp con vào trang: `Node.Widget("Heatmap", () => new HeatmapWidget(…))` trong folder, hoặc
     /// `DebugHub.AddWidget(owner, "stats.heatmap", "mô tả", () => new HeatmapWidget(…))` trong cây Commands.

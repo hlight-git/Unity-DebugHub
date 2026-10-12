@@ -173,7 +173,8 @@ namespace Hlight.Debug.Hub
 
         private void OnPointerDown(PointerDownEvent e)
         {
-            if (pressing) return;
+            // Chỉ nút chính (chạm/bút cũng là 0): như Button.onClick bản uGUI — chuột phải/giữa không mở hub, không kéo.
+            if (pressing || e.button != 0) return;
             pressing = true;
             pressId = e.pointerId;
             pressAt = e.position;

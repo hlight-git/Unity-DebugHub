@@ -57,8 +57,10 @@ namespace Hlight.Debug.Hub
                 value.text = ProgressWidget.Number(amount);
             }
 
-            more.Show(items.Count > MaxLines);
-            more.text = $"… còn {items.Count - MaxLines}";
+            var overflow = items.Count > MaxLines;
+            more.Show(overflow);
+            // Trang Live gọi 4 lần/giây: không dựng chuỗi cho dòng đang ẩn.
+            if (overflow) more.text = $"… còn {items.Count - MaxLines}";
         }
 
         private (VisualElement, Label, VisualElement, Label) NewLine()
