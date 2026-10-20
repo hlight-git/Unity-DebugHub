@@ -30,13 +30,6 @@ namespace Hlight.Debug.Hub.Tests
         private static readonly (string Name, Action<DebugHubPanel> Arrange, Action<DebugHubPanel> Then)[] Scenes =
         {
             ("root", panel => panel.ShowFromRoot(CommandsPage.Root()), null),
-            ("root-recent", panel =>
-            {
-                panel.ShowFromRoot(CommandsPage.Root());
-                TestPanel.ClickRowContaining(panel, "shots");
-                TestPanel.ClickRowContaining(panel, "run");
-                panel.ShowFromRoot(CommandsPage.Root());
-            }, null),
             ("params", panel =>
             {
                 panel.ShowFromRoot(CommandsPage.Root());
@@ -89,6 +82,14 @@ namespace Hlight.Debug.Hub.Tests
             }, null),
             ("bubble", ShowBubble, panel => DockBubble(panel, 12, 0, 3)),
             ("bubble-99", ShowBubble, panel => DockBubble(panel, 12, 3, 120)),
+            // Cuối cùng: chạy một lệnh là gốc Lệnh có mục "Vừa chạy" — cảnh trước bấm "shots" sẽ trúng dòng đó.
+            ("root-recent", panel =>
+            {
+                panel.ShowFromRoot(CommandsPage.Root());
+                TestPanel.ClickRowContaining(panel, "shots");
+                TestPanel.ClickRowContaining(panel, "run");
+                panel.ShowFromRoot(CommandsPage.Root());
+            }, null),
         };
 
         private static int scene;

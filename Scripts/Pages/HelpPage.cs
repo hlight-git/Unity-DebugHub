@@ -64,7 +64,7 @@ namespace Hlight.Debug.Hub
             panel.AddText("<size=90%>" + string.Join("\n", lines.Select(line => $"–<indent=1.1em>{line}</indent>")) + "</size>");
         }
 
-        /// Bảng tra address (README › Advanced). Bấm một dòng là copy ví dụ để sửa rồi dán vào Objects › Nhập address….
+        /// Bảng tra address (README › Objects và Duyệt). Bấm một dòng là copy ví dụ để sửa rồi dán vào Objects › Nhập address….
         internal static DebugPage AddressSyntax()
         {
             return new DebugPage("Cú pháp address", panel =>

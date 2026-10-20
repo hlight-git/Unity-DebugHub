@@ -91,15 +91,15 @@ Mặc định: `ActionNode` → đóng panel; `ValueNode` → ở lại; node do
 | `ValueNode` | có `Options` (`Node.Choice`) và setter | row chọn trong danh sách lấy lúc dựng trang |
 | `ValueNode` | kiểu khai báo đã `DebugHub.Register<T>` | widget đã đăng ký (vẫn có `…`) |
 | `ValueNode` | `Get()` ra null (kể cả fake-null), trừ `string`/`int?`… có setter | row `null`, có nút `…` |
-| `ValueNode` | giá trị đơn (số, bool, enum, vector, `int?`…), `Set == null` | giá trị căn phải, **bấm = copy** |
+| `ValueNode` | giá trị đơn (số, bool, enum, vector, `int?`…), `Set == null` | giá trị cùng dòng bên phải nhãn (≤ 16 ký tự; dài hơn thì dưới nhãn), **bấm = copy** |
 | `ValueNode` | `bool` có setter | switch |
-| `ValueNode` | enum không `[Flags]` có setter | row chọn giá trị (page chọn) |
-| `ValueNode` | giá trị đơn có setter | field tại chỗ, chốt bằng `onEndEdit` |
+| `ValueNode` | enum không `[Flags]` có setter | row chọn: giá trị đang chọn bên phải + `›` (page chọn) |
+| `ValueNode` | giá trị đơn có setter | ô nhập tại chỗ, chốt bằng `onEndEdit`; số / ký tự nằm cùng dòng bên phải nhãn, chuỗi và kiểu khác xếp dưới |
 | `ValueNode` | còn lại (object, collection, `GameObject`…) | row nav → member/phần tử |
-| `ActionNode` | không tham số | row chạy ngay |
-| `ActionNode` | có tham số (hoặc awaitable) | row nav → page nhập liệu + nút **Chạy** |
-| `FolderNode` | `Inline == false` | row nav, không gọi `Children` |
-| `FolderNode` | `Inline == true` | tiêu đề + con dựng tại chỗ |
+| `ActionNode` | không tham số | ô đầu ▶, tên accent: chạy ngay (`.Confirms()`: ô đầu thùng rác, tên đỏ) |
+| `ActionNode` | có tham số (hoặc awaitable) | ô đầu ▶ + `›` → page nhập liệu, nút **Chạy** ở footer |
+| `FolderNode` | `Inline == false` | ô đầu thư mục + `›`, không gọi `Children` |
+| `FolderNode` | `Inline == true` | tiêu đề mục + con dựng tại chỗ |
 | `WidgetNode` | | row widget (`Node.Status/Progress/Bars/Slider/Custom/Widget`, `DebugHub.AddWidget`) |
 | `TextNode` | | chữ theo `Style` |
 
@@ -117,7 +117,7 @@ Row `Color` (bậc 0) có ô màu cạnh giá trị / ô nhập.
 
 Tách tham số bằng `DebugValues.SplitArguments`: quote và ngoặc (lồng được) là một đối số.
 
-`$ten` trong đối số là biến (xem Advanced); chuỗi thật bắt đầu bằng `$` viết `$$`.
+`$ten` trong đối số là biến (xem Objects và Duyệt); chuỗi thật bắt đầu bằng `$` viết `$$`.
 
 ### Ẩn nhanh cả hub
 
@@ -176,13 +176,17 @@ Luật:
 
 ## Panel
 
-Một panel duy nhất điều hướng theo stack. Bấm nền ngoài = đóng (giữ stack, mở lại về đúng trang); `‹` = lùi một tầng; `×` = đóng. Gốc panel là cây command: path tách theo `.` thành cây trang (`prefs.set.int` → `Commands › prefs › set › int`). Cả hub là một UIDocument (component HubDocument trên object gốc), dựng bằng C#; mọi thứ về nhìn ở UI/DebugHub.uss.
+Một panel duy nhất, bốn **tab** ở đáy window: **Lệnh · Log · Objects · Duyệt**. Mỗi tab một stack: đổi tab rồi quay lại là về đúng trang cũ của tab đó, bấm tab đang mở là về gốc tab. Bấm nền ngoài = đóng (giữ tab và stack, mở lại về đúng trang); `‹` = lùi một tầng; `×` = đóng. Gốc tab Lệnh là cây command: path tách theo `.` thành cây trang (`prefs.set.int` → `Commands › prefs › set › int`). Cả hub là một UIDocument (component HubDocument trên object gốc), dựng bằng C#; mọi thứ về nhìn ở `UI/*.uss` (chỉ mục `UI/DebugHub.uss`).
+
+- Row liền nhau thành một khối nền chung (vạch ngăn giữa, bo góc đầu/cuối khối) — chỉ là class (`row--grouped/-start/-end`), cây element vẫn phẳng. Tiêu đề mục (`AddSection`), dòng chữ và nút chính tách khối.
+- Trang tác vụ (nhập tham số, xác nhận, Gán, Lưu biến, Nhập address) có nút chính ghim ở **footer** và ẩn tab bar; trang khác cao cố định để tab bar đứng yên. Xác nhận: `Huỷ` bên trái, `Chạy` đỏ bên phải. Trang tham số: ô sai thì lỗi hiện ngay dưới ô và `Chạy` mờ; dòng **Lệnh sẽ chạy** là đúng chuỗi `DebugHub.Execute` nhận.
 
 - Entry bubble (như chat head Messenger): thả tay là bubble trôi theo đà rồi dính mép trái/phải gần điểm dừng — điểm dừng = chỗ nhấc tay + vận tốc × `momentum` (mặc định 0.18s, chỉnh ở Inspector). Thả nhẹ về mép gần, hất mạnh sang mép kia; dừng tay rồi mới nhấc thì không trôi. Kéo vào nút X ở đáy là bị hút vào, thả ra để ẩn hub.
-- Header: kính lúp (tìm), thanh điều chỉnh (công cụ/Advanced), `?` (trợ giúp) và Log — ba nút sau chỉ ở Commands gốc. Tiêu đề dài thì cắt bằng `…`.
+- Header một hàng: `‹`, cột tiêu đề (dòng nhỏ phía trên là đường dẫn / address — bấm cả cột là copy), kính lúp (tìm), `…` (trang Log), `?` (trợ giúp, chỉ gốc Lệnh), `×`. Gốc Lệnh có ô tìm luôn mở. Tiêu đề dài thì cắt bằng `…`.
 - Trợ giúp (`?`): ghi chú của game (`DebugHub.Notes.Add(...)`, chỉ hiện khi có), hai trang tra **Tất cả lệnh** (cùng thứ tự cây Commands, kèm kiểu tham số và mô tả; không gọi getter) và **Cú pháp address** (bấm một dòng là copy ví dụ), rồi cách mở / ẩn hub, cách đọc một dòng, header và nút nổi. Cách mở hub đọc từ chính các trigger đang gắn: trigger tự viết override `Hint` để có dòng của mình (null = không nhắc).
 - Thứ tự mỗi tầng, như `MenuItem` của Unity: `.Priority(n)` nhỏ lên trước; thư mục đứng ở priority nhỏ nhất trong nó; thư mục và lệnh xen nhau theo priority. Trùng priority thì thư mục trước, thư mục theo tên, lệnh theo thứ tự đăng ký. Kết quả tìm không theo priority. Không có đường kẻ ngăn nhóm như menu Unity.
-- Category gốc có nút sao: sao đặc = yêu thích, được đưa lên nhóm **Yêu thích** (cùng luật thứ tự ở trên), lưu PlayerPrefs.
+- Category gốc có nút sao ở đầu row: sao đặc = yêu thích, được đưa lên nhóm **Yêu thích** (cùng luật thứ tự ở trên), lưu PlayerPrefs.
+- Gốc Lệnh có mục **Vừa chạy**: 3 lệnh chạy gần nhất (nhớ 5, chỉ trong RAM), kèm "vừa xong / N phút trước" và lỗi nếu có; bấm là chạy lại qua đúng cửa (lệnh `.Confirms()` vẫn hỏi lại).
 - Tìm ở một trang command chỉ lọc nhánh đó; ở gốc là toàn registry. Không quét vào `FolderNode` động. Trang có list riêng (member, type, instance, Objects) tự lọc list của nó.
 - Danh sách dài chia trang 40 mục.
 - Giá trị hiển thị là dữ liệu của game nên được bọc `<noparse>`; description do code viết thì vẫn dùng rich text (cùng bộ tag với TMP: `<size=80%>`…).
@@ -207,7 +211,7 @@ Một panel duy nhất điều hướng theo stack. Bấm nền ngoài = đóng 
 
 ### Dòng kết quả
 
-Log mà command in ra trong lúc chạy hiện ở dòng nổi dưới đáy (ngoài panel), chỉ với node có `ShowsResult` (mặc định = `Dismiss == Stay`, ghi đè bằng `.Reports()`/`.Silent()`). Lỗi luôn hiện. Dài quá thì cắt (không cắt giữa một tag); bấm để mở trang log tại vạch của chính lần chạy đã tạo dòng đó (dòng không do command tạo — copy, lỗi nhập — mở ở cuối log).
+Log mà command in ra trong lúc chạy hiện ở dòng nổi dưới đáy (ngoài panel), chỉ với node có `ShowsResult` (mặc định = `Dismiss == Stay`, ghi đè bằng `.Reports()`/`.Silent()`). Lỗi luôn hiện. Dòng có icon ✓/✕ và chữ **Log ›**; dài quá thì cắt (không cắt giữa một tag); bấm để mở tab Log tại vạch của chính lần chạy đã tạo dòng đó (dòng không do command tạo — copy, lỗi nhập — mở ở cuối log), stack của tab Lệnh giữ nguyên.
 
 ### Đổi style từ project
 
@@ -217,18 +221,22 @@ Kéo một USS của project vào ô **Theme Override** của `HubDocument` (obj
 .hub { --hub-accent: #FFB86B; --hub-row-height: 160px; }
 ```
 
-Danh sách biến ở đầu `UI/DebugHub.uss`. Màu nằm **trong chuỗi** rich text (xanh/vàng/đỏ của dòng log, description) ở `Palette.cs`, không ghi đè được bằng USS.
+Danh sách biến ở `UI/Tokens.uss` — nơi duy nhất có màu literal của package. Màu nằm **trong chuỗi** rich text (`<color=…>` của dòng lỗi, tiêu đề trang log, frame engine, đoạn tô khi tìm) cũng đọc lại từ chính các biến đó (`Palette`, mỗi lần style của gốc resolve), nên ghi đè `--hub-bad`, `--hub-warn`… là đổi luôn.
+
+- Project chạy **Linear** color space thì UI Toolkit trộn alpha tuyến tính: nền `rgba` vài phần trăm hiện đậm hơn hẳn mong đợi. Nền "nhạt theo mức" (`--hub-*-soft`, `--hub-log-*-row`) vì vậy là màu đặc trộn sẵn trên `--hub-surface`.
+- Cỡ chữ `--hub-font` / `--hub-font-detail` có hai bộ: 54/46 với font game, 48/40 khi gốc có class `hub--system-font` (xem Font). Ghi đè cho cả hai: `.hub, .hub--system-font { --hub-font: …; }`.
 
 ### Font
 
-Package **không mang font**. Lúc dựng, hub lấy TTF nguồn của `TMP_Settings.defaultFontAsset` (font game) và tạo một `FontAsset` của TextCore cho UI Toolkit — font mặc định phải là **Dynamic** (giữ TTF); không thì hub cảnh báo và dùng font của theme. Điều kiện để hiện đúng:
+Package **không mang font**. Hai nguồn, đều 0 byte build:
 
-- Font mặc định có tiếng Việt và `› ‹ … – — ×` (hub chỉ dùng đúng các ký tự này ngoài chữ cái; icon là hình vẽ vector). Kiểm bằng `FontEngine.TryGetGlyphIndex` trên TTF nguồn.
-- Hub giữ một atlas động riêng cho font này (UI Toolkit không đọc `TMP_FontAsset`).
+- **Font game** — TTF nguồn của `TMP_Settings.defaultFontAsset`, tạo một `FontAsset` của TextCore cho UI Toolkit (font mặc định phải là **Dynamic**, giữ TTF; không thì hub cảnh báo và dùng font của theme). Luôn dùng cho tiêu đề header. Cần có tiếng Việt và `› ‹ … – — ×`.
+- **Font hệ điều hành** cho chữ nội dung (row, log, ô nhập) khi `HubDocument › System Font` bật (mặc định): thử lần lượt Roboto (Android), SF Pro Text / Helvetica Neue (iOS, macOS), Segoe UI (Windows), Noto Sans (Linux) — chỉ họ máy có (`Font.GetOSInstalledFontNames`); font game làm fallback cho glyph thiếu. Không họ nào có thì mọi chữ dùng font game như trước. **Chưa kiểm trên máy Android/iOS thật** — trượt thì tắt ô System Font.
+- Hub giữ atlas động riêng cho các font này (UI Toolkit không đọc `TMP_FontAsset`).
 
 ## Trang Log
 
-Nút Log ở header Commands gốc (kèm chấm đỏ số lỗi chưa xem). Nút nổi (entry) là ô đếm log mới chưa xem theo loại — Log / Cảnh báo / Lỗi, như IngameDebugConsole: luôn hiện ba số (số 0 mờ đi), cỡ cố định đủ cho `99+` để không lệch khỏi mép đang dính; bấm vẫn mở cây command; mở trang log là về 0. Bộ ghi (`LogRecorder`) chạy từ lúc khởi động trên máy được ghi (xem **Mở khoá**), giữ tối đa 4 MB chuỗi trong RAM, không ghi file (4 MB là ngân sách **chuỗi**: mảng ring + một `LogItem` mỗi log nằm ngoài con số đó, nên với log rất ngắn bộ nhớ thật trên máy tester có thể lên ~15–20 MB); máy không được ghi thì không đăng ký callback nào, chi phí 0. Đầu danh sách luôn nói ghi từ lúc nào và đã bỏ bao nhiêu log cũ.
+Tab Log ở đáy panel (kèm chấm đỏ số lỗi chưa xem, thấy từ mọi trang). Nút nổi (entry) là ô đếm log mới chưa xem theo loại — Log / Cảnh báo / Lỗi, như IngameDebugConsole: luôn hiện ba số (số 0 mờ đi), cỡ cố định đủ cho `99+` để không lệch khỏi mép đang dính; bấm vẫn mở cây command; mở trang log là về 0. Bộ ghi (`LogRecorder`) chạy từ lúc khởi động trên máy được ghi (xem **Mở khoá**), giữ tối đa 4 MB chuỗi trong RAM, không ghi file (4 MB là ngân sách **chuỗi**: mảng ring + một `LogItem` mỗi log nằm ngoài con số đó, nên với log rất ngắn bộ nhớ thật trên máy tester có thể lên ~15–20 MB); máy không được ghi thì không đăng ký callback nào, chi phí 0. Đầu danh sách luôn nói ghi từ lúc nào và đã bỏ bao nhiêu log cũ.
 
 - Panel giữ chiều cao tối đa cố định ở trang log và trang chi tiết, khỏi nhảy mỗi lần có log mới.
 - Chip Log / Cảnh báo / Lỗi bật tắt từng loại; số đếm là tổng, không đổi theo ô tìm. Chip Gộp (mặc định tắt) gộp log trùng (cùng loại, nội dung, stack) tại vị trí lần đầu, hàng ghi `×N`.
@@ -237,7 +245,8 @@ Nút Log ở header Commands gốc (kèm chấm đỏ số lỗi chưa xem). Nú
 - Đang ở đáy thì bám theo log mới; cuộn lên thì hiện "N log mới".
 - Bấm hàng → trang chi tiết: nội dung đầy đủ (quá 4000 ký tự thì cắt khi hiện, Copy vẫn lấy đủ), stack từng frame (game sáng, engine mờ; kiểu đối số rút gọn, bỏ namespace), dòng phụ `HH:mm:ss.fff` (log gộp: `HH:mm:ss.fff – ×N, cuối HH:mm:ss`). Thanh **‹ Trước / Copy / Sau ›** ghim ở đáy window, ngoài vùng cuộn: Copy lấy nội dung kèm stack gốc, Trước/Sau đi qua các log của bộ lọc hiện tại.
 - `…`: Copy tất cả (theo bộ lọc, quá 500k ký tự giữ phần mới nhất), Gửi qua message (khi có Messenger, xem **Báo lỗi và message**), Xoá (ẩn mọi log tới lúc này; dòng đầu danh sách thành "đã ẩn N log, bấm để hiện lại", danh sách trống thì ghi "Đã xoá – chưa có log mới").
-- Nội dung log là dữ liệu game: vào nhãn qua `<noparse>` (TextCore của UI Toolkit đọc cùng bộ tag rich text với TMP), và mọi `</` trong dữ liệu bị chèn ký tự zero-width để không tag đóng nào thoát ra được. Ký tự font không có (`→`, emoji…) hiện thành `?` thay vì ô trống; hub tra trên chính font của hub (dựng từ TTF của font TMP mặc định, không có fallback — ký tự chỉ fallback TMP mới có cũng thành `?`), glyph mới nạp vào atlas của font hub, không đụng atlas TMP của game. Copy và tìm vẫn trên chuỗi gốc.
+- Nội dung log là dữ liệu game: vào nhãn qua `<noparse>` (TextCore của UI Toolkit đọc cùng bộ tag rich text với TMP), và mọi `</` trong dữ liệu bị chèn ký tự zero-width để không tag đóng nào thoát ra được. Ký tự font không có (`→`, emoji…) hiện thành `?` thay vì ô trống; hub tra trên chính font đang vẽ (font OS kèm fallback font game, hoặc font game — không tra fallback của TMP), glyph mới nạp vào atlas của font hub, không đụng atlas TMP của game. Copy và tìm vẫn trên chuỗi gốc.
+- Chip lọc: bật = nền theo mức (Unity / Gộp bật = viền accent), tắt = viền xám. Row cảnh báo / lỗi có vạch màu ở mép trái. Trang chi tiết: frame engine liền nhau gộp thành một dòng "N frame engine", bấm là mở hết (nhớ trong phiên).
 
 ### Logcat (Android)
 
@@ -303,9 +312,9 @@ public class ApiBugReporter : BugReporter
 - Bấm Gửi: panel đóng, dòng kết quả "Đang gửi…" rồi kết quả. Mỗi kênh một lần gửi một lúc. Không vào nút repeat. Hub đang ẩn thì kết quả chỉ vào log.
 - API thêm trường: sửa payload / `Fields()` / `Send` của class con. Package chỉ đổi khi API cần thứ chỉ hub có (ảnh/video) — lúc đó thêm field vào `BugReport`, class con cũ không vỡ.
 
-## Advanced
+## Objects và Duyệt
 
-Mở bằng nút công cụ: **Objects** (address đã ghim + biến `$`) và **Duyệt** (Assembly → Type → Instance → member).
+Hai tab: **Objects** (address đã ghim + biến `$`) và **Duyệt** (Assembly → Type → Instance → member).
 
 ### Address
 
@@ -367,7 +376,7 @@ Debugger của SDK khác (vd `sdk.zego`) do game tự đăng ký.
 
 ## Trần đã biết
 
-- **IL2CPP managed code stripping**: Advanced và SDK row chạy bằng reflection. Mức stripping mặc định (Minimal) không strip code của assembly game/SDK; ở Medium/High, member không ai gọi tĩnh có thể bị strip — Advanced báo "không tìm thấy", SDK row biến mất. Package cố ý không mang `link.xml` (giữ code = build nặng thêm); cần thì thêm qua `IUnityLinkerProcessor`.
+- **IL2CPP managed code stripping**: Objects/Duyệt và SDK row chạy bằng reflection. Mức stripping mặc định (Minimal) không strip code của assembly game/SDK; ở Medium/High, member không ai gọi tĩnh có thể bị strip — Duyệt báo "không tìm thấy", SDK row biến mất. Package cố ý không mang `link.xml` (giữ code = build nặng thêm); cần thì thêm qua `IUnityLinkerProcessor`.
 - **Log trước khi mở khoá**: phiên mở khoá lần đầu trên máy không phải bản nội bộ chỉ có log từ lúc mở khoá.
 - **Project tắt log Unity** (ví dụ `PRODUCTION` của com.hlight.logging) thì hub không có log để hiện, kể cả dòng kết quả của command — hub không còn bật tạm logger. Báo lỗi / message: `Logs` rỗng; "Đang gửi…", "Đang gửi lần trước…" và kết quả về ngay không hiện (đi qua log của lệnh) — bấm Gửi lúc kênh đang bận thì panel chỉ đóng. Kết quả về sau và lỗi ngay vẫn hiện.
 - **Dấu hiệu mạng công ty** phụ thuộc trang/IP của văn phòng: đổi thì sửa Inspector, theo build kế tiếp.

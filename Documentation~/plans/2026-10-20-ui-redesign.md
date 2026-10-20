@@ -67,6 +67,9 @@ với phase trước — dừng ở phase nào cũng không dở dang.
   ở `CommandsPage.RunNow`; gốc Commands có mục "Vừa chạy" (▶ chạy lại / thùng rác đỏ nếu `.Confirms()`, mô tả "vừa xong ·
   lỗi…") rồi "Tất cả". Bấm = `CommandsPage.Run` (vẫn qua xác nhận). `TestPanel.Build` xoá danh sách (static). +6 test.
   543/543. HubShots thêm cảnh `root-recent`.
+- **P9 (phần không cần máy) xong** 2026-10-20: ảnh `reports/redesign/after/` + 6 ảnh ghép `compare-*.jpg`, báo cáo
+  `reports/redesign.md` (đo theo T1–T6); README (bảng row, Panel/tab, theme, font, log, "Objects và Duyệt"), CHANGELOG
+  5.0.0, `package.json` 5.0.0. 543/543. **Còn:** cổng máy thật của P7 + checklist máy thật của P9 (xem cuối báo cáo).
 
 ## P0 — Mốc (0.25 ngày)
 
