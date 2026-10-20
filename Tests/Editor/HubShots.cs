@@ -41,6 +41,12 @@ namespace Hlight.Debug.Hub.Tests
                 panel.ShowFromRoot(CommandsPage.Root());
                 TestPanel.ClickRowContaining(panel, "shots");
             }, null),
+            ("confirm", panel =>
+            {
+                panel.ShowFromRoot(CommandsPage.Root());
+                TestPanel.ClickRowContaining(panel, "shots");
+                TestPanel.ClickRowContaining(panel, "wipe");
+            }, null),
             ("member", panel => panel.ShowFromRoot(BrowsePage.At("#UnityEngine.Camera[0]", "Camera")), null),
             ("help", panel => panel.ShowFromRoot(HelpPage.Build()), null),
             ("log", panel =>

@@ -43,6 +43,11 @@ với phase trước — dừng ở phase nào cũng không dở dang.
   trang có footer; trang không footer cao cố định 85% (`ApplyChrome` sau dựng/vá). Chấm đỏ lỗi trên tab Log (ẩn khi đang
   ở tab Log). Repeat lệnh `.Confirms()` chuyển về tab Lệnh trước. Test: `TabsTests` (7) thay `AdvancedPageTests`; test
   chiều cao window dùng trang có footer. 534/534. Ảnh `reports/redesign/p3/` (ảnh log chụp trước khi ẩn chấm đỏ ở tab Log).
+- **P4 xong** 2026-10-20: nút chính của Params / Xác nhận (Commands + Inspect) / Gán / Lưu biến / Nhập address xuống footer
+  (`ShowBar`); `DebugHubBar` ẩn nút phụ không có chữ, biến thể `danger`, `SetPrimaryEnabled`. Trang tham số: nút Chạy mờ khi
+  còn ô sai (kiểu kiểm được ngay), dòng "Lệnh sẽ chạy" mã hoá như nút repeat ghi. Ô rộng có `row.error` dưới ô. Chưa làm:
+  chip kiểu cạnh nhãn (placeholder đã ghi kiểu), copy dòng "Lệnh sẽ chạy". `TestPanel.ClickRowContaining` bấm cả nút footer.
+  535/535. Ảnh `reports/redesign/p4/` (+ cảnh `confirm`).
 
 ## P0 — Mốc (0.25 ngày)
 

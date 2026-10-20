@@ -177,12 +177,13 @@ namespace Hlight.Debug.Hub
             {
                 // Đối số là chữ người dùng gõ: qua Escape.
                 page.AddText($"Xác nhận: <b>{LogText.Escape($"{entry.Path} {string.Join(" ", values)}")}</b>");
-                page.AddPrimary("Chạy", () =>
+                if (!string.IsNullOrEmpty(entry.Node.Description)) page.AddText(entry.Node.Description);
+                // Huỷ bên trái, Chạy màu phá bên phải: hai nút ghim đáy, không lẫn vào nội dung.
+                page.ShowBar("Huỷ", page.Pop, "Chạy", () =>
                 {
                     page.Pop();
                     RunNow(page, entry, values);
-                });
-                page.AddButton("Huỷ", page.Pop);
+                }, null, null, danger: true);
             }, searchable: false));
         }
 

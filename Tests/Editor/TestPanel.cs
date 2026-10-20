@@ -55,6 +55,8 @@ namespace Hlight.Debug.Hub.Tests
             return text;
         }
 
+        /// Bấm row có chữ chứa <paramref name="fragment"/>; không row nào thì bấm nút footer đang hiện có chữ đó (nút chính
+        /// của trang tác vụ: Chạy, Huỷ, Gán… nằm ở footer từ spec ⑧).
         public static void ClickRowContaining(DebugHubPanel panel, string fragment)
         {
             foreach (var row in Rows(panel))
@@ -63,7 +65,27 @@ namespace Hlight.Debug.Hub.Tests
                 Click(row.button);
                 return;
             }
+            foreach (var button in FooterButtons(panel))
+            {
+                if (!button.text.Contains(fragment) || !button.enabledSelf) continue;
+                Click(button);
+                return;
+            }
             Assert.Fail($"không thấy row nào chứa \"{fragment}\"");
+        }
+
+        /// Nút footer đang hiện (trái → phải). Footer ẩn thì rỗng.
+        public static List<Button> FooterButtons(DebugHubPanel panel)
+        {
+            var buttons = new List<Button>();
+            var footer = Find<VisualElement>(panel, "Footer");
+            if (footer == null || !footer.Shown()) return buttons;
+            foreach (var name in new[] { "Previous", "Primary", "Next" })
+            {
+                var button = footer.Q<Button>(name);
+                if (button != null && button.Shown()) buttons.Add(button);
+            }
+            return buttons;
         }
 
         /// Đọc một field private của panel mà không mở nó ra public chỉ vì test.

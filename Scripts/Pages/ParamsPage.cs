@@ -1,4 +1,5 @@
 using System;
+using System.Text;
 
 namespace Hlight.Debug.Hub
 {
@@ -14,6 +15,8 @@ namespace Hlight.Debug.Hub
             return new DebugPage(node.Label, panel =>
             {
                 var values = DebugRegistry.ArgsFor(node);
+                var path = DebugRegistry.PathOf(node);
+                UnityEngine.UIElements.Label preview = null;
 
                 if (!string.IsNullOrEmpty(node.Description)) panel.AddText(node.Description);
 
@@ -25,6 +28,8 @@ namespace Hlight.Debug.Hub
                     {
                         values[index] = value;
                         DebugRegistry.StoreArgs(node, values);
+                        if (preview != null) preview.text = Preview(path, node, values);
+                        panel.SetBarPrimaryEnabled(Valid(node, values));
                     }, allowVars: true);
                 }
 
@@ -35,7 +40,15 @@ namespace Hlight.Debug.Hub
                         "Tắt thì chỉ gọi rồi thôi, in ra chính object Task/UniTask.");
                 }
 
-                panel.AddPrimary("Chạy", () =>
+                // Đúng chuỗi DebugHub.Execute nhận: thấy trước lệnh sắp chạy, và học luôn cú pháp gõ tay. Node con của
+                // folder động không có path thì không có dòng này.
+                if (path != null)
+                {
+                    panel.AddSection("Lệnh sẽ chạy");
+                    preview = panel.AddText(Preview(path, node, values));
+                }
+
+                panel.ShowBar(null, null, "Chạy", () =>
                 {
                     for (var i = 0; i < values.Length; i++)
                     {
@@ -44,8 +57,39 @@ namespace Hlight.Debug.Hub
                         return;
                     }
                     run(node, (string[])values.Clone());
-                });
+                }, null, null);
+                panel.SetBarPrimaryEnabled(Valid(node, values));
             }, searchable: false, subtitle: FolderOf(node));
+        }
+
+        /// Ô nào kiểm được ngay (số, enum, vector…) mà sai thì chưa cho chạy. Kiểu cần quét scene (GameObject, Component)
+        /// chỉ kiểm lúc bấm Chạy, như ô nhập.
+        private static bool Valid(ActionNode node, string[] values)
+        {
+            for (var i = 0; i < values.Length; i++)
+            {
+                var type = node.Parameters[i].Type;
+                if (!DebugValues.IsInlineValue(type)) continue;
+                if (!DebugValues.TryParse(values[i], type, out _, out _, allowVars: true)) return false;
+            }
+            return true;
+        }
+
+        /// Giá trị parse được thì mã hoá như nút repeat ghi (quote, escape); `$biến` và giá trị còn sai thì hiện nguyên chữ
+        /// đang gõ — dòng này là để đọc, không phải để chạy lại.
+        private static string Preview(string path, ActionNode node, string[] values)
+        {
+            var line = new StringBuilder(path);
+            for (var i = 0; i < values.Length; i++)
+            {
+                var text = values[i] ?? string.Empty;
+                var type = node.Parameters[i].Type;
+                if (!text.StartsWith("$") && DebugValues.TryParse(text, type, out var parsed, out _) &&
+                    DebugValues.TryToArgument(parsed, type, out var encoded))
+                    text = encoded;
+                line.Append(' ').Append(text.Length == 0 ? "?" : text);
+            }
+            return $"<color={Palette.MUTED}>{LogText.Escape(line.ToString())}</color>";
         }
 
         /// Thư mục chứa lệnh, cùng dạng với trang thư mục (Commands › hub › bench): tiêu đề chỉ còn tên lá.

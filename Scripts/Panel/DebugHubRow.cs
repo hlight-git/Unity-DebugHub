@@ -24,6 +24,9 @@ namespace Hlight.Debug.Hub
         /// Núm của switch, con của checkmark; USS dời nó theo trạng thái :checked.
         public VisualElement knob;
 
+        /// Dòng lỗi dưới ô nhập (ô rộng, giá trị gõ không parse được). Chỉ có khi đã từng sai.
+        public Label error;
+
         /// Nút `…` mở page Thao tác, hoặc nút icon (sao yêu thích) — chỉ có khi được gắn.
         public Button more;
 

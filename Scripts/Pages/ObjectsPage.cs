@@ -73,11 +73,11 @@ namespace Hlight.Debug.Hub
                 // onSubmit trùng onChanged: AddField chỉ nối onEndEdit khi có onSubmit — thiếu nó thì
                 // dán xong bấm Mở ngay không qua onValueChanged vẫn đọc `typed` rỗng.
                 panel.AddField("Address", typeof(string), typed, v => typed = v, v => typed = v);
-                panel.AddPrimary("Mở", () =>
+                panel.ShowBar(null, null, "Mở", () =>
                 {
                     if (!Address.TryResolve(typed, out _, out var error)) { panel.ShowResult(error, true); return; }
                     panel.Push(BrowsePage.At(typed, Leaf(typed)));
-                });
+                }, null, null);
             }, searchable: false);
         }
 

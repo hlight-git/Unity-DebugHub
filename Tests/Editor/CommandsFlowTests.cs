@@ -299,6 +299,20 @@ namespace Hlight.Debug.Hub.Tests
             Assert.AreEqual("13", Inputs().Single().value);
         }
 
+        /// Trang tham số cho thấy đúng dòng lệnh sắp chạy, cập nhật theo từng phím.
+        [Test]
+        public void ParamsPage_ShowsTheCommandLineItWillRun()
+        {
+            Track(DebugHub.Add<int>(null, "flowtest.preview", "Xem trước dòng lệnh.", amount => { }));
+            panel.Show(CommandsPage.Root());
+            TestPanel.ClickRowContaining(panel, "flowtest");
+            TestPanel.ClickRowContaining(panel, "preview");
+
+            TestPanel.Rows(panel).First(r => r.input != null).input.value = "12";
+
+            StringAssert.Contains("flowtest.preview 12", string.Join("|", TestPanel.LabelsOf(panel)));
+        }
+
         [Test]
         public void ConfirmCommand_AsksBeforeRunning()
         {
@@ -309,7 +323,9 @@ namespace Hlight.Debug.Hub.Tests
             TestPanel.ClickRowContaining(panel, "danger");
 
             Assert.IsFalse(noArgCalled, "phải hỏi lại trước khi chạy");
-            Assert.IsTrue(TestPanel.LabelsOf(panel).Exists(l => l.StartsWith("Huỷ")), "page xác nhận phải có nút Huỷ");
+            Assert.IsTrue(TestPanel.FooterButtons(panel).Exists(b => b.text == "Huỷ"), "page xác nhận phải có nút Huỷ");
+            Assert.IsTrue(TestPanel.FooterButtons(panel)
+                .Exists(b => b.text == "Chạy" && b.ClassListContains("hub-footer__primary--danger")), "nút chạy lệnh phá màu đỏ");
 
             TestPanel.ClickRowContaining(panel, "Chạy");
             Assert.IsTrue(noArgCalled);
@@ -511,7 +527,7 @@ namespace Hlight.Debug.Hub.Tests
             TestPanel.ClickRowContaining(panel, "Warning");
 
             Assert.AreEqual(LogType.Log, level, "phải hỏi lại trước khi gán");
-            Assert.IsTrue(TestPanel.LabelsOf(panel).Exists(l => l.StartsWith("Huỷ")), "trang xác nhận phải còn đó");
+            Assert.IsTrue(TestPanel.FooterButtons(panel).Exists(b => b.text == "Huỷ"), "trang xác nhận phải còn đó");
 
             TestPanel.ClickRowContaining(panel, "Chạy");
             Assert.AreEqual(LogType.Warning, level);

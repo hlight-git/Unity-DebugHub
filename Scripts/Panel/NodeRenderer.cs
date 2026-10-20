@@ -277,8 +277,9 @@ namespace Hlight.Debug.Hub
                 panel.Push(new DebugPage(node.Label, page =>
                 {
                     page.AddText($"Xác nhận: <b>{LogText.Escape($"{node.Label} {string.Join(" ", snapshot)}")}</b>");
-                    page.AddPrimary("Chạy", () => { page.Pop(); RunInspectNow(page, node, snapshot); });
-                    page.AddButton("Huỷ", page.Pop);
+                    if (!string.IsNullOrEmpty(node.Description)) page.AddText(node.Description);
+                    page.ShowBar("Huỷ", page.Pop, "Chạy", () => { page.Pop(); RunInspectNow(page, node, snapshot); },
+                        null, null, danger: true);
                 }, searchable: false));
                 return;
             }

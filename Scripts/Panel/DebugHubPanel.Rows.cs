@@ -134,12 +134,15 @@ namespace Hlight.Debug.Hub
 
         /// Footer ghim đáy window (ngoài vùng cuộn, không phải một row): nút chính ở giữa, hai nút phụ hai bên
         /// (action null = mờ). Rebuild tắt nó trước khi dựng trang kế, nên trang nào cần thì tự gọi lại.
-        internal void ShowBar(string previous, Action onPrevious, string primary, Action onPrimary, string next, Action onNext)
+        internal void ShowBar(string previous, Action onPrevious, string primary, Action onPrimary, string next, Action onNext,
+            bool danger = false)
         {
             footerSet = true;
             FooterShown = true;
-            footer.Set(previous, onPrevious, primary, onPrimary, next, onNext);
+            footer.Set(previous, onPrevious, primary, onPrimary, next, onNext, danger);
         }
+
+        internal void SetBarPrimaryEnabled(bool enabled) => footer.SetPrimaryEnabled(enabled);
 
         /// Footer là anh em của vùng cuộn trong window: hiện là vùng cuộn tự co, khỏi chỉnh lề.
         private bool FooterShown
@@ -365,8 +368,10 @@ namespace Hlight.Debug.Hub
                     // GameObject/Component parse bằng GameObject.Find: tô màu theo từng phím là quét scene theo từng phím.
                     // Kiểu đó chỉ kiểm lúc chốt hoặc lúc bấm Run.
                     if (state.liveCheck)
-                        input.EnableInClassList("row__input--invalid",
-                            !DebugValues.TryParse(e.newValue, state.type, out _, out _, state.allowVars));
+                        ShowFieldError(row,
+                            DebugValues.TryParse(e.newValue, state.type, out _, out var typingError, state.allowVars)
+                                ? null
+                                : typingError);
                     state.onChanged?.Invoke(e.newValue);
                 });
                 // ponytail: không có Esc-huỷ như wasCanceled của TMP — máy không có phím Esc; PC gõ lại là được.
@@ -408,8 +413,25 @@ namespace Hlight.Debug.Hub
                 if (text.Length == 0 || row.input.value.Length == 0) patchFailed = true;
                 else row.input.SetValueWithoutNotify(text);
             }
-            row.input.EnableInClassList("row__input--invalid",
-                field.liveCheck && !DebugValues.TryParse(current, type, out _, out _, allowVars));
+            ShowFieldError(row,
+                !field.liveCheck || DebugValues.TryParse(current, type, out _, out var parseError, allowVars) ? null : parseError);
+        }
+
+        /// Ô sai: chữ đỏ, và ở ô rộng (trang tác vụ, chuỗi) thêm một dòng nói sai gì ngay dưới ô — lỗi cạnh chỗ nhập, không
+        /// chỉ ở dòng kết quả đáy màn hình. Ô cùng dòng với nhãn không còn chỗ: chỉ đỏ chữ.
+        private static void ShowFieldError(DebugHubRow row, string error)
+        {
+            var invalid = error != null;
+            row.input.EnableInClassList("row__input--invalid", invalid);
+            if (row.ClassListContains("row--inline")) return;
+            if (row.error == null)
+            {
+                if (!invalid) return;
+                row.error = Ui.NewLabel("row__error");
+                row.Add(row.error);
+            }
+            row.error.text = invalid ? LogText.Escape(error) : string.Empty;
+            row.error.Show(invalid);
         }
 
         private static bool Focused(VisualElement element) =>

@@ -66,7 +66,7 @@ namespace Hlight.Debug.Hub
             return new DebugPage($"Lưu {node.Label}", panel =>
             {
                 panel.AddField("Tên biến", typeof(string), name, value => name = value);
-                panel.AddPrimary("Lưu", () =>
+                panel.ShowBar(null, null, "Lưu", () =>
                 {
                     var variable = name.Trim().TrimStart('$');
                     if (!IsVariableName(variable))
@@ -77,7 +77,7 @@ namespace Hlight.Debug.Hub
                     Vars.Bind(variable, current);
                     panel.ShowResult($"${variable} = {DebugValues.ToText(current)}", false);
                     panel.Pop();
-                });
+                }, null, null);
             }, searchable: false);
         }
 
@@ -99,7 +99,7 @@ namespace Hlight.Debug.Hub
             {
                 panel.AddText($"Kiểu: {node.Declared.Name}. Gõ 'null' để xoá tham chiếu, `$tên` để gán biến.");
                 panel.AddField("Giá trị", typeof(string), typed, value => typed = value);
-                panel.AddPrimary("Gán", () =>
+                panel.ShowBar(null, null, "Gán", () =>
                 {
                     // Kiểm trước để báo lỗi ngay tại chỗ nhập…
                     if (!DebugValues.TryParse(typed, node.Declared, out _, out var error, allowVars: true))
@@ -113,7 +113,7 @@ namespace Hlight.Debug.Hub
                     // Truyền **text gốc** chứ không serialize lại: `$g` mà ToText lại là mất reference.
                     panel.Pop();
                     run(node, new[] { typed });
-                });
+                }, null, null);
             }, searchable: false);
         }
     }

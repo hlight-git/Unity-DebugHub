@@ -66,6 +66,8 @@
 .row--input .row__more { margin-right: -20px; }
 .hub .row__input { flex-grow: 1; height: 132px; }
 .hub .row__input--invalid .unity-base-text-field__input { color: var(--hub-invalid); }
+/* Lỗi parse ngay dưới ô rộng. */
+.hub .row__error { margin-top: 8px; font-size: var(--hub-font-detail); color: var(--hub-invalid); white-space: normal; }
 .hub .row__input .unity-base-text-field__input--placeholder { font-size: var(--hub-font-detail); }
 /* Ô số chạy tại chỗ: cùng dòng bên phải nhãn, row cao như row thường (ô 108 + lề 8 + 8 ≤ 132). */
 .row--inline { flex-direction: row; align-items: center; }

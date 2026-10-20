@@ -80,10 +80,14 @@
     width: 260px; background-color: var(--hub-row); border-radius: var(--hub-radius); font-size: var(--hub-font);
 }
 .hub .hub-footer__primary {
-    flex-grow: 1; margin: 0 16px; background-color: var(--hub-row-primary); border-radius: var(--hub-radius);
+    flex-grow: 1; background-color: var(--hub-row-primary); border-radius: var(--hub-radius);
     font-size: var(--hub-font);
 }
-.hub .hub-footer__side:disabled { opacity: 0.35; }
+/* Khe giữa các nút nằm ở nút phụ: trang tác vụ chỉ có nút chính (nút phụ ẩn) thì nút chính rộng trọn footer. */
+.hub .hub-footer #Previous { margin-right: 16px; }
+.hub .hub-footer #Next { margin-left: 16px; }
+.hub .hub-footer__primary--danger { background-color: var(--hub-danger); }
+.hub .hub-footer__side:disabled, .hub .hub-footer__primary:disabled { opacity: 0.35; }
 
 /* Tab bar (DebugHubPanel.Tabs): bốn khu, mỗi nút chia đều bề ngang, cao 156 (≈ 56 pt). Ẩn ở trang có footer. */
 .hub-tabs {

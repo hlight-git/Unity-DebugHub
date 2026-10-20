@@ -58,16 +58,27 @@ namespace Hlight.Debug.Hub.Tests
             Assert.IsFalse(panel.IsOpen);
         }
 
+        /// Ô sai: nút Chạy ở footer mờ (không chạy được) và lỗi hiện ngay dưới ô — không phải bấm rồi mới biết.
         [Test]
-        public void ParamsPage_RejectsInvalidArgumentsBeforeConfirmation()
+        public void ParamsPage_InvalidArgument_DisablesRun_AndSaysWhyUnderTheField()
         {
             var calls = 0;
             var node = new ActionNode { Label = "action", Parameters = new[] { new DebugParameter("amount", typeof(int)) } };
             panel.ShowFromRoot(ParamsPage.For(node, (_, _) => calls++));
-            TestPanel.Rows(panel)[0].input.value = "invalid";
-            TestPanel.ClickRowContaining(panel, "Chạy");
+            var row = TestPanel.Rows(panel)[0];
+            var run = TestPanel.FooterButtons(panel).Find(b => b.text == "Chạy");
+
+            row.input.value = "invalid";
+            Assert.IsFalse(run.enabledSelf, "còn ô sai thì chưa cho chạy");
+            Assert.IsNotNull(row.error);
+            Assert.IsTrue(row.error.Shown(), "lỗi nằm dưới ô");
             Assert.AreEqual(0, calls);
-            StringAssert.Contains("amount", panel.LastResult);
+
+            row.input.value = "5";
+            Assert.IsTrue(run.enabledSelf);
+            Assert.IsFalse(row.error.Shown());
+            TestPanel.Click(run);
+            Assert.AreEqual(1, calls);
         }
 
         [Test]
