@@ -79,6 +79,14 @@
     --hub-font-detail: 46px;
 }
 
+/* Font OS (HubDocument.systemFont) nạp được: chữ nội dung nhỏ lại một nấc — font OS cao chữ thường lớn hơn font game nên
+   48 đọc như 54 cũ (≈ 17 pt trên máy 390 pt). Cùng độ ưu tiên với `.hub`, nằm sau nó; Theme Override nạp sau cùng vẫn
+   ghi đè được. Không nạp được thì giữ 54/46. */
+.hub--system-font {
+    --hub-font: 48px;
+    --hub-font-detail: 40px;
+}
+
 /* Màu con trỏ / vùng chọn của ô nhập là custom property của TextField: var() không đi vào được, nên khai thẳng ở đây. */
 .hub .unity-base-text-field__input {
     --unity-selection-color: rgba(127, 216, 203, 0.35);

@@ -75,6 +75,9 @@ namespace Hlight.Debug.Hub
             top.Add(backButton = Ui.NewButton("Back", "hub-header__back", Pop, "‹"));
             top.Add(title = Ui.NewLabel("hub-header__title"));
             title.name = "Title";
+            // Tiêu đề giữ font game (nhận diện của game), chữ nội dung có thể là font OS (HubDocument).
+            var titleFont = HubDocument.TitleFont;
+            if (titleFont) title.style.unityFontDefinition = FontDefinition.FromSDFFont(titleFont);
 
             var tools = new VisualElement { name = "Buttons" };
             tools.AddToClassList("hub-header__tools");

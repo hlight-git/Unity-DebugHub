@@ -379,7 +379,9 @@ namespace Hlight.Debug.Hub.Tests
             TestPanel.Layout(panel);
 
             var label = TestPanel.Rows(panel)[0].Q(className: "row__widget").Q<Label>();
-            Assert.AreEqual(46f, label.resolvedStyle.fontSize, 0.01f, "--hub-font-detail");
+            // --hub-font-detail: 40 khi font OS nạp được (gốc có hub--system-font), 46 với font game.
+            var systemFont = panel.GetComponentInParent<UIDocument>(true).rootVisualElement.ClassListContains("hub--system-font");
+            Assert.AreEqual(systemFont ? 40f : 46f, label.resolvedStyle.fontSize, 0.01f, "--hub-font-detail");
             ColorUtility.TryParseHtmlString("#C9D4E3", out var expected);
             var color = label.resolvedStyle.color;
             Assert.AreEqual(expected.r, color.r, 0.01f, "--hub-text-label (r)");

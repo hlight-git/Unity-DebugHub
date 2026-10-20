@@ -481,10 +481,11 @@ namespace Hlight.Debug.Hub.Tests
             TestPanel.Layout(panel);
             const float phoneScale = 360f / 1080f;
             var rows = TestPanel.Rows(panel);
-            Assert.GreaterOrEqual(rows[0].label.resolvedStyle.fontSize * phoneScale, 18f);
+            // 16 = cỡ chữ thân bài chuẩn của Android ở máy 360 dp. Font OS (spec ⑧ §3.9) đọc ở 48 như font game ở 54.
+            Assert.GreaterOrEqual(rows[0].label.resolvedStyle.fontSize * phoneScale, 16f);
             Assert.GreaterOrEqual(rows[0].layout.height * phoneScale, 44f);
             var field = rows[1].input.Q(className: "unity-base-text-field__input");
-            Assert.GreaterOrEqual(field.resolvedStyle.fontSize * phoneScale, 18f);
+            Assert.GreaterOrEqual(field.resolvedStyle.fontSize * phoneScale, 16f);
             Assert.GreaterOrEqual(rows[1].input.layout.height * phoneScale, 44f);
             Assert.LessOrEqual(rows[1].layout.height, 240f, "larger type must not bring back excessive field padding");
             var close = (Button)TestPanel.Field(panel, "closeButton");
