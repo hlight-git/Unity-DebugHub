@@ -21,6 +21,8 @@ namespace Hlight.Debug.Hub
         [SerializeField] private int characterLimit = 240;
 
         private Button view;
+        private DebugHubIcon icon;
+        private Label text;
         private Action clicked;
         private Coroutine hide;
 
@@ -31,11 +33,22 @@ namespace Hlight.Debug.Hub
             {
                 if (view != null) return view;
                 view = Ui.NewButton("Toast", "hub-toast", () => clicked?.Invoke());
+                // Icon trạng thái (✓ / ✕) · kết quả · "Log ›": bấm vào toast là mở log tại lần chạy đó — trước đây không có gì
+                // cho biết điều này.
+                var badge = new VisualElement { name = "ToastIcon", pickingMode = PickingMode.Ignore };
+                badge.AddToClassList("hub-toast__badge");
+                badge.Add(icon = new DebugHubIcon(DebugHubIcon.Symbol.Check));
+                view.Add(badge);
+                view.Add(text = Ui.NewLabel("hub-toast__text"));
+                view.Add(Ui.NewLabel("hub-toast__open", "Log ›"));
                 view.Show(false);
                 document.Layer(HubLayer.Toast).Add(view);
                 return view;
             }
         }
+
+        /// Chữ kết quả đang hiện (đã cắt). Test đọc cái này.
+        internal string Text => text?.text ?? string.Empty;
 
         /// Gán, không cộng dồn: gọi lại vẫn chỉ một người nghe.
         internal void Wire(Action onClicked) => clicked = onClicked;
@@ -50,8 +63,9 @@ namespace Hlight.Debug.Hub
 
             // Bật object trước: StartCoroutine chỉ chạy khi object đang bật.
             gameObject.SetActive(true);
-            View.text = Truncate(text, characterLimit);
             View.EnableInClassList("hub-toast--error", error);
+            this.text.text = Truncate(text, characterLimit);
+            icon.symbol = error ? DebugHubIcon.Symbol.Close : DebugHubIcon.Symbol.Check;
             View.style.bottom = BOTTOM + SafeBottomInset(PanelHeight(), Screen.height, Screen.safeArea.yMin);
             View.Show(true);
 

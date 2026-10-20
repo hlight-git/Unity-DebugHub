@@ -75,6 +75,11 @@ namespace Hlight.Debug.Hub.Tests
                 for (var i = 0; i < 123; i++) LogRecorder.Receive("Spawn failed: pool exhausted", LongStack(), LogType.Error);
                 OpenDetail(panel, firstError: false);
             }, null),
+            ("toast", panel =>
+            {
+                panel.Close();
+                panel.ShowResult("economy.add_coin: Coin đã chạm trần 99 999", true);
+            }, null),
             ("bubble", ShowBubble, panel => DockBubble(panel, 12, 0, 3)),
             ("bubble-99", ShowBubble, panel => DockBubble(panel, 12, 3, 120)),
         };

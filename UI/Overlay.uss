@@ -2,17 +2,32 @@
 
 /* ---- Toast ---- */
 .hub .hub-toast {
-    position: absolute; left: 3%; right: 3%; bottom: 40px; padding: 20px 28px;
-    max-height: 230px; overflow: hidden;
+    position: absolute; left: 3%; right: 3%; bottom: 40px; padding: 20px 12px 20px 24px;
+    max-height: 230px; overflow: hidden; flex-direction: row; align-items: center;
     background-color: var(--hub-toast); border-radius: 40px;
     font-size: 50px; color: var(--hub-toast-text); -unity-text-align: upper-left;
 }
-.hub .hub-toast--error { color: var(--hub-invalid); }
+.hub-toast__badge {
+    width: 72px; height: 72px; margin-right: 24px; flex-shrink: 0; border-radius: 36px;
+    justify-content: center; align-items: center; background-color: var(--hub-good-soft);
+}
+.hub-toast__badge .icon { width: 40px; height: 40px; color: var(--hub-good); }
+.hub-toast--error .hub-toast__badge { background-color: var(--hub-bad-soft); }
+.hub-toast--error .hub-toast__badge .icon { color: var(--hub-bad); }
+.hub .hub-toast__text { flex-grow: 1; flex-shrink: 1; white-space: normal; -unity-text-align: upper-left; }
+.hub .hub-toast--error .hub-toast__text { color: var(--hub-invalid); }
+.hub .hub-toast__open {
+    flex-shrink: 0; margin-left: 16px; padding: 0 16px; font-size: 40px; -unity-font-style: bold; color: var(--hub-accent);
+}
 
 /* ---- Bubble ---- */
 .hub-entry {
     position: absolute; left: 0; top: 0; width: 158px; padding: 16px 20px 10px 20px;
     background-color: var(--hub-entry); border-radius: 10px;
+    /* Viền mảnh tách bong bóng khỏi nền game tối; nằm trong 158 (border-box) — cỡ entry giữ nguyên. */
+    border-width: 2px;
+    border-top-color: var(--hub-entry-border); border-right-color: var(--hub-entry-border);
+    border-bottom-color: var(--hub-entry-border); border-left-color: var(--hub-entry-border);
 }
 .hub-entry__count { flex-direction: row; align-items: center; height: 48px; margin-bottom: 6px; }
 .hub .hub-entry__label { flex-grow: 1; margin-left: 8px; font-size: 38px; -unity-text-align: middle-center; color: var(--hub-dim); }
@@ -29,8 +44,8 @@
 .hub .hub-repeat {
     position: absolute; left: 0; top: 0; height: 92px; flex-direction: row; align-items: center;
     padding: 0 28px 0 18px; background-color: var(--hub-repeat);
-    /* uGUI vẽ bằng UISprite có sẵn × 0.25 PPU: góc ~14 px, viền tối. */
-    border-radius: 14px; border-width: 3px;
+    /* Viền accent mảnh: nhận ra là nút của hub trên nền game, không phải UI của game. */
+    border-radius: 14px; border-width: 2px;
     /* border-color là shorthand: var() phải đi từng cạnh. */
     border-top-color: var(--hub-repeat-border); border-right-color: var(--hub-repeat-border);
     border-bottom-color: var(--hub-repeat-border); border-left-color: var(--hub-repeat-border);

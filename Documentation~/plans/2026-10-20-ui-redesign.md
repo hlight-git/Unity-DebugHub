@@ -54,6 +54,9 @@ với phase trước — dừng ở phase nào cũng không dở dang.
   bấm là mở (`LogDetailPage.ShowEngineFrames`, nhớ trong phiên), có dòng "Gộp frame engine". Chưa làm: tag native thành
   chip, font mono cho giờ (chờ P7), đo lại `ROW_HEIGHT` (giữ 176 tới P7). +1 test. 536/536. Ảnh `reports/redesign/p5/`
   (chụp trước khi dời viên "log mới").
+- **P6 xong** 2026-10-20: toast = icon ✓/✕ trong ô tròn · chữ kết quả (`DebugHubToast.Text`) · "Log ›"; entry viền 2 px
+  trong cỡ cũ 158; repeat viền accent 2 px (bỏ viền tối 3 px của uGUI). Vị trí/kích thước bubble và repeat không đổi.
+  HubShots thêm cảnh `toast`. 536/536. Ảnh `reports/redesign/p6/` (bộ đủ nhất hiện tại).
 
 ## P0 — Mốc (0.25 ngày)
 

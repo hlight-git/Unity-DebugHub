@@ -73,7 +73,9 @@
     --hub-entry: rgba(19, 26, 38, 0.94);
     --hub-dismiss: rgba(199, 62, 68, 0.94);
     --hub-repeat: rgba(19, 26, 38, 0.94);
-    --hub-repeat-border: rgba(127, 216, 203, 0.35);
+    --hub-repeat-border: #395C60;
+    --hub-entry-border: #212833;
+    --hub-good-soft: #213832;
     --hub-repeat-icon: #7FD8CB;
     --hub-repeat-text: #DDF6F1;
 
