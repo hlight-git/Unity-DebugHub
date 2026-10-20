@@ -12,7 +12,6 @@ namespace Hlight.Debug.Hub
     {
         internal const int ROW_CHARS = 300;
         internal const int DETAIL_CHARS = 4000;
-        private const string MARK = "<mark=#E8B04B66>";
 
         /// Dữ liệu game qua TMP: `<noparse>`, và mọi `</` trong chính dữ liệu bị chèn zero-width space.
         /// TMP đóng tag theo tên viết hoa, dừng ở `>`, `=` hoặc khoảng trắng nên `</NoParse>`, `</noparse >`,
@@ -71,7 +70,7 @@ namespace Hlight.Debug.Hub
                 var hit = text.IndexOf(query, start, StringComparison.OrdinalIgnoreCase);
                 if (hit < 0) break;
                 if (hit > start) builder.Append(Escape(text.Substring(start, hit - start)));
-                builder.Append(MARK).Append(Escape(text.Substring(hit, query.Length))).Append("</mark>");
+                builder.Append("<mark=").Append(Palette.MARK).Append('>').Append(Escape(text.Substring(hit, query.Length))).Append("</mark>");
                 start = hit + query.Length;
             }
             if (start < text.Length) builder.Append(Escape(text.Substring(start)));
@@ -170,7 +169,7 @@ namespace Hlight.Debug.Hub
                 }
                 if (markEnd < 0 && hit == pos)
                 {
-                    builder.Append(MARK);
+                    builder.Append("<mark=").Append(Palette.MARK).Append('>');
                     markEnd = pos + query.Length;
                 }
                 if (pos >= end) break;

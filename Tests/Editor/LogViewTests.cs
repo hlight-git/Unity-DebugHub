@@ -195,9 +195,9 @@ namespace Hlight.Debug.Hub.Tests
             Open();
             Frame();
             Color IconColor(int index) => RowShowing(index).Q<DebugHubIcon>().resolvedStyle.color;
-            Assert.AreEqual((Color)new Color32(0xA7, 0xB6, 0xCA, 0xFF), IconColor(1), "log");
-            Assert.AreEqual((Color)new Color32(0xE8, 0xB0, 0x4B, 0xFF), IconColor(2), "cảnh báo");
-            Assert.AreEqual((Color)new Color32(0xE5, 0x48, 0x4D, 0xFF), IconColor(3), "lỗi");
+            Assert.AreEqual((Color)new Color32(0xA9, 0xB6, 0xC8, 0xFF), IconColor(1), "log");
+            Assert.AreEqual((Color)new Color32(0xF0, 0xB4, 0x4C, 0xFF), IconColor(2), "cảnh báo");
+            Assert.AreEqual((Color)new Color32(0xFF, 0x7A, 0x7E, 0xFF), IconColor(3), "lỗi");
         }
 
         /// Vạch command màu accent (như bản uGUI) để nhận ra giữa log; dòng ghi chú đầu danh sách thì mờ.
@@ -214,7 +214,7 @@ namespace Hlight.Debug.Hub.Tests
             var markerIndex = Enumerable.Range(1, model.RowCount - 1).First(i => model.RowAt(i).IsMarker);
             Color LabelColor(int index) =>
                 RowShowing(index).Q<Label>(className: "log-row__marker-label").resolvedStyle.color;
-            var accent = (Color)new Color32(0x99, 0xDE, 0xD4, 0xFF);
+            var accent = (Color)new Color32(0x7F, 0xD8, 0xCB, 0xFF);
             Assert.AreEqual(accent, LabelColor(markerIndex), "vạch command");
             Assert.AreNotEqual(accent, LabelColor(0), "dòng ghi chú");
         }

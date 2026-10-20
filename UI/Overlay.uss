@@ -1,0 +1,42 @@
+/* Ngoài panel: toast, bong bóng (entry), đích thả để ẩn, nút repeat, ô password. */
+
+/* ---- Toast ---- */
+.hub .hub-toast {
+    position: absolute; left: 3%; right: 3%; bottom: 40px; padding: 20px 28px;
+    max-height: 230px; overflow: hidden;
+    background-color: var(--hub-toast); border-radius: 40px;
+    font-size: 50px; color: var(--hub-toast-text); -unity-text-align: upper-left;
+}
+.hub .hub-toast--error { color: var(--hub-invalid); }
+
+/* ---- Bubble ---- */
+.hub-entry {
+    position: absolute; left: 0; top: 0; width: 158px; padding: 16px 20px 10px 20px;
+    background-color: var(--hub-entry); border-radius: 10px;
+}
+.hub-entry__count { flex-direction: row; align-items: center; height: 48px; margin-bottom: 6px; }
+.hub .hub-entry__label { flex-grow: 1; margin-left: 8px; font-size: 38px; -unity-text-align: middle-center; color: var(--hub-dim); }
+.hub-entry__count--log .icon { color: var(--hub-dim); }
+.hub-entry__count--warning .icon, .hub-entry__count--warning .hub-entry__label { color: var(--hub-warn); }
+.hub-entry__count--error .icon, .hub-entry__count--error .hub-entry__label { color: var(--hub-bad); }
+
+.hub-dismiss {
+    position: absolute; left: 0; top: 0; width: 170px; height: 170px; border-radius: 85px;
+    background-color: var(--hub-dismiss); justify-content: center; align-items: center;
+}
+.hub-dismiss .icon { width: 80px; height: 80px; color: var(--hub-on-color); }
+
+.hub .hub-repeat {
+    position: absolute; left: 0; top: 0; height: 92px; flex-direction: row; align-items: center;
+    padding: 0 28px 0 18px; background-color: var(--hub-repeat);
+    /* uGUI vẽ bằng UISprite có sẵn × 0.25 PPU: góc ~14 px, viền tối. */
+    border-radius: 14px; border-width: 3px;
+    /* border-color là shorthand: var() phải đi từng cạnh. */
+    border-top-color: var(--hub-repeat-border); border-right-color: var(--hub-repeat-border);
+    border-bottom-color: var(--hub-repeat-border); border-left-color: var(--hub-repeat-border);
+}
+.hub-repeat .icon { width: 54px; height: 54px; color: var(--hub-repeat-icon); }
+.hub .hub-repeat__label { margin-left: 18px; font-size: 44px; color: var(--hub-repeat-text); }
+
+/* ---- Password ---- */
+.hub .hub-password { position: absolute; left: 10%; right: 10%; top: 30%; height: 132px; }

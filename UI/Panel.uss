@@ -1,0 +1,84 @@
+/* Khung panel: nền tối, window, header, vùng cuộn + thanh cuộn, footer. */
+
+.hub-overlay {
+    position: absolute; left: 0; top: 0; right: 0; bottom: 0; padding: 0 32px;
+    justify-content: flex-start; align-items: center;
+}
+.hub .hub-backdrop { position: absolute; left: 0; top: 0; right: 0; bottom: 0; background-color: var(--hub-backdrop); }
+.hub-window {
+    width: 100%; padding: 0 18px 18px 18px; overflow: hidden;
+    background-color: var(--hub-surface); border-radius: var(--hub-radius-window);
+}
+
+.hub-header { flex-shrink: 0; }
+/* Lề 10 như uGUI: back và × cách mép window 28 (18 padding window + 10). */
+.hub-header__top { flex-direction: row; align-items: center; height: 148px; padding-right: 10px; }
+/* Lề trái 10 và khoảng 18 tới tiêu đề nằm ở nút back: trang gốc ẩn back thì "Commands" 58 px lấy lại cả hai, khỏi bị
+   cắt `…` (uGUI tự co chữ). */
+.hub .hub-header__back {
+    width: 132px; height: 132px; margin: 0 18px 0 10px; border-radius: var(--hub-radius); font-size: 68px;
+    color: var(--hub-nav-icon);
+}
+.hub .hub-header__title {
+    flex-grow: 1; flex-shrink: 1; font-size: 58px; -unity-font-style: bold;
+    color: var(--hub-text-strong); white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    -unity-text-align: middle-left;
+}
+.hub-header__tools { flex-direction: row; align-items: center; }
+.hub .hub-tool {
+    width: 132px; height: 116px; border-radius: var(--hub-radius); font-size: 60px; color: var(--hub-icon);
+    justify-content: center; align-items: center;
+}
+.hub-tool .icon { width: 72px; height: 72px; }
+.hub-tool--on .icon { color: var(--hub-accent); }
+.hub .hub-header__close { width: 132px; height: 132px; font-size: 60px; color: var(--hub-nav-icon); }
+.hub .hub-badge {
+    position: absolute; top: 12px; right: 4px; width: 48px; height: 48px; border-radius: 24px;
+    background-color: var(--hub-danger); font-size: 28px; color: var(--hub-on-color); -unity-text-align: middle-center;
+}
+.hub .hub-header__subtitle {
+    height: 72px; padding: 0 10px; font-size: 46px; color: var(--hub-text-dim);
+    -unity-text-align: middle-left; white-space: nowrap; overflow: hidden;
+}
+.hub-header__search { height: 144px; justify-content: center; padding: 0 8px; }
+.hub .hub-header__search .unity-base-text-field__input {
+    height: 132px; padding-right: 132px; background-color: var(--hub-search); font-size: 60px;
+}
+.hub .hub-header__clear { position: absolute; top: 6px; right: 8px; width: 132px; height: 132px; }
+.hub-header__clear .icon { width: 48px; height: 48px; color: var(--hub-muted); }
+.hub .hub-header__search .unity-base-text-field__input--placeholder { font-size: 50px; }
+.hub-header__divider { height: 2px; margin: 0 10px; background-color: var(--hub-divider); }
+
+/* Khoảng 12 dưới header thuộc vùng cuộn, không thuộc divider: thanh lọc của trang log nằm sát header như bản uGUI. */
+.hub-scroll { flex-grow: 1; flex-shrink: 1; min-height: 0; margin-top: 12px; }
+/* uGUI: padding 4/12, spacing 10 chỉ GIỮA các row. Ở đây mọi row có margin-bottom 10 (USS không có :last-child), nên đáy
+   2 + 10 của row cuối = 12 — không thì nội dung dư 10 px và trang vừa khít (Commands gốc) hiện thanh cuộn. */
+.hub-scroll .unity-scroll-view__content-container { padding: 4px 8px 2px 8px; }
+/* Thanh cuộn nổi, không chiếm chỗ: row trang dài rộng bằng row trang ngắn. Hộp rộng 40 (vùng chạm — UI Toolkit không có
+   raycastPadding) đè mép phải nội dung, nhưng chỉ con trượt nhận chạm (Ui.Scrollable); phần nhìn thấy là vạch 6 nằm trong
+   khe 8 giữa row và mép vùng cuộn. Không đẩy ra lề window được: ScrollView cắt phần lòi ra ngoài nó. */
+.hub .unity-scroller--vertical {
+    position: absolute; top: 0; bottom: 0; right: 0; width: 40px; margin: 0;
+    border-width: 0; background-color: rgba(0, 0, 0, 0);
+}
+.hub .unity-scroller__low-button, .hub .unity-scroller__high-button { display: none; }
+/* Theme mặc định cho slider rộng 24 và cắt con trượt: vạch ở mép phải hộp 40 sẽ mất. */
+.hub .unity-scroller--vertical .unity-scroller__slider { width: 40px; margin: 0; }
+.hub .unity-scroller--vertical .unity-base-slider__tracker {
+    background-color: rgba(0, 0, 0, 0); border-width: 0;
+}
+.hub .unity-scroller--vertical .unity-base-slider__dragger {
+    left: 0; width: 40px; min-height: 96px; border-width: 0 6px 0 0; border-color: var(--hub-thumb); border-radius: 3px;
+    background-color: rgba(0, 0, 0, 0);
+}
+
+/* Footer */
+.hub-footer { flex-direction: row; flex-shrink: 0; height: 132px; margin: 12px 4px 0 4px; }
+.hub .hub-footer__side {
+    width: 260px; background-color: var(--hub-row); border-radius: var(--hub-radius); font-size: var(--hub-font);
+}
+.hub .hub-footer__primary {
+    flex-grow: 1; margin: 0 16px; background-color: var(--hub-row-primary); border-radius: var(--hub-radius);
+    font-size: var(--hub-font);
+}
+.hub .hub-footer__side:disabled { opacity: 0.35; }

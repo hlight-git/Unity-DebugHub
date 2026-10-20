@@ -186,5 +186,26 @@ namespace Hlight.Debug.Hub.Tests
             Assert.AreEqual(0.722f, accent.g, 0.01f, "accent #FFB86B (g)");
             Assert.AreEqual(0.42f, accent.b, 0.01f, "accent #FFB86B (b)");
         }
+
+        /// Màu trong chuỗi rich text (`<color=…>` của Palette) cũng theo Theme Override: đọc lại từ biến --hub-* của gốc
+        /// mỗi lần style resolve, không phải hằng trong code.
+        [Test]
+        public void ThemeOverride_AlsoRecolorsRichText()
+        {
+            var probe = AssetDatabase.LoadAssetAtPath<StyleSheet>("Packages/com.hlight.debug-hub/Tests/Editor/Fixtures/ThemeProbe.uss");
+            typeof(HubDocument).GetField("themeOverride", BindingFlags.Instance | BindingFlags.NonPublic)
+                .SetValue(instance.GetComponent<HubDocument>(), probe);
+            var panel = instance.GetComponentInChildren<DebugHubPanel>(true);
+            try
+            {
+                panel.Show(new DebugPage("Theme", page => page.AddText("x")));
+                TestPanel.Layout(panel);
+
+                Assert.AreEqual("#00FF00", Palette.WARN, "--hub-warn của ThemeProbe");
+                Assert.AreEqual("<color=#00FF00>x</color>", Palette.Wrap("x", TextStyle.Warn));
+                Assert.AreEqual("#FF7A7E", Palette.BAD, "biến không ghi đè giữ giá trị của package");
+            }
+            finally { Palette.ResetColors(); }
+        }
     }
 }

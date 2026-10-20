@@ -380,7 +380,7 @@ namespace Hlight.Debug.Hub.Tests
 
             var label = TestPanel.Rows(panel)[0].Q(className: "row__widget").Q<Label>();
             Assert.AreEqual(46f, label.resolvedStyle.fontSize, 0.01f, "--hub-font-detail");
-            ColorUtility.TryParseHtmlString("#D5E1EF", out var expected);
+            ColorUtility.TryParseHtmlString("#C9D4E3", out var expected);
             var color = label.resolvedStyle.color;
             Assert.AreEqual(expected.r, color.r, 0.01f, "--hub-text-label (r)");
             Assert.AreEqual(expected.g, color.g, 0.01f, "--hub-text-label (g)");
