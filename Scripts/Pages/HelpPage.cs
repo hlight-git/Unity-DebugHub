@@ -34,12 +34,13 @@ namespace Hlight.Debug.Hub
 
                 Section(panel, "Đọc một dòng", new[]
                 {
-                    "› ở cuối: mở sang trang khác.",
-                    "Tên màu xanh ngọc: bấm là chạy ngay.",
-                    "Công tắc: bật / tắt ngay.",
+                    "▶ ở đầu: lệnh — bấm là chạy (có › thì mở trang nhập tham số trước).",
+                    "Thùng rác đỏ ở đầu: lệnh phải xác nhận trước khi chạy.",
+                    "Thư mục ở đầu, › ở cuối: mở nhóm con / trang khác.",
+                    "Giá trị bên phải: bấm để copy. Công tắc: bật / tắt ngay.",
                     "Ô nhập: gõ rồi Enter hoặc bấm ra ngoài là ghi.",
                     "Nút …: copy giá trị, ghim vào Objects, lưu vào $biến.",
-                    "Sao ở nhóm gốc: đưa nhóm lên mục Yêu thích.",
+                    "Sao ở đầu nhóm gốc: đưa nhóm lên mục Yêu thích.",
                     "Dòng chữ nổi ở đáy là kết quả lệnh vừa chạy: bấm để mở trang Log tại đúng lần chạy đó.",
                 });
 
@@ -57,7 +58,7 @@ namespace Hlight.Debug.Hub
         /// từng mục khi đọc lướt.
         private static void Section(DebugHubPanel panel, string title, IEnumerable<string> lines)
         {
-            panel.AddText($"<b>{title}</b>");
+            panel.AddSection(title);
             panel.AddText("<size=90%>" + string.Join("\n", lines.Select(line => $"–<indent=1.1em>{line}</indent>")) + "</size>");
         }
 
@@ -96,7 +97,7 @@ namespace Hlight.Debug.Hub
                     var entries = new List<DebugRegistry.Entry>();
                     Collect(all, row, Array.Empty<string>(), entries);
                     // Tên nhóm mờ, như tiêu đề nhóm ở Commands gốc: khác hẳn đường dẫn lệnh in đậm bên dưới.
-                    if (row.Folder != null) panel.AddText($"<color={Palette.MUTED}><b>{row.Folder}</b></color>");
+                    if (row.Folder != null) panel.AddSection(row.Folder);
                     panel.AddText(string.Join(GAP, entries.ConvertAll(Describe)));
                 }
             }, searchable: false);

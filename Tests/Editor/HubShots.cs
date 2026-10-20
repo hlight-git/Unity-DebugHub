@@ -36,6 +36,11 @@ namespace Hlight.Debug.Hub.Tests
                 TestPanel.ClickRowContaining(panel, "shots");
                 TestPanel.ClickRowContaining(panel, "set");
             }, null),
+            ("folder", panel =>
+            {
+                panel.ShowFromRoot(CommandsPage.Root());
+                TestPanel.ClickRowContaining(panel, "shots");
+            }, null),
             ("member", panel => panel.ShowFromRoot(BrowsePage.At("#UnityEngine.Camera[0]", "Camera")), null),
             ("help", panel => panel.ShowFromRoot(HelpPage.Build()), null),
             ("log", panel =>
@@ -93,6 +98,9 @@ namespace Hlight.Debug.Hub.Tests
                 owner = new GameObject("shots owner");
                 DebugHub.Add<string, int>(owner, "shots.set", "Ghi một số vào PlayerPrefs.", (key, value) => { });
                 DebugHub.Add(owner, "shots.run", "Lệnh không tham số.", () => { });
+                DebugHub.Add(owner, "shots.wipe", "Lệnh phải xác nhận.", () => { }).Confirms();
+                DebugHub.AddValue(owner, "shots.speed", "Số chạy tại chỗ.", () => 1.5f, _ => { });
+                DebugHub.AddValue(owner, "shots.on", null, () => true, _ => { });
 
                 BeginCapture(panel);
                 // Cảnh đầu do Tick dựng (scene < 0): lỗi ở đó cũng đi qua cùng try/catch và vẫn ra done.txt.

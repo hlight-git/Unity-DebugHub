@@ -19,6 +19,10 @@
     --hub-thumb: #8A9AB0;
     --hub-backdrop: rgba(3, 8, 15, 0.72);
     --hub-pressed: rgba(255, 255, 255, 0.06);
+    --hub-row-divider: #303D52;
+    --hub-lead: #2A3E49;
+    --hub-lead-neutral: #263043;
+    --hub-lead-danger: #3C313E;
 
     /* Chữ + icon */
     --hub-text: #EEF2F8;

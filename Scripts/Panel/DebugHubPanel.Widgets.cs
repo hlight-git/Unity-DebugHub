@@ -98,7 +98,8 @@ namespace Hlight.Debug.Hub
                 row.widgetContent.AddToClassList("row__widget");
                 row.Add(row.widgetContent);
             }
-            row.label.text = Describe(label, description);
+            row.label.text = label;
+            SetDescription(row, description);
             // Khe vừa dựng lại (factory đổi) thì element mới: thay vào. Cùng element thì để yên — không tháo ra gắn lại.
             if (slot.Element.parent != row.widgetContent)
             {

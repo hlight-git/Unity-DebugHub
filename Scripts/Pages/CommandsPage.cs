@@ -89,10 +89,10 @@ namespace Hlight.Debug.Hub
             var favorites = new HashSet<string>(CommandCategoryFavorites.All, StringComparer.OrdinalIgnoreCase);
             bool IsFavorite(Row row) => row.Folder != null && favorites.Contains(row.Folder);
             var favoriteCount = rows.FindAll(IsFavorite).Count;
-            if (favoriteCount > 0) panel.AddText($"<color={Palette.FAVORITE}><b>Yêu thích</b></color>");
+            if (favoriteCount > 0) panel.AddSection("Yêu thích");
             foreach (var row in rows)
                 if (IsFavorite(row)) AddRow(panel, row, prefix, leaves, true);
-            if (favoriteCount > 0 && favoriteCount < rows.Count) panel.AddText($"<color={Palette.MUTED}><b>Tất cả</b></color>");
+            if (favoriteCount > 0 && favoriteCount < rows.Count) panel.AddSection("Tất cả");
             foreach (var row in rows)
                 if (!IsFavorite(row)) AddRow(panel, row, prefix, leaves, false);
         }
@@ -112,6 +112,7 @@ namespace Hlight.Debug.Hub
                 return;
             }
             panel.AddNavigation(row.Folder, Folder(Concat(prefix, row.Folder), row.Folder), null, row.Count.ToString());
+            panel.AttachLead(DebugHubIcon.Symbol.Folder);
         }
 
         /// Chỉ tìm trong nhánh đang mở. Không gọi Children của folder động khi tìm registry.
@@ -139,7 +140,7 @@ namespace Hlight.Debug.Hub
         {
             panel.AddNavigation(category, Folder(new[] { category }, category), null, count.ToString());
             // Đặc/rỗng chứ không chỉ khác màu: phân biệt được cả khi không nhìn ra màu.
-            panel.AttachTrailingAction(favorite ? DebugHubIcon.Symbol.StarFilled : DebugHubIcon.Symbol.Star,
+            panel.AttachLeadingToggle(favorite ? DebugHubIcon.Symbol.StarFilled : DebugHubIcon.Symbol.Star,
                 Palette.ToColor(favorite ? Palette.FAVORITE : Palette.MUTED), () =>
                 {
                     CommandCategoryFavorites.Toggle(category);

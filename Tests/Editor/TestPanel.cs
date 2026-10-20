@@ -35,21 +35,31 @@ namespace Hlight.Debug.Hub.Tests
 
         public static List<DebugHubRow> Rows(DebugHubPanel panel) => (List<DebugHubRow>)Field(panel, "spawnedRows");
 
+        /// Chữ nhìn thấy của mỗi row: nhãn, mô tả, chữ phụ — mỗi phần một dòng. Mô tả và giá trị là Label riêng (spec ⑧),
+        /// test đọc như người đọc cả row.
         public static List<string> LabelsOf(DebugHubPanel panel)
         {
             var labels = new List<string>();
             foreach (var row in Rows(panel))
             {
-                if (row.label != null) labels.Add(row.label.text);
+                if (row.label != null) labels.Add(TextOf(row));
             }
             return labels;
+        }
+
+        public static string TextOf(DebugHubRow row)
+        {
+            var text = row.label?.text ?? string.Empty;
+            if (row.desc != null && row.desc.Shown()) text += "\n" + row.desc.text;
+            if (row.detail != null) text += "\n" + row.detail.text;
+            return text;
         }
 
         public static void ClickRowContaining(DebugHubPanel panel, string fragment)
         {
             foreach (var row in Rows(panel))
             {
-                if (row.label == null || !row.label.text.Contains(fragment) || row.button == null) continue;
+                if (row.label == null || !TextOf(row).Contains(fragment) || row.button == null) continue;
                 Click(row.button);
                 return;
             }

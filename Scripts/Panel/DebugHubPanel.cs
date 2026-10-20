@@ -8,8 +8,9 @@ namespace Hlight.Debug.Hub
     /// Panel duy nhất của debug hub. Nội dung do page dựng ra qua các hàm Add*; điều hướng bằng stack.
     /// Back (nút ‹ ở header) lùi từng bước; bấm ra vùng tối bên ngoài đóng panel (stack giữ nguyên).
     ///
-    /// Ngôn ngữ hình ảnh: row tối + chevron = đi sang page khác, row tối + tên accent = chạy ngay,
-    /// row nền accent = hành động chính của page (một cái mỗi page), row tối + switch = bật/tắt.
+    /// Ngôn ngữ hình ảnh (spec ⑧): ô đầu ▶ + tên accent = chạy ngay, ô đầu thùng rác đỏ = chạy qua xác nhận, ô đầu thư
+    /// mục / chevron = đi sang page khác, giá trị bên phải = bấm để copy, switch = bật/tắt, row nền accent = hành động
+    /// chính của page (một cái mỗi page). Row liền nhau thành khối (Regroup), tiêu đề mục tách khối.
     public partial class DebugHubPanel : MonoBehaviour
     {
         [SerializeField] private HubDocument document;
@@ -342,6 +343,7 @@ namespace Hlight.Debug.Hub
                 LogBuildError(exception);
                 AddError("Trang này bị lỗi", lastBuildError);
             }
+            Regroup();
 
             // Sau cả lỗi trang: widget của row đã dựng vẫn cần Update, row đã mất vẫn cần Release.
             EndWidgets();

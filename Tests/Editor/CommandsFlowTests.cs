@@ -123,10 +123,11 @@ namespace Hlight.Debug.Hub.Tests
             {
                 panel.Show(CommandsPage.Root());
                 var row = TestPanel.Rows(panel).First(r => r.label.text == "flowtest");
-                Assert.IsTrue(row.more.Shown());
-                Assert.AreEqual(PickingMode.Position, row.more.pickingMode, "sao phải nhận chạm");
+                var star = (Button)row.lead;
+                Assert.IsTrue(star.Shown());
+                Assert.AreEqual(PickingMode.Position, star.pickingMode, "sao phải nhận chạm");
 
-                TestPanel.Click(row.more);
+                TestPanel.Click(star);
 
                 Assert.IsTrue(CommandCategoryFavorites.Contains("flowtest"));
                 Assert.IsTrue(TestPanel.LabelsOf(panel).Any(label => label.Contains("Yêu thích")));
@@ -272,7 +273,7 @@ namespace Hlight.Debug.Hub.Tests
 
             Inputs().Single().value = "7";
 
-            TestPanel.ClickRowContaining(panel, "type:");
+            TestPanel.ClickRowContaining(panel, "type");
             TestPanel.ClickRowContaining(panel, nameof(LogType.Exception));
 
             Assert.AreEqual("7", Inputs().Single().value,
@@ -412,7 +413,7 @@ namespace Hlight.Debug.Hub.Tests
             Assert.IsTrue(back.Shown(), "sub page must show the back button");
 
             TestPanel.Click(back);
-            Assert.IsTrue(TestPanel.LabelsOf(panel).Contains("flowtest"), "back must return to the folder list");
+            Assert.IsTrue(TestPanel.Rows(panel).Any(r => r.label.text == "flowtest"), "back must return to the folder list");
             Assert.AreEqual(1, panel.StackDepth, "một lần bấm back chỉ lùi một tầng");
             Assert.IsFalse(back.Shown());
         }

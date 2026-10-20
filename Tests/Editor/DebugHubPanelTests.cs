@@ -190,7 +190,8 @@ namespace Hlight.Debug.Hub.Tests
                 p.AddField("type", typeof(LogType), nameof(LogType.Log), v => captured = v)));
 
             var row = TestPanel.Rows(panel)[0];
-            StringAssert.Contains(nameof(LogType.Log), row.label.text);
+            Assert.AreEqual("type", row.label.text, "giá trị đang chọn không nằm trong nhãn");
+            Assert.AreEqual(LogText.Escape(nameof(LogType.Log)), row.detail.text, "giá trị đang chọn ở chữ phụ bên phải");
 
             TestPanel.Click(row.button);
             var options = TestPanel.Rows(panel).Where(r => r.button != null).ToList();
@@ -312,20 +313,44 @@ namespace Hlight.Debug.Hub.Tests
                 "hai trần cùng tồn tại thì không ai biết cái nào đang thắng");
         }
 
+        /// Row liền nhau thành một khối (spec ⑧ §3.3) chỉ bằng class: tiêu đề mục, chữ, nút chính tách khối; cây vẫn phẳng.
         [Test]
-        public void NavRow_HasAMoreButton_SoObjectsCanBePinnedFromTheList()
+        public void ConsecutiveRows_FormGroups_BrokenBySectionsAndText()
+        {
+            panel.ShowFromRoot(new DebugPage("t", p =>
+            {
+                p.AddSection("A");
+                p.AddButton("a1", () => { });
+                p.AddButton("a2", () => { });
+                p.AddButton("a3", () => { });
+                p.AddText("chữ");
+                p.AddButton("b1", () => { });
+                p.AddPrimary("Chạy", () => { });
+            }));
+            var rows = TestPanel.Rows(panel);
+            string Shape(DebugHubRow row) =>
+                (row.ClassListContains("row--grouped") ? "g" : "-") +
+                (row.ClassListContains("row--group-start") ? "s" : "") +
+                (row.ClassListContains("row--group-end") ? "e" : "");
+
+            CollectionAssert.AreEqual(new[] { "-", "gs", "g", "ge", "-", "gse", "-" }, rows.Select(Shape).ToArray());
+            Assert.IsTrue(rows.All(r => r.parent == rows[0].parent), "nhóm không bọc row vào element mới");
+        }
+
+        [Test]
+        public void NavRow_LeadingToggle_IsItsOwnTapTarget()
         {
             var pinned = 0;
             panel.ShowFromRoot(new DebugPage("t", page =>
             {
                 page.AddNavigation("obj", new DebugPage("x", _ => { }));
-                page.AttachTrailingAction(DebugHubIcon.Symbol.Star, Color.white, () => pinned++);
+                page.AttachLeadingToggle(DebugHubIcon.Symbol.Star, Color.white, () => pinned++);
             }));
 
-            var more = TestPanel.Rows(panel)[0].more;
-            Assert.IsNotNull(more);
-            Assert.IsTrue(more.Shown());
-            TestPanel.Click(more);
+            var lead = (Button)TestPanel.Rows(panel)[0].lead;
+            Assert.IsNotNull(lead);
+            Assert.IsTrue(lead.Shown());
+            TestPanel.Click(lead);
             Assert.AreEqual(1, pinned);
             Assert.AreEqual(1, panel.StackDepth, "bấm sao không được mở row");
         }

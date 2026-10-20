@@ -59,10 +59,12 @@ Gốc tab Lệnh có **ô tìm thường trực** (việc làm nhiều nhất �
   (`row--grouped`, `row--group-start`, `row--group-end`) do một lượt sau dựng gán (USS không có `:first-child`).
   Nhờ vậy cơ chế vá tại chỗ (`Acquire` theo kind + nhãn) và giả định `RowCount = contentContainer.childCount` không đổi.
 - **Giải phẫu row:** `leading` (ô loại 72: ▶ chạy / thùng rác cho `.Confirms()` màu danger / thư mục; row giá trị không có
-  leading) · `text` (nhãn + **mô tả là Label riêng `.row__desc`, 1 dòng, cắt …**) · `trailing` (giá trị, switch, ô nhập,
+  leading) · `text` (nhãn + **mô tả là Label riêng `.row__desc`**; khi làm P2 đổi thành *xuống dòng, không cắt*: action
+  không tham số chẳng còn chỗ nào khác để đọc đủ mô tả) · `trailing` (giá trị, switch, ô nhập,
   số đếm + `›`) · `more` (`⋯` 132 như cũ).
 - **Giá trị nằm cùng dòng với nhãn:** giá trị chỉ đọc, ô nhập số/char, switch, enum (`Normal ›`), ô màu → bên phải, row 132
-  (thay 172/216). Chuỗi (`string`) và kiểu còn lại vẫn xếp dọc vì cần bề ngang.
+  (thay 172/216). Chuỗi (`string`) và kiểu còn lại vẫn xếp dọc vì cần bề ngang. Giá trị chỉ đọc / enum chỉ lên cùng dòng
+  khi ≤ 16 ký tự: thiếu chỗ thì UI Toolkit cắt phía giá trị chứ không co nhãn (đo ở P2: `UsePlayerSettings` → `UsePl…`).
 - Thư mục gốc: ngôi sao dời sang **leading** (ở gốc mọi row đều là thư mục nên ô loại thừa) — bật vàng, tắt xám 3:1.
 
 ### 3.4 Gốc tab Lệnh (①)

@@ -8,7 +8,11 @@ namespace Hlight.Debug.Hub
     /// thẳng). Hình do <see cref="Parts"/> mô tả trong ô [-0.5, 0.5], y hướng lên — nguyên toạ độ của bản uGUI.
     public sealed class DebugHubIcon : VisualElement
     {
-        public enum Symbol { Search, Tools, Close, Star, Disc, Replay, StarFilled, Log, More, Info, Warning, Error, Collapse, Down, Check }
+        public enum Symbol
+        {
+            Search, Tools, Close, Star, Disc, Replay, StarFilled, Log, More, Info, Warning, Error, Collapse, Down, Check,
+            Play, Trash, Folder,
+        }
 
         /// Bản uGUI vẽ nét dày 2 × 0.032 cạnh ô.
         private const float STROKE = 0.064f;
@@ -154,6 +158,22 @@ namespace Hlight.Debug.Hub
                     Line(new Vector2(0f, 0.32f), new Vector2(0f, -0.30f));
                     Line(new Vector2(-0.22f, -0.08f), new Vector2(0f, -0.30f));
                     Line(new Vector2(0.22f, -0.08f), new Vector2(0f, -0.30f));
+                    break;
+                case Symbol.Play:
+                    // Tam giác đặc lệch phải một chút: trọng tâm thị giác vào giữa ô.
+                    parts.Add(new Part(new[] { new Vector2(-0.20f, 0.32f), new Vector2(0.34f, 0f), new Vector2(-0.20f, -0.32f) },
+                        true, true));
+                    break;
+                case Symbol.Trash:
+                    Line(new Vector2(-0.36f, 0.22f), new Vector2(0.36f, 0.22f));
+                    Path(false, new Vector2(-0.12f, 0.22f), new Vector2(-0.12f, 0.34f), new Vector2(0.12f, 0.34f),
+                        new Vector2(0.12f, 0.22f));
+                    Path(false, new Vector2(-0.26f, 0.22f), new Vector2(-0.20f, -0.36f), new Vector2(0.20f, -0.36f),
+                        new Vector2(0.26f, 0.22f));
+                    break;
+                case Symbol.Folder:
+                    Path(true, new Vector2(-0.40f, -0.30f), new Vector2(0.40f, -0.30f), new Vector2(0.40f, 0.18f),
+                        new Vector2(0.02f, 0.18f), new Vector2(-0.08f, 0.30f), new Vector2(-0.40f, 0.30f));
                     break;
                 default:
                     Disc(Vector2.zero, 0.48f);

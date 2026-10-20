@@ -46,7 +46,7 @@ namespace Hlight.Debug.Hub
 
         private static void AddFrames(DebugHubPanel panel, string stack)
         {
-            panel.AddText($"<color={Palette.DIM}>Stack trace</color>");
+            panel.AddSection("Stack trace");
             var frames = StackFrames.Split(stack);
             if (frames.Count == 0) panel.AddText($"<color={Palette.MUTED}>Không có stack trace.</color>");
             for (var i = 0; i < frames.Count && i < MAX_FRAMES; i++) panel.AddText(Describe(frames[i]));
@@ -60,7 +60,7 @@ namespace Hlight.Debug.Hub
         {
             if (string.IsNullOrEmpty(stack)) return;
             var lines = stack.Split('\n');
-            panel.AddText($"<color={Palette.DIM}>Dòng tiếp theo</color>");
+            panel.AddSection("Dòng tiếp theo");
             for (var i = 0; i < lines.Length && i < MAX_FRAMES; i++) panel.AddText(LogText.Escape(lines[i]));
             if (lines.Length > MAX_FRAMES)
                 panel.AddText($"<color={Palette.DIM}>… còn {LogText.Count(lines.Length - MAX_FRAMES)} dòng – Copy để lấy đủ</color>");

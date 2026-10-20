@@ -109,11 +109,12 @@ namespace Hlight.Debug.Hub
         {
             // Awaitable 0 tham số vẫn mở ParamsPage: không thì switch `Chờ kết quả` không tới được.
             if (node.Parameters.Length == 0 && !node.Awaitable)
-            {
                 panel.AddAction(label, () => run(node, Array.Empty<string>()), node.Description);
-                return;
-            }
-            panel.AddNavigation(label, ParamsPage.For(node, run), node.Description);
+            else
+                panel.AddNavigation(label, ParamsPage.For(node, run), node.Description);
+            // Lệnh phải xác nhận thì báo trước bằng icon + màu, không đợi tới trang xác nhận mới biết.
+            if (node.Confirm) panel.AttachLead(DebugHubIcon.Symbol.Trash, "danger");
+            else panel.AttachLead(DebugHubIcon.Symbol.Play);
         }
 
         private static void RenderFolder(DebugHubPanel panel, FolderNode node, Action<DebugNode, string[]> run,
@@ -124,10 +125,11 @@ namespace Hlight.Debug.Hub
                 // Không gọi Children ở đây: đếm con của một folder động = gọi side effect của game
                 // ở thời điểm không ai yêu cầu.
                 panel.AddNavigation(label, FolderPage(node, run), node.Description);
+                panel.AttachLead(DebugHubIcon.Symbol.Folder);
                 return;
             }
 
-            panel.AddText($"<b>{label}</b>");
+            panel.AddSection(label);
             foreach (var child in node.Children()) Render(panel, child, run);
         }
 

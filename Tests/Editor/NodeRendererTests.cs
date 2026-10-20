@@ -2,6 +2,7 @@ using System.Collections.Generic;
 using System.Linq;
 using NUnit.Framework;
 using UnityEngine;
+using UnityEngine.UIElements;
 
 namespace Hlight.Debug.Hub.Tests
 {
@@ -77,7 +78,8 @@ namespace Hlight.Debug.Hub.Tests
             Assert.IsNotNull(TestPanel.Rows(panel)[0].toggle);
         }
 
-        /// Bug đã sửa ở bản uGUI: nút `…` của row input ép label thấp hơn một dòng và giấu mất tên field.
+        /// Bug đã sửa ở bản uGUI: nút `…` của row input ép label thấp hơn một dòng và giấu mất tên field. Số chạy tại chỗ
+        /// nằm cùng dòng (spec ⑧): ô nhập bên phải nhãn, row cao như row thường.
         [Test]
         public void WritableNumber_KeepsItsLabelVisible_WithTheMoreButton()
         {
@@ -88,7 +90,9 @@ namespace Hlight.Debug.Hub.Tests
             Assert.IsNotNull(row.more);
             Assert.GreaterOrEqual(row.label.layout.height, row.label.resolvedStyle.fontSize,
                 "label bị ép thấp hơn một dòng chữ");
-            Assert.LessOrEqual(row.label.worldBound.yMax, row.input.worldBound.yMin + 1f, "ô nhập đè lên tên field");
+            Assert.LessOrEqual(row.label.worldBound.xMax, row.input.worldBound.xMin + 1f, "ô nhập đè lên tên field");
+            Assert.AreEqual(row.label.worldBound.center.y, row.input.worldBound.center.y, 4f, "cùng dòng với nhãn");
+            Assert.AreEqual(132f, row.layout.height, 1f, "row ô số cao như row thường");
         }
 
         [Test]
@@ -141,7 +145,7 @@ namespace Hlight.Debug.Hub.Tests
             Assert.DoesNotThrow(() => Render(Node.Value<int>("boom",
                 () => throw new System.InvalidOperationException("bùm"), null)));
 
-            StringAssert.Contains("bùm", TestPanel.Rows(panel)[0].label.text);
+            StringAssert.Contains("bùm", TestPanel.TextOf(TestPanel.Rows(panel)[0]));
         }
 
         [Test]
@@ -221,8 +225,8 @@ namespace Hlight.Debug.Hub.Tests
             panel.ShowFromRoot(new DebugPage("form",
                 p => NodeRenderer.Render(p, node, (n, values) => NodeRenderer.RunInspect(p, n, values))));
 
-            StringAssert.StartsWith("to:", TestPanel.LabelsOf(panel)[0]);
-            TestPanel.ClickRowContaining(panel, "to:");
+            Assert.AreEqual("to", TestPanel.Rows(panel)[0].label.text);
+            TestPanel.ClickRowContaining(panel, "to");
             TestPanel.ClickRowContaining(panel, "$bình");
 
             Assert.AreEqual("$bình", picked);
@@ -236,7 +240,7 @@ namespace Hlight.Debug.Hub.Tests
             panel.ShowFromRoot(new DebugPage("form",
                 p => NodeRenderer.Render(p, node, (n, values) => NodeRenderer.RunInspect(p, n, values))));
 
-            TestPanel.ClickRowContaining(panel, "to:");
+            TestPanel.ClickRowContaining(panel, "to");
 
             StringAssert.Contains("Chưa có lựa chọn nào.", string.Join("|", TestPanel.LabelsOf(panel)));
         }
@@ -270,6 +274,47 @@ namespace Hlight.Debug.Hub.Tests
             Render(Node.Choice("to", () => "", _ => { }, () => throw new System.InvalidOperationException("chưa tải")));
 
             StringAssert.Contains("chưa tải", TestPanel.LabelsOf(panel)[0]);
+        }
+
+        /// Ô đầu nói loại row không cần đọc màu chữ (spec ⑧ §3.3): ▶ chạy, thùng rác đỏ cho lệnh phải xác nhận, thư mục.
+        [Test]
+        public void LeadIcon_TellsTheKindOfRow()
+        {
+            panel.ShowFromRoot(new DebugPage("t", p =>
+            {
+                NodeRenderer.Render(p, Node.Action("run", () => { }), (_, _) => { });
+                NodeRenderer.Render(p, Node.Action("wipe", () => { }).Confirms(), (_, _) => { });
+                NodeRenderer.Render(p, Node.Folder("sub", () => new DebugNode[0]), (_, _) => { });
+                NodeRenderer.Render(p, Node.Value("n", () => 1, _ => { }), (_, _) => { });
+            }));
+            var rows = TestPanel.Rows(panel);
+            DebugHubIcon.Symbol? Lead(int i) => rows[i].lead?.Q<DebugHubIcon>().symbol;
+
+            Assert.AreEqual(DebugHubIcon.Symbol.Play, Lead(0));
+            Assert.AreEqual(DebugHubIcon.Symbol.Trash, Lead(1));
+            Assert.IsTrue(rows[1].ClassListContains("row--danger"));
+            Assert.IsFalse(rows[0].ClassListContains("row--danger"));
+            Assert.AreEqual(DebugHubIcon.Symbol.Folder, Lead(2));
+            Assert.IsNull(rows[3].lead, "row giá trị không có ô đầu: nhãn chính là nội dung");
+        }
+
+        /// Giá trị chỉ đọc ngắn nằm cùng dòng bên phải nhãn (row cao như row thường); dài thì xuống dưới nhãn, không cắt.
+        [Test]
+        public void ReadOnlyValue_ShortOnTheRight_LongBelowTheLabel()
+        {
+            panel.ShowFromRoot(new DebugPage("t", p =>
+            {
+                NodeRenderer.Render(p, Node.Value<int>("short", () => 42, null), (_, _) => { });
+                NodeRenderer.Render(p, Node.Value<string>("long", () => "một chuỗi dài hơn mười sáu ký tự", null), (_, _) => { });
+            }));
+            TestPanel.Layout(panel);
+            var rows = TestPanel.Rows(panel);
+
+            Assert.IsTrue(rows[0].detail.ClassListContains("row__detail--compact"));
+            Assert.AreEqual(rows[0].label.worldBound.center.y, rows[0].detail.worldBound.center.y, 4f);
+            Assert.AreEqual(132f, rows[0].layout.height, 1f);
+            Assert.IsFalse(rows[1].detail.ClassListContains("row__detail--compact"));
+            Assert.GreaterOrEqual(rows[1].detail.worldBound.yMin, rows[1].label.worldBound.yMax - 1f);
         }
 
         private void Render(DebugNode node)

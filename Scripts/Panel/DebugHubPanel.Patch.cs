@@ -31,6 +31,7 @@ namespace Hlight.Debug.Hub
                     existing.fresh = false;
                     existing.moreSeen = false;
                     existing.swatchSeen = false;
+                    existing.leadSeen = false;
                     fresh = false;
                     return lastRow = existing;
                 }
@@ -44,11 +45,12 @@ namespace Hlight.Debug.Hub
             return lastRow = row;
         }
 
-        /// Row vừa đi qua còn phần gắn thêm (`…`, ô màu) mà lượt này không gắn nữa: cấu trúc đã đổi.
+        /// Row vừa đi qua còn phần gắn thêm (`…`, ô màu, ô đầu) mà lượt này không gắn nữa: cấu trúc đã đổi.
         private void Settle(DebugHubRow row)
         {
             if (!patching || row == null || row.fresh) return;
-            if ((row.more != null && !row.moreSeen) || (row.swatch != null && !row.swatchSeen)) patchFailed = true;
+            if ((row.more != null && !row.moreSeen) || (row.swatch != null && !row.swatchSeen) ||
+                (row.lead != null && !row.leadSeen)) patchFailed = true;
         }
 
         /// Vá được thì không row nào bị gỡ — khỏi khôi phục vị trí cuộn. Trang Log, lệch, hay trang ném → false: Refresh dựng

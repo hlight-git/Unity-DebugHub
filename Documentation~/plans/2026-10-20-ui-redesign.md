@@ -30,6 +30,12 @@ với phase trước — dừng ở phase nào cũng không dở dang.
   `Changed` (panel đang mở xin một nhịp dựng lại); bảng màu mới. 527/527 xanh (thêm `ThemeOverride_AlsoRecolorsRichText`;
   sửa màu ghim ở `LogViewTests`, `WidgetTests`). Ảnh `reports/redesign/p1/`. Học được: Linear color space làm nền alpha
   mỏng đậm lên — nền soft là màu đặc trộn sẵn.
+- **P2 xong** 2026-10-20: mô tả là `row.desc` riêng; ô đầu (`AttachLead` ▶/thùng rác + `row--danger`/thư mục,
+  `AttachLeadingToggle` cho sao gốc — thay `AttachTrailingAction`); `AddSection` thay row chữ `<b>…</b>` ở Commands,
+  Objects, Help, LogDetail, folder inline; `Regroup()` gán `row--grouped/-start/-end` sau mỗi lần dựng (cây phẳng); giá
+  trị chỉ đọc / enum ≤ 16 ký tự cùng dòng (`Fits`), ô số chạy tại chỗ cùng dòng (`row--inline`, chỉ khi có `onSubmit` —
+  trang tác vụ giữ xếp dọc tới P4). Icon mới Play/Trash/Folder. `TestPanel.LabelsOf` đọc nhãn + mô tả + chữ phụ; 3 test
+  mới. 530/530. Camera: 12 member thấy đủ (trước 8) — hụt mốc ≥ 13 một dòng. Ảnh `reports/redesign/p2/` (+ cảnh `folder`).
 
 ## P0 — Mốc (0.25 ngày)
 

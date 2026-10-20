@@ -12,8 +12,14 @@ namespace Hlight.Debug.Hub
         public Toggle toggle;
         public TextField input;
 
-        /// Chữ phụ: dưới nhãn (giá trị, tên object), hoặc cùng dòng bên phải khi ngắn (số command trong thư mục).
+        /// Mô tả của node: dòng chữ nhỏ ngay dưới nhãn, Label riêng (không nối vào chữ của nhãn). Chỉ có khi node có mô tả.
+        public Label desc;
+
+        /// Chữ phụ: giá trị / số đếm cùng dòng bên phải khi ngắn, dưới nhãn khi dài (giá trị dài, tên object).
         public Label detail;
+
+        /// Ô đầu row: icon loại (chạy, thư mục…) nằm trong nút chính, hoặc nút sao yêu thích nằm trước nút chính.
+        public VisualElement lead;
 
         /// Núm của switch, con của checkmark; USS dời nó theo trạng thái :checked.
         public VisualElement knob;
@@ -35,6 +41,7 @@ namespace Hlight.Debug.Hub
         internal Action onClick;
         internal Action<bool> onToggle;
         internal Action onMore;
+        internal Action onLead;
         internal FieldState field;
 
         /// Ô màu (AttachSwatch) và ô chứa widget (AddWidget) — chỉ có ở row tương ứng.
@@ -47,6 +54,7 @@ namespace Hlight.Debug.Hub
         /// Lượt vá có gắn lại `…` / ô màu cho row này không — có ở lượt trước mà lượt này không gắn là cấu trúc đổi.
         internal bool moreSeen;
         internal bool swatchSeen;
+        internal bool leadSeen;
 
         /// Trạng thái ô nhập: giá trị đang chốt (khỏi chốt trùng), kiểu, callback mới nhất.
         internal sealed class FieldState

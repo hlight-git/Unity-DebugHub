@@ -12,6 +12,12 @@
 .row__label { font-size: var(--hub-font); color: var(--hub-text); white-space: normal; -unity-text-align: middle-left; }
 .row__label--single { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .row__label--accent { color: var(--hub-accent); }
+/* Mô tả: Label riêng dưới nhãn (không nối vào chữ nhãn) — xuống dòng được, không cắt: action không tham số chẳng còn chỗ
+   nào khác để đọc đủ mô tả. */
+.hub .row__desc {
+    margin-top: 2px; font-size: var(--hub-font-detail); color: var(--hub-text-dim); white-space: normal;
+    -unity-text-align: middle-left;
+}
 .hub .row__detail {
     margin-top: 4px; font-size: var(--hub-font-detail); color: var(--hub-muted);
     white-space: nowrap; overflow: hidden; text-overflow: ellipsis; -unity-text-align: middle-left;
@@ -19,7 +25,10 @@
 /* Nhãn trên, giá trị dưới: uGUI VALUE_HEIGHT 172, mỗi dòng một nửa row. */
 .row--value { min-height: 172px; }
 .row--value .row__detail { margin-top: 14px; }
-.hub .row__detail--compact { width: 104px; flex-shrink: 0; margin: 0 12px; -unity-text-align: middle-right; }
+/* Chữ phụ cùng dòng (số đếm, giá trị ngắn, enum đang chọn): bám mép phải, nhãn co lại nhường chỗ. */
+.hub .row__detail--compact {
+    flex-shrink: 0; max-width: 45%; margin: 0 12px 0 24px; color: var(--hub-text-dim); -unity-text-align: middle-right;
+}
 .row__chevron { width: 44px; flex-shrink: 0; font-size: 52px; color: var(--hub-accent); -unity-text-align: middle-center; }
 .hub .row__more {
     width: 132px; align-self: stretch; flex-shrink: 0; justify-content: center; align-items: center;
@@ -27,10 +36,28 @@
 }
 .row__more .icon { width: 64px; height: 64px; color: var(--hub-more); }
 .row__more .icon.icon--accent { color: var(--hub-accent); }
+/* Ô đầu: icon loại trong nút chính (▶ chạy, thùng rác cho lệnh phải xác nhận, thư mục). */
+.row__lead {
+    width: 72px; height: 72px; margin-right: 24px; flex-shrink: 0; border-radius: 20px;
+    justify-content: center; align-items: center; background-color: var(--hub-lead);
+}
+.row__lead .icon { width: 36px; height: 36px; color: var(--hub-accent); }
+.row__lead--folder { background-color: var(--hub-lead-neutral); }
+.row__lead--folder .icon { color: var(--hub-text-dim); }
+.row--danger .row__lead { background-color: var(--hub-lead-danger); }
+.row--danger .row__lead .icon { color: var(--hub-bad); }
+.row--danger .row__label--accent { color: var(--hub-bad); }
+/* Ô đầu là nút riêng (sao ở gốc Commands): vùng bấm 132 trước nút chính, nút chính bỏ lề trái. */
+.hub .row__lead-toggle { width: 132px; align-self: stretch; flex-shrink: 0; justify-content: center; align-items: center; }
+.row__lead-toggle .icon { width: 56px; height: 56px; }
+.hub .row--lead-toggle .row__main { padding-left: 0; }
 .row--primary { background-color: var(--hub-row-primary); }
 .row--primary .row__label { -unity-text-align: middle-center; }
 .row--text { min-height: 0; padding: 12px 28px 8px 28px; background-color: rgba(0, 0, 0, 0); }
 .row--text .row__label { font-size: 50px; color: var(--hub-text-dim); }
+/* Tiêu đề mục trên một khối row. */
+.row--section { min-height: 0; margin-bottom: 0; padding: 24px 28px 12px 28px; background-color: rgba(0, 0, 0, 0); }
+.row--section .row__label { font-size: 40px; -unity-font-style: bold; color: var(--hub-muted); }
 .row--toggle { padding: 8px 0 8px 28px; }
 /* uGUI: row 216 = 8 + nhãn 64 + 4 + ô 132 + 8. */
 .row--input { flex-direction: column; align-items: stretch; padding: 8px 20px 8px 28px; }
@@ -40,6 +67,12 @@
 .hub .row__input { flex-grow: 1; height: 132px; }
 .hub .row__input--invalid .unity-base-text-field__input { color: var(--hub-invalid); }
 .hub .row__input .unity-base-text-field__input--placeholder { font-size: var(--hub-font-detail); }
+/* Ô số chạy tại chỗ: cùng dòng bên phải nhãn, row cao như row thường (ô 108 + lề 8 + 8 ≤ 132). */
+.row--inline { flex-direction: row; align-items: center; }
+.row--inline .row__label { margin-bottom: 0; }
+.row--inline .row__line { flex-shrink: 0; margin-left: 24px; }
+.hub .row--inline .row__input { flex-grow: 0; width: 300px; height: 108px; }
+.hub .row--inline .unity-base-text-field__input { -unity-text-align: middle-right; }
 
 /* Widget (spec ⑥): hub vẽ nhãn, widget lấp phần nội dung. Inline: ô bên phải nhãn. Block: dải rộng dưới nhãn.
    Ô widget co được và cắt trong row (chữ dài không đẩy ra ngoài mép); chữ + cỡ chữ của hub truyền xuống để Label trần của
@@ -76,3 +109,16 @@
     background-color: var(--hub-knob);
 }
 .hub-switch:checked .hub-switch__knob, .hub-switch .unity-toggle__input:checked .hub-switch__knob { left: 84px; }
+
+/* Khối row (DebugHubPanel.Regroup): row liền nhau chung nền, vạch ngăn giữa, bo góc ở đầu/cuối khối. Chỉ là class — cây
+   element phẳng. Khoảng 10 giữa hai khối nằm ở row cuối khối như row lẻ. */
+.row--grouped {
+    margin-bottom: 0; border-radius: 0; overflow: hidden;
+    border-bottom-width: 2px; border-bottom-color: var(--hub-row-divider);
+}
+.row--group-start { border-top-left-radius: var(--hub-radius); border-top-right-radius: var(--hub-radius); }
+.row--group-end {
+    margin-bottom: 10px; border-bottom-width: 0;
+    border-bottom-left-radius: var(--hub-radius); border-bottom-right-radius: var(--hub-radius);
+}
+.hub .row--grouped .row__main:active, .hub .row--grouped .row__more:active { border-radius: 0; }

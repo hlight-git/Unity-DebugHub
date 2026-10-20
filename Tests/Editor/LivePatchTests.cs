@@ -42,7 +42,7 @@ namespace Hlight.Debug.Hub.Tests
             Assert.AreEqual(before.Length, after.Count);
             for (var i = 0; i < before.Length; i++) Assert.AreSame(before[i], after[i], $"row {i} phải là row cũ");
             StringAssert.Contains("đếm 2", after[0].label.text);
-            StringAssert.Contains("mô tả 2", after[1].label.text);
+            StringAssert.Contains("mô tả 2", after[1].desc.text);
             Assert.AreEqual("2", after[2].detail.text);
             StringAssert.Contains("v2", after[3].detail.text);
             Assert.AreEqual(1, panel.PatchCount);
@@ -79,7 +79,7 @@ namespace Hlight.Debug.Hub.Tests
             }
             finally { GUIUtility.systemCopyBuffer = saved; }
 
-            StringAssert.Contains($"<b>{LogText.Escape("b")}</b>", rows[3].label.text, "giá trị đang chọn của lượt mới");
+            Assert.AreEqual(LogText.Escape("b"), rows[3].detail.text, "giá trị đang chọn của lượt mới");
             TestPanel.Click(rows[3].button);
             Assert.AreEqual(2, panel.StackDepth, "mở trang chọn của lượt mới");
             TestPanel.ClickRowContaining(panel, "a");
@@ -240,20 +240,20 @@ namespace Hlight.Debug.Hub.Tests
             {
                 var mine = pass;
                 p.AddNavigation("Mục", new DebugPage("x", _ => { }));
-                p.AttachTrailingAction(starred ? DebugHubIcon.Symbol.StarFilled : DebugHubIcon.Symbol.Star, Color.white,
+                p.AttachLeadingToggle(starred ? DebugHubIcon.Symbol.StarFilled : DebugHubIcon.Symbol.Star, Color.white,
                     () => log.Add("sao " + mine));
             }));
             var row = TestPanel.Rows(panel)[0];
-            var icon = row.more.Q<DebugHubIcon>();
+            var icon = row.lead.Q<DebugHubIcon>();
 
             pass = 2;
             starred = true;
             panel.Refresh();
 
             Assert.AreEqual(1, panel.PatchCount);
-            Assert.AreSame(icon, row.more.Q<DebugHubIcon>());
+            Assert.AreSame(icon, row.lead.Q<DebugHubIcon>());
             Assert.AreEqual(DebugHubIcon.Symbol.StarFilled, icon.symbol);
-            TestPanel.Click(row.more);
+            TestPanel.Click((Button)row.lead);
             CollectionAssert.AreEqual(new[] { "sao 2" }, log);
         }
 
@@ -264,16 +264,16 @@ namespace Hlight.Debug.Hub.Tests
             panel.ShowFromRoot(Page(p =>
             {
                 p.AddButton("Nút", () => { });
-                if (attached) p.AttachTrailingAction(DebugHubIcon.Symbol.Star, Color.white, () => { });
+                if (attached) p.AttachLeadingToggle(DebugHubIcon.Symbol.Star, Color.white, () => { });
             }));
 
             attached = false;
             panel.Refresh();
-            Assert.IsNull(TestPanel.Rows(panel)[0].more);
+            Assert.IsNull(TestPanel.Rows(panel)[0].lead);
 
             attached = true;
             panel.Refresh();
-            Assert.IsNotNull(TestPanel.Rows(panel)[0].more);
+            Assert.IsNotNull(TestPanel.Rows(panel)[0].lead);
             Assert.AreEqual(0, panel.PatchCount);
         }
 
