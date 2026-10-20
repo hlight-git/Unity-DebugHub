@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using TMPro;
 using UnityEngine;
 using UnityEngine.TextCore.Text;
@@ -27,10 +28,23 @@ namespace Hlight.Debug.Hub
         [SerializeField] private float sortingOrder = 30000f;
         [Tooltip("USS của project, thêm sau USS của package: ghi đè biến --hub-* mà không sửa package.")]
         [SerializeField] private StyleSheet themeOverride;
+        [Tooltip("Chữ nội dung (row, log, ô nhập) dùng font của hệ điều hành — dễ đọc chữ dài, 0 byte build. Tắt, hoặc máy " +
+                 "không có họ font nào trong danh sách, thì mọi chữ dùng font game như trước.")]
+        [SerializeField] private bool systemFont = true;
 
-        /// Một FontAsset cho cả phiên, tạo từ TTF của font TMP mặc định (font game): package không mang font.
+        /// Một FontAsset cho cả phiên, tạo từ TTF của font TMP mặc định (font game): package không mang font. Tiêu đề luôn
+        /// dùng font này; chữ nội dung dùng nó khi không có font OS.
         private static FontAsset font;
         private static bool fontLoaded;
+
+        /// Họ font OS thử lần lượt, cái đầu tiên máy có thì dùng: Android (Roboto), iOS/macOS (SF, Helvetica Neue),
+        /// Windows (Segoe UI), Linux (Noto Sans). Đều có đủ dấu tiếng Việt; font game làm fallback cho glyph thiếu.
+        private static readonly string[] ContentFamilies = { "Roboto", "SF Pro Text", "Helvetica Neue", "Segoe UI", "Noto Sans" };
+        private static FontAsset contentFont;
+        private static bool contentLoaded;
+
+        /// Font chữ nội dung đang vẽ (font OS hoặc font game) — HasGlyph tra đúng font này.
+        private static FontAsset activeFont;
 
         private readonly VisualElement[] layers = new VisualElement[4];
         private PanelSettings shared;
@@ -40,7 +54,13 @@ namespace Hlight.Debug.Hub
         {
             font = null;
             fontLoaded = false;
+            contentFont = null;
+            contentLoaded = false;
+            activeFont = null;
         }
+
+        /// Font game cho tiêu đề (header). null = TMP không giữ TTF, dùng font của theme.
+        internal static FontAsset TitleFont => Font();
 
         internal VisualElement Layer(HubLayer layer)
         {
@@ -67,8 +87,9 @@ namespace Hlight.Debug.Hub
         /// biết trước nó có gì, coi như có hết.
         internal static bool HasGlyph(int code)
         {
-            var hubFont = Font();
-            return !hubFont || hubFont.HasCharacter((uint)code, false, true);
+            var hubFont = activeFont ? activeFont : Font();
+            // Tra cả fallback: font OS thiếu glyph thì font game vẽ.
+            return !hubFont || hubFont.HasCharacter((uint)code, true, true);
         }
 
         private void Build()
@@ -96,8 +117,11 @@ namespace Hlight.Debug.Hub
             // Màu trong rich text đọc lại từ biến --hub-* của gốc mỗi lần style resolve (theme override nằm ngay trên gốc).
             root.UnregisterCallback<CustomStyleResolvedEvent>(OnStyleResolved);
             root.RegisterCallback<CustomStyleResolvedEvent>(OnStyleResolved);
-            var hubFont = Font();
-            if (hubFont) root.style.unityFontDefinition = FontDefinition.FromSDFFont(hubFont);
+            var content = systemFont ? ContentFont() : null;
+            activeFont = content ? content : Font();
+            if (activeFont) root.style.unityFontDefinition = FontDefinition.FromSDFFont(activeFont);
+            // Cỡ chữ theo font: font OS x-height lớn hơn font game (display, đậm) nên cùng độ đọc ở cỡ nhỏ hơn — Tokens.uss.
+            root.EnableInClassList("hub--system-font", content != null);
             foreach (var layer in layers) root.Add(layer);
         }
 
@@ -113,6 +137,29 @@ namespace Hlight.Debug.Hub
         private void OnDestroy()
         {
             if (shared && document && document.panelSettings != shared) Destroy(document.panelSettings);
+        }
+
+        /// Font OS đầu tiên có trong ContentFamilies, fallback về font game. Tạo một lần mỗi phiên như Font().
+        private static FontAsset ContentFont()
+        {
+            if (contentLoaded && ((object)contentFont == null || contentFont)) return contentFont;
+            contentLoaded = true;
+            contentFont = null;
+            // Hỏi máy có họ nào trước: CreateFontAsset với họ không có ghi một warning mỗi lần — log của game thêm rác.
+            // Danh sách rỗng (nền tảng không liệt kê được) thì cứ thử thẳng.
+            var installed = new HashSet<string>(UnityEngine.Font.GetOSInstalledFontNames() ?? System.Array.Empty<string>(),
+                System.StringComparer.OrdinalIgnoreCase);
+            foreach (var family in ContentFamilies)
+            {
+                if (installed.Count > 0 && !installed.Contains(family)) continue;
+                var candidate = FontAsset.CreateFontAsset(family, "Regular");
+                if (!candidate) continue;
+                var game = Font();
+                if (game) candidate.fallbackFontAssetTable = new List<FontAsset> { game };
+                contentFont = candidate;
+                break;
+            }
+            return contentFont;
         }
 
         private static FontAsset Font()

@@ -98,19 +98,39 @@ namespace Hlight.Debug.Hub.Tests
             Assert.AreSame(ui.rootVisualElement, layer.parent, "DebugHub.Update gắn lại lớp vào gốc mới");
         }
 
-        /// Ký tự font không có thành `?` trước khi vẽ: tra trên chính font hub vẽ, không phải font TMP. Không dựng được font
-        /// (TMP không giữ TTF) thì font của theme vẽ — không biết trước nó có gì, coi như có hết.
+        /// Ký tự font không có thành `?` trước khi vẽ: tra trên chính font hub vẽ (font OS kèm fallback font game, hoặc font
+        /// game), không phải font TMP. Không dựng được font nào (TMP không giữ TTF) thì font của theme vẽ — không biết trước
+        /// nó có gì, coi như có hết.
         [Test]
         public void HasGlyph_AsksTheHubFont_AndAllowsEverythingWithoutOne()
         {
             Assert.IsTrue(HubDocument.HasGlyph('ứ'));
-            Assert.IsFalse(HubDocument.HasGlyph(0x1F634), "font game không có emoji");
+            Assert.IsFalse(HubDocument.HasGlyph(0x1F634), "font hub không có emoji");
 
             var font = typeof(HubDocument).GetField("font", BindingFlags.Static | BindingFlags.NonPublic);
+            var active = typeof(HubDocument).GetField("activeFont", BindingFlags.Static | BindingFlags.NonPublic);
             var saved = font.GetValue(null);
+            var savedActive = active.GetValue(null);
             font.SetValue(null, null);
+            active.SetValue(null, null);
             try { Assert.IsTrue(HubDocument.HasGlyph(0x1F634)); }
-            finally { font.SetValue(null, saved); }
+            finally
+            {
+                font.SetValue(null, saved);
+                active.SetValue(null, savedActive);
+            }
+        }
+
+        /// Tắt font OS trên component (cổng máy thật trượt): gốc không có class hub--system-font, chữ về font game và cỡ cũ.
+        [Test]
+        public void SystemFontOff_FallsBackToTheGameFontAndItsSizes()
+        {
+            var document = instance.GetComponent<HubDocument>();
+            typeof(HubDocument).GetField("systemFont", PRIVATE).SetValue(document, false);
+            var root = document.Layer(HubLayer.Panel).parent;
+
+            Assert.IsFalse(root.ClassListContains("hub--system-font"));
+            Assert.AreSame(HubDocument.TitleFont, root.style.unityFontDefinition.value.fontAsset);
         }
 
         private void Update() =>

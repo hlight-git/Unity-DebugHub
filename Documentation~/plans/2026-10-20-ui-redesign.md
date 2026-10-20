@@ -57,6 +57,12 @@ với phase trước — dừng ở phase nào cũng không dở dang.
 - **P6 xong** 2026-10-20: toast = icon ✓/✕ trong ô tròn · chữ kết quả (`DebugHubToast.Text`) · "Log ›"; entry viền 2 px
   trong cỡ cũ 158; repeat viền accent 2 px (bỏ viền tối 3 px của uGUI). Vị trí/kích thước bubble và repeat không đổi.
   HubShots thêm cảnh `toast`. 536/536. Ảnh `reports/redesign/p6/` (bộ đủ nhất hiện tại).
+- **P7 code xong 2026-10-20 — CHƯA qua cổng máy thật.** `HubDocument.systemFont` (mặc định bật): thử Roboto → SF Pro Text →
+  Helvetica Neue → Segoe UI → Noto Sans (lọc trước bằng `Font.GetOSInstalledFontNames`, khỏi warning), font game làm
+  `fallbackFontAssetTable` và vẫn dùng cho tiêu đề; gốc có class `hub--system-font` thì `--hub-font` 48 / `--hub-font-detail`
+  40, không thì giữ 54/46. `HasGlyph` tra font đang vẽ kèm fallback. Editor (Windows) ra Segoe UI. 537/537. Ảnh
+  `reports/redesign/p7/`. **Còn phải làm:** chạy bước 4 của P7 trên Redmi K70 Pro + một iPhone; trượt thì tắt `systemFont`
+  trên component (không cần revert code). `ROW_HEIGHT` log giữ 176 — đo lại sau cổng.
 
 ## P0 — Mốc (0.25 ngày)
 
