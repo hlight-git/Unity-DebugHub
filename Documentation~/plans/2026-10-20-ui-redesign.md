@@ -36,6 +36,13 @@ với phase trước — dừng ở phase nào cũng không dở dang.
   trị chỉ đọc / enum ≤ 16 ký tự cùng dòng (`Fits`), ô số chạy tại chỗ cùng dòng (`row--inline`, chỉ khi có `onSubmit` —
   trang tác vụ giữ xếp dọc tới P4). Icon mới Play/Trash/Folder. `TestPanel.LabelsOf` đọc nhãn + mô tả + chữ phụ; 3 test
   mới. 530/530. Camera: 12 member thấy đủ (trước 8) — hụt mốc ≥ 13 một dòng. Ảnh `reports/redesign/p2/` (+ cảnh `folder`).
+- **P3 xong** 2026-10-20: `DebugHubPanel.Tabs.cs` — `HubTab` (Commands/Log/Objects/Browse), 4 stack, `stack` thành
+  property của tab đang mở (mọi Push/Pop/Replace giữ nguyên); `SelectTab` (tab khác = đỉnh stack của nó, tab đang mở = về
+  gốc), `OpenTab` (bấm dòng kết quả → gốc tab Log, không chồng lên Lệnh). Bỏ `AdvancedPage`, nút Log/Advanced ở header;
+  `?` thành icon; dòng đường dẫn/address dời lên trên tiêu đề (cả cột bấm-copy); ô tìm luôn mở ở gốc Lệnh. Tab bar ẩn khi
+  trang có footer; trang không footer cao cố định 85% (`ApplyChrome` sau dựng/vá). Chấm đỏ lỗi trên tab Log (ẩn khi đang
+  ở tab Log). Repeat lệnh `.Confirms()` chuyển về tab Lệnh trước. Test: `TabsTests` (7) thay `AdvancedPageTests`; test
+  chiều cao window dùng trang có footer. 534/534. Ảnh `reports/redesign/p3/` (ảnh log chụp trước khi ẩn chấm đỏ ở tab Log).
 
 ## P0 — Mốc (0.25 ngày)
 

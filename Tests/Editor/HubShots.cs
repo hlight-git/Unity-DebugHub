@@ -46,7 +46,7 @@ namespace Hlight.Debug.Hub.Tests
             ("log", panel =>
             {
                 panel.ShowFromRoot(CommandsPage.Root());
-                panel.Push(LogPage.Build());
+                panel.OpenTab(HubTab.Log, LogPage.Build());
             }, null),
             ("log-detail", panel => OpenDetail(panel, firstError: true), null),
             ("log-detail-last", panel => OpenDetail(panel, firstError: false), null),
@@ -57,7 +57,7 @@ namespace Hlight.Debug.Hub.Tests
             {
                 LogModel.Shared.Collapse = true;
                 panel.ShowFromRoot(CommandsPage.Root());
-                panel.Push(LogPage.Build());
+                panel.OpenTab(HubTab.Log, LogPage.Build());
             }, panel =>
             {
                 panel.BenchScroll(0f);
@@ -190,7 +190,7 @@ namespace Hlight.Debug.Hub.Tests
         private static void OpenDetail(DebugHubPanel panel, bool firstError)
         {
             panel.ShowFromRoot(CommandsPage.Root());
-            panel.Push(LogPage.Build());
+            panel.OpenTab(HubTab.Log, LogPage.Build());
             var model = LogModel.Shared;
             model.Pull();
             LogItem pick = null;

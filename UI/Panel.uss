@@ -19,8 +19,10 @@
     width: 132px; height: 132px; margin: 0 18px 0 10px; border-radius: var(--hub-radius); font-size: 68px;
     color: var(--hub-nav-icon);
 }
+/* Cột tiêu đề: dòng đường dẫn nhỏ trên, tiêu đề dưới — chung hàng với back/công cụ/×. */
+.hub-header__heading { flex-grow: 1; flex-shrink: 1; min-width: 0; align-self: stretch; justify-content: center; }
 .hub .hub-header__title {
-    flex-grow: 1; flex-shrink: 1; font-size: 58px; -unity-font-style: bold;
+    font-size: 58px; -unity-font-style: bold;
     color: var(--hub-text-strong); white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
     -unity-text-align: middle-left;
 }
@@ -37,8 +39,8 @@
     background-color: var(--hub-danger); font-size: 28px; color: var(--hub-on-color); -unity-text-align: middle-center;
 }
 .hub .hub-header__subtitle {
-    height: 72px; padding: 0 10px; font-size: 46px; color: var(--hub-text-dim);
-    -unity-text-align: middle-left; white-space: nowrap; overflow: hidden;
+    margin-bottom: 2px; font-size: 34px; color: var(--hub-muted);
+    -unity-text-align: lower-left; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
 }
 .hub-header__search { height: 144px; justify-content: center; padding: 0 8px; }
 .hub .hub-header__search .unity-base-text-field__input {
@@ -82,3 +84,18 @@
     font-size: var(--hub-font);
 }
 .hub .hub-footer__side:disabled { opacity: 0.35; }
+
+/* Tab bar (DebugHubPanel.Tabs): bốn khu, mỗi nút chia đều bề ngang, cao 156 (≈ 56 pt). Ẩn ở trang có footer. */
+.hub-tabs {
+    flex-direction: row; flex-shrink: 0; height: 156px; margin-top: 12px;
+    border-top-width: 2px; border-top-color: var(--hub-divider);
+}
+.hub .hub-tab {
+    flex-grow: 1; flex-basis: 0; flex-direction: column; justify-content: center; align-items: center;
+    border-radius: var(--hub-radius);
+}
+.hub-tab .icon { width: 64px; height: 64px; margin-bottom: 6px; color: var(--hub-muted); }
+.hub .hub-tab__label { font-size: 34px; color: var(--hub-muted); }
+.hub-tab--on .icon { color: var(--hub-accent); }
+.hub .hub-tab--on .hub-tab__label { color: var(--hub-accent); -unity-font-style: bold; }
+.hub .hub-tab .hub-badge { top: 14px; right: auto; left: 54%; }

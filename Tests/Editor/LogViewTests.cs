@@ -93,16 +93,16 @@ namespace Hlight.Debug.Hub.Tests
         }
 
         [Test]
-        public void Header_ShowsLogOnRoot_AndMoreOnTheLogPage()
+        public void LogTab_IsAlwaysThere_AndMoreOnlyOnTheLogPage()
         {
             panel.Show(CommandsPage.Root());
-            var log = (Button)TestPanel.Field(panel, "logButton");
+            var log = TestPanel.Find<Button>(panel, "TabLog");
             var more = (Button)TestPanel.Field(panel, "moreButton");
             Assert.IsTrue(log.Shown());
             Assert.IsFalse(more.Shown());
 
-            panel.Push(LogPage.Build());
-            Assert.IsFalse(log.Shown());
+            TestPanel.Click(log);
+            Assert.AreEqual(HubTab.Log, panel.CurrentTab);
             Assert.IsTrue(more.Shown());
         }
 

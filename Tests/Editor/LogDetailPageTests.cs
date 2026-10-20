@@ -229,7 +229,9 @@ namespace Hlight.Debug.Hub.Tests
             panel.Push(LogDetailPage.For(LogModel.Shared, Item("boom")));
             var footer = Bar();
             TestPanel.Layout(panel);
-            Assert.Less(scroll.layout.height, full - footer.layout.height + 1f, "footer phải lấy chỗ của vùng cuộn");
+            // Footer thế chỗ tab bar ở đáy: vùng cuộn kết thúc trên footer, không bị footer đè.
+            Assert.IsFalse(TestPanel.Find<VisualElement>(panel, "Tabs").Shown(), "trang có footer ẩn tab bar");
+            Assert.LessOrEqual(scroll.worldBound.yMax, footer.worldBound.yMin + 1f, "footer phải lấy chỗ của vùng cuộn");
 
             panel.Pop();
             TestPanel.Layout(panel);

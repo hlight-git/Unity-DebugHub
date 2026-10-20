@@ -13,9 +13,7 @@ namespace Hlight.Debug.Hub
         private VisualElement searchRow;
         private Button backButton;
         private Button searchButton;
-        private Button logButton;
         private Button moreButton;
-        private Button advancedButton;
         private Button helpButton;
         private Button closeButton;
         private Button clearSearch;
@@ -61,6 +59,7 @@ namespace Hlight.Debug.Hub
             footer = new DebugHubBar();
             footer.Root.Show(false);
             window.Add(footer.Root);
+            window.Add(BuildTabs());
 
             document.Layer(HubLayer.Panel).Add(overlay);
         }
@@ -73,27 +72,29 @@ namespace Hlight.Debug.Hub
             var top = new VisualElement();
             top.AddToClassList("hub-header__top");
             top.Add(backButton = Ui.NewButton("Back", "hub-header__back", Pop, "‹"));
-            top.Add(title = Ui.NewLabel("hub-header__title"));
+
+            // Cột tiêu đề: dòng nhỏ (đường dẫn / address) TRÊN tiêu đề, cùng một hàng header — không còn một hàng 72 riêng.
+            // Drill 4 tầng thì tiêu đề chỉ còn tên lá, dòng này nói mình đang ở đâu. Bấm cả cột là copy (vùng chạm cao bằng
+            // header, không chỉ dòng chữ nhỏ).
+            var heading = new VisualElement { name = "Heading" };
+            heading.AddToClassList("hub-header__heading");
+            heading.AddManipulator(new Clickable(CopySubtitle));
+            heading.Add(subtitle = Ui.NewButton("Subtitle", "hub-header__subtitle", CopySubtitle));
+            heading.Add(title = Ui.NewLabel("hub-header__title"));
             title.name = "Title";
+            top.Add(heading);
 
             var tools = new VisualElement { name = "Buttons" };
             tools.AddToClassList("hub-header__tools");
             tools.Add(searchButton = Ui.NewIconButton("Search", DebugHubIcon.Symbol.Search, ToggleSearch));
-            tools.Add(logButton = Ui.NewIconButton("Log", DebugHubIcon.Symbol.Log, () => Push(LogPage.Build())));
-            logButton.Add(logBadge = Ui.NewLabel("hub-badge"));
-            logBadge.name = "Badge";
             tools.Add(moreButton = Ui.NewIconButton("More", DebugHubIcon.Symbol.More, () =>
             {
                 if (stack.Count > 0) stack.Peek().Page.More?.Invoke(this);
             }));
-            tools.Add(advancedButton = Ui.NewIconButton("Advanced", DebugHubIcon.Symbol.Tools, () => Push(AdvancedPage.Root())));
-            tools.Add(helpButton = Ui.NewButton("Help", "hub-tool", () => Push(HelpPage.Build()), "?"));
+            tools.Add(helpButton = Ui.NewIconButton("Help", DebugHubIcon.Symbol.Help, () => Push(HelpPage.Build())));
             top.Add(tools);
             top.Add(closeButton = Ui.NewButton("Close", "hub-header__close", Close, "×"));
             header.Add(top);
-
-            // Dòng address dưới tiêu đề: drill 4 tầng thì tiêu đề chỉ còn tên lá, dòng này nói mình đang ở đâu. Bấm là copy.
-            header.Add(subtitle = Ui.NewButton("Subtitle", "hub-header__subtitle", CopySubtitle));
 
             searchRow = new VisualElement { name = "SearchRow" };
             searchRow.AddToClassList("hub-header__search");

@@ -34,7 +34,6 @@ namespace Hlight.Debug.Hub
             public int Offset;
         }
 
-        private readonly Stack<PageState> stack = new();
         private float nextRefresh;
         private bool refreshLater;
         private string pendingQuery;
@@ -97,7 +96,8 @@ namespace Hlight.Debug.Hub
         {
             if (stack.Count > 0) stack.Peek().SearchOpen = false;
             Build();
-            searchRow.Show(false);
+            // Gốc Commands giữ ô tìm luôn mở: đóng tìm ở đó chỉ là xoá từ khoá.
+            searchRow.Show(stack.Count > 0 && stack.Peek().Page.ShowTools && stack.Peek().Page.Searchable);
             searchButton.EnableInClassList("hub-tool--on", false);
             Query = string.Empty;
         }
@@ -158,22 +158,23 @@ namespace Hlight.Debug.Hub
         /// gợi ý từ thread nền, và thôi gọi khi kết quả đã về.
         internal void RefreshLater() => refreshLater = true;
 
-        /// Mở panel. Đóng panel không xoá stack nên lần mở sau về đúng page đang xem lúc đóng;
-        /// <paramref name="root"/> chỉ dùng khi chưa có gì trong stack.
+        /// Mở panel. Đóng panel không xoá stack nên lần mở sau về đúng tab, đúng page đang xem lúc đóng;
+        /// <paramref name="root"/> chỉ dùng khi tab Commands chưa có gì (tab khác tự có gốc của nó).
         internal void Show(DebugPage root)
         {
             if (stack.Count > 0 && IsOpen) SavePageState();
-            if (stack.Count == 0) stack.Push(new PageState { Page = root });
+            if (stack.Count == 0) stack.Push(new PageState { Page = tab == HubTab.Commands ? root : RootOf(tab) });
             SetOpen(true);
             query = stack.Peek().Query;
             Rebuild();
             RestoreScroll(stack.Peek().Scroll);
         }
 
-        /// Về page gốc, bỏ đường đã đi.
+        /// Về page gốc ở tab Commands, bỏ đường đã đi ở mọi tab.
         internal void ShowFromRoot(DebugPage root)
         {
-            stack.Clear();
+            foreach (var each in stacks) each.Clear();
+            tab = HubTab.Commands;
             query = string.Empty;
             pendingQuery = null;
             Show(root);
@@ -344,6 +345,7 @@ namespace Hlight.Debug.Hub
                 AddError("Trang này bị lỗi", lastBuildError);
             }
             Regroup();
+            ApplyChrome(page);
 
             // Sau cả lỗi trang: widget của row đã dựng vẫn cần Update, row đã mất vẫn cần Release.
             EndWidgets();
@@ -357,10 +359,13 @@ namespace Hlight.Debug.Hub
             lastBuildError = message;
         }
 
-        /// Tiêu đề, nút công cụ, badge, subtitle, chiều cao window — chỉ gán giá trị, dùng chung cho dựng lại và vá.
+        /// Tiêu đề, nút công cụ, badge, subtitle — chỉ gán giá trị, dùng chung cho dựng lại và vá. Tab bar và chiều cao
+        /// window gán sau khi dựng (ApplyChrome): cần biết trang có footer không.
         private void ApplyHeader(DebugPage page)
         {
-            var searching = page.Searchable && stack.Peek().SearchOpen;
+            // Gốc Commands: ô tìm luôn mở — tìm lệnh là việc làm nhiều nhất ở đó. Trang khác mở bằng kính lúp.
+            var pinnedSearch = page.Searchable && page.ShowTools;
+            var searching = page.Searchable && (stack.Peek().SearchOpen || pinnedSearch);
             searchRow.Show(searching);
             searchInput.SetValueWithoutNotify(query);
             clearSearch.Show(query.Length > 0);
@@ -368,20 +373,14 @@ namespace Hlight.Debug.Hub
             searchButton.EnableInClassList("hub-tool--on", searching);
             title.text = page.Title;
             backButton.Show(stack.Count > 1);
-            searchButton.Show(page.Searchable);
-            advancedButton.Show(page.ShowTools);
+            searchButton.Show(page.Searchable && !pinnedSearch);
             helpButton.Show(page.ShowTools);
-            logButton.Show(page.ShowTools);
             moreButton.Show(page.More != null);
-            var unseen = LogRecorder.ErrorCount - LogModel.Shared.Seen[(int)LogGroup.Error];
+            // Đang ở tab Log thì chính danh sách là chỗ xem: chấm đỏ trên tab của mình là thừa.
+            var unseen = tab == HubTab.Log ? 0 : LogRecorder.ErrorCount - LogModel.Shared.Seen[(int)LogGroup.Error];
             logBadge.Show(unseen > 0);
             if (unseen > 0) logBadge.text = LogText.Badge(unseen);
             ShowSubtitle(page.Subtitle);
-            // Trang log và trang có footer ghim đáy cao tối đa cố định: co theo nội dung thì nhảy mỗi lần có log mới /
-            // mỗi lần Trước-Sau. Còn lại window cao theo nội dung, chặn bởi max-height.
-            window.style.height = page.FixedHeight
-                ? new StyleLength(Length.Percent(maxScreenHeight * 100f))
-                : new StyleLength(StyleKeyword.Auto);
         }
 
         private void BuildContent(DebugPage page)

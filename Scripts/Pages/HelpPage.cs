@@ -44,11 +44,13 @@ namespace Hlight.Debug.Hub
                     "Dòng chữ nổi ở đáy là kết quả lệnh vừa chạy: bấm để mở trang Log tại đúng lần chạy đó.",
                 });
 
-                Section(panel, "Header và nút nổi", new[]
+                Section(panel, "Tab, header và nút nổi", new[]
                 {
-                    "Kính lúp: tìm trong trang đang mở; ở Commands gốc là tìm mọi lệnh.",
+                    "Tab dưới đáy: Lệnh · Log · Objects · Duyệt — mỗi tab nhớ trang đang xem; bấm tab đang mở là về gốc tab.",
                     "Log: log của phiên (kèm logcat Android, log hệ thống iOS); chấm đỏ là số lỗi chưa xem.",
-                    "Công cụ: Objects (mục đã ghim, biến $) và Duyệt (tìm type / instance rồi mở ra).",
+                    "Objects: mục đã ghim, biến $. Duyệt: tìm type / instance rồi mở ra.",
+                    "Ô tìm ở gốc Lệnh: tìm mọi lệnh; trang khác bấm kính lúp để tìm trong trang.",
+                    "Dòng nhỏ trên tiêu đề là đường dẫn / address: bấm để copy.",
                     "hub.repeat: bật nút nổi chạy lại lệnh cuối.",
                 });
             }, searchable: false);

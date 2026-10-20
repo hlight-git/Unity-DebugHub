@@ -89,6 +89,7 @@ namespace Hlight.Debug.Hub
             }
             if (patchFailed) return false;
             if (!footerSet) FooterShown = false;
+            ApplyChrome(page);
             lastBuildError = null;
             EndWidgets();
             PatchCount++;

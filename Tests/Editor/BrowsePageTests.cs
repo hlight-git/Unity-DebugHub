@@ -145,30 +145,6 @@ namespace Hlight.Debug.Hub.Tests
             StringAssert.Contains(".Box", TestPanel.SubtitleOf(panel));
         }
 
-        /// Bug đã sửa: nút Adv chỉ ẩn ở đúng trang gốc Advanced — ở Objects/Duyệt/trang member bấm vào
-        /// là chồng thêm một Advanced nữa lên stack.
-        [Test]
-        public void AdvButton_StaysHidden_AnywhereUnderTheAdvancedRoot()
-        {
-            panel.ShowFromRoot(AdvancedPage.Root());
-            panel.Push(BrowsePage.At("Hlight.Debug.Hub.Tests.AddressFixture.Instance", "fixture"));
-            TestPanel.ClickRowContaining(panel, "Box");
-
-            Assert.IsFalse(((UnityEngine.UIElements.Button)TestPanel.Field(panel, "advancedButton")).Shown());
-        }
-
-        [Test]
-        public void AdvButton_ShowsOnlyOnCommandsRoot()
-        {
-            panel.ShowFromRoot(CommandsPage.Root());
-            Assert.IsTrue(((UnityEngine.UIElements.Button)TestPanel.Field(panel, "advancedButton")).Shown());
-            panel.Push(CommandsPage.Folder(new[] { "info" }, "info"));
-            Assert.IsFalse(((UnityEngine.UIElements.Button)TestPanel.Field(panel, "advancedButton")).Shown());
-            panel.ShowFromRoot(BrowsePage.At("Hlight.Debug.Hub.Tests.AddressFixture.Instance", "fixture"));
-
-            Assert.IsFalse(((UnityEngine.UIElements.Button)TestPanel.Field(panel, "advancedButton")).Shown());
-        }
-
         /// Root static có Value null — trang Method vẫn phải liệt kê được, không ra chữ "null".
         [Test]
         public void At_StaticRoot_OpensItsMethodPage()

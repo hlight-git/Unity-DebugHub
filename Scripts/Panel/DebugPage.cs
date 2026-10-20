@@ -21,7 +21,7 @@ namespace Hlight.Debug.Hub
         /// dòng này nói mình đang ở đâu; bấm vào là copy.
         public readonly string Subtitle;
 
-        /// Hiện nút công cụ (Advanced), `?` và Log ở header — chỉ Commands gốc.
+        /// Gốc Commands: ô tìm luôn mở (tìm mọi lệnh) và nút `?` ở header.
         public readonly bool ShowTools;
 
         /// Nút `…` ở header mở thao tác của cả trang. null = ẩn.
@@ -30,8 +30,8 @@ namespace Hlight.Debug.Hub
         /// Trang log: panel cao tối đa cố định (không co theo nội dung), chừa chỗ thanh lọc dưới header.
         public readonly bool IsLog;
 
-        /// Window luôn cao tối đa thay vì co theo nội dung: trang có footer ghim đáy (chi tiết log) thì footer
-        /// mới đứng yên khi chuyển trang. Trang log tự tính là cố định.
+        /// Window luôn cao tối đa kể cả khi có footer: trang chi tiết log, footer đứng yên khi Trước/Sau. Trang không
+        /// footer (có tab bar) vốn đã cao cố định; trang log tự tính là cố định.
         public readonly bool FixedHeight;
 
         public DebugPage(string title, Action<DebugHubPanel> build,

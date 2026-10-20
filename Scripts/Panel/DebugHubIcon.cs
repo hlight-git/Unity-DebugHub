@@ -11,7 +11,7 @@ namespace Hlight.Debug.Hub
         public enum Symbol
         {
             Search, Tools, Close, Star, Disc, Replay, StarFilled, Log, More, Info, Warning, Error, Collapse, Down, Check,
-            Play, Trash, Folder,
+            Play, Trash, Folder, Prompt, Cube, Compass, Help,
         }
 
         /// Bản uGUI vẽ nét dày 2 × 0.032 cạnh ô.
@@ -174,6 +174,34 @@ namespace Hlight.Debug.Hub
                 case Symbol.Folder:
                     Path(true, new Vector2(-0.40f, -0.30f), new Vector2(0.40f, -0.30f), new Vector2(0.40f, 0.18f),
                         new Vector2(0.02f, 0.18f), new Vector2(-0.08f, 0.30f), new Vector2(-0.40f, 0.30f));
+                    break;
+                case Symbol.Prompt:
+                    Path(false, new Vector2(-0.36f, 0.22f), new Vector2(-0.08f, 0f), new Vector2(-0.36f, -0.22f));
+                    Line(new Vector2(0.02f, -0.26f), new Vector2(0.38f, -0.26f));
+                    break;
+                case Symbol.Cube:
+                    Path(true, new Vector2(0f, 0.40f), new Vector2(0.36f, 0.20f), new Vector2(0.36f, -0.20f),
+                        new Vector2(0f, -0.40f), new Vector2(-0.36f, -0.20f), new Vector2(-0.36f, 0.20f));
+                    Path(false, new Vector2(-0.36f, 0.20f), new Vector2(0f, 0f), new Vector2(0.36f, 0.20f));
+                    Line(new Vector2(0f, 0f), new Vector2(0f, -0.40f));
+                    break;
+                case Symbol.Compass:
+                    Ring(Vector2.zero, 0.38f);
+                    parts.Add(new Part(new[] { new Vector2(0.17f, 0.17f), new Vector2(0.06f, -0.06f), new Vector2(-0.17f, -0.17f),
+                        new Vector2(-0.06f, 0.06f) }, true, true));
+                    break;
+                case Symbol.Help:
+                    // Dấu hỏi vẽ bằng nét: font của game có thể không có glyph `?` đẹp ở cỡ icon.
+                    const int hook = 14;
+                    var curve = new Vector2[hook + 2];
+                    for (var i = 0; i <= hook; i++)
+                    {
+                        var angle = Mathf.PI * 1.05f - i * (Mathf.PI * 1.45f) / hook;
+                        curve[i] = new Vector2(0f, 0.16f) + new Vector2(Mathf.Cos(angle), Mathf.Sin(angle)) * 0.20f;
+                    }
+                    curve[hook + 1] = new Vector2(0f, -0.12f);
+                    Path(false, curve);
+                    Disc(new Vector2(0f, -0.30f), 0.045f);
                     break;
                 default:
                     Disc(Vector2.zero, 0.48f);

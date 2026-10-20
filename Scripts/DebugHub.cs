@@ -343,7 +343,7 @@ namespace Hlight.Debug.Hub
         }
 
         /// Gốc panel là cây command thẳng — không còn trang menu trung gian "Debug Hub". Các row cũ
-        /// của trang đó đều đã có chỗ riêng: Help ở nút "?" header, Proxima là command
+        /// của trang đó đều đã có chỗ riêng: Help ở nút "?" header, Log/Objects/Duyệt ở tab bar, Proxima là command
         /// console.proxima, "Show entry button" là command hub.entry (BuiltinCommands.Initialize()).
         private void OpenCommandTree()
         {
@@ -356,8 +356,7 @@ namespace Hlight.Debug.Hub
             // Dòng kết quả hiện được cả trước khi mở khoá ("Sai mật khẩu."): bấm vào không được là cửa vào hub.
             if (!Unlocked) return;
             if (!panel.IsOpen) panel.Show(CommandsPage.Root());
-            if (panel.TopIsLog) panel.Replace(LogPage.Build(focusSeq));
-            else panel.Push(LogPage.Build(focusSeq));
+            panel.OpenTab(HubTab.Log, LogPage.Build(focusSeq));
         }
 
         /// Kết quả gửi về sau khi panel đã đóng. Hub đang ẩn (QA ẩn để quay màn hình) thì chỉ còn log, không chèn dòng
@@ -489,8 +488,10 @@ namespace Hlight.Debug.Hub
                 CommandsPage.RunNow(instance.panel, entry, values);
                 return;
             }
-            // Một chạm chạy thẳng `save.wipe` là tai nạn chờ sẵn: mở panel tới trang xác nhận.
+            // Một chạm chạy thẳng `save.wipe` là tai nạn chờ sẵn: mở panel tới trang xác nhận — ở tab Lệnh, không chồng lên
+            // trang Log/Objects đang mở.
             instance.panel.Show(CommandsPage.Root());
+            if (instance.panel.CurrentTab != HubTab.Commands) instance.panel.SelectTab(HubTab.Commands);
             CommandsPage.Run(instance.panel, entry, values);
         }
 

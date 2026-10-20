@@ -35,6 +35,13 @@ namespace Hlight.Debug.Hub.Tests
             for (var i = 0; i < count; i++) p.AddButton($"{title} {i}", () => { });
         });
 
+        /// Trang tác vụ: có footer (ShowBar) nên ẩn tab bar và cao theo nội dung — trang duyệt thì luôn cao tối đa.
+        private static DebugPage TaskRows(string title, int count) => new(title, p =>
+        {
+            for (var i = 0; i < count; i++) p.AddButton($"{title} {i}", () => { });
+            p.ShowBar(null, null, "Chạy", () => { }, null, null);
+        });
+
         [Test]
         public void Show_BuildsRowsAndOpensPanel()
         {
@@ -75,15 +82,15 @@ namespace Hlight.Debug.Hub.Tests
             Assert.AreEqual(1, RowCount());
         }
 
-        /// Panel phải cao theo nội dung, không phải luôn cao gần full màn hình.
+        /// Trang tác vụ cao theo nội dung, không phải luôn cao gần full màn hình (spec ⑧ §3.1).
         [Test]
         public void Window_GrowsWithContent_AndClampsAtMax()
         {
-            panel.Show(Rows("Short", 3));
+            panel.Show(TaskRows("Short", 3));
             TestPanel.Layout(panel);
             var shortHeight = Window.layout.height;
 
-            panel.ShowFromRoot(Rows("Long", 60));
+            panel.ShowFromRoot(TaskRows("Long", 60));
             TestPanel.Layout(panel);
             var longHeight = Window.layout.height;
 
@@ -96,8 +103,8 @@ namespace Hlight.Debug.Hub.Tests
         [Test]
         public void Window_ShrinksWhenNextPageHasFewerRows()
         {
-            panel.Show(Rows("Short", 2));
-            panel.Push(Rows("Long", 40));
+            panel.Show(TaskRows("Short", 2));
+            panel.Push(TaskRows("Long", 40));
             TestPanel.Layout(panel);
             var tall = Window.layout.height;
 
@@ -116,7 +123,11 @@ namespace Hlight.Debug.Hub.Tests
             var text = string.Join(" ", Enumerable.Repeat("chữ", 100));
             Assert.GreaterOrEqual(text.Length, 399);
 
-            panel.Show(new DebugPage("Help", p => p.AddText(text)));
+            panel.Show(new DebugPage("Help", p =>
+            {
+                p.AddText(text);
+                p.ShowBar(null, null, "Chạy", () => { }, null, null);
+            }));
             TestPanel.Layout(panel);
 
             var row = TestPanel.Rows(panel)[0];
@@ -532,11 +543,16 @@ namespace Hlight.Debug.Hub.Tests
         [Test]
         public void HeaderIcons_RenderAndShareTheTitleRow()
         {
-            panel.ShowFromRoot(CommandsPage.Root());
-            TestPanel.Layout(panel);
-            var title = (Label)TestPanel.Field(panel, "title");
-            foreach (var name in new[] { "searchButton", "advancedButton" })
+            // `?` chỉ ở gốc Commands; kính lúp ở trang tìm được khác gốc (gốc có ô tìm luôn mở).
+            foreach (var (page, name) in new[]
+                     {
+                         (CommandsPage.Root(), "helpButton"),
+                         (new DebugPage("s", _ => { }, (_, _) => { }), "searchButton"),
+                     })
             {
+                panel.ShowFromRoot(page);
+                TestPanel.Layout(panel);
+                var title = (Label)TestPanel.Field(panel, "title");
                 var button = (Button)TestPanel.Field(panel, name);
                 Assert.IsTrue(button.Shown(), name);
                 var icon = button.Q<DebugHubIcon>();
@@ -821,7 +837,7 @@ namespace Hlight.Debug.Hub.Tests
         [Test]
         public void Search_LeavesTitleVisible_AndUsesItsOwnHeaderRow()
         {
-            panel.ShowFromRoot(CommandsPage.Root());
+            panel.ShowFromRoot(new DebugPage("s", p => p.AddText("x"), (_, _) => { }));
             panel.OpenSearch();
             TestPanel.Layout(panel);
             var heading = (Label)TestPanel.Field(panel, "title");

@@ -105,8 +105,6 @@ namespace Hlight.Debug.Hub.Tests
             Assert.IsFalse(TestPanel.SearchButtonOf(panel).Shown());
             panel.Query = "needle";
             CollectionAssert.AreEqual(new[] { "local content" }, TestPanel.LabelsOf(panel));
-            panel.ShowFromRoot(AdvancedPage.Root());
-            Assert.IsFalse(TestPanel.SearchButtonOf(panel).Shown());
             panel.ShowFromRoot(HelpPage.Build());
             Assert.IsFalse(TestPanel.SearchButtonOf(panel).Shown());
         }
