@@ -92,9 +92,27 @@ namespace Hlight.Debug.Hub
             if (favoriteCount > 0) panel.AddSection("Yêu thích");
             foreach (var row in rows)
                 if (IsFavorite(row)) AddRow(panel, row, prefix, leaves, true);
-            if (favoriteCount > 0 && favoriteCount < rows.Count) panel.AddSection("Tất cả");
+            var recent = AddRecent(panel);
+            if ((favoriteCount > 0 || recent) && favoriteCount < rows.Count) panel.AddSection("Tất cả");
             foreach (var row in rows)
                 if (!IsFavorite(row)) AddRow(panel, row, prefix, leaves, false);
+        }
+
+        /// Mục "Vừa chạy": bấm là chạy lại đúng dòng lệnh đó, qua cùng cửa với lần đầu (lệnh phải xác nhận vẫn hỏi lại).
+        /// Không có gì thì không có mục. Trả về có dựng mục hay không.
+        private static bool AddRecent(DebugHubPanel panel)
+        {
+            var recent = RecentCommands.Live();
+            if (recent.Count == 0) return false;
+            panel.AddSection("Vừa chạy");
+            foreach (var run in recent)
+            {
+                var again = run;
+                panel.AddAction(LogText.Escape(run.Line), () => Run(panel, again.Entry, (string[])again.Values.Clone()),
+                    RecentCommands.Describe(run));
+                panel.AttachLead(DebugHubIcon.Symbol.Replay, run.Entry.Node.Confirm ? "danger" : null);
+            }
+            return true;
         }
 
         private static void AddRow(DebugHubPanel panel, Row row, string[] prefix, List<DebugRegistry.Entry> leaves, bool favorite)
@@ -190,6 +208,7 @@ namespace Hlight.Debug.Hub
         internal static void RunNow(DebugHubPanel panel, DebugRegistry.Entry entry, string[] values)
         {
             var ok = DebugRegistry.RunEntry(entry, values, out var message, out var mark);
+            RecentCommands.Add(entry, values, ok, message);
 
             // Lỗi thì luôn hiện. Còn lại chỉ hiện khi node là loại cần đọc kết quả và thật sự có in
             // ra gì: "> view.fps true" hay log của luồng load level nổi giữa màn hình chỉ là rác.

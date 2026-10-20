@@ -18,6 +18,8 @@ namespace Hlight.Debug.Hub.Tests
 
         public static DebugHubPanel Build()
         {
+            // Lệnh vừa chạy là static: test trước chạy lệnh thì gốc Commands của test sau có thêm mục "Vừa chạy".
+            RecentCommands.Clear();
             var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(PREFAB_PATH);
             Assert.IsNotNull(prefab, "DebugHub prefab not found");
             var instance = Object.Instantiate(prefab);

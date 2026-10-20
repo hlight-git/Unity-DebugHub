@@ -63,6 +63,10 @@ với phase trước — dừng ở phase nào cũng không dở dang.
   40, không thì giữ 54/46. `HasGlyph` tra font đang vẽ kèm fallback. Editor (Windows) ra Segoe UI. 537/537. Ảnh
   `reports/redesign/p7/`. **Còn phải làm:** chạy bước 4 của P7 trên Redmi K70 Pro + một iPhone; trượt thì tắt `systemFont`
   trên component (không cần revert code). `ROW_HEIGHT` log giữ 176 — đo lại sau cổng.
+- **P8 xong** 2026-10-20: `RecentCommands` (RAM, 5 lệnh, hiện 3; cùng dòng lệnh thì dời lên đầu; lệnh đã rụng tự bỏ) ghi
+  ở `CommandsPage.RunNow`; gốc Commands có mục "Vừa chạy" (▶ chạy lại / thùng rác đỏ nếu `.Confirms()`, mô tả "vừa xong ·
+  lỗi…") rồi "Tất cả". Bấm = `CommandsPage.Run` (vẫn qua xác nhận). `TestPanel.Build` xoá danh sách (static). +6 test.
+  543/543. HubShots thêm cảnh `root-recent`.
 
 ## P0 — Mốc (0.25 ngày)
 
