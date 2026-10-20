@@ -13,6 +13,7 @@ namespace Hlight.Debug.Hub
 
         internal readonly Button button;
         private readonly VisualElement selected;
+        private readonly VisualElement level;
         private readonly VisualElement entryGroup;
         private readonly VisualElement repeatGroup;
         private readonly VisualElement markerGroup;
@@ -30,6 +31,8 @@ namespace Hlight.Debug.Hub
             button = Ui.NewButton("Row", "log-row__main", () => clicked(this));
             Add(button);
             selected = Part(button, "log-row__selected");
+            // Vạch màu mức ở mép trái (cảnh báo / lỗi): lướt danh sách dài thấy ngay chỗ có chuyện, không cần đọc icon.
+            level = Part(button, "log-row__level");
             Part(button, "log-row__divider");
 
             entryGroup = Part(button, "log-row__entry");
@@ -64,6 +67,7 @@ namespace Hlight.Debug.Hub
             var error = item.Group == LogGroup.Error;
             var warning = item.Group == LogGroup.Warning;
             EnableInClassList("log-row--error", error);
+            EnableInClassList("log-row--warning", warning);
             icon.symbol = error ? DebugHubIcon.Symbol.Error : warning ? DebugHubIcon.Symbol.Warning : DebugHubIcon.Symbol.Info;
             icon.EnableInClassList("icon--bad", error);
             icon.EnableInClassList("icon--warn", warning);
@@ -93,6 +97,7 @@ namespace Hlight.Debug.Hub
             entryGroup.Show(false);
             markerGroup.Show(true);
             EnableInClassList("log-row--error", false);
+            EnableInClassList("log-row--warning", false);
             markerLeft.Show(command);
             markerRight.Show(command);
             marker.EnableInClassList("log-row__marker-label--command", command);

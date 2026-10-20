@@ -16,12 +16,33 @@
 .chip--error .icon, .chip--error .chip__label { color: var(--hub-bad); }
 .hub .chip--warning { background-color: var(--hub-warn-soft); }
 .hub .chip--error { background-color: var(--hub-bad-soft); }
-.hub .chip--off { background-color: rgba(0, 0, 0, 0); opacity: 0.45; }
+/* Bật = nền tô theo mức (log/cảnh báo/lỗi) hoặc viền accent (Unity, Gộp); tắt = chỉ viền xám, chữ mờ. Không dùng
+   opacity: chip mờ đọc như nút bị khoá. */
+.hub .chip--toggle {
+    background-color: rgba(0, 0, 0, 0); border-width: 2px;
+    border-top-color: var(--hub-accent); border-right-color: var(--hub-accent);
+    border-bottom-color: var(--hub-accent); border-left-color: var(--hub-accent);
+}
+.chip--toggle .icon, .chip--toggle .chip__label { color: var(--hub-accent); }
+.hub .chip--off {
+    background-color: rgba(0, 0, 0, 0); border-width: 2px;
+    border-top-color: var(--hub-divider); border-right-color: var(--hub-divider);
+    border-bottom-color: var(--hub-divider); border-left-color: var(--hub-divider);
+}
+.chip--off .icon, .chip--off .chip__label { color: var(--hub-muted); }
 .log-list { flex-grow: 1; }
 .log-row { flex-grow: 1; }
 .hub .log-row__main { flex-grow: 1; align-items: stretch; -unity-text-align: upper-left; }
 .log-row--error { background-color: var(--hub-log-bad-row); }
-.log-row__selected { position: absolute; left: 0; top: 0; bottom: 0; width: 8px; background-color: var(--hub-accent); }
+.log-row--warning { background-color: var(--hub-log-warn-row); }
+/* Đang chọn (vừa xem chi tiết): nền accent nhạt cả hàng + vạch accent ở mép trái. */
+.log-row__selected {
+    position: absolute; left: 0; top: 0; bottom: 0; right: 0; background-color: var(--hub-log-selected);
+    border-left-width: 8px; border-left-color: var(--hub-accent);
+}
+.log-row__level { position: absolute; left: 0; top: 0; bottom: 0; width: 6px; }
+.log-row--warning .log-row__level { background-color: var(--hub-warn); }
+.log-row--error .log-row__level { background-color: var(--hub-bad); }
 .log-row__divider { position: absolute; left: 0; right: 0; bottom: 0; height: 2px; background-color: var(--hub-log-divider); }
 .log-row__entry { flex-grow: 1; flex-direction: row; padding: 16px 28px 14px 30px; }
 .log-row__icon { width: 44px; height: 44px; margin: 2px 22px 0 0; color: var(--hub-dim); }
@@ -47,8 +68,9 @@
 .log-row__rule { flex-grow: 1; height: 2px; background-color: var(--hub-marker-rule); }
 .hub .log-row__marker-label { margin: 0 20px; font-size: 34px; color: var(--hub-muted); -unity-text-align: middle-center; }
 .hub .log-row__marker-label--command { color: var(--hub-accent); }
+/* Trên tab bar (156 + 12 lề + 18 padding window) một khoảng 24: trang log luôn có tab bar. */
 .hub .log-pill {
-    position: absolute; bottom: 40px; left: 50%; translate: -50% 0; flex-direction: row; align-items: center;
+    position: absolute; bottom: 210px; left: 50%; translate: -50% 0; flex-direction: row; align-items: center;
     padding: 14px 32px 14px 28px; border-radius: 40px; background-color: var(--hub-accent);
 }
 .log-pill .icon { margin-right: 12px; color: var(--hub-on-accent); }

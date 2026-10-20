@@ -11,6 +11,12 @@ namespace Hlight.Debug.Hub
         /// được ở vài chục frame đầu; Copy vẫn lấy đủ.
         internal const int MAX_FRAMES = 60;
 
+        /// Frame engine liền nhau (ExecuteEvents, EventSystem…) gộp thành một dòng; bấm là mở hết. Nhớ trong phiên.
+        internal static bool ShowEngineFrames;
+
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        private static void ResetStatics() => ShowEngineFrames = false;
+
         internal static DebugPage For(LogModel model, LogItem item)
         {
             model.SelectedSeq = item.Entry.Seq;
@@ -49,7 +55,22 @@ namespace Hlight.Debug.Hub
             panel.AddSection("Stack trace");
             var frames = StackFrames.Split(stack);
             if (frames.Count == 0) panel.AddText($"<color={Palette.MUTED}>Không có stack trace.</color>");
-            for (var i = 0; i < frames.Count && i < MAX_FRAMES; i++) panel.AddText(Describe(frames[i]));
+            var shown = System.Math.Min(frames.Count, MAX_FRAMES);
+            if (ShowEngineFrames && HasEngineRun(frames, shown))
+                panel.AddButton($"<color={Palette.MUTED}>Gộp frame engine</color>", () => ToggleEngine(panel, false));
+            for (var i = 0; i < shown; i++)
+            {
+                var run = EngineRun(frames, i, shown);
+                if (!ShowEngineFrames && run >= 2)
+                {
+                    // Một dòng thay cho cả đoạn: số frame + tên frame đầu — đủ biết đó là đường đi của engine.
+                    panel.AddButton($"<color={Palette.ENGINE_FRAME}>{run} frame engine – {LogText.Escape(frames[i].Method)}…</color>",
+                        () => ToggleEngine(panel, true));
+                    i += run - 1;
+                    continue;
+                }
+                panel.AddText(Describe(frames[i]));
+            }
             if (frames.Count > MAX_FRAMES)
                 panel.AddText($"<color={Palette.DIM}>… còn {LogText.Count(frames.Count - MAX_FRAMES)} frame – Copy để lấy đủ</color>");
         }
@@ -64,6 +85,31 @@ namespace Hlight.Debug.Hub
             for (var i = 0; i < lines.Length && i < MAX_FRAMES; i++) panel.AddText(LogText.Escape(lines[i]));
             if (lines.Length > MAX_FRAMES)
                 panel.AddText($"<color={Palette.DIM}>… còn {LogText.Count(lines.Length - MAX_FRAMES)} dòng – Copy để lấy đủ</color>");
+        }
+
+        /// Số frame engine liền nhau bắt đầu ở <paramref name="start"/> (0 nếu frame đó là của game).
+        private static int EngineRun(System.Collections.Generic.List<StackFrames.Frame> frames, int start, int end)
+        {
+            var i = start;
+            while (i < end && !frames[i].Game) i++;
+            return i - start;
+        }
+
+        private static bool HasEngineRun(System.Collections.Generic.List<StackFrames.Frame> frames, int end)
+        {
+            for (var i = 0; i < end; i++)
+            {
+                var run = EngineRun(frames, i, end);
+                if (run >= 2) return true;
+                if (run > 0) i += run - 1;
+            }
+            return false;
+        }
+
+        private static void ToggleEngine(DebugHubPanel panel, bool show)
+        {
+            ShowEngineFrames = show;
+            panel.Refresh();
         }
 
         private static string Describe(StackFrames.Frame frame)

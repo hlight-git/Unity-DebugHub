@@ -179,6 +179,35 @@ namespace Hlight.Debug.Hub.Tests
             Assert.IsFalse(labels.Any(l => l.Contains("Stack trace")));
         }
 
+        /// Frame engine liền nhau gộp thành một dòng (số frame + tên frame đầu); bấm là mở hết, bấm "Gộp" là gộp lại.
+        [Test]
+        public void EngineFrameRuns_CollapseToOneRow_AndExpandOnTap()
+        {
+            const string stack =
+                "Harvest.ItemPiece:OnPointerUp (UnityEngine.EventSystems.PointerEventData) (at Assets/ItemPiece.cs:212)\n" +
+                "UnityEngine.EventSystems.ExecuteEvents:Execute (UnityEngine.EventSystems.IPointerUpHandler,UnityEngine.EventSystems.BaseEventData)\n" +
+                "UnityEngine.EventSystems.EventSystem:Update ()\n" +
+                "Harvest.GameLoop:Update () (at Assets/GameLoop.cs:31)\n";
+            LogDetailPage.ShowEngineFrames = false;
+            try
+            {
+                LogRecorder.Receive("boom", stack, LogType.Error);
+                Open();
+                panel.Push(LogDetailPage.For(LogModel.Shared, Item("boom")));
+
+                var labels = TestPanel.LabelsOf(panel);
+                Assert.IsTrue(labels.Exists(l => l.Contains("2 frame engine")), string.Join(" | ", labels));
+                Assert.IsFalse(labels.Exists(l => l.Contains("EventSystem.Update")), "frame đã gộp không hiện riêng");
+                Assert.IsTrue(labels.Exists(l => l.Contains("GameLoop.Update")), "frame game sau đoạn gộp vẫn hiện");
+
+                TestPanel.ClickRowContaining(panel, "2 frame engine");
+                labels = TestPanel.LabelsOf(panel);
+                Assert.IsTrue(labels.Exists(l => l.Contains("EventSystem.Update")));
+                Assert.IsTrue(labels.Exists(l => l.Contains("Gộp frame engine")));
+            }
+            finally { LogDetailPage.ShowEngineFrames = false; }
+        }
+
         /// Mỗi frame là một row dựng lại ở mỗi Trước/Sau: chỉ hiện MAX_FRAMES frame đầu + một dòng "… còn N".
         [Test]
         public void LongStack_ShowsTheFirstFramesAndARemainderRow_CopyKeepsEveryFrame()

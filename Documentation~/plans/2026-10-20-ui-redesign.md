@@ -48,6 +48,12 @@ với phase trước — dừng ở phase nào cũng không dở dang.
   còn ô sai (kiểu kiểm được ngay), dòng "Lệnh sẽ chạy" mã hoá như nút repeat ghi. Ô rộng có `row.error` dưới ô. Chưa làm:
   chip kiểu cạnh nhãn (placeholder đã ghi kiểu), copy dòng "Lệnh sẽ chạy". `TestPanel.ClickRowContaining` bấm cả nút footer.
   535/535. Ảnh `reports/redesign/p4/` (+ cảnh `confirm`).
+- **P5 xong** 2026-10-20: chip bật = nền theo mức / viền accent (Unity, Gộp — class `chip--toggle`), tắt = viền xám chữ mờ
+  (bỏ opacity 0.45); row log có vạch màu mức `log-row__level` + nền nhạt cho cảnh báo; đang chọn = nền accent nhạt + vạch
+  accent; viên "N log mới" dời lên trên tab bar. Chi tiết log: frame engine liền nhau gộp một dòng "N frame engine – …",
+  bấm là mở (`LogDetailPage.ShowEngineFrames`, nhớ trong phiên), có dòng "Gộp frame engine". Chưa làm: tag native thành
+  chip, font mono cho giờ (chờ P7), đo lại `ROW_HEIGHT` (giữ 176 tới P7). +1 test. 536/536. Ảnh `reports/redesign/p5/`
+  (chụp trước khi dời viên "log mới").
 
 ## P0 — Mốc (0.25 ngày)
 

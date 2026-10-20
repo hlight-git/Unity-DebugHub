@@ -71,8 +71,9 @@ namespace Hlight.Debug.Hub
             chipError = Chip("ChipError", DebugHubIcon.Symbol.Error, "chip--error", () => model.Toggle(LogGroup.Error));
             var spacer = new VisualElement();
             spacer.AddToClassList("log-bar__spacer");
-            chipUnity = Chip("ChipUnity", null, null, () => model.UnityOnly = !model.UnityOnly, "Unity");
-            chipCollapse = Chip("ChipCollapse", DebugHubIcon.Symbol.Collapse, null, () => model.Collapse = !model.Collapse, "Gộp");
+            chipUnity = Chip("ChipUnity", null, "chip--toggle", () => model.UnityOnly = !model.UnityOnly, "Unity");
+            chipCollapse = Chip("ChipCollapse", DebugHubIcon.Symbol.Collapse, "chip--toggle", () => model.Collapse = !model.Collapse,
+                "Gộp");
             bar.Add(chipLog);
             bar.Add(chipWarning);
             bar.Add(chipError);

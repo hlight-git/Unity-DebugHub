@@ -58,6 +58,8 @@
     --hub-log-text: #EEF2F8;
     --hub-log-bad-text: #FFD0D2;
     --hub-log-bad-row: #24212C;
+    --hub-log-warn-row: #1E2228;
+    --hub-log-selected: #1D2B35;
     --hub-log-bar-line: #2A3546;
     --hub-log-divider: #222C3C;
     --hub-log-count: #263043;
