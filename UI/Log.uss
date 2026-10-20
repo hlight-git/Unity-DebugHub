@@ -1,0 +1,60 @@
+/* Trang log (LogView, LogRowView): thanh lọc, danh sách ảo, viên "log mới", trạng thái rỗng. */
+
+.log-bar {
+    flex-direction: row; align-items: center; flex-shrink: 0; height: 112px; margin: 0 10px 10px 10px; padding-bottom: 12px;
+    border-bottom-width: 2px; border-bottom-color: var(--hub-log-bar-line);
+}
+.log-bar__spacer { flex-grow: 1; }
+.hub .chip {
+    flex-direction: row; align-items: center; height: 76px; padding: 0 24px 0 22px; margin-right: 16px;
+    border-radius: 38px; background-color: var(--hub-row);
+}
+.chip .icon { width: 40px; height: 40px; margin-right: 10px; color: var(--hub-icon); }
+.chip__label { font-size: 38px; color: var(--hub-icon); }
+.chip--log .icon, .chip--log .chip__label { color: var(--hub-dim); }
+.chip--warning .icon, .chip--warning .chip__label { color: var(--hub-warn); }
+.chip--error .icon, .chip--error .chip__label { color: var(--hub-bad); }
+.hub .chip--warning { background-color: var(--hub-warn-soft); }
+.hub .chip--error { background-color: var(--hub-bad-soft); }
+.hub .chip--off { background-color: rgba(0, 0, 0, 0); opacity: 0.45; }
+.log-list { flex-grow: 1; }
+.log-row { flex-grow: 1; }
+.hub .log-row__main { flex-grow: 1; align-items: stretch; -unity-text-align: upper-left; }
+.log-row--error { background-color: var(--hub-log-bad-row); }
+.log-row__selected { position: absolute; left: 0; top: 0; bottom: 0; width: 8px; background-color: var(--hub-accent); }
+.log-row__divider { position: absolute; left: 0; right: 0; bottom: 0; height: 2px; background-color: var(--hub-log-divider); }
+.log-row__entry { flex-grow: 1; flex-direction: row; padding: 16px 28px 14px 30px; }
+.log-row__icon { width: 44px; height: 44px; margin: 2px 22px 0 0; color: var(--hub-dim); }
+/* Dòng giờ ngay dưới nội dung: row cao cố định (danh sách ảo) — space-between làm log một dòng có khoảng trống ở giữa. */
+.log-row__text { flex-grow: 1; flex-shrink: 1; justify-content: flex-start; }
+.log-row__meta-line { margin-top: 6px; }
+.log-row__message {
+    max-height: 100px; overflow: hidden; font-size: 40px; color: var(--hub-log-text); white-space: normal;
+    -unity-text-align: upper-left;
+}
+.log-row__message--error { color: var(--hub-log-bad-text); }
+.log-row__meta-line { flex-direction: row; align-items: center; height: 40px; }
+.log-row__meta {
+    flex-grow: 1; flex-shrink: 1; font-size: 32px; color: var(--hub-muted);
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.log-row__repeat {
+    height: 40px; padding: 0 16px; border-radius: 20px; background-color: var(--hub-log-count); justify-content: center;
+}
+.log-row__repeat-label { font-size: 28px; color: var(--hub-dim); }
+/* justify center: dòng ghi chú ẩn hai đường kẻ, nhãn không giãn thì phải tự vào giữa. */
+.log-row__marker { flex-grow: 1; flex-direction: row; align-items: center; justify-content: center; padding: 0 28px; }
+.log-row__rule { flex-grow: 1; height: 2px; background-color: var(--hub-marker-rule); }
+.hub .log-row__marker-label { margin: 0 20px; font-size: 34px; color: var(--hub-muted); -unity-text-align: middle-center; }
+.hub .log-row__marker-label--command { color: var(--hub-accent); }
+.hub .log-pill {
+    position: absolute; bottom: 40px; left: 50%; translate: -50% 0; flex-direction: row; align-items: center;
+    padding: 14px 32px 14px 28px; border-radius: 40px; background-color: var(--hub-accent);
+}
+.log-pill .icon { margin-right: 12px; color: var(--hub-on-accent); }
+.log-pill__label { font-size: 38px; color: var(--hub-on-accent); }
+.log-empty { position: absolute; left: 0; right: 0; top: 40%; align-items: center; }
+.hub .log-empty__label { margin-bottom: 28px; font-size: 40px; color: var(--hub-dim); }
+.hub .log-empty__reset {
+    padding: 16px 36px; border-radius: 34px; background-color: var(--hub-row); font-size: 38px; color: var(--hub-accent);
+}

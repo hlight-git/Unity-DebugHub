@@ -1,0 +1,78 @@
+/* Row của panel (DebugHubRow + DebugHubPanel.Rows) và công tắc. */
+
+.row {
+    flex-direction: row; align-items: center; min-height: var(--hub-row-height); margin-bottom: 10px;
+    background-color: var(--hub-row); border-radius: var(--hub-radius);
+}
+.hub .row__main {
+    flex-grow: 1; flex-shrink: 1; flex-direction: row; align-items: center; align-self: stretch;
+    padding: 8px 36px 8px 28px; -unity-text-align: middle-left;
+}
+.row__text { flex-grow: 1; flex-shrink: 1; justify-content: center; }
+.row__label { font-size: var(--hub-font); color: var(--hub-text); white-space: normal; -unity-text-align: middle-left; }
+.row__label--single { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.row__label--accent { color: var(--hub-accent); }
+.hub .row__detail {
+    margin-top: 4px; font-size: var(--hub-font-detail); color: var(--hub-muted);
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis; -unity-text-align: middle-left;
+}
+/* Nhãn trên, giá trị dưới: uGUI VALUE_HEIGHT 172, mỗi dòng một nửa row. */
+.row--value { min-height: 172px; }
+.row--value .row__detail { margin-top: 14px; }
+.hub .row__detail--compact { width: 104px; flex-shrink: 0; margin: 0 12px; -unity-text-align: middle-right; }
+.row__chevron { width: 44px; flex-shrink: 0; font-size: 52px; color: var(--hub-accent); -unity-text-align: middle-center; }
+.hub .row__more {
+    width: 132px; align-self: stretch; flex-shrink: 0; justify-content: center; align-items: center;
+    font-size: 52px; color: var(--hub-more);
+}
+.row__more .icon { width: 64px; height: 64px; color: var(--hub-more); }
+.row__more .icon.icon--accent { color: var(--hub-accent); }
+.row--primary { background-color: var(--hub-row-primary); }
+.row--primary .row__label { -unity-text-align: middle-center; }
+.row--text { min-height: 0; padding: 12px 28px 8px 28px; background-color: rgba(0, 0, 0, 0); }
+.row--text .row__label { font-size: 50px; color: var(--hub-text-dim); }
+.row--toggle { padding: 8px 0 8px 28px; }
+/* uGUI: row 216 = 8 + nhãn 64 + 4 + ô 132 + 8. */
+.row--input { flex-direction: column; align-items: stretch; padding: 8px 20px 8px 28px; }
+.row--input .row__label { margin-bottom: 4px; color: var(--hub-text-label); }
+.row__line { flex-direction: row; align-items: center; }
+.row--input .row__more { margin-right: -20px; }
+.hub .row__input { flex-grow: 1; height: 132px; }
+.hub .row__input--invalid .unity-base-text-field__input { color: var(--hub-invalid); }
+.hub .row__input .unity-base-text-field__input--placeholder { font-size: var(--hub-font-detail); }
+
+/* Widget (spec ⑥): hub vẽ nhãn, widget lấp phần nội dung. Inline: ô bên phải nhãn. Block: dải rộng dưới nhãn.
+   Ô widget co được và cắt trong row (chữ dài không đẩy ra ngoài mép); chữ + cỡ chữ của hub truyền xuống để Label trần của
+   project trong Node.Custom đọc được như phần còn lại. */
+.row--widget { padding: 8px 28px 8px 28px; }
+.row--widget .row__more { margin-right: -28px; }
+.row__widget {
+    flex-shrink: 1; min-width: 0; max-width: 45%; margin-left: 24px; overflow: hidden;
+    color: var(--hub-text-label); font-size: var(--hub-font-detail);
+}
+.row--widget-block { flex-direction: column; align-items: stretch; padding: 16px 28px 20px 28px; }
+.row--widget-block .row__widget { max-width: none; margin: 12px 0 0 0; }
+.row__swatch {
+    width: 72px; height: 72px; margin-right: 20px; flex-shrink: 0; border-radius: 16px;
+    border-width: 2px;
+    border-top-color: var(--hub-swatch-border); border-right-color: var(--hub-swatch-border);
+    border-bottom-color: var(--hub-swatch-border); border-left-color: var(--hub-swatch-border);
+}
+/* Nút … của row Block: góc trên phải, ngang nhãn — không rơi xuống dưới widget. */
+.row--widget-block .row__more { position: absolute; top: 0; right: 0; height: 104px; }
+
+/* Switch: Toggle với checkmark làm đường ray, núm là con của checkmark. */
+.hub-switch { margin: 0 24px 0 12px; flex-shrink: 0; }
+.hub .hub-switch .unity-toggle__checkmark {
+    width: 156px; height: 80px; border-width: 0; border-radius: 40px;
+    background-image: none; background-color: var(--hub-switch-off);
+}
+.hub .hub-switch:checked .unity-toggle__checkmark,
+.hub .hub-switch .unity-toggle__input:checked .unity-toggle__checkmark {
+    background-image: none; background-color: var(--hub-switch-on);
+}
+.hub-switch__knob {
+    position: absolute; top: 8px; left: 8px; width: 64px; height: 64px; border-radius: 32px;
+    background-color: var(--hub-knob);
+}
+.hub-switch:checked .hub-switch__knob, .hub-switch .unity-toggle__input:checked .hub-switch__knob { left: 84px; }

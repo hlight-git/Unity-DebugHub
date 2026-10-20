@@ -9,7 +9,6 @@ namespace Hlight.Debug.Hub
     /// Acquire).
     public partial class DebugHubPanel
     {
-        private const string DescriptionColor = Palette.DIM;
 
         /// Description là dòng thứ hai trong cùng nhãn, nhỏ hơn theo phần trăm cỡ chữ của row.
         private const string DescriptionSize = "90%";
@@ -415,7 +414,7 @@ namespace Hlight.Debug.Hub
 
         private static string Describe(string label, string description) => string.IsNullOrEmpty(description)
             ? label
-            : $"{label}\n<size={DescriptionSize}><color={DescriptionColor}>{description}</color></size>";
+            : $"{label}\n<size={DescriptionSize}><color={Palette.DIM}>{description}</color></size>";
 
         /// Chữ phụ: dưới nhãn (giá trị, tên object), hoặc cùng dòng bên phải khi ngắn (số command trong thư mục).
         private static void Detail(DebugHubRow row, string text, bool compact)

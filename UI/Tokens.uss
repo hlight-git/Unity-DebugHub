@@ -1,0 +1,86 @@
+/* Token của hub — nơi DUY NHẤT có màu literal của package. Project ghi đè biến --hub-* bằng một USS riêng kéo vào ô
+   Theme Override của HubDocument (nạp sau cùng), không sửa file này. Palette.cs đọc lại các biến màu dùng trong rich
+   text (good/warn/bad/dim/muted/favorite/engine-frame/mark) khi style của gốc resolve — đổi giá trị ở đây thì đổi cả
+   DEFAULT_* trong Palette.cs (dùng trước lần resolve đầu).
+   Tương phản (spec ⑧ §3.8, trên --hub-row): text 13.7 · text-dim 7.5 · muted 5.4 · accent 9.2 · warn 8.3 · bad 6.1 ·
+   good 8.6 · chữ trắng trên row-primary 5.9 / danger 5.0 · rãnh switch-off 3.1.
+   Nền "nhạt theo mức" (*-soft, log-bad-row) là màu ĐẶC đã trộn sẵn trên --hub-surface (warn/bad 16%, 7%): project chạy
+   Linear color space, UI Toolkit trộn alpha tuyến tính nên lớp mờ vài % hiện đậm hơn hẳn thiết kế. Đổi surface hay màu mức
+   thì trộn lại. */
+
+.hub {
+    /* Nền */
+    --hub-surface: #131A26;
+    --hub-row: #1C2534;
+    --hub-row-primary: #2A6F69;
+    --hub-input: #0E141E;
+    --hub-search: #0E141E;
+    --hub-divider: #2A3546;
+    --hub-thumb: #8A9AB0;
+    --hub-backdrop: rgba(3, 8, 15, 0.72);
+    --hub-pressed: rgba(255, 255, 255, 0.06);
+
+    /* Chữ + icon */
+    --hub-text: #EEF2F8;
+    --hub-text-strong: #F2F5FA;
+    --hub-text-label: #C9D4E3;
+    --hub-text-dim: #A9B6C8;
+    --hub-muted: #8A9AB0;
+    --hub-dim: #A9B6C8;
+    --hub-icon: #C9D4E3;
+    --hub-nav-icon: #C9D4E3;
+    --hub-more: #A9B6C8;
+    --hub-on-color: #FFFFFF;
+    --hub-on-accent: #062520;
+
+    /* Mức */
+    --hub-accent: #7FD8CB;
+    --hub-good: #6BD873;
+    --hub-warn: #F0B44C;
+    --hub-bad: #FF7A7E;
+    --hub-danger: #C73E44;
+    --hub-invalid: #FF7A7E;
+    --hub-favorite: #F4C96B;
+    --hub-warn-soft: #36332C;
+    --hub-bad-soft: #392934;
+
+    /* Control */
+    --hub-switch-off: #5E7290;
+    --hub-switch-on: #2A6F69;
+    --hub-knob: #F1F6FA;
+    --hub-swatch-border: rgba(255, 255, 255, 0.25);
+
+    /* Log */
+    --hub-log-text: #EEF2F8;
+    --hub-log-bad-text: #FFD0D2;
+    --hub-log-bad-row: #24212C;
+    --hub-log-bar-line: #2A3546;
+    --hub-log-divider: #222C3C;
+    --hub-log-count: #263043;
+    --hub-marker-rule: #2C4A48;
+    --hub-engine-frame: #7A8AA0;
+    --hub-mark: rgba(240, 180, 76, 0.40);
+
+    /* Ngoài panel */
+    --hub-toast: rgba(19, 26, 38, 0.97);
+    --hub-toast-text: #EEF2F8;
+    --hub-entry: rgba(19, 26, 38, 0.94);
+    --hub-dismiss: rgba(199, 62, 68, 0.94);
+    --hub-repeat: rgba(19, 26, 38, 0.94);
+    --hub-repeat-border: rgba(127, 216, 203, 0.35);
+    --hub-repeat-icon: #7FD8CB;
+    --hub-repeat-text: #DDF6F1;
+
+    /* Kích thước — px theo canvas tham chiếu 1080 */
+    --hub-radius: 28px;
+    --hub-radius-window: 55px;
+    --hub-row-height: 132px;
+    --hub-font: 54px;
+    --hub-font-detail: 46px;
+}
+
+/* Màu con trỏ / vùng chọn của ô nhập là custom property của TextField: var() không đi vào được, nên khai thẳng ở đây. */
+.hub .unity-base-text-field__input {
+    --unity-selection-color: rgba(127, 216, 203, 0.35);
+    --unity-cursor-color: #7FD8CB;
+}

@@ -126,6 +126,12 @@ namespace Hlight.Debug.Hub
         /// Trang log mở thì danh sách kéo log mới mỗi frame — sau Update để thấy cả log in trong frame này.
         private void LateUpdate() => logView.Tick();
 
+        /// Panel mở = object bật. Màu theme đổi lúc đang mở thì chữ màu đã dựng là màu cũ: xin một nhịp dựng lại. Đang đóng
+        /// thì lần mở sau tự dựng lại.
+        private void OnEnable() => Palette.Changed += RefreshLater;
+
+        private void OnDisable() => Palette.Changed -= RefreshLater;
+
         /// Chỉ ô nhập mới là "đang gõ": Button nhận focus ngay lúc bấm và giữ nó sau khi nhả, nên đếm mọi element có focus
         /// là một cú bấm nút trong trang Live làm trang đó hết làm mới cho tới khi focus đi chỗ khác. Focus nằm ở một ô nhập
         /// (TextField, và cả IntegerField/FloatField của widget project) hoặc ở phần chữ bên trong nó.

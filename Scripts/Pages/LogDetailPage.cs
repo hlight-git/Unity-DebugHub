@@ -7,8 +7,6 @@ namespace Hlight.Debug.Hub
     /// engine mờ), một nút chính Copy, Trước/Sau đi qua các log của bộ lọc hiện tại.
     internal static class LogDetailPage
     {
-        private const string ENGINE_FRAME = "#6F7F96";
-
         /// Mỗi frame là một row (~0,9 ms) dựng lại ở mỗi Trước/Sau: stack 200 frame là 180 ms một lần bấm. Lỗi đọc
         /// được ở vài chục frame đầu; Copy vẫn lấy đủ.
         internal const int MAX_FRAMES = 60;
@@ -70,7 +68,7 @@ namespace Hlight.Debug.Hub
 
         private static string Describe(StackFrames.Frame frame)
         {
-            if (!frame.Game) return $"<color={ENGINE_FRAME}>{LogText.Escape(frame.Method)}</color>";
+            if (!frame.Game) return $"<color={Palette.ENGINE_FRAME}>{LogText.Escape(frame.Method)}</color>";
             if (string.IsNullOrEmpty(frame.Location)) return LogText.Escape(frame.Method);
             return $"{LogText.Escape(frame.Method)}\n<size=85%><color={Palette.MUTED}>{LogText.Escape(frame.Location)}</color></size>";
         }

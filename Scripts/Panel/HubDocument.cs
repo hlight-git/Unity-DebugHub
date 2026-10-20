@@ -93,10 +93,15 @@ namespace Hlight.Debug.Hub
             root.AddToClassList("hub");
             root.styleSheets.Add(style);
             if (themeOverride) root.styleSheets.Add(themeOverride);
+            // Màu trong rich text đọc lại từ biến --hub-* của gốc mỗi lần style resolve (theme override nằm ngay trên gốc).
+            root.UnregisterCallback<CustomStyleResolvedEvent>(OnStyleResolved);
+            root.RegisterCallback<CustomStyleResolvedEvent>(OnStyleResolved);
             var hubFont = Font();
             if (hubFont) root.style.unityFontDefinition = FontDefinition.FromSDFFont(hubFont);
             foreach (var layer in layers) root.Add(layer);
         }
+
+        private static void OnStyleResolved(CustomStyleResolvedEvent evt) => Palette.Apply(evt.customStyle);
 
         /// Bản riêng của PanelSettings: đổi trên asset là sửa asset của package (Editor ghi xuống đĩa).
         private PanelSettings Own()
