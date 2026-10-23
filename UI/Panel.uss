@@ -2,7 +2,7 @@
 
 .hub-overlay {
     position: absolute; left: 0; top: 0; right: 0; bottom: 0; padding: 0 32px;
-    justify-content: flex-start; align-items: center;
+    justify-content: center; align-items: center;
 }
 .hub .hub-backdrop { position: absolute; left: 0; top: 0; right: 0; bottom: 0; background-color: var(--hub-backdrop); }
 .hub-window {
@@ -16,8 +16,8 @@
 /* Lề trái 10 và khoảng 18 tới tiêu đề nằm ở nút back: trang gốc ẩn back thì "Commands" 58 px lấy lại cả hai, khỏi bị
    cắt `…` (uGUI tự co chữ). */
 .hub .hub-header__back {
-    width: 132px; height: 132px; margin: 0 18px 0 10px; border-radius: var(--hub-radius); font-size: 68px;
-    color: var(--hub-nav-icon);
+    width: 132px; height: 132px; margin: 0 18px 0 10px; border-radius: var(--hub-radius);
+    justify-content: center; align-items: center; color: var(--hub-nav-icon);
 }
 /* Cột tiêu đề: dòng đường dẫn nhỏ trên, tiêu đề dưới — chung hàng với back/công cụ/×. */
 .hub-header__heading { flex-grow: 1; flex-shrink: 1; min-width: 0; align-self: stretch; justify-content: center; }
@@ -33,7 +33,10 @@
 }
 .hub-tool .icon { width: 72px; height: 72px; }
 .hub-tool--on .icon { color: var(--hub-accent); }
-.hub .hub-header__close { width: 132px; height: 132px; font-size: 60px; color: var(--hub-nav-icon); }
+.hub .hub-header__close {
+    width: 132px; height: 132px; justify-content: center; align-items: center; color: var(--hub-nav-icon);
+}
+.hub-header__back .icon, .hub-header__close .icon { width: 56px; height: 56px; color: var(--hub-nav-icon); }
 .hub .hub-badge {
     position: absolute; top: 12px; right: 4px; width: 48px; height: 48px; border-radius: 24px;
     background-color: var(--hub-danger); font-size: 28px; color: var(--hub-on-color); -unity-text-align: middle-center;

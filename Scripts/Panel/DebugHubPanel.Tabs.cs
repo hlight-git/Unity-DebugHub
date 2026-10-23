@@ -100,14 +100,15 @@ namespace Hlight.Debug.Hub
             RestoreScroll(0f);
         }
 
-        /// Sau khi dựng/vá xong (mới biết trang có footer không): trang tác vụ có footer ẩn tab bar và cao theo nội dung;
-        /// trang duyệt cao cố định để tab bar đứng yên giữa các trang.
+        /// Sau khi dựng/vá xong (mới biết trang có footer không): trang tác vụ có footer ẩn tab bar. Window co theo nội dung
+        /// ở mọi trang (dừng ở max-height); chỉ trang log và chi tiết log (FixedHeight) cao cố định — danh sách ảo cần chiều
+        /// cao, và Trước/Sau không làm footer nhảy.
         private void ApplyChrome(DebugPage page)
         {
             var task = FooterShown;
             tabBar.Show(!task);
             for (var i = 0; i < tabButtons.Length; i++) tabButtons[i].EnableInClassList("hub-tab--on", i == (int)tab);
-            window.style.height = page.FixedHeight || !task
+            window.style.height = page.FixedHeight
                 ? new StyleLength(Length.Percent(maxScreenHeight * 100f))
                 : new StyleLength(StyleKeyword.Auto);
         }

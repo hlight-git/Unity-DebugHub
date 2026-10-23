@@ -116,15 +116,18 @@ namespace Hlight.Debug.Hub.Tests
             Assert.IsTrue(TestPanel.Find<VisualElement>(panel, "Tabs").Shown());
         }
 
-        /// Trang duyệt cao cố định (tab bar đứng yên giữa các trang), kể cả khi nội dung ngắn.
+        /// Window co theo nội dung (kể cả trang có tab bar) và căn giữa màn hình theo chiều dọc.
         [Test]
-        public void ShortBrowsingPage_KeepsTheWindowAtFullHeight()
+        public void ShortBrowsingPage_ShrinksTheWindow_AndCentersIt()
         {
             panel.ShowFromRoot(new DebugPage("short", p => p.AddText("x")));
             TestPanel.Layout(panel);
             var window = TestPanel.Find<VisualElement>(panel, "Window");
-            var max = window.parent.layout.height * (float)TestPanel.Field(panel, "maxScreenHeight");
-            Assert.AreEqual(max, window.layout.height, 2f);
+            var screen = window.parent.layout;
+            var max = screen.height * (float)TestPanel.Field(panel, "maxScreenHeight");
+            Assert.Less(window.layout.height, max - 100f, "trang ngắn không chiếm trọn chiều cao tối đa");
+            Assert.AreEqual(screen.height / 2f, window.layout.center.y, 2f, "căn giữa theo chiều dọc");
+            Assert.IsTrue(TestPanel.Find<VisualElement>(panel, "Tabs").Shown(), "tab bar vẫn ở đáy window");
         }
     }
 }

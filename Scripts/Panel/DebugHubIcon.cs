@@ -11,7 +11,7 @@ namespace Hlight.Debug.Hub
         public enum Symbol
         {
             Search, Tools, Close, Star, Disc, Replay, StarFilled, Log, More, Info, Warning, Error, Collapse, Down, Check,
-            Play, Trash, Folder, Prompt, Cube, Compass, Help,
+            Play, Trash, Folder, Prompt, Cube, Compass, Help, Back,
         }
 
         /// Bản uGUI vẽ nét dày 2 × 0.032 cạnh ô.
@@ -174,6 +174,9 @@ namespace Hlight.Debug.Hub
                 case Symbol.Folder:
                     Path(true, new Vector2(-0.40f, -0.30f), new Vector2(0.40f, -0.30f), new Vector2(0.40f, 0.18f),
                         new Vector2(0.02f, 0.18f), new Vector2(-0.08f, 0.30f), new Vector2(-0.40f, 0.30f));
+                    break;
+                case Symbol.Back:
+                    Path(false, new Vector2(0.12f, 0.30f), new Vector2(-0.18f, 0f), new Vector2(0.12f, -0.30f));
                     break;
                 case Symbol.Prompt:
                     Path(false, new Vector2(-0.36f, 0.22f), new Vector2(-0.08f, 0f), new Vector2(-0.36f, -0.22f));

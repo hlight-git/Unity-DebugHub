@@ -36,12 +36,8 @@ namespace Hlight.Debug.Hub
             overlay.AddToClassList("hub-overlay");
             overlay.Show(false);
             overlay.Add(Ui.NewButton("BG", "hub-backdrop", Close));
-            // Neo trên chứ không căn giữa: mỗi trang cao một khác, căn giữa là header (back, ×) nhảy chỗ sau mỗi cú bấm và
-            // mỗi phím gõ tìm. Khoảng trên = nửa phần dư khi window cao tối đa: trang đầy vẫn đứng đúng chỗ cũ.
-            var top = new VisualElement { name = "Top", pickingMode = PickingMode.Ignore };
-            top.style.flexShrink = 0;
-            top.style.height = Length.Percent((1f - maxScreenHeight) * 50f);
-            overlay.Add(top);
+            // Window co theo nội dung và căn giữa màn hình (USS .hub-overlay). Cái giá: trang cao thấp khác nhau thì header
+            // (back, ×) đổi chỗ giữa các trang — user chọn vậy (2026-10-20) thay vì neo trên.
 
             window = new VisualElement { name = "Window" };
             window.AddToClassList("hub-window");
@@ -71,7 +67,9 @@ namespace Hlight.Debug.Hub
 
             var top = new VisualElement();
             top.AddToClassList("hub-header__top");
-            top.Add(backButton = Ui.NewButton("Back", "hub-header__back", Pop, "‹"));
+            // ‹ và × là hình vẽ cùng bộ với các icon khác: ký tự chữ thì mảnh và lệch dòng theo font.
+            top.Add(backButton = Ui.NewButton("Back", "hub-header__back", Pop));
+            backButton.Add(new DebugHubIcon(DebugHubIcon.Symbol.Back));
 
             // Cột tiêu đề: dòng nhỏ (đường dẫn / address) TRÊN tiêu đề, cùng một hàng header — không còn một hàng 72 riêng.
             // Drill 4 tầng thì tiêu đề chỉ còn tên lá, dòng này nói mình đang ở đâu. Bấm cả cột là copy (vùng chạm cao bằng
@@ -96,7 +94,8 @@ namespace Hlight.Debug.Hub
             }));
             tools.Add(helpButton = Ui.NewIconButton("Help", DebugHubIcon.Symbol.Help, () => Push(HelpPage.Build())));
             top.Add(tools);
-            top.Add(closeButton = Ui.NewButton("Close", "hub-header__close", Close, "×"));
+            top.Add(closeButton = Ui.NewButton("Close", "hub-header__close", Close));
+            closeButton.Add(new DebugHubIcon(DebugHubIcon.Symbol.Close));
             header.Add(top);
 
             searchRow = new VisualElement { name = "SearchRow" };
