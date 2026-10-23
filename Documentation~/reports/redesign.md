@@ -1,6 +1,6 @@
 # Redesign UI/UX (spec ⑧) — trước / sau
 
-Ngày 2026-10-20. 4.0.0 (28eaa51) → 5.0.0 (nhánh `redesign`). Chụp bằng `Tests/Editor/HubShots.cs` trong Play mode của
+Ngày 2026-10-20. 28eaa51 → nhánh `redesign`. Chụp bằng `Tests/Editor/HubShots.cs` trong Play mode của
 Editor, canvas 1080×2400, ảnh thu nửa. Bộ đủ: `redesign/before/` và `redesign/after/`; ảnh từng phase ở `redesign/p1…p7/`.
 
 Ảnh "sau" chụp trong Editor Windows nên chữ nội dung là **Segoe UI** (font OS, P7). Trên Android sẽ là Roboto, iOS là

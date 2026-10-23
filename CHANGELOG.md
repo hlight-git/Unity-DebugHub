@@ -1,44 +1,5 @@
 # Changelog
 
-## 5.0.0
-
-Redesign UI/UX (spec ⑧ `Documentation~/specs/2026-10-20-ui-redesign-design.md`, ảnh trước/sau
-`Documentation~/reports/redesign.md`). API C# của game không đổi.
-
-### Phá vỡ tương thích
-- Bỏ trang Advanced (`AdvancedPage`) và nút Log / công cụ ở header: Log, Objects, Duyệt là tab ở đáy panel.
-- `DebugHubPanel.AttachTrailingAction` → `AttachLeadingToggle` (nút sao ở đầu row).
-- USS tách thành `UI/Tokens.uss`, `Base`, `Overlay`, `Panel`, `Rows`, `Log`, `Widgets` (`DebugHub.uss` là chỉ mục `@import`).
-  Biến theme mới; màu `--hub-*` đổi giá trị (bảng màu mới). Theme Override cũ vẫn nạp, nhưng màu đã ghi đè có thể cần chỉnh.
-- `Palette.GOOD/WARN/BAD/DIM` là property (đọc từ theme), không còn `const`: không dùng được trong `const`/`case`.
-- Mô tả của row là `DebugHubRow.desc` (Label riêng), không còn nối vào `label.text`.
-- Cỡ chữ nội dung 48/40 khi dùng font hệ điều hành (xem Thêm).
-
-### Thêm
-- Tab bar 4 khu (Lệnh · Log · Objects · Duyệt), mỗi tab một stack; bấm tab đang mở về gốc; chấm đỏ lỗi chưa xem trên tab Log.
-- Mục **Vừa chạy** ở gốc Lệnh (3 lệnh gần nhất, chạy lại qua đúng cửa).
-- Ô đầu row: ▶ cho lệnh, thùng rác đỏ cho lệnh `.Confirms()`, thư mục cho nhóm con. Icon `Play`, `Trash`, `Folder`,
-  `Prompt`, `Cube`, `Compass`, `Help`.
-- `AddSection` (tiêu đề mục); khối row liền nhau (`Regroup`).
-- Trang tham số: lỗi ngay dưới ô, `Chạy` mờ khi còn ô sai, dòng **Lệnh sẽ chạy**.
-- Footer: biến thể danger, ẩn nút phụ không có chữ.
-- Toast: icon ✓/✕ và chữ **Log ›**.
-- Chi tiết log: frame engine liền nhau gộp một dòng, bấm để mở.
-- `HubDocument › System Font` (mặc định bật): chữ nội dung dùng font hệ điều hành (Roboto / SF / Helvetica Neue /
-  Segoe UI / Noto Sans), font game làm fallback và cho tiêu đề. **Chưa kiểm trên máy thật** — trượt thì tắt ô này.
-
-### Thay đổi
-- Header một hàng: đường dẫn / address nằm trên tiêu đề (bấm cột tiêu đề là copy); gốc Lệnh có ô tìm luôn mở; `?` là icon.
-- Giá trị chỉ đọc / enum ngắn và ô số chạy tại chỗ nằm cùng dòng với nhãn (row 132 thay 172 / 216).
-- Nút chính của trang tác vụ (tham số, xác nhận, Gán, Lưu biến, Nhập address) ghim ở footer; trang có footer ẩn tab bar
-  và cao theo nội dung, trang khác cao cố định.
-- Bảng màu mới đạt tương phản: chữ lỗi 6.1:1 (cũ 3.3), rãnh switch tắt 3.1:1 (cũ 2.2); nền nhạt theo mức là màu đặc
-  (Linear color space làm nền alpha mỏng đậm lên).
-- Chip lọc log: bật = nền / viền accent, tắt = viền xám (bỏ opacity). Row cảnh báo / lỗi có vạch màu mức. Viên "N log mới"
-  nằm trên tab bar.
-- Bubble và repeat: viền mảnh; vị trí, kích thước, cách bám mép giữ nguyên.
-- Lệnh `.Confirms()` từ nút repeat mở trang xác nhận ở tab Lệnh.
-
 ## 4.0.0
 
 ### Phá vỡ tương thích

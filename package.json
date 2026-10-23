@@ -1,6 +1,6 @@
 {
     "name": "com.hlight.debug-hub",
-    "version": "5.0.0",
+    "version": "3.0.0",
     "displayName": "Hlight Debug Hub",
     "description": "In-game debug hub for Hlight Unity projects (UI Toolkit): cheat command tree, reflection inspector and log viewer behind a password gate.",
     "unity": "6000.0",

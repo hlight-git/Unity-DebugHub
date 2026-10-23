@@ -69,7 +69,7 @@ với phase trước — dừng ở phase nào cũng không dở dang.
   543/543. HubShots thêm cảnh `root-recent`.
 - **P9 (phần không cần máy) xong** 2026-10-20: ảnh `reports/redesign/after/` + 6 ảnh ghép `compare-*.jpg`, báo cáo
   `reports/redesign.md` (đo theo T1–T6); README (bảng row, Panel/tab, theme, font, log, "Objects và Duyệt"), CHANGELOG
-  5.0.0, `package.json` 5.0.0. 543/543. **Còn:** cổng máy thật của P7 + checklist máy thật của P9 (xem cuối báo cáo).
+  5.0.0, `package.json` 5.0.0 (2026-10-23 user bảo hạ: `package.json` 3.0.0, bỏ mục changelog). 543/543. **Còn:** cổng máy thật của P7 + checklist máy thật của P9 (xem cuối báo cáo).
 
 ## P0 — Mốc (0.25 ngày)
 
@@ -215,7 +215,7 @@ thể không hợp lệ ở phiên sau).
 2. Checklist máy thật: bàn phím ảo che ô đang gõ?, cảm giác kéo/cuộn, tab bar trong vùng ngón cái, tương phản ngoài
    nắng, chạm ≥ 48 pt.
 3. Cập nhật README (bảng row, Theme Override + danh sách biến), Help (bỏ mục "Đọc một dòng" phần màu chữ), CHANGELOG.
-   Bump **5.0.0** (đổi tên/nghĩa biến theme + bỏ trang Advanced — API C# không đổi).
+   ~~Bump 5.0.0~~ — user không muốn nhảy version cao, không ghi changelog: `package.json` 3.0.0.
 
 ## Thứ tự & song song
 
