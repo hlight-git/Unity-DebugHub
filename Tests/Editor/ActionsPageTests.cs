@@ -51,31 +51,33 @@ namespace Hlight.Debug.Hub.Tests
         }
 
         [Test]
-        public void NodeWithAddress_OffersPin_ThenUnpin()
+        /// Đưa address vào Objects là "Theo dõi" — "Ghim" chỉ còn nghĩa ghim ra màn hình (Pins), không có trong trang `…`.
+        public void NodeWithAddress_OffersWatch_ThenUnwatch()
         {
             var node = Node.Value("n", () => 1, v => { });
             node.Address = "Hlight.Debug.Hub.Tests.AddressFixture.Instance.Number";
             try
             {
                 panel.ShowFromRoot(ActionsPage.For(node, 1, (n, v) => { }));
-                TestPanel.ClickRowContaining(panel, "Ghim");
+                Assert.IsFalse(TestPanel.LabelsOf(panel).Exists(l => l.Contains("Ghim") || l.Contains("ghim")));
+                TestPanel.ClickRowContaining(panel, "Theo dõi");
                 Assert.IsTrue(Watches.Contains(node.Address));
 
                 panel.ShowFromRoot(ActionsPage.For(node, 1, (n, v) => { }));
-                TestPanel.ClickRowContaining(panel, "Bỏ ghim");
+                TestPanel.ClickRowContaining(panel, "Bỏ theo dõi");
                 Assert.IsFalse(Watches.Contains(node.Address));
             }
             finally { Watches.Remove(node.Address); }
         }
 
         [Test]
-        public void NodeWithoutAddress_DoesNotOfferPin()
+        public void NodeWithoutAddress_DoesNotOfferWatch()
         {
             var node = Node.Value("n", () => 1, v => { });
 
             panel.ShowFromRoot(ActionsPage.For(node, 1, (n, v) => { }));
 
-            Assert.IsFalse(TestPanel.LabelsOf(panel).Exists(l => l.Contains("Ghim")));
+            Assert.IsFalse(TestPanel.LabelsOf(panel).Exists(l => l.Contains("Theo dõi")));
         }
 
         [Test]
@@ -88,7 +90,7 @@ namespace Hlight.Debug.Hub.Tests
                 node.Address = "$v";
 
                 panel.ShowFromRoot(ActionsPage.For(node, 7, (n, v) => { }));
-                Assert.IsFalse(TestPanel.LabelsOf(panel).Exists(l => l.Contains("Ghim")));
+                Assert.IsFalse(TestPanel.LabelsOf(panel).Exists(l => l.Contains("Theo dõi")));
                 TestPanel.ClickRowContaining(panel, "Bỏ biến");
 
                 Assert.IsFalse(Vars.TryGet("v", out _));

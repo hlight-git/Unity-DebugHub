@@ -24,6 +24,9 @@ namespace Hlight.Debug.Hub
 
         internal bool Lit => lit;
 
+        /// Ghim của row (Gọn: biểu tượng ghim chỉ hiện khi rê chuột vào row chưa ghim). RowPin gắn / gỡ.
+        internal RowPin Pin { get; set; }
+
         /// Bật/tắt hover cho một row. Chỉ row có nền (Image ở root) — row chữ không có gì để tô. Tắt thì không thêm
         /// component.
         internal static void Attach(DebugHubRow row, bool on)
@@ -51,6 +54,7 @@ namespace Hlight.Debug.Hub
             normal = background.color;
             background.color = Color.Lerp(normal, Color.white, LIGHTEN);
             lit = true;
+            if (Pin) Pin.Hover(true);
         }
 
         internal void Unlight()
@@ -58,6 +62,7 @@ namespace Hlight.Debug.Hub
             if (!lit) return;
             lit = false;
             if (background) background.color = normal;
+            if (Pin) Pin.Hover(false);
         }
     }
 }

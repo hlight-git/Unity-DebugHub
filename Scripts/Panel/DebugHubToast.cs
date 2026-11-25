@@ -90,7 +90,7 @@ namespace Hlight.Debug.Hub
             var canvas = GetComponentInParent<Canvas>();
             var canvasHeight = canvas ? ((RectTransform)canvas.transform).rect.height : Screen.height;
             rect.anchoredPosition = new Vector2(rect.anchoredPosition.x,
-                baseBottom + SafeBottomInset(canvasHeight, Screen.height, Screen.safeArea.yMin));
+                baseBottom + SafeBottomInset(canvasHeight, Screen.height, HubScreen.SafeArea.yMin));
         }
 
         internal static float SafeBottomInset(float canvasHeight, float screenHeight, float safeAreaYMin) =>

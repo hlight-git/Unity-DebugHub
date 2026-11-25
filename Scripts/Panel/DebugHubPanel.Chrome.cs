@@ -23,7 +23,7 @@ namespace Hlight.Debug.Hub
         private const float RAIL_SPY_SLACK = 12f;
 
         /// Tên con của row mang icon đầu dòng (Gần đây). Reset tắt nó khi row về pool.
-        private const string LEAD_ICON = "Lead";
+        internal const string LEAD_ICON = "Lead";
 
         private static readonly Color TabOn = new(0.157f, 0.208f, 0.282f);
         private static readonly Color TabOff = new(0.11f, 0.15f, 0.21f);

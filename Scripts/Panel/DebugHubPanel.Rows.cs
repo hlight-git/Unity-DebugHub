@@ -43,7 +43,10 @@ namespace Hlight.Debug.Hub
             // Bước −/+ đang chờ ghi Gần đây thì ghi luôn: đổi trang / đóng panel không làm mất. Row lên cò không cần gỡ: Reset trả
             // lớp đỏ và nhãn khi row tái dùng.
             FlushStepRecord();
-            armedRow = null;
+            RowArming.Forget();
+            CancelLongPress(null);
+            EndPinDragState();
+            pinRows.Clear();
             Unpair();
             foreach (var row in spawnedRows)
             {
@@ -473,6 +476,8 @@ namespace Hlight.Debug.Hub
         /// "thỉnh thoảng row cao bất thường / bấm ra hành động của page khác".
         private static void Reset(DebugHubRow row, DebugHubRow template)
         {
+            // Ghim trước: trả các con đã lùi cho cột ghim về chỗ cũ, rồi mới trả phần còn lại theo template.
+            if (row.TryGetComponent<RowPin>(out var pin)) pin.Detach();
             var rect = (RectTransform)row.transform;
             var source = (RectTransform)template.transform;
             rect.sizeDelta = source.sizeDelta;
@@ -480,6 +485,8 @@ namespace Hlight.Debug.Hub
             if (row.label)
             {
                 row.label.color = template.label.color;
+                // Icon đầu dòng / tay nắm của Đã ghim đẩy nhãn sang phải; row có Detail thì FitRowColumns cũng trả, row công tắc thì không.
+                row.label.rectTransform.offsetMin = template.label.rectTransform.offsetMin;
                 row.label.textWrappingMode = template.label.textWrappingMode;
                 row.label.overflowMode = template.label.overflowMode;
                 row.label.rectTransform.offsetMax = template.label.rectTransform.offsetMax;
@@ -505,6 +512,11 @@ namespace Hlight.Debug.Hub
             }
             var lead = row.transform.Find(LEAD_ICON);
             if (lead) lead.gameObject.SetActive(false);
+            var grip = row.transform.Find(GRIP);
+            if (grip) grip.gameObject.SetActive(false);
+            var drop = row.transform.Find(DROP_OVERLAY);
+            if (drop) drop.gameObject.SetActive(false);
+            FlashOverlay.Stop(row.transform);
             // Row inline tắt hiệu ứng nhấn (SpawnInline); lớp đỏ của lên cò cũng tắt.
             if (row.button && template.button) row.button.transition = template.button.transition;
             var armed = row.transform.Find(ARM_OVERLAY);
@@ -534,6 +546,8 @@ namespace Hlight.Debug.Hub
 
         private static void ReleaseListeners(DebugHubRow row)
         {
+            // Không giữ closure (node, panel) trên row nằm trong pool.
+            if (row.TryGetComponent<RowPin>(out var pin)) pin.Detach();
             if (row.button) row.button.onClick.RemoveAllListeners();
             if (row.toggle) row.toggle.onValueChanged.RemoveAllListeners();
             if (row.more) row.more.onClick.RemoveAllListeners();

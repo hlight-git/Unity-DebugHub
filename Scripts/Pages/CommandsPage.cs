@@ -3,7 +3,7 @@ using System.Collections.Generic;
 
 namespace Hlight.Debug.Hub
 {
-    /// Trang Lệnh (gốc tab Lệnh): mọi lệnh trên một trang phẳng, không đi sâu từng tầng. Từ trên xuống: Gần đây, rồi
+    /// Trang Lệnh (gốc tab Lệnh): mọi lệnh trên một trang phẳng, không đi sâu từng tầng. Từ trên xuống: Đã ghim, Gần đây, rồi
     /// mỗi nhóm gốc là một mục mở sẵn (nhóm có sao lên đầu). Path tách theo '.' thành cây (prefs.set.int ->
     /// prefs › set › int): nhóm gốc là mục, thư mục tầng hai là tiêu đề phụ dựng tại chỗ, sâu hơn nữa vẫn là row mở trang
     /// (<see cref="Folder"/>) như trước. Node không có dấu '.' gom vào mục Khác.
@@ -15,7 +15,8 @@ namespace Hlight.Debug.Hub
     /// nằm ở trang sau. Trang dựng một lần mỗi lần mở / làm mới (không Live). Kết quả tìm vẫn chia trang 40.
     internal static class CommandsPage
     {
-        /// Id của mục Gần đây và mục gom node không có nhóm. Bắt đầu bằng `#` để không trùng tên một nhóm lệnh.
+        /// Id của mục Đã ghim, Gần đây và mục gom node không có nhóm. Bắt đầu bằng `#` để không trùng tên một nhóm lệnh.
+        internal const string PINS_SECTION = "#pins";
         internal const string RECENT_SECTION = "#recent";
         internal const string LOOSE_SECTION = "#loose";
 
@@ -104,12 +105,15 @@ namespace Hlight.Debug.Hub
             return rows;
         }
 
-        /// Các mục của trang Lệnh, đúng thứ tự hiện: Gần đây, nhóm có sao, rồi phần còn lại theo luật của
+        /// Các mục luôn có ở đầu trang (Đã ghim, Gần đây), trước các nhóm lệnh.
+        private const int FIXED_SECTIONS = 2;
+
+        /// Các mục của trang Lệnh, đúng thứ tự hiện: Đã ghim, Gần đây, nhóm có sao, rồi phần còn lại theo luật của
         /// <see cref="Rows"/>; node không có nhóm gom một mục Khác, đứng ở chỗ của node đầu tiên trong số đó.
         internal static List<Section> Sections()
         {
             var rows = Rows(DebugRegistry.All, Array.Empty<string>());
-            var sections = new List<Section> { RecentSection() };
+            var sections = new List<Section> { PinsSection(), RecentSection() };
 
             var favorites = new HashSet<string>(CommandCategoryFavorites.All, StringComparer.OrdinalIgnoreCase);
             foreach (var row in rows)
@@ -138,7 +142,7 @@ namespace Hlight.Debug.Hub
         {
             var sections = Sections();
             foreach (var section in sections) AddSection(panel, section);
-            if (sections.Count == 1) panel.AddText("Chưa có command nào.");
+            if (sections.Count == FIXED_SECTIONS) panel.AddText("Chưa có command nào.");
         }
 
         /// Tiêu đề của mục rồi, nếu mục đang mở, các row của nó. Sao đổi nhóm yêu thích rồi dựng lại trang.
@@ -155,6 +159,53 @@ namespace Hlight.Debug.Hub
             }
             if (panel.AddSection(section.Id, section.Title, section.Count, section.Favorite, toggleFavorite))
                 section.Build(panel);
+        }
+
+        /// Đã ghim: mọi ghim theo thứ tự (số 1–9 ở Gọn), tay nắm để kéo xếp. Ghim sống dựng qua NodeRenderer như row thường; ghim
+        /// có đối số là row chạy preset; ghim mà lệnh chưa đăng ký mờ, gạch ngang, vẫn giữ chỗ. Một cột cả ở Gọn.
+        private static Section PinsSection()
+        {
+            var pins = new List<Pins.Pin>(Pins.All);
+            return new Section(PINS_SECTION, "Đã ghim", pins.Count, null, panel =>
+            {
+                if (pins.Count == 0)
+                {
+                    panel.AddText(Palette.Wrap(EmptyPinsHint(panel.Density), TextStyle.Note));
+                    return;
+                }
+                panel.WithoutGrid(() =>
+                {
+                    for (var i = 0; i < pins.Count; i++) AddPinRow(panel, pins[i], i);
+                });
+            });
+        }
+
+        /// Gợi ý khi chưa ghim gì, theo cách ghim của mật độ.
+        internal static string EmptyPinsHint(DebugHubDensity density) => density == DebugHubDensity.Compact
+            ? "Chưa ghim gì. Rê chuột vào một dòng rồi bấm biểu tượng ghim ở cuối dòng, hoặc chuột phải vào dòng."
+            : "Chưa ghim gì. Giữ một dòng rồi chọn \"Ghim ra màn hình\".";
+
+        private static void AddPinRow(DebugHubPanel panel, Pins.Pin pin, int index)
+        {
+            if (!Pins.TryResolve(pin, out var entry) || !Pins.CanPin(entry.Node))
+            {
+                var label = Pins.LabelOf(pin.Name, pin.Arguments, false);
+                panel.AddDeadPin(label, () => panel.ShowResult($"\"{label}\" chưa có trong cảnh này", true));
+                panel.AttachPin(PinTarget.Dead(pin));
+                panel.AttachPinOrder(index);
+                return;
+            }
+
+            var name = LastSegment(entry);
+            if (pin.HasArguments)
+            {
+                var values = pin.Values();
+                panel.AddAction(Pins.LabelOf(name, pin.Arguments, entry.Node is ValueNode), () => Run(panel, entry, values),
+                    GroupOf(entry), entry.Node.Confirm);
+                panel.AttachPin(PinTarget.WithArguments(entry, name, pin.Arguments));
+            }
+            else Render(panel, entry, name);
+            panel.AttachPinOrder(index);
         }
 
         /// Gần đây: chỉ mục mà lệnh đang đăng ký (mục còn lại ẩn, không xoá — vào lại scene là có lại).
@@ -177,15 +228,18 @@ namespace Hlight.Debug.Hub
         private static void AddRecent(DebugHubPanel panel, Recents.Item item, DebugRegistry.Entry entry)
         {
             var name = LastSegment(entry);
-            // Đối số là chữ người dùng gõ: qua Escape.
-            var arguments = LogText.Escape(item.Arguments);
-            var label = item.Arguments.Length == 0 ? name
-                : entry.Node is ValueNode ? $"{name} = {arguments}"
-                : $"{name} {arguments}";
-            var segments = Segments(entry);
-            var group = segments.Length > 1 ? string.Join(" › ", segments, 0, segments.Length - 1) : null;
+            var label = Pins.LabelOf(name, item.Arguments, entry.Node is ValueNode);
             // `.Confirms()`: bấm lần đầu lên cò dòng này, lần hai chạy (không qua trang xác nhận).
-            panel.AddRecent(label, () => Run(panel, entry, item.Values()), group, entry.Node.Confirm);
+            panel.AddRecent(label, () => Run(panel, entry, item.Values()), GroupOf(entry), entry.Node.Confirm);
+            // Ghim một dòng Gần đây = ghim đúng dòng lệnh đó (value: preset gán).
+            panel.AttachPin(PinTarget.WithArguments(entry, name, item.Arguments));
+        }
+
+        /// Dòng phụ: nhóm của lệnh (`Cheat › Coin`); null khi lệnh không có nhóm.
+        private static string GroupOf(DebugRegistry.Entry entry)
+        {
+            var segments = Segments(entry);
+            return segments.Length > 1 ? string.Join(" › ", segments, 0, segments.Length - 1) : null;
         }
 
         private static Section CategorySection(Row row, bool favorite)
@@ -248,6 +302,8 @@ namespace Hlight.Debug.Hub
         internal static void Render(DebugHubPanel panel, DebugRegistry.Entry entry, string label)
         {
             NodeRenderer.Render(panel, entry.Node, (node, values) => Dispatch(panel, entry, node, values), label);
+            // Lệnh và giá trị (một row mỗi node) ghim được; thư mục, chữ thì không.
+            if (Pins.CanPin(entry.Node)) panel.AttachPin(PinTarget.Live(entry, LastSegment(entry)));
         }
 
         /// Chỉ tìm trong nhánh đang mở (ở trang Lệnh là cả registry). Không gọi Children của folder động khi tìm.
@@ -361,7 +417,7 @@ namespace Hlight.Debug.Hub
             return false;
         }
 
-        private static string LastSegment(DebugRegistry.Entry entry)
+        internal static string LastSegment(DebugRegistry.Entry entry)
         {
             var segments = Segments(entry);
             return segments.Length > 0 ? segments[segments.Length - 1] : entry.Path;

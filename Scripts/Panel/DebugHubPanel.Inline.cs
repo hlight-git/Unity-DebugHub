@@ -23,26 +23,20 @@ namespace Hlight.Debug.Hub
         private const float LABEL_GAP = 16f;
         private const float RIGHT_MARGIN = 24f;
 
-        /// Bấm lần đầu một lệnh `.Confirms()` chỉ "lên cò": hết chừng này giây mà chưa bấm lần nữa thì tự gỡ.
-        private const float ARM_SECONDS = 2.5f;
-        private const string ARM_PREFIX = "Bấm lần nữa: ";
-        private const string ARM_OVERLAY = "Armed";
+        /// Lớp nền đỏ của row đang lên cò (xem <see cref="Arming"/>).
+        internal const string ARM_OVERLAY = "Armed";
 
-        /// Bước bằng −/+ không ghi Gần đây từng bước: chờ người dùng dừng chừng này giây rồi ghi một lần.
-        private const float STEP_RECORD_DELAY = 0.6f;
-
-        private static readonly Color ArmedTint = new(0.90f, 0.28f, 0.30f, 0.32f);
-
-        /// Đồng hồ của hẹn giờ (gỡ lên cò, ghi Gần đây). Test đổi cái này thay vì chờ thật.
+        /// Đồng hồ của hẹn giờ (gỡ lên cò, ghi Gần đây, giữ để mở menu; dock ghim dùng chung). Test đổi cái này thay vì chờ thật.
         internal static Func<float> Clock = () => Time.unscaledTime;
 
         private DebugHubRow inlineTemplate;
-        private DebugHubRow armedRow;
+        private Arming rowArming;
         private string armedLabel;
-        private float armedUntil;
-        private ValueNode stepRecordNode;
-        private float stepRecordDue;
+        private readonly StepRecord stepRecord = new();
         private bool confirmedRun;
+
+        /// Xác nhận hai lần bấm trên row; cùng một lớp với chip của dock.
+        private Arming RowArming => rowArming ??= new Arming(PaintArmed);
 
         /// Lệnh đang chạy là lần bấm thứ hai của xác nhận trên row: trang xác nhận không hiện nữa.
         internal bool IsConfirmed => confirmedRun;
@@ -74,24 +68,13 @@ namespace Hlight.Debug.Hub
         internal void TickTimers()
         {
             var now = Clock();
-            if (armedRow && now >= armedUntil) Disarm();
-            if (stepRecordNode != null && now >= stepRecordDue) FlushStepRecord();
-        }
-
-        private void NoteStep(ValueNode node)
-        {
-            if (stepRecordNode != null && stepRecordNode != node) FlushStepRecord();
-            stepRecordNode = node;
-            stepRecordDue = Clock() + STEP_RECORD_DELAY;
+            RowArming.Tick(now);
+            stepRecord.Tick(now);
+            TickLongPress(now);
         }
 
         /// Ghi ngay bước đang chờ (người dùng dừng, đổi trang, đóng panel).
-        private void FlushStepRecord()
-        {
-            var node = stepRecordNode;
-            stepRecordNode = null;
-            if (node != null) DebugRegistry.RecordAssignment(node);
-        }
+        private void FlushStepRecord() => stepRecord.Flush();
 
         #endregion
 
@@ -108,41 +91,30 @@ namespace Hlight.Debug.Hub
         }
 
         /// Bấm một row chạy lệnh. Không cần xác nhận thì chạy ngay; cần (`.Confirms()`) thì bấm lần đầu "lên cò" row (nền đỏ, chữ
-        /// "Bấm lần nữa: …", <see cref="ARM_SECONDS"/> giây), bấm lần hai trên cùng row mới chạy.
+        /// "Bấm lần nữa: …", <see cref="Arming.SECONDS"/> giây), bấm lần hai trên cùng row mới chạy.
         internal void ArmOrRun(DebugHubRow row, bool confirm, Action run)
         {
-            if (!confirm)
-            {
-                run?.Invoke();
-                return;
-            }
-            if (armedRow == row)
-            {
-                Disarm();
-                RunConfirmed(run);
-                return;
-            }
-            Arm(row);
+            if (!RowArming.Press(row, confirm, Clock())) return;
+            // Loé trước khi chạy: lệnh đóng panel thì row tắt theo, không sao.
+            FlashOverlay.Play(row.transform);
+            if (confirm) RunConfirmed(run);
+            else run?.Invoke();
         }
 
         /// Row đang lên cò, null khi không có. Test đọc.
-        internal DebugHubRow ArmedRow => armedRow;
+        internal DebugHubRow ArmedRow => RowArming.Armed as DebugHubRow;
 
-        private void Arm(DebugHubRow row)
+        private void PaintArmed(object target, bool armed)
         {
-            Disarm();
-            armedRow = row;
-            armedUntil = Clock() + ARM_SECONDS;
-            armedLabel = row.label ? row.label.text : null;
-            if (row.label) row.label.text = ARM_PREFIX + armedLabel;
-            ArmOverlayOf(row).gameObject.SetActive(true);
-        }
-
-        private void Disarm()
-        {
-            var row = armedRow;
-            armedRow = null;
+            var row = target as DebugHubRow;
             if (!row) return;
+            if (armed)
+            {
+                armedLabel = row.label ? row.label.text : null;
+                if (row.label) row.label.text = Arming.PREFIX + armedLabel;
+                ArmOverlayOf(row).gameObject.SetActive(true);
+                return;
+            }
             if (row.label && armedLabel != null) row.label.text = armedLabel;
             var overlay = row.transform.Find(ARM_OVERLAY);
             if (overlay) overlay.gameObject.SetActive(false);
@@ -150,21 +122,25 @@ namespace Hlight.Debug.Hub
 
         /// Lớp nền đỏ mờ dưới chữ, trên nền row. Một Image con riêng chứ không đổi màu nền row: RowHover tô và trả lại màu nền
         /// theo chuột, đè lên nhau thì mất màu.
-        private static Image ArmOverlayOf(DebugHubRow row)
+        private static Image ArmOverlayOf(DebugHubRow row) => OverlayOf(row, ARM_OVERLAY, Arming.Tint);
+
+        /// Lớp màu phủ cả row, dưới chữ, trên nền (lên cò, chỗ thả khi kéo xếp ghim). Tạo lần đầu, lần sau dùng lại; Reset tắt.
+        private static Image OverlayOf(DebugHubRow row, string name, Color color)
         {
-            var found = row.transform.Find(ARM_OVERLAY) as RectTransform;
+            var found = row.transform.Find(name) as RectTransform;
             if (!found)
             {
-                found = NewRect(ARM_OVERLAY, row.transform);
+                found = NewRect(name, row.transform);
                 found.anchorMin = Vector2.zero;
                 found.anchorMax = Vector2.one;
                 found.offsetMin = found.offsetMax = Vector2.zero;
                 var image = found.gameObject.AddComponent<Image>();
                 image.raycastTarget = false;
-                image.color = ArmedTint;
             }
             found.SetAsFirstSibling();
-            return found.GetComponent<Image>();
+            var overlay = found.GetComponent<Image>();
+            overlay.color = color;
+            return overlay;
         }
 
         #endregion
@@ -325,25 +301,13 @@ namespace Hlight.Debug.Hub
         /// dừng (<see cref="TickTimers"/>).
         private void ApplyStep(ValueNode node, string label, InlineControls controls, int units)
         {
-            object current;
-            try { current = node.Get(); }
-            catch (Exception exception)
+            if (!NumberStep.Apply(node, units, out var shown, out var error))
             {
-                ShowResult($"{label}: {exception.Unwrap().Message}", true);
+                if (error != null) ShowResult($"{label}: {error}", true);
                 return;
             }
-            if (!NumberStep.TryNext(node, current, units, out var text)) return;
-            if (!DebugRegistry.Run(node, new[] { text }, out var message))
-            {
-                ShowResult($"{label}: {message}", true);
-                return;
-            }
-
-            string shown;
-            try { shown = DebugValues.ToText(node.Get()); }
-            catch (Exception) { shown = text; }
             controls.SetValueText(shown);
-            NoteStep(node);
+            stepRecord.Note(node, Clock());
         }
 
         #endregion

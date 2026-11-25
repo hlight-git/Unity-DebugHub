@@ -38,7 +38,8 @@ namespace Hlight.Debug.Hub
                     "Tên màu xanh ngọc: bấm là chạy ngay.",
                     "Công tắc: bật / tắt ngay.",
                     "Ô nhập: gõ rồi Enter hoặc bấm ra ngoài là ghi.",
-                    "Nút …: copy giá trị, ghim vào Objects, lưu vào $biến.",
+                    "Nút …: copy giá trị, theo dõi ở Objects, lưu vào $biến.",
+                    "Biểu tượng ghim cuối dòng: ghim / bỏ ghim ra màn hình (Gọn: rê chuột vào dòng mới hiện). Giữ dòng (Thoáng) hoặc chuột phải: menu Ghim, Ghim preset, Copy dòng lệnh, Copy giá trị.",
                     "Tiêu đề nhóm: bấm để thu gọn / mở (nhớ theo máy); sao đưa nhóm lên đầu trang Lệnh.",
                     "Dòng chữ nổi ở đáy là kết quả lệnh vừa chạy: bấm để mở trang Log tại đúng lần chạy đó.",
                 });
@@ -46,9 +47,11 @@ namespace Hlight.Debug.Hub
                 Section(panel, "Tab và header", new[]
                 {
                     "Lệnh: mọi lệnh trên một trang, mỗi nhóm một mục. Ô tìm ở đầu tìm mọi lệnh; dải chip nhảy tới từng mục.",
+                    "Đã ghim: lệnh đã ghim, đầu trang Lệnh; kéo tay nắm bên trái để xếp. Ghim của cảnh khác mờ, gạch ngang, tự sáng lại khi lệnh có lại.",
+                    "Dock ghim: các ghim thành nút cạnh bong bóng trên màn game (bật/tắt, −/+, bấm để đổi lựa chọn, bấm để copy giá trị). Chip \"Ghim\" thu gọn / mở dock. Ẩn khi panel mở, kéo bong bóng, hub ẩn; tắt hẳn bằng hub.pins.",
                     "Gần đây: 6 lệnh vừa chạy (kèm tham số), bấm là chạy lại. Công tắc bật/tắt không vào đây.",
                     "Log: log của phiên (kèm logcat Android, log hệ thống iOS); số đỏ là lỗi + cảnh báo chưa xem.",
-                    "Công cụ: Objects (mục đã ghim, biến $), Duyệt (tìm type / instance rồi mở ra), báo lỗi, gửi message.",
+                    "Công cụ: Objects (mục đang theo dõi, biến $), Duyệt (tìm type / instance rồi mở ra), báo lỗi, gửi message.",
                     "… ở header: thao tác của trang đang xem, mật độ Gọn / Thoáng, Trợ giúp.",
                     "Kính lúp (trang sâu hơn): tìm trong trang đang mở.",
                     "view.fps: ô FPS ở góc trên trái (FPS trung bình, khung chậm nhất ms), vẫn hiện khi hub ẩn.",

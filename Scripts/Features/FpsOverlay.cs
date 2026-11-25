@@ -117,7 +117,7 @@ namespace Hlight.Debug.Hub
         private void Update()
         {
             // Đổi xoay màn hình / notch thì dời theo; so Rect mỗi frame rẻ hơn dựng lại layout.
-            var area = Screen.safeArea;
+            var area = HubScreen.SafeArea;
             if (area != appliedSafeArea) ApplySafeArea(area);
 
             // Giờ thật: time.scale = 0 hay tua nhanh không làm sai số khung hình.

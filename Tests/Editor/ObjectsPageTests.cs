@@ -138,12 +138,12 @@ namespace Hlight.Debug.Hub.Tests
             TestPanel.ClickRowContaining(panel, "Mở");
 
             Assert.IsTrue(TestPanel.LabelsOf(panel).Exists(l => l.Contains("Number")));
-            Assert.AreEqual(0, Watches.All.Count, "chỉ mở — ghim bằng nút ở cuối trang");
-            Assert.IsTrue(TestPanel.LabelsOf(panel).Exists(l => l.Contains("Ghim vào Objects")));
+            Assert.AreEqual(0, Watches.All.Count, "chỉ mở — theo dõi bằng nút ở cuối trang");
+            Assert.IsTrue(TestPanel.LabelsOf(panel).Exists(l => l.Contains("Theo dõi ở Objects")));
         }
 
-        /// Hai loại address mà trang này tồn tại để mở — gốc `$` và có gọi method — đều không ghim được.
-        /// Bản cũ bắt ghim trước khi mở nên cả hai bị từ chối.
+        /// Hai loại address mà trang này tồn tại để mở — gốc `$` và có gọi method — đều không theo dõi được.
+        /// Bản cũ bắt theo dõi trước khi mở nên cả hai bị từ chối.
         [Test]
         public void ManualAddress_OpensAVariableAddress_ThatCannotBePinned()
         {
@@ -157,7 +157,7 @@ namespace Hlight.Debug.Hub.Tests
 
                 var labels = TestPanel.LabelsOf(panel);
                 Assert.IsTrue(labels.Exists(l => l.StartsWith("Value")), string.Join(" | ", labels));
-                Assert.IsFalse(labels.Exists(l => l.Contains("Ghim")), "address gốc $ không có nút ghim");
+                Assert.IsFalse(labels.Exists(l => l.Contains("Theo dõi")), "address gốc $ không có nút theo dõi");
             }
             finally { Vars.Remove("fx"); }
         }

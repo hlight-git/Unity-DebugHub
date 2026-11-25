@@ -157,8 +157,9 @@ Mọi lệnh trên một trang, không đi sâu từng tầng. Path tách theo `
 
 1. **Ô tìm** (dưới tab, ngoài vùng cuộn): bấm là mở ô tìm ngay tại đó, tìm cả registry (khớp path và mô tả, nhãn là full path, chia trang 40). Không quét vào `FolderNode` động. Kính lúp ở header đóng ô tìm.
 2. **Dải chip** (ngoài vùng cuộn): một chip mỗi mục; bấm là mở mục (nếu đang thu gọn) và cuộn tới nó. Chip của mục đang đọc (tiêu đề đã lên tới mép trên) sáng lên khi cuộn. Mục có **tiêu đề phụ** (thư mục tầng hai — gốc chứa mọi lệnh của game, vd. `Cheat`) thì mỗi tiêu đề phụ cũng có chip (`› Coin`) ngay sau chip của mục cha, cuộn tới và sáng theo vị trí như chip mục; mục thu gọn không có chip phụ.
-3. **Gần đây** (xem dưới).
-4. Mỗi **nhóm gốc** là một mục mở sẵn: nhóm có sao lên đầu, rồi phần còn lại. Node không có dấu `.` gom vào mục **Khác**, đứng ở chỗ của node đầu tiên trong số đó.
+3. **Đã ghim** (xem **Ghim**).
+4. **Gần đây** (xem dưới).
+5. Mỗi **nhóm gốc** là một mục mở sẵn: nhóm có sao lên đầu, rồi phần còn lại. Node không có dấu `.` gom vào mục **Khác**, đứng ở chỗ của node đầu tiên trong số đó.
 
 - Tiêu đề mục: chevron, tên, số lệnh, sao (nhóm gốc). Bấm tiêu đề = thu gọn / mở, nhớ theo máy (PlayerPrefs `DebugHub.CollapsedSections`, mỗi dòng một id). Sao đặc = yêu thích, lưu PlayerPrefs `DebugHub.CommandCategoryFavorites`.
 - Trong một mục: lá là row của nó (qua `NodeRenderer.Render`); thư mục tầng hai (`Cheat/Coin` của iKit.Cheat → `Cheat.Coin.…`) là **tiêu đề phụ** kèm số lệnh, con của nó dựng ngay dưới. Sâu hơn nữa (tầng ba) và `FolderNode` động vẫn là row mở trang như cây cũ; trang thư mục có kính lúp, tìm trong nhánh đó.
@@ -177,6 +178,47 @@ Mọi lệnh trên một trang, không đi sâu từng tầng. Path tách theo `
 - Chuyển từ bản cũ: lần đầu đọc, `DebugHub.LastCommand` (nút repeat) thành mục đầu rồi bị xoá, cùng cờ `DebugHub.RepeatButton`.
 - Danh sách không tự dựng lại sau mỗi lần chạy khi panel đang mở (row bên dưới không nhảy chỗ dưới ngón tay); cập nhật ở lần mở / làm mới kế tiếp.
 
+### Ghim
+
+Biến bất kỳ dòng lệnh nào thành nút trên màn game (dock cạnh bong bóng) và trong mục **Đã ghim** đầu trang Lệnh.
+
+| Dòng | Ghim thành | Ví dụ |
+|---|---|---|
+| `ActionNode` không tham số | nút chạy | `+1000 Coin` |
+| `ActionNode` có tham số | nút preset, đối số cố định lúc ghim (đang gõ trên row / lần trước / `.Defaults()`) | `goto 25` |
+| `ValueNode` bool / số / enum, `Node.Choice` | điều khiển sống: công tắc, `− giá trị +`, bấm là lựa chọn kế tiếp | `scale − 1 +` |
+| `ValueNode` chỉ đọc (hoặc kiểu không sửa được trên chip) | ô đọc, bấm là copy | `level 12` |
+| `ValueNode` + giá trị cố định (Ghim preset, dòng Gần đây) | nút gán | `coin = 50000` |
+
+**Ghim ở đâu**
+
+- Biểu tượng ghim cuối row. **Gọn**: cột ghim luôn chừa chỗ, biểu tượng hiện khi rê chuột (đặc = đã ghim, bấm là ghim / bỏ ghim). **Thoáng**: chỉ row đã ghim có biểu tượng (đặc, bấm là bỏ ghim).
+- **Giữ row 0,45 s** (Thoáng; trượt quá 8 px là đang cuộn, thôi) hoặc **chuột phải** (Gọn, Thoáng cũng ăn): menu **Ghim ra màn hình** / **Bỏ ghim**, **Ghim preset "tên = giá trị"** (giá trị ghi được), **Copy dòng lệnh**, **Copy giá trị**. Menu là một trang như `…`, chọn xong tự lùi.
+- Row lệnh có tham số ghim đúng đối số đang gõ (`Ghim "goto 25"`); biểu tượng đặc khi đã ghim một bộ đối số bất kỳ của lệnh đó.
+- Dòng **Gần đây** ghim được: ghim đúng dòng lệnh đó.
+- Code (bước bàn phím / bảng lệnh dùng): `Pins.Toggle(path, args)`, `Pins.Move(from, to)`, `DebugHub.RunPin(i)`, `Pins.Export()` / `Pins.Import(text, replace, out skipped)`.
+
+**Mục Đã ghim** (đầu trang Lệnh, trước Gần đây): ghim theo thứ tự; ghim sống dựng như row thường (qua `NodeRenderer`), ghim có đối số là row chạy preset. Tay nắm bên trái: kéo lên / xuống để xếp (thứ tự này là số 1–9). Gọn có số 1–9 trước nhãn. Một cột cả ở Gọn. Thu gọn như mọi mục (id `#pins`). Chưa ghim gì: lời nhắc theo cách ghim của mật độ.
+
+**Dock** (màn game):
+
+- Cột chip cạnh bong bóng, cùng mép với bong bóng; bong bóng ở nửa dưới thì mọc lên, nửa trên thì mọc xuống; ghim 1 luôn sát bong bóng. Cao tối đa tới mép vùng an toàn, quá thì cuộn.
+- Chip đầu **Ghim**: bấm để thu gọn còn **N ghim** (nhớ qua phiên); ghim thêm một lệnh thì mở ra.
+- Canvas riêng (sorting order 32766, ngay dưới canvas của hub), chép thước của hub (cả mật độ). Không có nền chặn: chạm vào khe giữa các chip đi xuống game.
+- Ẩn khi panel mở, khi đang kéo bong bóng, khi hub ẩn (`DebugHub.Visible = false`, `hub.hide`, lệnh `.HidesHub()` vừa chạy), khi tắt `hub.pins` (nhớ qua phiên) — như luật nút repeat cũ.
+- Giá trị trên chip đọc lại 4 lần/giây, **chỉ** khi dock đang hiện và không thu gọn.
+- Gọn: số 1–9 trước nhãn chip.
+
+**Luật**
+
+- Chạy từ chip đi đúng luồng của trang Lệnh (`CommandsPage.RunNow`): dòng kết quả, luật Gần đây (công tắc bool không ghi; −/+ ghi một lần sau khi dừng), `Dismiss` / `HidesHub`. Chip và row loé lên khi chạy.
+- `.Confirms()`: bấm hai lần trong 2,5 s ngay tại chip (nền đỏ, `Bấm lần nữa: …`) — cùng lớp `Arming` với row. Dock thu gọn (chạy bằng phím) thì báo ở dòng kết quả.
+- **Ghim chết**: lệnh chưa đăng ký ở cảnh hiện tại (owner đã huỷ, iKit gỡ cheat) → chip mờ, gạch ngang, vẫn giữ chỗ; bấm báo "chưa có trong cảnh này"; lệnh đăng ký lại là tự sáng. Theo `DebugRegistry.Added` / `Removed` (+ `Version`), không quét registry mỗi frame; owner chết thì dock hỏi chính entry đang giữ (`Alive`) mỗi nhịp đọc.
+- Không trùng: cùng path (không phân biệt hoa thường) và cùng đối số là một ghim.
+- **Lưu** PlayerPrefs `DebugHub.Pins`: mỗi ghim một dòng lệnh `path đối số`, đúng cú pháp `DebugHub.Execute` — copy cả bộ sang máy khác được. Dán: bỏ dòng không đọc được (rỗng, path trong nháy / ngoặc) và dòng đã có, **giữ** dòng mà lệnh chưa đăng ký. Cờ dock: `DebugHub.PinDock` (`hub.pins`), `DebugHub.PinDockCollapsed`.
+- Chưa mở khoá: không dựng dock, không đọc `DebugHub.Pins`, không nghe sự kiện nào. Dock dựng lúc hub hiện mà đã có ghim, hoặc lúc ghim cái đầu tiên.
+- "Ghim" chỉ còn nghĩa **ghim ra màn hình**. Đưa address vào Objects là **Theo dõi** (nút `…`).
+
 ### Mật độ
 
 Hai mật độ, chọn theo cách trỏ chứ không theo kích thước màn (giả lập Android trên PC có màn như điện thoại mà tester dùng chuột):
@@ -186,6 +228,7 @@ Hai mật độ, chọn theo cách trỏ chứ không theo kích thước màn (
 | Cỡ | cả hub nhỏ lại còn 0,6 (panel, header, row, chữ, bong bóng, dòng kết quả, ô password, ô FPS) | như trước khi có mật độ |
 | Trang lệnh | row hẹp liền nhau xếp 2 cột | một cột |
 | Rê chuột | row sáng lên | không (màn chạm sẽ sáng kẹt) |
+| Ghim | biểu tượng ghim hiện khi rê chuột; chuột phải mở menu ghim; số 1–9 ở Đã ghim và dock | giữ row 0,45 s mở menu ghim; biểu tượng chỉ ở row đã ghim |
 | Vùng bắt thanh cuộn | ≥ 24 px thật | ≥ 44 px thật |
 
 - Một chỗ đổi cỡ: canvas tham chiếu của CanvasScaler hub (prefab 1080×1920) chia cho hệ số (`HubDensity.COMPACT_SCALE`); mọi hằng layout tính theo đơn vị canvas nên nhỏ theo. Trần chiều rộng window chia theo cùng hệ số: window vẫn rộng bấy nhiêu pixel.
@@ -201,7 +244,7 @@ Hai mật độ, chọn theo cách trỏ chứ không theo kích thước màn (
 |---|---|
 | Copy giá trị | giá trị hiển thị được thành text |
 | Gán giá trị | có setter **và** không có editor tại chỗ (reference, `null`) |
-| Ghim / Bỏ ghim | có `Address`, không bắt đầu bằng `$` |
+| Theo dõi / Bỏ theo dõi (Objects) | có `Address`, không bắt đầu bằng `$` |
 | Bỏ biến | chính biến `$ten` (trang Objects) |
 | Lưu vào `$…` | giá trị khác null; tên biến chỉ gồm chữ, số, `_` |
 
@@ -303,7 +346,7 @@ public class ApiBugReporter : BugReporter
 
 ## Advanced
 
-Ở tab Công cụ: **Objects** (address đã ghim + biến `$`) và **Duyệt** (Assembly → Type → Instance → member).
+Ở tab Công cụ: **Objects** (address đang theo dõi + biến `$`) và **Duyệt** (Assembly → Type → Instance → member).
 
 ### Address
 
@@ -331,19 +374,20 @@ Mọi field + property, public lẫn private, instance lẫn static, đi hết c
 - **Không đọc** các getter chỉ cần đọc là tạo bản sao asset: `Renderer.material(s)`, `MeshFilter.mesh`, `Collider.material`, `TMP_Text.fontMaterial(s)` — row hiện lỗi, dùng bản `shared`.
 - Collection thuần (mảng, `List`, `Dictionary`, `HashSet`…) mở ra là danh sách phần tử (100 phần tử đầu). Thứ chỉ implement `IEnumerable` (`Transform`, `Animation`, class tự viết) mở ra trang member, phần tử nằm ở row **Phần tử** riêng.
 - Method ở row **Method N** cuối trang: đủ overload, nhãn kèm kiểu tham số. Method trả `Task`/`ValueTask`/`UniTask` có switch **Chờ kết quả** (log kết quả khi xong, bỏ cuộc sau 60 s).
-- Dựng trang resolve address **một lần**, không phải một lần cho mỗi row. Trang member vẫn không Live (~1 ms mỗi row UI): mở lại, hoặc ghim rồi bấm **Làm mới giá trị** ở Objects.
-- Cuối trang có nút ghim hai chiều (**+ Ghim vào Objects** / **Bỏ ghim**) khi address ghim được.
+- Dựng trang resolve address **một lần**, không phải một lần cho mỗi row. Trang member vẫn không Live (~1 ms mỗi row UI): mở lại, hoặc theo dõi rồi bấm **Làm mới giá trị** ở Objects.
+- Cuối trang có nút hai chiều (**+ Theo dõi ở Objects** / **Bỏ theo dõi**) khi address theo dõi được.
 
 ### Objects
 
-| | Address ghim (`Watches`) | Biến `$` (`Vars`) |
+| | Address theo dõi (`Watches`) | Biến `$` (`Vars`) |
 |---|---|---|
 | Là gì | address sống, resolve lại mỗi lần | ảnh chụp giá trị/type lúc lưu |
 | Đọc lại | khi mở trang hoặc bấm **Làm mới giá trị** | không tự đổi |
 | Lưu ở đâu | PlayerPrefs (`DebugHub.Watches`) | RAM, mất khi domain reload |
 
-- Không ghim được address gốc `$` (biến chết theo domain reload) và address có gọi method (Objects đọc lại mọi mục mỗi lần làm mới). Bản lưu cũ vi phạm hai luật này bị bỏ qua khi đọc.
-- **Nhập address…** chỉ **mở** address — kể cả gốc `$` và có gọi method, chính là hai loại bộ chọn không tới được. Ghim bằng nút ở cuối trang mở ra.
+- Không theo dõi được address gốc `$` (biến chết theo domain reload) và address có gọi method (Objects đọc lại mọi mục mỗi lần làm mới). Bản lưu cũ vi phạm hai luật này bị bỏ qua khi đọc.
+- **Nhập address…** chỉ **mở** address — kể cả gốc `$` và có gọi method, chính là hai loại bộ chọn không tới được. Theo dõi bằng nút ở cuối trang mở ra.
+- "Theo dõi" khác "ghim": ghim là đưa một lệnh ra màn hình (xem **Ghim**).
 
 ### Duyệt
 

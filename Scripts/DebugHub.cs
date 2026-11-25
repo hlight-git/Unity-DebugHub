@@ -58,6 +58,10 @@ namespace Hlight.Debug.Hub
         private Vector2 comfyReference;
         private bool densityWired;
 
+        /// Dock ghim (PinDock): dựng lúc hub hiện lần đầu mà đã có ghim, hoặc lúc ghim cái đầu tiên. pinsWired = đã nghe Pins.Changed.
+        private PinDock dock;
+        private bool pinsWired;
+
         /// Ghi chú của game, hiện ở mục "Ghi chú của game" của trang Trợ giúp.
         public static List<string> Notes { get; } = new();
 
@@ -101,6 +105,7 @@ namespace Hlight.Debug.Hub
                     if (Application.isPlaying) HubFont.Apply(instance.gameObject);
                     instance.ApplyDensity();
                     instance.entry.Activating = true;
+                    instance.WirePins();
                     return;
                 }
 
@@ -234,6 +239,8 @@ namespace Hlight.Debug.Hub
         private void OnDestroy()
         {
             if (densityWired) HubDensity.Changed -= OnDensityChanged;
+            if (pinsWired) Pins.Changed -= RefreshDock;
+            if (dock) Destroy(dock.gameObject);
             // Thoát Play không reload domain: để lại thì code EditMode tra (và thêm glyph vào) font dynamic thật.
             if (instance == this) LogText.HasGlyph = null;
         }
@@ -359,6 +366,39 @@ namespace Hlight.Debug.Hub
         {
             if (scaler) scaler.referenceResolution = comfyReference / HubDensity.ScaleOf(density);
             panel.Density = density;
+        }
+
+        /// Lần đầu hub hiện (đã mở khoá): đọc bộ ghim, nghe nó đổi, dựng dock nếu có ghim. Trước đó không đụng gì của ghim.
+        private void WirePins()
+        {
+            if (!pinsWired)
+            {
+                pinsWired = true;
+                Pins.Changed += RefreshDock;
+            }
+            RefreshDock();
+        }
+
+        /// Dock chỉ dựng khi có ít nhất một ghim (EditMode test không dựng UI thật); đã có thì dựng lại chip ở nhịp kế.
+        private void RefreshDock()
+        {
+            if (!dock)
+            {
+                if (!Application.isPlaying || Pins.Count == 0) return;
+                var bubble = entry.Bubble;
+                dock = PinDock.Create(panel, bubble ? (RectTransform)bubble.transform : null, scaler,
+                    () => entry.Activating, () => bubble && bubble.IsDragging);
+            }
+            dock.MarkDirty();
+        }
+
+        /// Chạy ghim thứ <paramref name="index"/> (0 = ghim 1) như bấm chip trên dock: cùng luật xác nhận hai lần, dòng kết quả,
+        /// Gần đây, HidesHub. Cho bước bàn phím (Alt+1–9). false khi hub chưa hiện / chưa mở khoá hoặc không có ghim đó.
+        internal static bool RunPin(int index)
+        {
+            if (!instance || !instance.Unlocked) return false;
+            instance.WirePins();
+            return instance.dock && instance.dock.Activate(index);
         }
 
         /// Gốc panel là tab Lệnh — không còn trang menu trung gian "Debug Hub". Các row cũ của trang đó đều đã có

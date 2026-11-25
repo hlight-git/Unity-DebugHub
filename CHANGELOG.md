@@ -3,12 +3,19 @@
 ## Unreleased
 
 ### Đổi (breaking)
+- "Ghim" giờ là **ghim ra màn hình**. Đưa address vào Objects đổi tên thành **Theo dõi / Bỏ theo dõi** (nút `…` của row giá trị; cuối trang member: **+ Theo dõi ở Objects**). `NodeRenderer.AddPinToggle` → `AddWatchToggle`. Dữ liệu `DebugHub.Watches` giữ nguyên.
+- Trang Lệnh: mục **Đã ghim** đứng đầu, trước Gần đây (`CommandsPage.Sections()` luôn có hai mục cố định).
 - `.Confirms()` chạy từ một row (kể cả dòng Gần đây) là **bấm hai lần** ngay trên row (lần đầu lên cò 2,5 s: nền đỏ, nhãn `Bấm lần nữa: …`), không còn trang xác nhận. Trang xác nhận còn cho nút **Chạy** của trang nhập tham số, ô giá trị / `…` › Gán và node reflection. `ValueNode` số có `.Confirms()` không có −/+.
 - Lệnh 1–2 tham số đơn giản không còn mở trang nhập khi bấm row: nhập ngay trong row. Giá trị `Node.Choice` / enum ≤ 4 lựa chọn không còn mở trang chọn.
 - **Bỏ nút repeat** (`hub.repeat`, `RepeatButton`, PlayerPrefs `DebugHub.RepeatButton`) — thay bằng mục **Gần đây** của trang Lệnh. `DebugRegistry.LastCommand` / `ClearLastCommand` / `LastCommandChanged` bỏ theo. Lệnh cuối đã lưu (`DebugHub.LastCommand`) thành mục đầu của Gần đây ở lần đọc đầu rồi bị xoá. Prefab: bỏ object `RepeatButton`.
 - Header ở gốc thành ba tab **Lệnh / Log / Công cụ** + `…` + `×`; bỏ nút công cụ, `?` và Log (prefab: ba nút đó tắt sẵn). `DebugPage`: `showTools` / `More` thay bằng `tab` / `Menu`.
 
 ### Thêm
+- **Ghim**: biểu tượng ghim cuối row (Gọn: hiện khi rê chuột; Thoáng: chỉ row đã ghim), giữ row 0,45 s (Thoáng) / chuột phải (Gọn) mở menu Ghim / Bỏ ghim, Ghim preset "tên = giá trị", Copy dòng lệnh, Copy giá trị. Ghim được lệnh (preset kèm đối số đang gõ), giá trị (điều khiển sống hoặc preset gán), dòng Gần đây. Lưu PlayerPrefs `DebugHub.Pins`, mỗi ghim một dòng lệnh như `Execute`; `Pins.Export()` / `Import()` cho copy / dán bộ ghim.
+- Mục **Đã ghim** đầu trang Lệnh: row như thường, preset là row chạy, tay nắm kéo để xếp, số 1–9 ở Gọn, ghim của cảnh khác mờ + gạch ngang ("chưa có trong cảnh này") và tự sáng lại.
+- **Dock ghim** trên màn game: cột chip cạnh bong bóng (cùng mép, mọc lên / xuống theo nửa màn hình, cuộn khi dài), chip "Ghim" thu gọn còn "N ghim" (nhớ qua phiên), không chặn chạm giữa các chip. Chip: nút chạy / preset, công tắc, `− giá trị +` (giữ để lặp, Shift ×10), bấm đổi lựa chọn, ô đọc (bấm là copy); giá trị đọc lại 4 lần/giây chỉ khi đang hiện. Ẩn khi panel mở, kéo bong bóng, hub ẩn; `hub.pins` bật / tắt (lưu `DebugHub.PinDock`). Chạy qua đúng luồng của panel; `.Confirms()` bấm hai lần ngay trên chip.
+- `DebugRegistry.Added` / `Removed` / `Version`: ghim chết / sống theo registry, không quét mỗi frame.
+- Row và chip loé lên khi chạy.
 - **Row nhập ngay trên dòng** (trang Lệnh, Gần đây, kết quả tìm, trang member): số ghi được có `[−] giá trị [+]` (bấm một bước, giữ thì lặp rồi ×10, Shift ×10; Gọn: cuộn chuột và kéo ngang trên nhãn; gõ tay vẫn được; Gần đây ghi một lần sau khi dừng); enum không `[Flags]` và `Node.Choice` ≤ 4 lựa chọn thành nút chọn trong row; lệnh 1–2 tham số đơn giản (số, string, bool, enum) thành ô nhập + ▶ (Enter cũng chạy), nhớ đối số lần trước qua phiên (`DebugHub.LastArgs`, theo path + số tham số; chưa dùng thì `.Defaults()`). Lệnh nhiều tham số hơn, object Unity, awaitable vẫn mở trang nhập.
 - `.Range(min, max)` và `.Step(x)` cho `ValueNode` số (`RangeMin` / `RangeMax` / `StepBy`): kẹp và bước của −/+, cuộn, kéo.
 - Chip trên dải của **tiêu đề phụ** (thư mục tầng hai) sau chip của mục cha, sáng theo vị trí cuộn — gốc như `Cheat` chứa mọi lệnh của game không còn chỉ có một chip.

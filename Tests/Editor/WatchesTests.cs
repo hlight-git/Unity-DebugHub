@@ -37,7 +37,7 @@ namespace Hlight.Debug.Hub.Tests
             PlayerPrefs.SetString(KEY, "A.b\n$rootScope.iapControl");
 
             Assert.AreEqual(1, Watches.All.Count,
-                "biến $ chết theo domain reload — ghim nó là bảo đảm một dòng đỏ ở lần chạy sau");
+                "biến $ chết theo domain reload — theo dõi nó là bảo đảm một dòng đỏ ở lần chạy sau");
         }
 
         [Test]

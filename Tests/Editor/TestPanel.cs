@@ -27,6 +27,9 @@ namespace Hlight.Debug.Hub.Tests
             return panel;
         }
 
+        /// Gốc prefab của panel (CanvasScaler của hub, bong bóng): dock ghim dựng từ đây.
+        public static GameObject RootOf(DebugHubPanel panel) => roots[panel];
+
         public static void Destroy(DebugHubPanel panel)
         {
             if (panel && roots.TryGetValue(panel, out var root)) Object.DestroyImmediate(root);
@@ -162,35 +165,70 @@ namespace Hlight.Debug.Hub.Tests
     /// "chưa có khoá". Gần đây có cache trong RAM nên trả xong thì bỏ cache.
     internal sealed class PrefsSnapshot
     {
-        private readonly List<(string Key, bool Had, string Value)> saved = new();
+        private const string NOT_A_STRING = "not a string";
+
+        /// Kiểu của giá trị đã chụp: PlayerPrefs không nói kiểu, đọc sai kiểu thì trả giá trị mặc định. Cờ của dock ghim là int.
+        private enum Kind { Missing, Text, Integer, Real }
+
+        private readonly List<(string Key, Kind Kind, string Text, int Integer, float Real)> saved = new();
 
         public PrefsSnapshot(params string[] keys)
         {
-            foreach (var key in keys) saved.Add((key, PlayerPrefs.HasKey(key), PlayerPrefs.GetString(key, string.Empty)));
+            foreach (var key in keys)
+            {
+                var kind = Kind.Missing;
+                var text = PlayerPrefs.GetString(key, NOT_A_STRING);
+                var integer = 0;
+                var real = 0f;
+                if (!PlayerPrefs.HasKey(key)) kind = Kind.Missing;
+                else if (text != NOT_A_STRING) kind = Kind.Text;
+                else if ((integer = PlayerPrefs.GetInt(key, int.MinValue)) != int.MinValue) kind = Kind.Integer;
+                else
+                {
+                    kind = Kind.Real;
+                    real = PlayerPrefs.GetFloat(key);
+                }
+                saved.Add((key, kind, text, integer, real));
+            }
         }
 
         /// Xoá hết các khoá đã chụp: test bắt đầu từ máy sạch.
         public PrefsSnapshot Clear()
         {
-            foreach (var (key, _, _) in saved) PlayerPrefs.DeleteKey(key);
-            Recents.Unload();
-            LastArgs.Unload();
+            foreach (var item in saved) PlayerPrefs.DeleteKey(item.Key);
+            UnloadCaches();
             return this;
         }
 
         public void Restore()
         {
-            foreach (var (key, had, value) in saved)
+            foreach (var (key, kind, text, integer, real) in saved)
             {
-                if (had) PlayerPrefs.SetString(key, value);
-                else PlayerPrefs.DeleteKey(key);
+                switch (kind)
+                {
+                    case Kind.Text: PlayerPrefs.SetString(key, text); break;
+                    case Kind.Integer: PlayerPrefs.SetInt(key, integer); break;
+                    case Kind.Real: PlayerPrefs.SetFloat(key, real); break;
+                    default: PlayerPrefs.DeleteKey(key); break;
+                }
             }
-            Recents.Unload();
-            LastArgs.Unload();
+            UnloadCaches();
         }
 
-        /// Các khoá trang Lệnh ghi: Gần đây (và khoá cũ của nút repeat), mục thu gọn, nhóm yêu thích, đối số lần chạy trước của row inline.
+        /// Bản đọc sẵn trong RAM của các kho có cache: lần hỏi sau đọc lại PlayerPrefs.
+        private static void UnloadCaches()
+        {
+            Recents.Unload();
+            LastArgs.Unload();
+            Pins.Unload();
+            PinDock.Unload();
+            HubDensity.Unload();
+        }
+
+        /// Các khoá trang Lệnh ghi: Gần đây (và khoá cũ của nút repeat), mục thu gọn, nhóm yêu thích, đối số lần chạy trước của row
+        /// inline, bộ ghim và hai cờ của dock ghim.
         public static PrefsSnapshot CommandPage() => new PrefsSnapshot(Recents.KEY, Recents.LEGACY_KEY,
-            CollapsedSections.KEY, "DebugHub.CommandCategoryFavorites", LastArgs.KEY).Clear();
+            CollapsedSections.KEY, "DebugHub.CommandCategoryFavorites", LastArgs.KEY, Pins.KEY, PinDock.ENABLED_KEY,
+            PinDock.COLLAPSED_KEY).Clear();
     }
 }

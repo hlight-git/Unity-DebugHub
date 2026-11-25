@@ -120,7 +120,7 @@ namespace Hlight.Debug.Hub.Tests
                 panel.ShowFromRoot(BrowsePage.At("Hlight.Debug.Hub.Tests.AddressFixture.Instance", "fixture"));
 
                 Assert.IsTrue(TestPanel.LabelsOf(panel).Exists(l => l.Contains("Number")));
-                TestPanel.ClickRowContaining(panel, "Ghim");
+                TestPanel.ClickRowContaining(panel, "Theo dõi ở Objects");
                 Assert.AreEqual(1, Watches.All.Count);
             }
             finally { PlayerPrefs.SetString("DebugHub.Watches", backup); }

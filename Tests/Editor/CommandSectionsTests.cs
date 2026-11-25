@@ -40,10 +40,10 @@ namespace Hlight.Debug.Hub.Tests
             return node;
         }
 
-        /// Gần đây đầu tiên; nhóm có sao ngay sau; còn lại theo luật thứ tự của cây (priority, thư mục theo tên); node
-        /// không có nhóm gom một mục Khác.
+        /// Đã ghim đầu tiên, rồi Gần đây; nhóm có sao ngay sau; còn lại theo luật thứ tự của cây (priority, thư mục theo tên);
+        /// node không có nhóm gom một mục Khác.
         [Test]
-        public void Sections_RecentFirst_ThenFavorites_ThenTreeOrder_LooseCommandsInOther()
+        public void Sections_PinsThenRecentFirst_ThenFavorites_ThenTreeOrder_LooseCommandsInOther()
         {
             Add("seca.one");
             Add("secm.one", -5);
@@ -54,8 +54,9 @@ namespace Hlight.Debug.Hub.Tests
             panel.ShowFromRoot(CommandsPage.Root());
 
             var ids = panel.SectionIds;
-            Assert.AreEqual(CommandsPage.RECENT_SECTION, ids[0]);
-            Assert.AreEqual("secz", ids[1], "nhóm có sao lên đầu");
+            Assert.AreEqual(CommandsPage.PINS_SECTION, ids[0]);
+            Assert.AreEqual(CommandsPage.RECENT_SECTION, ids[1]);
+            Assert.AreEqual("secz", ids[2], "nhóm có sao lên đầu");
             Assert.Less(ids.IndexOf("secm"), ids.IndexOf("seca"), "priority nhỏ lên trước");
             Assert.Greater(ids.IndexOf(CommandsPage.LOOSE_SECTION), ids.IndexOf("seca"),
                 "cùng priority: thư mục trước lệnh, Khác đứng ở chỗ lệnh lẻ đầu tiên");
@@ -170,7 +171,7 @@ namespace Hlight.Debug.Hub.Tests
             var chips = ((List<Button>)TestPanel.Field(panel, "chips")).Where(chip => chip.gameObject.activeSelf).ToList();
             var ids = panel.SectionIds;
             Assert.AreEqual(ids.Count, chips.Count, "một chip mỗi mục");
-            Assert.AreEqual(CommandsPage.RECENT_SECTION, panel.ActiveSection, "mở trang: chip đầu sáng");
+            Assert.AreEqual(CommandsPage.PINS_SECTION, panel.ActiveSection, "mở trang: chip đầu sáng");
             Assert.AreEqual(1f, TestPanel.ScrollOf(panel).verticalNormalizedPosition, 0.001f);
 
             chips[ids.IndexOf("seczz")].onClick.Invoke();

@@ -7,7 +7,7 @@ namespace Hlight.Debug.Hub
     [RequireComponent(typeof(CanvasRenderer))]
     public sealed class DebugHubIcon : MaskableGraphic
     {
-        public enum Symbol { Search, Tools, Close, Star, Disc, Replay, StarFilled, Log, More, Info, Warning, Error, Collapse, Down, Plus, Minus, Play }
+        public enum Symbol { Search, Tools, Close, Star, Disc, Replay, StarFilled, Log, More, Info, Warning, Error, Collapse, Down, Plus, Minus, Play, Pin, PinFilled, Grip }
 
         [SerializeField, UnityEngine.Serialization.FormerlySerializedAs("symbol")] private Symbol symbolShape;
 
@@ -134,6 +134,23 @@ namespace Hlight.Debug.Hub
             {
                 // Tam giác đặc; tâm (0,0) nằm trong tam giác nên quạt từ tâm phủ đủ.
                 FilledFan(mesh, new[] { new Vector2(-0.14f, -0.26f), new Vector2(0.28f, 0f), new Vector2(-0.14f, 0.26f) });
+            }
+            else if (symbol == Symbol.Pin || symbol == Symbol.PinFilled)
+            {
+                // Đinh ghim: đầu tròn, vai ngang, kim nhọn xuống. Đặc = đã ghim; rỗng = chưa (phân biệt được cả khi không nhìn ra màu).
+                if (symbol == Symbol.PinFilled) FilledCircle(mesh, new Vector2(0f, 0.17f), 0.17f);
+                else Circle(mesh, new Vector2(0f, 0.17f), 0.17f);
+                Line(mesh, new Vector2(-0.26f, -0.04f), new Vector2(0.26f, -0.04f));
+                Line(mesh, new Vector2(0f, -0.04f), new Vector2(0f, -0.40f));
+            }
+            else if (symbol == Symbol.Grip)
+            {
+                // Tay nắm kéo: hai cột ba chấm.
+                for (var row = -1; row <= 1; row++)
+                {
+                    FilledCircle(mesh, new Vector2(-0.11f, row * 0.24f), 0.065f);
+                    FilledCircle(mesh, new Vector2(0.11f, row * 0.24f), 0.065f);
+                }
             }
             else FilledCircle(mesh, Vector2.zero, 0.48f);
         }

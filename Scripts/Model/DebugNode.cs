@@ -66,7 +66,7 @@ namespace Hlight.Debug.Hub
         public Func<object> Get;
         public Action<object> Set;
 
-        /// Địa chỉ resolve lại được, để ghim vào Objects. null = không ghim được.
+        /// Địa chỉ resolve lại được, để theo dõi ở Objects. null = không theo dõi được.
         public string Address;
 
         /// Có thì row là trang chọn trong danh sách này (lấy lúc dựng trang), không phải ô nhập. Xem Node.Choice.

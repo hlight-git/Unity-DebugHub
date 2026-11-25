@@ -137,8 +137,9 @@ namespace Hlight.Debug.Hub.Tests
             Assert.IsTrue(CommandCategoryFavorites.Contains("flowtest"));
             Assert.IsFalse(CollapsedSections.Contains("flowtest"), "bấm sao không thu gọn mục");
             ids = panel.SectionIds;
-            Assert.AreEqual(CommandsPage.RECENT_SECTION, ids[0]);
-            Assert.AreEqual("flowtest", ids[1], "nhóm có sao lên ngay sau Gần đây");
+            Assert.AreEqual(CommandsPage.PINS_SECTION, ids[0]);
+            Assert.AreEqual(CommandsPage.RECENT_SECTION, ids[1]);
+            Assert.AreEqual("flowtest", ids[2], "nhóm có sao lên ngay sau Đã ghim và Gần đây");
         }
 
         /// Switch tắt mà không có núm thì chỉ là một thanh trống, nhìn không ra là switch.

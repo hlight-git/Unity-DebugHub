@@ -8,7 +8,7 @@ namespace Hlight.Debug.Hub
         {
             return new DebugPage("Công cụ", panel =>
             {
-                panel.AddNavigation("Objects", ObjectsPage.Root(), "Object và giá trị đã ghim.",
+                panel.AddNavigation("Objects", ObjectsPage.Root(), "Object và giá trị đang theo dõi.",
                     (Watches.All.Count + Vars.All.Count).ToString());
                 panel.AddNavigation("Duyệt", BrowsePage.Assemblies(), "Tìm type/instance rồi mở ra.");
                 // Kênh gửi của project (Sending) chỉ có khi đã gán Reporter / Messenger. Vẫn là lệnh đã đăng ký (ở trang

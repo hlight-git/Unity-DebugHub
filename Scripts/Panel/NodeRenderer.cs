@@ -205,7 +205,7 @@ namespace Hlight.Debug.Hub
             {
                 if (!TryCursor(panel, node, out var cursor)) return;
                 RenderMembers(panel, cursor, node.Address);
-                if (node.Address != null) AddPinToggle(panel, node.Address);
+                if (node.Address != null) AddWatchToggle(panel, node.Address);
             },
             search: (panel, query) =>
             {
@@ -241,15 +241,15 @@ namespace Hlight.Debug.Hub
                 child => Render(panel, child, (n, values) => RunInspect(panel, n, values)));
         }
 
-        /// Ghim hai chiều ở cuối trang member: đã ghim thì bấm là bỏ ghim. Address không ghim được
-        /// (gốc `$`, có gọi method) thì không có nút, thay vì một nút bấm ra lỗi.
-        internal static void AddPinToggle(DebugHubPanel panel, string address)
+        /// Theo dõi hai chiều ở cuối trang member: đang theo dõi thì bấm là bỏ. Address không theo dõi được
+        /// (gốc `$`, có gọi method) thì không có nút, thay vì một nút bấm ra lỗi. Khác "ghim" (ghim ra màn hình, Pins).
+        internal static void AddWatchToggle(DebugHubPanel panel, string address)
         {
             if (!Watches.CanPin(address)) return;
-            var pinned = Watches.Contains(address);
-            panel.AddButton(pinned ? "Bỏ ghim" : "+ Ghim vào Objects", () =>
+            var watched = Watches.Contains(address);
+            panel.AddButton(watched ? "Bỏ theo dõi" : "+ Theo dõi ở Objects", () =>
             {
-                if (pinned) Watches.Remove(address);
+                if (watched) Watches.Remove(address);
                 else if (!Watches.TryAdd(address, out var error)) panel.ShowResult(error, true);
                 panel.Refresh();
             });

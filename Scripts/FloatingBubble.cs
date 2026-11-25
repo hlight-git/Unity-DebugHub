@@ -96,7 +96,7 @@ namespace Hlight.Debug.Hub
             rectTransform.anchorMin = rectTransform.anchorMax = new Vector2(0.5f, 0.5f);
             rectTransform.pivot = new Vector2(0.5f, 0.5f);
             canvasSize = CanvasRect.rect.size;
-            lastSafeArea = Screen.safeArea;
+            lastSafeArea = HubScreen.SafeArea;
             PositionDismissTarget();
 
             // Bản cũ còn lưu Top/Bottom (2/3): quy về phải.
@@ -241,11 +241,11 @@ namespace Hlight.Debug.Hub
                 }
                 return;
             }
-            if (CanvasRect.rect.size != canvasSize || Screen.safeArea != lastSafeArea)
+            if (CanvasRect.rect.size != canvasSize || HubScreen.SafeArea != lastSafeArea)
             {
                 var along = Along(target);
                 canvasSize = CanvasRect.rect.size;
-                lastSafeArea = Screen.safeArea;
+                lastSafeArea = HubScreen.SafeArea;
                 PositionDismissTarget();
                 target = Dock(dockedEdge, along);
             }
@@ -315,7 +315,7 @@ namespace Hlight.Debug.Hub
         {
             var canvasRect = CanvasRect.rect;
             var half = rectTransform.rect.size * 0.5f;
-            var safe = Screen.safeArea;
+            var safe = HubScreen.SafeArea;
             var sx = canvasRect.width / Mathf.Max(1f, Screen.width);
             var sy = canvasRect.height / Mathf.Max(1f, Screen.height);
             var min = new Vector2(canvasRect.xMin + safe.xMin * sx, canvasRect.yMin + safe.yMin * sy);
@@ -331,7 +331,7 @@ namespace Hlight.Debug.Hub
         private void PositionDismissTarget()
         {
             var canvasRect = CanvasRect.rect;
-            var safe = Screen.safeArea;
+            var safe = HubScreen.SafeArea;
             var safeBottom = canvasRect.yMin + safe.yMin / Mathf.Max(1f, Screen.height) * canvasRect.height;
             dismissTarget.anchoredPosition = new Vector2(0f, safeBottom + 105f);
         }

@@ -60,6 +60,32 @@ namespace Hlight.Debug.Hub
             return true;
         }
 
+        /// Áp <paramref name="units"/> bước lên node: tính từ giá trị đang có (game có thể đã đổi nó), ghi qua DebugRegistry.Run
+        /// (không vạch log, không ghi Gần đây từng bước — người gọi ghi một lần sau khi dừng, xem <see cref="StepRecord"/>), đọc lại
+        /// để hiện giá trị setter thật sự giữ. Row số của panel và chip số của dock cùng đi qua đây. false + <paramref name="error"/>
+        /// khi đọc/ghi lỗi; false + error null khi không đổi gì (chạm biên).
+        internal static bool Apply(ValueNode node, int units, out string shown, out string error)
+        {
+            shown = null;
+            error = null;
+            object current;
+            try { current = node.Get(); }
+            catch (Exception exception)
+            {
+                error = exception.Unwrap().Message;
+                return false;
+            }
+            if (!TryNext(node, current, units, out var text)) return false;
+            if (!DebugRegistry.Run(node, new[] { text }, out var message))
+            {
+                error = message;
+                return false;
+            }
+            try { shown = DebugValues.ToText(node.Get()); }
+            catch (Exception) { shown = text; }
+            return true;
+        }
+
         private static bool TryLimits(Type type, out decimal min, out decimal max)
         {
             min = max = 0m;
@@ -113,6 +139,36 @@ namespace Hlight.Debug.Hub
             }
             if (now >= next) next = now + INTERVAL;
             return units;
+        }
+    }
+
+    /// Ghi Gần đây cho bước −/+: bấm liên tục không ghi từng bước, chờ người dùng dừng <see cref="DELAY"/> giây rồi ghi giá trị
+    /// hiện tại một lần (DebugRegistry.RecordAssignment). Bước sang node khác thì ghi node cũ ngay. Panel và dock mỗi bên một bản.
+    internal sealed class StepRecord
+    {
+        internal const float DELAY = 0.6f;
+
+        private ValueNode node;
+        private float due;
+
+        internal void Note(ValueNode stepped, float now)
+        {
+            if (node != null && node != stepped) Flush();
+            node = stepped;
+            due = now + DELAY;
+        }
+
+        internal void Tick(float now)
+        {
+            if (node != null && now >= due) Flush();
+        }
+
+        /// Ghi ngay bước đang chờ (dừng, đổi trang, đóng panel, dock ẩn).
+        internal void Flush()
+        {
+            var stepped = node;
+            node = null;
+            if (stepped != null) DebugRegistry.RecordAssignment(stepped);
         }
     }
 

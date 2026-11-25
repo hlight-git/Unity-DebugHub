@@ -18,6 +18,10 @@ namespace Hlight.Debug.Hub
             public Object Owner;
             public bool Owned;
             public bool Alive => !Owned || Owner;
+
+            /// Đã rời registry (DebugHub.Remove, hoặc owner chết và entry bị dọn). Ghim giữ entry để khỏi tra lại mỗi nhịp: cờ này
+            /// (cùng Alive) nói khi nào phải tra lại.
+            public bool Detached;
         }
 
         private static readonly List<Entry> entries = new();
@@ -28,6 +32,15 @@ namespace Hlight.Debug.Hub
         /// cờ mới không phải migration cho state cũ.
         private static readonly HashSet<string> noAwait = new();
 
+        /// Một node vừa đăng ký / vừa rời registry. Ghim chết sáng lại và chip mờ đi theo hai sự kiện này, khỏi quét cả
+        /// registry mỗi frame. Removed của entry có owner chết chỉ bắn khi entry bị dọn (lúc đọc All hoặc đăng ký lại cùng
+        /// path): người giữ entry tự hỏi Alive cho chắc.
+        internal static event Action<Entry> Added;
+        internal static event Action<Entry> Removed;
+
+        /// Tăng mỗi lần registry đổi (Added / Removed). Rẻ để so: người giữ kết quả tra cứu biết khi nào phải tra lại.
+        internal static int Version { get; private set; }
+
         /// Static giữ nguyên giữa các lần Play khi bật "Enter Play Mode without domain reload":
         /// không clear thì node của lần chạy trước còn nguyên và trỏ vào object đã chết.
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
@@ -36,13 +49,16 @@ namespace Hlight.Debug.Hub
             entries.Clear();
             argsByKey.Clear();
             noAwait.Clear();
+            Added = null;
+            Removed = null;
+            Version = 0;
         }
 
         public static IReadOnlyList<Entry> All
         {
             get
             {
-                entries.RemoveAll(entry => !entry.Alive);
+                Prune(entry => !entry.Alive);
                 return entries;
             }
         }
@@ -60,7 +76,7 @@ namespace Hlight.Debug.Hub
             // Dọn entry chết cùng path TRƯỚC khi xét trùng: entry chỉ rụng lúc All được đọc, mà
             // scene load lại thì Register() chạy trước khi ai đọc All — không dọn thì object mới
             // bị chính bản cũ của nó chặn.
-            entries.RemoveAll(entry => !entry.Alive && entry.Lookup == lookup);
+            Prune(entry => !entry.Alive && entry.Lookup == lookup);
 
             foreach (var entry in entries)
             {
@@ -83,17 +99,39 @@ namespace Hlight.Debug.Hub
                 return node;
             }
 
-            // Địa chỉ `@path` của ValueNode đăng ký: nhờ nó mà nút … trên một row cheat ghim được.
+            // Địa chỉ `@path` của ValueNode đăng ký: nhờ nó mà nút … trên một row cheat theo dõi được ở Objects.
             // Không gán ở đây thì `@economy.coin` chỉ resolve được khi gõ tay.
             if (node is ValueNode registered) registered.Address = "@" + lookup;
 
             // ReferenceEquals chứ không `owner` (bool): owner đã Destroy thì `(bool)owner` = false, node
             // bị coi là "không có owner" và sống mãi.
-            entries.Add(new Entry
+            var added = new Entry
             {
                 Path = path, Lookup = lookup, Node = node, Owner = owner, Owned = !ReferenceEquals(owner, null),
-            });
+            };
+            entries.Add(added);
+            Version++;
+            Added?.Invoke(added);
             return node;
+        }
+
+        /// Gỡ các entry khớp điều kiện, đánh dấu Detached và báo Removed. Không có entry nào khớp thì không cấp phát gì.
+        private static void Prune(Predicate<Entry> match)
+        {
+            List<Entry> gone = null;
+            for (var i = entries.Count - 1; i >= 0; i--)
+            {
+                if (!match(entries[i])) continue;
+                (gone ??= new List<Entry>()).Add(entries[i]);
+                entries.RemoveAt(i);
+            }
+            if (gone == null) return;
+            Version++;
+            foreach (var entry in gone)
+            {
+                entry.Detached = true;
+                Removed?.Invoke(entry);
+            }
         }
 
         /// Key cố định ngay khi đăng ký, kể cả khi chỉ có một node ở path đó: thêm overload sau
@@ -111,7 +149,7 @@ namespace Hlight.Debug.Hub
 
         internal static void Remove(DebugNode node)
         {
-            entries.RemoveAll(entry => entry.Node == node);
+            Prune(entry => entry.Node == node);
             // Bỏ luôn args đã lưu: node bị gỡ tay (DebugHub.Remove, hoặc TearDown của test) coi như
             // xong hẳn — không để lại default rác cho một node KHÁC lỡ đăng ký cùng path sau này.
             // Khác với path "owner chết", path đó không qua đây (chỉ lọc entry chết trong Register/All)
@@ -385,18 +423,31 @@ namespace Hlight.Debug.Hub
         private static void Record(Entry entry, string[] values)
         {
             if (entry.Node is ValueNode value && value.Declared == typeof(bool)) return;
-            var types = entry.Node is ActionNode action
-                ? Array.ConvertAll(action.Parameters, p => p.Type)
-                : new[] { ((ValueNode)entry.Node).Declared };
-            var encoded = new StringBuilder();
+            if (TryEncode(entry.Node, values, out var encoded)) Recents.Record(entry.Path, encoded, entry.Node is ValueNode);
+        }
+
+        /// Đối số (chữ như ô nhập, có thể là `$var`) thành phần đối số của một dòng lệnh chạy lại được về sau: parse theo kiểu
+        /// tham số rồi mã hoá lại bằng DebugValues.TryToArgument. false khi một đối số không parse được hoặc không có biểu diễn
+        /// độc lập với phiên (reference Unity). Gần đây và ghim cùng dùng.
+        internal static bool TryEncode(DebugNode node, string[] values, out string encoded)
+        {
+            encoded = null;
+            Type[] types;
+            if (node is ActionNode action) types = Array.ConvertAll(action.Parameters, p => p.Type);
+            else if (node is ValueNode valueNode) types = new[] { valueNode.Declared };
+            else return false;
+            values ??= Array.Empty<string>();
+            if (values.Length > types.Length) return false;
+            var text = new StringBuilder();
             for (var i = 0; i < values.Length; i++)
             {
-                if (!DebugValues.TryParse(values[i], types[i], out var parsed, out _, allowVars: true)) return;
-                if (!DebugValues.TryToArgument(parsed, types[i], out var text)) return;
-                if (i > 0) encoded.Append(' ');
-                encoded.Append(text);
+                if (!DebugValues.TryParse(values[i], types[i], out var parsed, out _, allowVars: true)) return false;
+                if (!DebugValues.TryToArgument(parsed, types[i], out var argument)) return false;
+                if (i > 0) text.Append(' ');
+                text.Append(argument);
             }
-            Recents.Record(entry.Path, encoded.ToString(), entry.Node is ValueNode);
+            encoded = text.ToString();
+            return true;
         }
 
         #endregion
