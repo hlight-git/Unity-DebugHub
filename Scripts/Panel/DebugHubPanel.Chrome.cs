@@ -54,12 +54,16 @@ namespace Hlight.Debug.Hub
             public readonly bool Favorite;
             public readonly RectTransform Header;
 
-            public SectionMark(string id, string title, bool favorite, RectTransform header)
+            /// Tiêu đề phụ trong một mục (thư mục tầng hai): chip đứng sau chip của mục cha.
+            public readonly bool Sub;
+
+            public SectionMark(string id, string title, bool favorite, RectTransform header, bool sub = false)
             {
                 Id = id;
                 Title = title;
                 Favorite = favorite;
                 Header = header;
+                Sub = sub;
             }
         }
 
@@ -71,6 +75,20 @@ namespace Hlight.Debug.Hub
 
         /// Id các mục của trang vừa dựng, theo thứ tự (cũng là thứ tự chip).
         internal List<string> SectionIds => sectionMarks.ConvertAll(mark => mark.Id);
+
+        /// Chữ các chip đang hiện trên dải, theo thứ tự (chip của tiêu đề phụ có `› ` đầu). Test đọc.
+        internal List<string> ChipLabels
+        {
+            get
+            {
+                var labels = new List<string>();
+                foreach (var chip in chips)
+                {
+                    if (chip.gameObject.activeSelf) labels.Add(chip.GetComponentInChildren<TMP_Text>(true).text);
+                }
+                return labels;
+            }
+        }
 
         /// Mục có chip đang sáng; null khi trang không có dải chip.
         internal string ActiveSection => rail && rail.gameObject.activeSelf ? activeChip : null;
@@ -276,7 +294,7 @@ namespace Hlight.Debug.Hub
                 var chip = chips[i];
                 chip.gameObject.SetActive(true);
                 var label = chip.GetComponentInChildren<TMP_Text>(true);
-                label.text = sectionMarks[i].Title;
+                label.text = sectionMarks[i].Sub ? "› " + sectionMarks[i].Title : sectionMarks[i].Title;
                 chip.GetComponent<LayoutElement>().preferredWidth = label.preferredWidth + CHIP_PADDING * 2f;
                 chip.onClick.RemoveAllListeners();
                 var id = sectionMarks[i].Id;
@@ -410,18 +428,23 @@ namespace Hlight.Debug.Hub
         }
 
         /// Tiêu đề phụ trong một mục: thư mục tầng hai dựng tại chỗ (`Cheat › Coin`). Row chữ nên cũng cắt mạch ghép cặp.
-        internal void AddSubheader(string title, int count)
+        /// Có <paramref name="id"/> thì nó là một chip trên dải (sau chip của mục cha), bấm là cuộn tới đây và chip sáng theo vị
+        /// trí cuộn như tiêu đề mục — gốc như `Cheat` chứa mọi lệnh của game thì dải chỉ có chip của chính thư mục con.
+        internal void AddSubheader(string title, int count, string id = null)
         {
             AddText($"<color={Palette.MUTED}><b>{title}</b>  <size=85%>{count}</size></color>");
+            if (id == null || spawnedRows.Count == 0) return;
+            sectionMarks.Add(new SectionMark(id, title, false, (RectTransform)spawnedRows[spawnedRows.Count - 1].transform, true));
         }
 
         /// Dòng Gần đây: icon chạy lại ở đầu, tên màu accent như row chạy ngay. Luôn rộng cả hàng (nhãn kèm đối số).
-        internal void AddRecent(string label, Action onClick, string description = null)
+        /// <paramref name="confirm"/> (lệnh `.Confirms()`): lần bấm đầu lên cò row, lần hai chạy lại.
+        internal void AddRecent(string label, Action onClick, string description = null, bool confirm = false)
         {
             var row = Spawn(buttonTemplate, label, description);
             row.label.color = AccentColor;
             AttachLeadingIcon(row, DebugHubIcon.Symbol.Replay);
-            row.button.onClick.AddListener(() => onClick?.Invoke());
+            row.button.onClick.AddListener(() => ArmOrRun(row, confirm, onClick));
         }
 
         private static void AttachLeadingIcon(DebugHubRow row, DebugHubIcon.Symbol symbol)

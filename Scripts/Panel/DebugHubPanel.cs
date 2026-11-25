@@ -184,6 +184,7 @@ namespace Hlight.Debug.Hub
         private void Update()
         {
             if (!IsOpen || stack.Count == 0) return;
+            TickTimers();
             if (((RectTransform)transform).rect.size != fittedCanvasSize)
             {
                 var position = scrollRect.verticalNormalizedPosition;
@@ -206,7 +207,10 @@ namespace Hlight.Debug.Hub
             // Button/Toggle cũng giữ selection sau khi bấm nên panel sẽ đứng hình vĩnh viễn.
             foreach (var row in spawnedRows)
             {
-                if (row && row.input && row.input.isFocused) return;
+                if (!row) continue;
+                if (row.input && row.input.isFocused) return;
+                var inline = row.Inline;
+                if (inline && inline.IsFocused) return;
             }
             // KHÔNG chặn theo searchInput: nó nằm trong Header, **ngoài** `content`, nên Rebuild() không
             // đụng tới nó và focus không mất. Chặn ở đây là trang bộ chọn không bao giờ hiện được kết quả

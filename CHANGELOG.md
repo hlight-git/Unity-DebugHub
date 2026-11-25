@@ -3,10 +3,15 @@
 ## Unreleased
 
 ### Đổi (breaking)
+- `.Confirms()` chạy từ một row (kể cả dòng Gần đây) là **bấm hai lần** ngay trên row (lần đầu lên cò 2,5 s: nền đỏ, nhãn `Bấm lần nữa: …`), không còn trang xác nhận. Trang xác nhận còn cho nút **Chạy** của trang nhập tham số, ô giá trị / `…` › Gán và node reflection. `ValueNode` số có `.Confirms()` không có −/+.
+- Lệnh 1–2 tham số đơn giản không còn mở trang nhập khi bấm row: nhập ngay trong row. Giá trị `Node.Choice` / enum ≤ 4 lựa chọn không còn mở trang chọn.
 - **Bỏ nút repeat** (`hub.repeat`, `RepeatButton`, PlayerPrefs `DebugHub.RepeatButton`) — thay bằng mục **Gần đây** của trang Lệnh. `DebugRegistry.LastCommand` / `ClearLastCommand` / `LastCommandChanged` bỏ theo. Lệnh cuối đã lưu (`DebugHub.LastCommand`) thành mục đầu của Gần đây ở lần đọc đầu rồi bị xoá. Prefab: bỏ object `RepeatButton`.
 - Header ở gốc thành ba tab **Lệnh / Log / Công cụ** + `…` + `×`; bỏ nút công cụ, `?` và Log (prefab: ba nút đó tắt sẵn). `DebugPage`: `showTools` / `More` thay bằng `tab` / `Menu`.
 
 ### Thêm
+- **Row nhập ngay trên dòng** (trang Lệnh, Gần đây, kết quả tìm, trang member): số ghi được có `[−] giá trị [+]` (bấm một bước, giữ thì lặp rồi ×10, Shift ×10; Gọn: cuộn chuột và kéo ngang trên nhãn; gõ tay vẫn được; Gần đây ghi một lần sau khi dừng); enum không `[Flags]` và `Node.Choice` ≤ 4 lựa chọn thành nút chọn trong row; lệnh 1–2 tham số đơn giản (số, string, bool, enum) thành ô nhập + ▶ (Enter cũng chạy), nhớ đối số lần trước qua phiên (`DebugHub.LastArgs`, theo path + số tham số; chưa dùng thì `.Defaults()`). Lệnh nhiều tham số hơn, object Unity, awaitable vẫn mở trang nhập.
+- `.Range(min, max)` và `.Step(x)` cho `ValueNode` số (`RangeMin` / `RangeMax` / `StepBy`): kẹp và bước của −/+, cuộn, kéo.
+- Chip trên dải của **tiêu đề phụ** (thư mục tầng hai) sau chip của mục cha, sáng theo vị trí cuộn — gốc như `Cheat` chứa mọi lệnh của game không còn chỉ có một chip.
 - Trang **Lệnh** phẳng: ô tìm và dải chip (nhảy tới mục, sáng theo mục đang đọc) ngoài vùng cuộn; mục Gần đây; mỗi nhóm gốc một mục mở sẵn (nhóm có sao lên đầu, node không có nhóm vào mục Khác), thu gọn được, nhớ theo máy (`DebugHub.CollapsedSections`); thư mục tầng hai là tiêu đề phụ dựng tại chỗ, sâu hơn vẫn là trang riêng. Lưới 2 cột của Gọn ghép trong từng mục.
 - **Gần đây**: 6 dòng lệnh khác nhau vừa chạy (kèm đối số), bấm là chạy lại qua đúng luồng của panel. Luật ghi như nút repeat cũ, thêm: công tắc `bool` không ghi, value chỉ một mục mỗi path, đối số reference không ghi (không còn xoá mục cũ). Lệnh chưa đăng ký thì mục ẩn, không xoá. Lưu `DebugHub.Recents`.
 - Tab **Công cụ**: Objects, Duyệt, Báo lỗi / Gửi message (khi có kênh), Trợ giúp. Tab **Log** mang số lỗi + cảnh báo chưa xem (trước chỉ đếm lỗi).

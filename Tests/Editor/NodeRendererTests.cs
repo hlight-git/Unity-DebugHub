@@ -212,10 +212,10 @@ namespace Hlight.Debug.Hub.Tests
 
         /// Spec ④ §2.2: danh sách lấy lúc dựng trang (người nhận từ API). `$` đầu lựa chọn là dữ liệu, không phải biến.
         [Test]
-        public void Choice_IsAPickerRow_AndPickingSetsTheValue()
+        public void Choice_WithMoreThanFourOptions_IsAPickerRow_AndPickingSetsTheValue()
         {
             var picked = "an";
-            var node = Node.Choice("to", () => picked, v => picked = v, () => new[] { "an", "$bình" });
+            var node = Node.Choice("to", () => picked, v => picked = v, () => new[] { "an", "$bình", "c", "d", "e" });
             panel.ShowFromRoot(new DebugPage("form",
                 p => NodeRenderer.Render(p, node, (n, values) => NodeRenderer.RunInspect(p, n, values))));
 

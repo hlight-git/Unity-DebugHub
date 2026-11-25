@@ -40,6 +40,10 @@ namespace Hlight.Debug.Hub
         {
             FooterShown = false;
             sectionMarks.Clear();
+            // Bước −/+ đang chờ ghi Gần đây thì ghi luôn: đổi trang / đóng panel không làm mất. Row lên cò không cần gỡ: Reset trả
+            // lớp đỏ và nhãn khi row tái dùng.
+            FlushStepRecord();
+            armedRow = null;
             Unpair();
             foreach (var row in spawnedRows)
             {
@@ -131,11 +135,14 @@ namespace Hlight.Debug.Hub
 
         /// Row tối, tên màu accent: bấm là chạy ngay. Không tô nền accent — một page toàn row nền
         /// accent thì thành tường màu, và description trên nền đó đọc không nổi.
-        internal void AddAction(string label, Action onClick, string description = null, bool narrow = false)
+        ///
+        /// <paramref name="confirm"/> (node `.Confirms()`): bấm lần đầu chỉ lên cò row, lần hai mới chạy (xem ArmOrRun).
+        internal void AddAction(string label, Action onClick, string description = null, bool narrow = false,
+            bool confirm = false)
         {
             var row = Spawn(buttonTemplate, label, description, narrow);
             row.label.color = AccentColor;
-            row.button.onClick.AddListener(() => onClick?.Invoke());
+            row.button.onClick.AddListener(() => ArmOrRun(row, confirm, onClick));
         }
 
         /// Row nền accent: hành động chính của page (nút Run). Mỗi page chỉ nên có một cái.
@@ -233,6 +240,14 @@ namespace Hlight.Debug.Hub
             var row = spawnedRows[spawnedRows.Count - 1];
             if (!row.more) return;
             row.more.gameObject.SetActive(true);
+            // Row inline: ô giá trị nằm trong khối điều khiển (PlaceControls chừa chỗ cho `…`), không phải cột ô nhập của template.
+            if (row.Inline)
+            {
+                PlaceControls(row, row.Inline);
+                row.more.onClick.RemoveAllListeners();
+                row.more.onClick.AddListener(() => Push(ActionsPage.For(node, current, run)));
+                return;
+            }
             if (row.input)
             {
                 var field = (RectTransform)row.input.transform;
@@ -490,6 +505,10 @@ namespace Hlight.Debug.Hub
             }
             var lead = row.transform.Find(LEAD_ICON);
             if (lead) lead.gameObject.SetActive(false);
+            // Row inline tắt hiệu ứng nhấn (SpawnInline); lớp đỏ của lên cò cũng tắt.
+            if (row.button && template.button) row.button.transition = template.button.transition;
+            var armed = row.transform.Find(ARM_OVERLAY);
+            if (armed) armed.gameObject.SetActive(false);
             if (row.input)
             {
                 row.input.contentType = template.input.contentType;
@@ -518,6 +537,8 @@ namespace Hlight.Debug.Hub
             if (row.button) row.button.onClick.RemoveAllListeners();
             if (row.toggle) row.toggle.onValueChanged.RemoveAllListeners();
             if (row.more) row.more.onClick.RemoveAllListeners();
+            var inline = row.Inline;
+            if (inline) inline.ReleaseListeners();
             if (!row.input) return;
             row.input.onValueChanged.RemoveAllListeners();
             row.input.onEndEdit.RemoveAllListeners();

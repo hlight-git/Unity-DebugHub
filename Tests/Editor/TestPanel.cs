@@ -174,6 +174,7 @@ namespace Hlight.Debug.Hub.Tests
         {
             foreach (var (key, _, _) in saved) PlayerPrefs.DeleteKey(key);
             Recents.Unload();
+            LastArgs.Unload();
             return this;
         }
 
@@ -185,10 +186,11 @@ namespace Hlight.Debug.Hub.Tests
                 else PlayerPrefs.DeleteKey(key);
             }
             Recents.Unload();
+            LastArgs.Unload();
         }
 
-        /// Các khoá trang Lệnh ghi: Gần đây (và khoá cũ của nút repeat), mục thu gọn, nhóm yêu thích.
+        /// Các khoá trang Lệnh ghi: Gần đây (và khoá cũ của nút repeat), mục thu gọn, nhóm yêu thích, đối số lần chạy trước của row inline.
         public static PrefsSnapshot CommandPage() => new PrefsSnapshot(Recents.KEY, Recents.LEGACY_KEY,
-            CollapsedSections.KEY, "DebugHub.CommandCategoryFavorites").Clear();
+            CollapsedSections.KEY, "DebugHub.CommandCategoryFavorites", LastArgs.KEY).Clear();
     }
 }

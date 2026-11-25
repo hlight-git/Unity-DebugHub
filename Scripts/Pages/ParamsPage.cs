@@ -43,7 +43,9 @@ namespace Hlight.Debug.Hub
                         panel.ShowResult($"{node.Parameters[i].Name}: {error}", true);
                         return;
                     }
-                    run(node, (string[])values.Clone());
+                    var snapshot = (string[])values.Clone();
+                    if (InlineArgs.Eligible(node)) LastArgs.Set(node, snapshot);
+                    run(node, snapshot);
                 });
             }, searchable: false);
         }

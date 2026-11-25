@@ -67,8 +67,12 @@ namespace Hlight.Debug.Hub
                     return;
                 }
                 // Lựa chọn là dữ liệu, không phải biến (xem DebugValues.Literal).
-                panel.AddChoice(label, options, current as string ?? string.Empty,
-                    value => run(node, new[] { DebugValues.Literal(value) }), node.Description);
+                var selected = current as string ?? string.Empty;
+                void Pick(string value) => run(node, new[] { DebugValues.Literal(value) });
+                // Vài lựa chọn thì hiện cả ra trong row; nhiều thì trang chọn như trước.
+                if (DebugHubPanel.CanSegment(options))
+                    panel.AddSegments(label, options, selected, Pick, () => ReadText(node, selected), node.Description);
+                else panel.AddChoice(label, options, selected, Pick, node.Description);
                 return;
             }
 
@@ -91,6 +95,18 @@ namespace Hlight.Debug.Hub
                     var text = DebugValues.ToText(current);
                     panel.AddCopyRow(label, text, node.Description);
                 }
+                else if (IsSegmentEnum(node.Declared, out var names))
+                {
+                    // enum không Flags ít giá trị: nút chọn ngay trong row (nhiều giá trị: trang chọn qua AddField).
+                    var shown = DebugValues.ToText(current);
+                    panel.AddSegments(label, names, shown, value => run(node, new[] { DebugValues.Literal(value) }),
+                        () => ReadText(node, shown), node.Description);
+                }
+                else if (NumberStep.CanStep(node))
+                {
+                    panel.AddStepper(label, node, DebugValues.ToText(current),
+                        value => run(node, new[] { DebugValues.Literal(value) }), node.Description);
+                }
                 else
                 {
                     panel.AddField(label, node.Declared, DebugValues.ToText(current), null,
@@ -106,13 +122,37 @@ namespace Hlight.Debug.Hub
             panel.AttachActions(node, current, run);
         }
 
+        /// enum không Flags đủ ít giá trị để thành nút chọn trong row.
+        private static bool IsSegmentEnum(Type declared, out string[] names)
+        {
+            names = null;
+            if (!declared.IsEnum || Attribute.IsDefined(declared, typeof(FlagsAttribute))) return false;
+            names = Enum.GetNames(declared);
+            return DebugHubPanel.CanSegment(names);
+        }
+
+        /// Đọc lại giá trị của node sau khi chọn, để row tô đúng cái setter thật sự giữ. Getter ném thì giữ chữ cũ.
+        private static string ReadText(ValueNode node, string fallback)
+        {
+            try { return DebugValues.ToText(node.Get()); }
+            catch (Exception) { return fallback; }
+        }
+
         private static void RenderAction(DebugHubPanel panel, ActionNode node, Action<DebugNode, string[]> run,
             string label)
         {
             // Awaitable 0 tham số vẫn mở ParamsPage: không thì switch `Chờ kết quả` không tới được.
             if (IsNarrow(node))
             {
-                panel.AddAction(label, () => run(node, Array.Empty<string>()), node.Description, narrow: true);
+                // `.Confirms()`: bấm hai lần ngay trên row, không qua trang xác nhận.
+                panel.AddAction(label, () => run(node, Array.Empty<string>()), node.Description, narrow: true,
+                    confirm: node.Confirm);
+                return;
+            }
+            // 1–2 tham số đơn giản: ô nhập + ▶ ngay trong row. Còn lại (nhiều tham số, object Unity, awaitable) mở trang nhập.
+            if (InlineArgs.Eligible(node))
+            {
+                panel.AddArgsAction(label, node, run, node.Description);
                 return;
             }
             panel.AddNavigation(label, ParamsPage.For(node, run), node.Description);
@@ -271,7 +311,7 @@ namespace Hlight.Debug.Hub
         /// nuốt lỗi.
         internal static void RunInspect(DebugHubPanel panel, DebugNode node, string[] values)
         {
-            if (node.Confirm)
+            if (node.Confirm && !panel.IsConfirmed)
             {
                 var snapshot = (string[])values.Clone();
                 panel.Push(new DebugPage(node.Label, page =>

@@ -216,9 +216,10 @@ namespace Hlight.Debug.Hub.Tests
             StringAssert.Contains("Lệnh đã chạy sẽ hiện ở đây.", labels[0]);
         }
 
-        /// Bấm một dòng Gần đây: chạy lại đúng đối số, qua luồng của trang Lệnh — `.Confirms()` thì hỏi trước.
+        /// Bấm một dòng Gần đây: chạy lại đúng đối số, qua luồng của trang Lệnh — `.Confirms()` thì bấm hai lần ngay trên dòng
+        /// (lần đầu lên cò, lần hai chạy), không qua trang xác nhận.
         [Test]
-        public void ClickingARecentRow_RunsItAgain_ThroughTheConfirmPage()
+        public void ClickingARecentRow_RunsItAgain_AfterAnInlineConfirm()
         {
             var got = 0;
             Track(DebugHub.Add<int>(null, "recent.wipe", "d", v => got = v).Confirms().Stays());
@@ -229,10 +230,13 @@ namespace Hlight.Debug.Hub.Tests
             panel.Show(CommandsPage.Root());
             TestPanel.ClickRowInSection(panel, "Gần đây", "wipe 3");
 
-            Assert.AreEqual(0, got, "phải hỏi trước khi chạy");
-            Assert.AreEqual(2, panel.StackDepth);
-            TestPanel.ClickRowContaining(panel, "Chạy");
+            Assert.AreEqual(0, got, "bấm lần đầu chỉ lên cò");
+            Assert.AreEqual(1, panel.StackDepth, "không mở trang xác nhận");
+            StringAssert.StartsWith("Bấm lần nữa: ", panel.ArmedRow.label.text);
+
+            TestPanel.ClickRowInSection(panel, "Gần đây", "wipe 3");
             Assert.AreEqual(3, got);
+            Assert.IsNull(panel.ArmedRow);
         }
     }
 }

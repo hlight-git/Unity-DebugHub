@@ -184,7 +184,8 @@ namespace Hlight.Debug.Hub
                 : $"{name} {arguments}";
             var segments = Segments(entry);
             var group = segments.Length > 1 ? string.Join(" › ", segments, 0, segments.Length - 1) : null;
-            panel.AddRecent(label, () => Run(panel, entry, item.Values()), group);
+            // `.Confirms()`: bấm lần đầu lên cò dòng này, lần hai chạy (không qua trang xác nhận).
+            panel.AddRecent(label, () => Run(panel, entry, item.Values()), group, entry.Node.Confirm);
         }
 
         private static Section CategorySection(Row row, bool favorite)
@@ -209,10 +210,14 @@ namespace Hlight.Debug.Hub
                     continue;
                 }
                 var inner = Concat(prefix, row.Folder);
-                panel.AddSubheader(row.Folder, row.Count);
+                panel.AddSubheader(row.Folder, row.Count, SubSectionId(category, row.Folder));
                 AddRows(panel, Rows(all, inner), inner);
             }
         }
+
+        /// Id chip của tiêu đề phụ: `nhóm/thư mục`. Không trùng id của mục (tên nhóm gốc không chứa '.', còn path tách theo
+        /// '.' thì segment không chứa '/' trừ khi game tự đặt — khi đó chỉ thành hai chip cùng id, bấm vẫn tới tiêu đề đầu).
+        internal static string SubSectionId(string category, string folder) => category + "/" + folder;
 
         private static void BuildFolder(DebugHubPanel panel, string[] prefix)
         {
@@ -277,10 +282,12 @@ namespace Hlight.Debug.Hub
             NodeRenderer.RunInspect(panel, node, values);
         }
 
-        /// Cửa vào: node có Confirm thì hỏi trước.
+        /// Cửa vào: node có Confirm thì hỏi trước bằng trang xác nhận — trừ khi đã xác nhận ngay trên row (hai lần bấm, xem
+        /// DebugHubPanel.ArmOrRun). Trang xác nhận còn cho mọi đường không phải bấm một row lệnh: nút Chạy của trang nhập tham
+        /// số, ô giá trị và `…` › Gán của một ValueNode.
         internal static void Run(DebugHubPanel panel, DebugRegistry.Entry entry, string[] values)
         {
-            if (!entry.Node.Confirm)
+            if (!entry.Node.Confirm || panel.IsConfirmed)
             {
                 RunNow(panel, entry, values);
                 return;

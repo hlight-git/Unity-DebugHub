@@ -28,5 +28,17 @@ namespace Hlight.Debug.Hub
 
         /// Row hẹp được ghép cặp ở lượt dựng này (mật độ Gọn, trang lệnh). Property: không serialize, Spawn gán lại mỗi lần.
         internal bool Narrow { get; set; }
+
+        private InlineControls inline;
+
+        /// Điều khiển nhập ngay trên row (−/+, nút chọn, ô đối số); null ở row thường. Chỉ row dựng từ template inline có.
+        internal InlineControls Inline
+        {
+            get
+            {
+                if (!inline) TryGetComponent(out inline);
+                return inline;
+            }
+        }
     }
 }

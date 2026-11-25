@@ -68,15 +68,18 @@ DebugHub.Execute("level.goto 5", out var message);
 DebugHub.Add(this, "save.wipe", "Xoá toàn bộ save.", Wipe).Confirms();
 DebugHub.AddValue(this, "view.ui", "...", get, set).HidesHub();
 DebugHub.Add<float, float>(this, "time.skip", "...", FastForward).Defaults("1", "100");
+DebugHub.AddValue(this, "player.level", "...", get, set).Range(1, 60).Step(1);
 ```
 
 | Hàm | Làm gì |
 |---|---|
 | `.Stays()` | giữ nguyên panel sau khi chạy |
 | `.HidesHub()` | ẩn cả entry, cho ảnh chụp sạch |
-| `.Confirms()` | chạy phải qua trang xác nhận (kể cả từ Gần đây) |
+| `.Confirms()` | phải xác nhận mới chạy. Bấm một row (kể cả dòng Gần đây): bấm lần đầu **lên cò** row 2,5 s (nền đỏ, nhãn `Bấm lần nữa: …`), lần hai chạy. Trang xác nhận chỉ còn cho đường không phải bấm một row lệnh: nút **Chạy** của trang nhập tham số, ô giá trị / `…` › Gán của `ValueNode`, node reflection ở trang member. `ValueNode` số có `.Confirms()` không có −/+ (mỗi bước một xác nhận thì vô nghĩa) |
 | `.Reports()` / `.Silent()` | luôn / không bao giờ hiện dòng kết quả |
 | `.Defaults(params string[])` | seed tham số ban đầu, chỉ khi người dùng chưa nhập gì |
+| `.Range(min, max)` | `ValueNode` số: nút −/+, cuộn chuột và kéo ngang kẹp vào `[min, max]`. Không chặn ô gõ tay, không thay setter của game |
+| `.Step(x)` | bước một lần bấm −/+ (mặc định 1 cho số nguyên — làm tròn, tối thiểu 1 — và 0,1 cho số thực) |
 | `.Priority(int)` | thứ tự trên trang Lệnh như `MenuItem`: số nhỏ lên trước (mặc định 0, âm để lên đầu) |
 
 Mặc định: `ActionNode` → đóng panel; `ValueNode` → ở lại; node do reflection sinh → ở lại.
@@ -88,18 +91,30 @@ Mặc định: `ActionNode` → đóng panel; `ValueNode` → ở lại; node do
 | Node | Điều kiện | Row |
 |---|---|---|
 | `ValueNode` | `Get()` ném exception | dòng lỗi |
-| `ValueNode` | có `Options` (`Node.Choice`) và setter | row chọn trong danh sách lấy lúc dựng trang |
+| `ValueNode` | có `Options` (`Node.Choice`) và setter, ≤ 4 lựa chọn (tổng ≤ 32 ký tự) | **nút chọn** trong row, lựa chọn hiện tại sáng |
+| `ValueNode` | có `Options` (`Node.Choice`) và setter, nhiều hơn | row chọn trong danh sách lấy lúc dựng trang |
 | `ValueNode` | `Get()` ra null (kể cả fake-null), trừ `string`/`int?`… có setter | row `null`, có nút `…` |
 | `ValueNode` | giá trị đơn (số, bool, enum, vector, `int?`…), `Set == null` | giá trị căn phải, **bấm = copy** |
 | `ValueNode` | `bool` có setter | switch |
-| `ValueNode` | enum không `[Flags]` có setter | row chọn giá trị (page chọn) |
-| `ValueNode` | giá trị đơn có setter | field tại chỗ, chốt bằng `onEndEdit` |
+| `ValueNode` | enum không `[Flags]` có setter, ≤ 4 giá trị (tổng ≤ 32 ký tự) | **nút chọn** trong row |
+| `ValueNode` | enum không `[Flags]` có setter, nhiều hơn | row chọn giá trị (page chọn) |
+| `ValueNode` | số (nguyên, `float`, `double`, `decimal`; không nullable) có setter, không `.Confirms()` | **`tên [−] giá trị [+]`**: bấm = một bước, giữ = lặp, Shift = ×10; bấm vào số để gõ tay (chốt bằng `onEndEdit`) |
+| `ValueNode` | giá trị đơn khác có setter | field tại chỗ, chốt bằng `onEndEdit` |
 | `ValueNode` | còn lại (object, collection, `GameObject`…) | row nav → member/phần tử |
 | `ActionNode` | không tham số | row chạy ngay |
-| `ActionNode` | có tham số (hoặc awaitable) | row nav → page nhập liệu + nút **Chạy** |
+| `ActionNode` | 1–2 tham số đơn giản (số, `string`, `bool`, enum không `[Flags]`), không awaitable | **ô nhập + ▶** trong row; Enter trong ô cũng chạy |
+| `ActionNode` | còn lại (≥ 3 tham số, object Unity / vector / list, awaitable) | row nav → page nhập liệu + nút **Chạy** |
 | `FolderNode` | `Inline == false` | row nav, không gọi `Children` |
 | `FolderNode` | `Inline == true` | tiêu đề + con dựng tại chỗ |
 | `TextNode` | | chữ theo `Style` |
+
+**Row inline** (số có −/+, nút chọn, ô đối số + ▶) dựng từ **một** template tạo bằng code từ nhân bản row nút (không thêm vào prefab), vẫn chỉ sinh từ `NodeRenderer.Render`. Chúng **rộng cả hàng**: lưới 2 cột của Compact không ghép chúng.
+
+- **Số**: bước = `.Step` (mặc định 1 / 0,1), kẹp theo `.Range` và theo kiểu (`byte` không xuống dưới 0). Bấm = một bước ngay; giữ quá 380 ms lặp mỗi 65 ms, sau 12 lần lặp mỗi lần ×10. Shift giữ = ×10 (Input cũ hoặc `Keyboard.current` khi chỉ bật Input System). **Compact**: cuộn chuột trên row = một bước (Shift ×10), kéo ngang trên nhãn = tua (6 px một bước); kéo dọc vẫn cuộn trang. Comfy không có hai cử chỉ này (ngón tay cuộn trang). Bước ghi qua `DebugRegistry.Run` (không vạch log, không toast) rồi đọc lại giá trị setter thật sự giữ. **Gần đây** ghi **một lần** ~0,6 s sau bước cuối (hoặc ngay khi đổi trang / đóng panel), không ghi từng bước; gõ tay vào ô số ghi ngay như trước.
+- **Nút chọn**: chọn là áp ngay qua luồng của node (`Confirms()` → trang xác nhận như trước). enum có nút `…` như trước, `Node.Choice` không.
+- **Ô đối số**: đối số lần chạy trước điền sẵn, nhớ theo **path + số tham số** qua phiên (PlayerPrefs `DebugHub.LastArgs`, chỉ ghi khi chạy từ panel: ▶ / Enter / trang nhập); chưa dùng thì lấy `.Defaults()`. Tên tham số ở dòng phụ. Giá trị sai thì ô đỏ và ▶ báo lỗi, không chạy.
+- **Kích thước**: Comfy giữ điều khiển cao 132 đơn vị (= 44 px ở viewport 360), nút −/+/▶ vuông; Compact nhỏ hơn (96).
+- **Lên cò** (`.Confirms()` trên `ActionNode`, ▶ của ô đối số, dòng Gần đây): một row lên cò tại một thời điểm, bấm row khác thì row trước tự gỡ.
 
 Row chạy ngay (`ActionNode` không tham số) và switch là **row hẹp**: ở mật độ Compact, trang lệnh xếp chúng 2 cột (xem **Panel › Mật độ**). `Render` chỉ báo cờ hẹp, panel ghép cặp.
 
@@ -141,7 +156,7 @@ Một panel duy nhất điều hướng theo stack. Bấm nền ngoài hoặc `�
 Mọi lệnh trên một trang, không đi sâu từng tầng. Path tách theo `.` thành cây (`prefs.set.int` → `prefs › set › int`). Từ trên xuống:
 
 1. **Ô tìm** (dưới tab, ngoài vùng cuộn): bấm là mở ô tìm ngay tại đó, tìm cả registry (khớp path và mô tả, nhãn là full path, chia trang 40). Không quét vào `FolderNode` động. Kính lúp ở header đóng ô tìm.
-2. **Dải chip** (ngoài vùng cuộn): một chip mỗi mục; bấm là mở mục (nếu đang thu gọn) và cuộn tới nó. Chip của mục đang đọc (tiêu đề đã lên tới mép trên) sáng lên khi cuộn.
+2. **Dải chip** (ngoài vùng cuộn): một chip mỗi mục; bấm là mở mục (nếu đang thu gọn) và cuộn tới nó. Chip của mục đang đọc (tiêu đề đã lên tới mép trên) sáng lên khi cuộn. Mục có **tiêu đề phụ** (thư mục tầng hai — gốc chứa mọi lệnh của game, vd. `Cheat`) thì mỗi tiêu đề phụ cũng có chip (`› Coin`) ngay sau chip của mục cha, cuộn tới và sáng theo vị trí như chip mục; mục thu gọn không có chip phụ.
 3. **Gần đây** (xem dưới).
 4. Mỗi **nhóm gốc** là một mục mở sẵn: nhóm có sao lên đầu, rồi phần còn lại. Node không có dấu `.` gom vào mục **Khác**, đứng ở chỗ của node đầu tiên trong số đó.
 
@@ -154,7 +169,7 @@ Mọi lệnh trên một trang, không đi sâu từng tầng. Path tách theo `
 
 ### Gần đây
 
-6 dòng lệnh khác nhau chạy gần nhất (path + đối số), mới nhất trên cùng. Mỗi dòng: icon chạy lại + `tên đối số` (value: `tên = giá trị`), dòng phụ là nhóm của lệnh. Bấm là chạy lại qua đúng luồng của panel: xác nhận (`Confirms()` → trang xác nhận), dòng kết quả, `HidesHub`; chạy xong lại lên đầu.
+6 dòng lệnh khác nhau chạy gần nhất (path + đối số), mới nhất trên cùng. Mỗi dòng: icon chạy lại + `tên đối số` (value: `tên = giá trị`), dòng phụ là nhóm của lệnh. Bấm là chạy lại qua đúng luồng của panel: xác nhận (`Confirms()` → bấm hai lần ngay trên dòng), dòng kết quả, `HidesHub`; chạy xong lại lên đầu.
 
 - Luật ghi một bản cho panel, Gần đây và `Execute`: `ActionNode` chạy xong là ghi (kể cả không tham số), `ValueNode` chỉ ghi khi gán. **Không** ghi: công tắc `bool` (bật/tắt ngay trên dòng của nó), đối số là reference Unity (chạy lại ra object khác), node do reflection / `FolderNode` sinh (không có path), gửi báo lỗi / message.
 - Dòng y hệt đã có thì dời lên đầu; value chỉ một mục mỗi path (gán lần sau thay giá trị cũ).

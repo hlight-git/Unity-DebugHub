@@ -7,7 +7,7 @@ namespace Hlight.Debug.Hub
     [RequireComponent(typeof(CanvasRenderer))]
     public sealed class DebugHubIcon : MaskableGraphic
     {
-        public enum Symbol { Search, Tools, Close, Star, Disc, Replay, StarFilled, Log, More, Info, Warning, Error, Collapse, Down }
+        public enum Symbol { Search, Tools, Close, Star, Disc, Replay, StarFilled, Log, More, Info, Warning, Error, Collapse, Down, Plus, Minus, Play }
 
         [SerializeField, UnityEngine.Serialization.FormerlySerializedAs("symbol")] private Symbol symbolShape;
 
@@ -123,6 +123,17 @@ namespace Hlight.Debug.Hub
                 Line(mesh, new Vector2(0f, 0.32f), new Vector2(0f, -0.30f));
                 Line(mesh, new Vector2(-0.22f, -0.08f), new Vector2(0f, -0.30f));
                 Line(mesh, new Vector2(0.22f, -0.08f), new Vector2(0f, -0.30f));
+            }
+            else if (symbol == Symbol.Plus)
+            {
+                Line(mesh, new Vector2(-0.26f, 0f), new Vector2(0.26f, 0f));
+                Line(mesh, new Vector2(0f, -0.26f), new Vector2(0f, 0.26f));
+            }
+            else if (symbol == Symbol.Minus) Line(mesh, new Vector2(-0.26f, 0f), new Vector2(0.26f, 0f));
+            else if (symbol == Symbol.Play)
+            {
+                // Tam giác đặc; tâm (0,0) nằm trong tam giác nên quạt từ tâm phủ đủ.
+                FilledFan(mesh, new[] { new Vector2(-0.14f, -0.26f), new Vector2(0.28f, 0f), new Vector2(-0.14f, 0.26f) });
             }
             else FilledCircle(mesh, Vector2.zero, 0.48f);
         }

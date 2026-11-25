@@ -71,6 +71,14 @@ namespace Hlight.Debug.Hub
 
         /// Có thì row là trang chọn trong danh sách này (lấy lúc dựng trang), không phải ô nhập. Xem Node.Choice.
         public Func<IReadOnlyList<string>> Options;
+
+        /// Khoảng cho phép của giá trị số (xem `.Range`). Chỉ nút −/+, cuộn chuột và kéo ngang trên row kẹp theo nó; ô gõ
+        /// và setter của game vẫn tự quyết. null = không giới hạn phía đó.
+        public double? RangeMin;
+        public double? RangeMax;
+
+        /// Bước của nút −/+ (xem `.Step`). null = 1 cho số nguyên, 0,1 cho số thực.
+        public double? StepBy;
     }
 
     /// Một việc chạy được.

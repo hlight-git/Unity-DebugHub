@@ -46,6 +46,31 @@ namespace Hlight.Debug.Hub
             return node;
         }
 
+        /// Khoảng của ValueNode số: nút −/+, cuộn chuột và kéo ngang trên row kẹp vào [min, max]. Không chặn ô gõ tay.
+        public static ValueNode Range(this ValueNode node, double min, double max)
+        {
+            if (max < min)
+            {
+                UnityEngine.Debug.LogError($"[DebugHub] Range({min}, {max}) của '{node.Label}' có max < min. Bỏ qua.");
+                return node;
+            }
+            node.RangeMin = min;
+            node.RangeMax = max;
+            return node;
+        }
+
+        /// Bước một lần bấm −/+ của ValueNode số (mặc định 1 cho số nguyên, 0,1 cho số thực). Số nguyên làm tròn, tối thiểu 1.
+        public static ValueNode Step(this ValueNode node, double step)
+        {
+            if (!(step > 0d))
+            {
+                UnityEngine.Debug.LogError($"[DebugHub] Step({step}) của '{node.Label}' phải > 0. Bỏ qua.");
+                return node;
+            }
+            node.StepBy = step;
+            return node;
+        }
+
         /// Giá trị mặc định của page nhập liệu. Chỉ seed khi chưa có gì — không ghi đè cái người
         /// dùng vừa gõ, kể cả khi node được đăng ký lại.
         public static T Defaults<T>(this T node, params string[] args) where T : DebugNode

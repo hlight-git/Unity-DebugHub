@@ -362,6 +362,21 @@ namespace Hlight.Debug.Hub
             return arguments.Count > 0 ? arguments[0] : string.Empty;
         }
 
+        /// Ghi giá trị **hiện tại** của một ValueNode đăng ký vào Gần đây, như một lần gán. Row số bấm −/+ liên tục: panel gọi
+        /// cái này một lần sau khi người dùng dừng, không phải mỗi bước. Node không đăng ký (reflection) thì không có path nên bỏ qua.
+        internal static void RecordAssignment(ValueNode node)
+        {
+            foreach (var entry in All)
+            {
+                if (entry.Node != node) continue;
+                string text;
+                try { text = DebugValues.ToText(node.Get()); }
+                catch (Exception) { return; }
+                Record(entry, new[] { text });
+                return;
+            }
+        }
+
         /// Ghi vào Gần đây. Encode từ **giá trị đã parse sau khi chạy thành công** (có `$var`), không nối thô chuỗi
         /// nhập. Không ghi:
         /// - công tắc bool: bật/tắt ngay trên dòng của nó, một mục Gần đây chỉ đẩy lệnh khác ra khỏi danh sách;
