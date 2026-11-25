@@ -30,11 +30,16 @@ namespace Hlight.Debug.Hub
         private readonly List<DebugHubRow> spawnedRows = new();
         private readonly Dictionary<DebugHubRow, Stack<DebugHubRow>> pool = new();
 
+        /// Hàng hai cột của mật độ Gọn: con của Content, chứa hai row hẹp. Pool như row (Live dựng lại 4 lần/giây).
+        private readonly List<RectTransform> spawnedPairs = new();
+        private readonly Stack<RectTransform> pairPool = new();
+
         /// Trả row về pool thay vì Destroy. Bắt buộc vì trang Live dựng lại 4 lần/giây (~80 row/giây),
         /// và nó xoá luôn cái vá Destroy-deferred-vs-DestroyImmediate.
         private void Clear()
         {
             FooterShown = false;
+            Unpair();
             foreach (var row in spawnedRows)
             {
                 if (!row) continue;
@@ -125,9 +130,9 @@ namespace Hlight.Debug.Hub
 
         /// Row tối, tên màu accent: bấm là chạy ngay. Không tô nền accent — một page toàn row nền
         /// accent thì thành tường màu, và description trên nền đó đọc không nổi.
-        internal void AddAction(string label, Action onClick, string description = null)
+        internal void AddAction(string label, Action onClick, string description = null, bool narrow = false)
         {
-            var row = Spawn(buttonTemplate, label, description);
+            var row = Spawn(buttonTemplate, label, description, narrow);
             row.label.color = AccentColor;
             row.button.onClick.AddListener(() => onClick?.Invoke());
         }
@@ -161,9 +166,10 @@ namespace Hlight.Debug.Hub
             }
         }
 
-        internal void AddToggle(string label, bool value, Action<bool> onChanged, string description = null)
+        internal void AddToggle(string label, bool value, Action<bool> onChanged, string description = null,
+            bool narrow = false)
         {
-            var row = Spawn(toggleTemplate, label, description);
+            var row = Spawn(toggleTemplate, label, description, narrow);
             row.toggle.SetIsOnWithoutNotify(value);
             MoveKnob(row, value);
             row.toggle.onValueChanged.AddListener(v =>
@@ -291,8 +297,10 @@ namespace Hlight.Debug.Hub
         /// <paramref name="onSubmit"/> chỉ bắn khi người dùng chốt giá trị — row chạy ngay tại chỗ
         /// dùng cái này, không thì gõ "0.5" sẽ áp lần lượt "0" rồi "0.5". Switch và page chọn thì
         /// chốt luôn lúc đổi nên bắn cả hai.
+        ///
+        /// <paramref name="narrow"/>: NodeRenderer báo row hẹp (chỉ switch bool dùng tới; xem NodeRenderer.IsNarrow).
         internal void AddField(string label, Type type, string current, Action<string> onChanged,
-            Action<string> onSubmit = null, string description = null, bool allowVars = false)
+            Action<string> onSubmit = null, string description = null, bool allowVars = false, bool narrow = false)
         {
             if (type == typeof(bool))
             {
@@ -302,7 +310,7 @@ namespace Hlight.Debug.Hub
                     var text = value ? "true" : "false";
                     onChanged?.Invoke(text);
                     onSubmit?.Invoke(text);
-                }, description);
+                }, description, narrow);
                 return;
             }
 
@@ -364,7 +372,11 @@ namespace Hlight.Debug.Hub
 
         /// Description là dòng thứ hai, nhỏ và xám, nằm trong cùng Text với tên. Panel format thay vì
         /// để chỗ gọi tự ghép markup: màu và size phụ thuộc template, chỗ gọi không cần biết.
-        private DebugHubRow Spawn(DebugHubRow template, string label, string description = null)
+        ///
+        /// <paramref name="narrow"/> chỉ có tác dụng khi đang dựng trang lưới ở Gọn: row nằm nửa chiều ngang, nên nhãn và
+        /// description đi chung **một dòng** cắt bằng `…` thay vì wrap — wrap trong nửa row là tên vỡ giữa từ và hàng
+        /// cao lệch với row bên cạnh.
+        private DebugHubRow Spawn(DebugHubRow template, string label, string description = null, bool narrow = false)
         {
             DebugHubRow row;
             if (pool.TryGetValue(template, out var stack) && stack.Count > 0)
@@ -380,12 +392,20 @@ namespace Hlight.Debug.Hub
 
             row.transform.SetAsLastSibling();
             row.gameObject.SetActive(true);
+            row.Narrow = narrow && buildingGrid;
             if (row.label)
             {
+                var separator = row.Narrow ? "  " : "\n";
                 row.label.text = string.IsNullOrEmpty(description)
                     ? label
-                    : $"{label}\n<size={DescriptionSize}><color={DescriptionColor}>{description}</color></size>";
+                    : $"{label}{separator}<size={DescriptionSize}><color={DescriptionColor}>{description}</color></size>";
+                if (row.Narrow)
+                {
+                    row.label.textWrappingMode = TextWrappingModes.NoWrap;
+                    row.label.overflowMode = TextOverflowModes.Ellipsis;
+                }
             }
+            RowHover.Attach(row, density == DebugHubDensity.Compact);
             spawnedRows.Add(row);
             FitRowColumns(row, false);
             return row;
@@ -483,6 +503,131 @@ namespace Hlight.Debug.Hub
             if (!row.input) return;
             row.input.onValueChanged.RemoveAllListeners();
             row.input.onEndEdit.RemoveAllListeners();
+        }
+
+        #endregion
+
+        #region Grid
+
+        /// Lưới hai cột của mật độ Gọn: mỗi cặp row hẹp **liền nhau** vào một hàng chung, chia đôi chiều ngang. Row hẹp
+        /// lẻ (cạnh nó là row rộng hoặc hết trang) giữ cả chiều ngang. Row ẩn (AddText rỗng) không cắt mạch.
+        ///
+        /// Ghép sau khi trang dựng xong, không ghép trong Spawn: AttachActions/AttachTrailingAction còn sửa row vừa dựng,
+        /// và chỉ lúc hết trang mới biết row hẹp cuối có bạn hay không.
+        private void PairNarrowRows()
+        {
+            DebugHubRow waiting = null;
+            foreach (var row in spawnedRows)
+            {
+                if (!row || !row.gameObject.activeSelf) continue;
+                if (!row.Narrow)
+                {
+                    waiting = null;
+                    continue;
+                }
+                if (!waiting)
+                {
+                    waiting = row;
+                    continue;
+                }
+                Pair(waiting, row);
+                waiting = null;
+            }
+        }
+
+        private void Pair(DebugHubRow left, DebugHubRow right)
+        {
+            var pair = SpawnPair();
+            // Hàng lấy đúng chỗ của row trái. Hàng từ pool có thể nằm phía trên nó trong Content: rút hàng ra thì row trái
+            // lùi một bậc, không trừ thì hàng rơi xuống sau row trái.
+            var index = left.transform.GetSiblingIndex();
+            if (pair.GetSiblingIndex() < index) index--;
+            pair.SetSiblingIndex(index);
+            MoveIntoPair(left, pair);
+            MoveIntoPair(right, pair);
+            FitPairHeight(pair);
+        }
+
+        private static void MoveIntoPair(DebugHubRow row, RectTransform pair)
+        {
+            row.transform.SetParent(pair, false);
+            // Hai cột bằng nhau bất kể chữ dài ngắn: min = preferred = 0, chỉ còn flexible chia đều. LayoutElement có sẵn
+            // ở root mọi row template (priority 1, thắng Image).
+            if (!row.TryGetComponent<LayoutElement>(out var element)) return;
+            element.minWidth = 0f;
+            element.preferredWidth = 0f;
+            element.flexibleWidth = 1f;
+        }
+
+        private RectTransform SpawnPair()
+        {
+            RectTransform pair;
+            if (pairPool.Count > 0)
+            {
+                pair = pairPool.Pop();
+                pair.gameObject.SetActive(true);
+            }
+            else
+            {
+                var go = new GameObject("Pair", typeof(RectTransform));
+                go.layer = content.gameObject.layer;
+                pair = (RectTransform)go.transform;
+                pair.SetParent(content, false);
+                var group = go.AddComponent<HorizontalLayoutGroup>();
+                // Khoảng giữa hai cột = khoảng giữa hai hàng: lưới đều hai chiều.
+                group.spacing = content.TryGetComponent<VerticalLayoutGroup>(out var column) ? column.spacing : 10f;
+                group.childAlignment = TextAnchor.UpperLeft;
+                group.childControlWidth = true;
+                group.childForceExpandWidth = true;
+                // Như Content: chiều cao row là sizeDelta (GrowRowsToLabel, FitRowColumns sửa thẳng nó).
+                group.childControlHeight = false;
+                group.childForceExpandHeight = false;
+            }
+            spawnedPairs.Add(pair);
+            return pair;
+        }
+
+        /// Hàng cao bằng row cao hơn trong cặp. Content không điều khiển chiều cao con (ChildControlHeight = 0) nên nó
+        /// đọc sizeDelta của hàng, phải tự gán. Gọi lại sau GrowRowsToLabel.
+        private static void FitPairHeight(RectTransform pair)
+        {
+            var height = 0f;
+            foreach (Transform child in pair)
+            {
+                if (child.gameObject.activeSelf) height = Mathf.Max(height, ((RectTransform)child).sizeDelta.y);
+            }
+            pair.sizeDelta = new Vector2(pair.sizeDelta.x, height);
+        }
+
+        private void FitPairHeights()
+        {
+            foreach (var pair in spawnedPairs) FitPairHeight(pair);
+        }
+
+        /// Trả row về Content và hàng về pool. Phải chạy trước khi row về pool: Spawn chỉ SetAsLastSibling, row còn nằm
+        /// trong hàng cũ thì hiện sai chỗ.
+        private void Unpair()
+        {
+            if (spawnedPairs.Count == 0) return;
+            foreach (var row in spawnedRows)
+            {
+                if (!row || row.transform.parent == content) continue;
+                row.transform.SetParent(content, false);
+                if (row.TryGetComponent<LayoutElement>(out var element) &&
+                    row.Template.TryGetComponent<LayoutElement>(out var source))
+                {
+                    element.minWidth = source.minWidth;
+                    element.preferredWidth = source.preferredWidth;
+                    element.flexibleWidth = source.flexibleWidth;
+                }
+            }
+            foreach (var pair in spawnedPairs)
+            {
+                if (!pair) continue;
+                pair.gameObject.SetActive(false);
+                pairPool.Push(pair);
+            }
+            spawnedPairs.Clear();
         }
 
         #endregion

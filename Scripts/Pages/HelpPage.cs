@@ -50,6 +50,7 @@ namespace Hlight.Debug.Hub
                     "Công cụ: Objects (mục đã ghim, biến $) và Duyệt (tìm type / instance rồi mở ra).",
                     "hub.repeat: bật nút nổi chạy lại lệnh cuối.",
                     "view.fps: ô FPS ở góc trên trái (FPS trung bình, khung chậm nhất ms), vẫn hiện khi hub ẩn.",
+                    "hub.density: Compact (chuột: nhỏ, lệnh và công tắc xếp 2 cột) hoặc Comfy (ngón tay: to, 1 cột).",
                 });
             }, searchable: false);
         }

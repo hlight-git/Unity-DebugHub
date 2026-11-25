@@ -5,10 +5,12 @@ using UnityEngine.UI;
 namespace Hlight.Debug.Hub
 {
     /// Layout của panel: header, khung window, scrollbar. Kích thước theo canvas tham chiếu 1080 — khớp prefab.
+    ///
+    /// Mật độ không đổi hằng nào ở đây: Gọn phóng to canvas tham chiếu (DebugHub đổi CanvasScaler, xem
+    /// HubDensity.COMPACT_SCALE) nên mọi hằng đơn vị canvas tự nhỏ lại trên màn hình. Chỉ hai chỗ tính theo pixel thật
+    /// phải biết mật độ: trần chiều rộng window và vùng bắt của thanh cuộn.
     public partial class DebugHubPanel
     {
-        private const float MIN_TOUCH_PIXELS = 44f;
-
         /// Header: hàng tiêu đề, cộng dòng address khi có, cộng ô tìm khi đang tìm.
         private const float HEADER_HEIGHT = 148f;
         private const float SUBTITLE_HEIGHT = 72f;
@@ -98,8 +100,11 @@ namespace Hlight.Debug.Hub
             fittedCanvasSize = ((RectTransform)transform).rect.size;
             window.anchorMin = new Vector2(0.5f, window.anchorMin.y);
             window.anchorMax = new Vector2(0.5f, window.anchorMax.y);
+            // maxWindowWidth là đơn vị canvas Thoáng: Gọn có canvas rộng hơn 1/scale lần, chia theo để window vẫn rộng
+            // bấy nhiêu pixel — không thì Gọn chỉ chiếm 60% màn hình điện thoại.
+            var maxWidth = maxWindowWidth / HubDensity.ScaleOf(density);
             window.SetSizeWithCurrentAnchors(RectTransform.Axis.Horizontal,
-                Mathf.Max(1f, Mathf.Min(maxWindowWidth, fittedCanvasSize.x - 64f)));
+                Mathf.Max(1f, Mathf.Min(maxWidth, fittedCanvasSize.x - 64f)));
             window.anchoredPosition = new Vector2(0f, window.anchoredPosition.y);
 
             // Hai lần: pass đầu áp chiều rộng cho row, pass sau mới đo được chiều cao của row mà
@@ -107,6 +112,8 @@ namespace Hlight.Debug.Hub
             // vì text được đo ở width của template. Row cao theo label cũng phải nằm giữa hai pass đó.
             LayoutRebuilder.ForceRebuildLayoutImmediate(content);
             GrowRowsToLabel();
+            // Hàng hai cột cao theo row cao hơn trong nó — sau khi row đã cao theo label.
+            FitPairHeights();
             LayoutRebuilder.ForceRebuildLayoutImmediate(content);
 
             var viewport = (RectTransform)scrollRect.transform;
@@ -133,14 +140,15 @@ namespace Hlight.Debug.Hub
             if (!scrollRect.verticalScrollbar) return;
             var viewport = scrollRect.viewport ? scrollRect.viewport : (RectTransform)scrollRect.transform;
             var bar = scrollRect.verticalScrollbar;
-            // Giữ track nhìn mảnh nhưng vùng bắt ngón tay đạt tối thiểu 44 px thật. Chỉ tăng RectTransform
-            // sẽ biến scrollbar thành một cột màu dày; raycastPadding cho cùng khả năng kéo mà không đổi hình.
+            // Giữ track nhìn mảnh nhưng vùng bắt ngón tay đạt tối thiểu 44 px thật (Gọn: 24 px, chuột trỏ chính xác).
+            // Chỉ tăng RectTransform sẽ biến scrollbar thành một cột màu dày; raycastPadding cho cùng khả năng kéo mà
+            // không đổi hình.
             if (bar.TryGetComponent<Graphic>(out var hitGraphic))
             {
                 var canvas = bar.GetComponentInParent<Canvas>();
                 var scale = canvas ? canvas.scaleFactor : 1f;
                 var visualWidth = ((RectTransform)bar.transform).rect.width;
-                var requiredWidth = MIN_TOUCH_PIXELS / Mathf.Max(0.01f, scale);
+                var requiredWidth = HubDensity.HitPixelsOf(density) / Mathf.Max(0.01f, scale);
                 var padding = Mathf.Max(0f, (requiredWidth - visualWidth) * 0.5f);
                 hitGraphic.raycastPadding = new Vector4(padding, 0f, padding, 0f);
             }

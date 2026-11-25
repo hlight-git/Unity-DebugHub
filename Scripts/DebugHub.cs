@@ -54,6 +54,11 @@ namespace Hlight.Debug.Hub
         private readonly long[] countsShown = { -1, -1, -1 };
         private Func<bool> triggerPerformed;
 
+        /// CanvasScaler của hub và canvas tham chiếu gốc của prefab (= mật độ Thoáng). Lấy lúc hub hiện lần đầu.
+        private CanvasScaler scaler;
+        private Vector2 comfyReference;
+        private bool densityWired;
+
         /// Ghi chú của game, hiện ở mục "Ghi chú của game" của trang Trợ giúp.
         public static List<string> Notes { get; } = new();
 
@@ -95,6 +100,7 @@ namespace Hlight.Debug.Hub
                 {
                     if (!instance.Unlocked) return;
                     if (Application.isPlaying) HubFont.Apply(instance.gameObject);
+                    instance.ApplyDensity();
                     instance.entry.Activating = true;
                     instance.repeat.Refresh();
                     return;
@@ -232,6 +238,7 @@ namespace Hlight.Debug.Hub
         private void OnDestroy()
         {
             repeat.Release();
+            if (densityWired) HubDensity.Changed -= OnDensityChanged;
             // Thoát Play không reload domain: để lại thì code EditMode tra (và thêm glyph vào) font dynamic thật.
             if (instance == this) LogText.HasGlyph = null;
         }
@@ -263,6 +270,7 @@ namespace Hlight.Debug.Hub
                 case DebugHubAction.AskPassword:
                     askingPassword = true;
                     if (Application.isPlaying) HubFont.Apply(gameObject);
+                    ApplyDensity();
                     authenticationInputField.text = string.Empty;
                     authenticationInputField.gameObject.SetActive(true);
                     StartCoroutine(FocusNextFrame(authenticationInputField));
@@ -335,6 +343,28 @@ namespace Hlight.Debug.Hub
             unlocked = true;
             HubAccess.SaveUnlocked();
             LogRecorder.Start();
+        }
+
+        /// Gọi lúc hub sắp hiện (bong bóng, ô password): lần đầu mới đọc mật độ (PlayerPrefs, SystemInfo) và nghe đổi —
+        /// máy chưa mở khoá không tốn gì. Gọi lại thì áp lại giá trị hiện tại: game đổi DebugHub.Density lúc hub ẩn vẫn ăn.
+        private void ApplyDensity()
+        {
+            if (!densityWired)
+            {
+                densityWired = true;
+                HubDensity.Changed += OnDensityChanged;
+                if (TryGetComponent(out scaler)) comfyReference = scaler.referenceResolution;
+            }
+            OnDensityChanged(HubDensity.Current);
+        }
+
+        /// Một chỗ đổi cỡ cho cả hub: canvas tham chiếu chia cho hệ số mật độ (xem HubDensity.COMPACT_SCALE) — panel,
+        /// bong bóng, nút repeat, dòng kết quả, ô password cùng nhỏ lại. Bong bóng tự dời về mép khi canvas đổi cỡ; panel
+        /// dựng lại trang đang xem (lưới 2 cột), giữ stack.
+        private void OnDensityChanged(DebugHubDensity density)
+        {
+            if (scaler) scaler.referenceResolution = comfyReference / HubDensity.ScaleOf(density);
+            panel.Density = density;
         }
 
         /// Gốc panel là cây command thẳng — không còn trang menu trung gian "Debug Hub". Các row cũ
@@ -453,6 +483,23 @@ namespace Hlight.Debug.Hub
         }
 
         public static void Remove(DebugNode node) => DebugRegistry.Remove(node);
+
+        /// Mật độ của hub: <see cref="DebugHubDensity.Compact"/> (chuột — nhỏ, lưới 2 cột, hover) hoặc
+        /// <see cref="DebugHubDensity.Comfy"/> (ngón tay — cỡ như cũ). Đọc lần đầu mới tự chọn (Editor/PC → Compact;
+        /// Android/iOS → Compact khi có chuột hoặc là máy ảo, còn lại Comfy). Gán = chọn tay: lưu PlayerPrefs
+        /// `DebugHub.Density`, áp ngay (panel đang mở dựng lại trang đang xem, giữ stack). Lệnh `hub.density` gán qua đây.
+        public static DebugHubDensity Density
+        {
+            get => HubDensity.Current;
+            set => HubDensity.Set(value);
+        }
+
+        /// Bắn sau khi mật độ đổi (không bắn khi gán lại giá trị đang dùng).
+        public static event Action<DebugHubDensity> DensityChanged
+        {
+            add => HubDensity.Changed += value;
+            remove => HubDensity.Changed -= value;
+        }
 
         /// Nút repeat: chạy lại dòng lệnh qua đúng luồng của panel — xác nhận, dòng kết quả, Dismiss, ghi
         /// lệnh cuối. Command đã mất đăng ký thì xoá bản lưu, nút tự ẩn.

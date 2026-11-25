@@ -24,9 +24,13 @@ namespace Hlight.Debug.Hub
 
         private static FpsOverlay instance;
 
+        /// Canvas tham chiếu của prefab hub (mật độ Thoáng); Gọn chia cho HubDensity.ScaleOf như hub.
+        private static readonly Vector2 ComfyReference = new(1080f, 1920f);
+
         private readonly FpsMeter meter = new();
         private RectTransform safeArea;
         private TMP_Text label;
+        private CanvasScaler scaler;
         private Rect appliedSafeArea;
 
         /// Lưu qua phiên như `hub.repeat`: đo hiệu năng thường kéo dài nhiều lần mở app.
@@ -60,10 +64,10 @@ namespace Hlight.Debug.Hub
             var canvas = root.AddComponent<Canvas>();
             canvas.renderMode = RenderMode.ScreenSpaceOverlay;
             canvas.sortingOrder = SORTING_ORDER;
-            // Cùng thước với prefab hub: chữ ô này to bằng chữ trong panel trên mọi màn hình.
+            // Cùng thước với prefab hub: chữ ô này to bằng chữ trong panel trên mọi màn hình, kể cả theo mật độ.
             var scaler = root.AddComponent<CanvasScaler>();
             scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
-            scaler.referenceResolution = new Vector2(1080f, 1920f);
+            scaler.referenceResolution = ReferenceFor(HubDensity.Current);
             scaler.matchWidthOrHeight = 0.5f;
 
             var safeArea = new GameObject("SafeArea", typeof(RectTransform)).GetComponent<RectTransform>();
@@ -98,8 +102,17 @@ namespace Hlight.Debug.Hub
             var overlay = root.AddComponent<FpsOverlay>();
             overlay.safeArea = safeArea;
             overlay.label = text;
+            overlay.scaler = scaler;
+            // Nghe ở đây, không nhờ DebugHub: ô có thể đang hiện trong phiên mà hub chưa hiện lần nào.
+            HubDensity.Changed += overlay.OnDensityChanged;
             return overlay;
         }
+
+        private static Vector2 ReferenceFor(DebugHubDensity density) => ComfyReference / HubDensity.ScaleOf(density);
+
+        private void OnDensityChanged(DebugHubDensity density) => scaler.referenceResolution = ReferenceFor(density);
+
+        private void OnDestroy() => HubDensity.Changed -= OnDensityChanged;
 
         private void Update()
         {

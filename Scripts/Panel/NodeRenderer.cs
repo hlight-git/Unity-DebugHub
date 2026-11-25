@@ -29,6 +29,17 @@ namespace Hlight.Debug.Hub
             }
         }
 
+        /// Row "hẹp": một nhãn ngắn + một chạm, không có ô nhập hay giá trị để đọc — lệnh không tham số (row chạy ngay)
+        /// và bool ghi được (switch). Trang lệnh ở mật độ Gọn xếp hai row hẹp liền nhau một hàng (panel ghép, xem
+        /// DebugHubPanel.PairNarrowRows); mọi row khác giữ cả chiều ngang. Render chỉ báo cờ ở đúng nhánh dựng ra hai
+        /// loại row này, nên node có getter ném (dòng lỗi) không bao giờ thành hẹp.
+        internal static bool IsNarrow(DebugNode node) => node switch
+        {
+            ActionNode action => action.Parameters.Length == 0 && !action.Awaitable,
+            ValueNode value => value.Declared == typeof(bool) && value.Set != null && value.Options == null,
+            _ => false,
+        };
+
         private static void RenderValue(DebugHubPanel panel, ValueNode node, Action<DebugNode, string[]> run,
             string label)
         {
@@ -83,7 +94,8 @@ namespace Hlight.Debug.Hub
                 else
                 {
                     panel.AddField(label, node.Declared, DebugValues.ToText(current), null,
-                        value => run(node, new[] { DebugValues.Literal(value) }), node.Description);
+                        value => run(node, new[] { DebugValues.Literal(value) }), node.Description,
+                        narrow: IsNarrow(node));
                 }
                 panel.AttachActions(node, current, run);
                 return;
@@ -98,9 +110,9 @@ namespace Hlight.Debug.Hub
             string label)
         {
             // Awaitable 0 tham số vẫn mở ParamsPage: không thì switch `Chờ kết quả` không tới được.
-            if (node.Parameters.Length == 0 && !node.Awaitable)
+            if (IsNarrow(node))
             {
-                panel.AddAction(label, () => run(node, Array.Empty<string>()), node.Description);
+                panel.AddAction(label, () => run(node, Array.Empty<string>()), node.Description, narrow: true);
                 return;
             }
             panel.AddNavigation(label, ParamsPage.For(node, run), node.Description);
@@ -144,7 +156,7 @@ namespace Hlight.Debug.Hub
                 }
                 if (matches.Count == 0) panel.AddText("Không có mục nào khớp trong trang này.");
                 else panel.AddPaged(matches, child => Render(panel, child, run));
-            }, live: node.Live);
+            }, live: node.Live, grid: true);
         }
 
         private static DebugPage MembersPage(ValueNode node)

@@ -101,6 +101,8 @@ Mặc định: `ActionNode` → đóng panel; `ValueNode` → ở lại; node do
 | `FolderNode` | `Inline == true` | tiêu đề + con dựng tại chỗ |
 | `TextNode` | | chữ theo `Style` |
 
+Row chạy ngay (`ActionNode` không tham số) và switch là **row hẹp**: ở mật độ Compact, trang lệnh xếp chúng 2 cột (xem **Panel › Mật độ**). `Render` chỉ báo cờ hẹp, panel ghép cặp.
+
 `FolderNode` chỉ gọi `Children` khi trang của nó đang mở. `Children` (hay bất kỳ trang nào) ném exception thì trang hiện một dòng lỗi thay vì vỡ panel; trang Live ném liên tục thì chỉ log một lần.
 
 ### `Execute`
@@ -134,6 +136,24 @@ Một panel duy nhất điều hướng theo stack. Bấm nền ngoài = đóng 
 - Tìm ở một trang command chỉ lọc nhánh đó; ở gốc là toàn registry. Không quét vào `FolderNode` động. Trang có list riêng (member, type, instance, Objects) tự lọc list của nó.
 - Danh sách dài chia trang 40 mục.
 - Giá trị hiển thị là dữ liệu của game nên được bọc `<noparse>`; description do code viết thì vẫn dùng rich text của TMP (`<size=80%>`…).
+
+### Mật độ
+
+Hai mật độ, chọn theo cách trỏ chứ không theo kích thước màn (giả lập Android trên PC có màn như điện thoại mà tester dùng chuột):
+
+| | **Compact** (Gọn — chuột) | **Comfy** (Thoáng — ngón tay) |
+|---|---|---|
+| Cỡ | cả hub nhỏ lại còn 0,6 (panel, header, row, chữ, bong bóng, nút repeat, dòng kết quả, ô password, ô FPS) | như trước khi có mật độ |
+| Trang lệnh | row hẹp liền nhau xếp 2 cột | một cột |
+| Rê chuột | row sáng lên | không (màn chạm sẽ sáng kẹt) |
+| Vùng bắt thanh cuộn | ≥ 24 px thật | ≥ 44 px thật |
+
+- Một chỗ đổi cỡ: canvas tham chiếu của CanvasScaler hub (prefab 1080×1920) chia cho hệ số (`HubDensity.COMPACT_SCALE`); mọi hằng layout tính theo đơn vị canvas nên nhỏ theo. Trần chiều rộng window chia theo cùng hệ số: window vẫn rộng bấy nhiêu pixel.
+- **Row hẹp** (`NodeRenderer.IsNarrow`): `ActionNode` chạy ngay (không tham số, không awaitable) và switch `bool` ghi được. Chỉ trang lệnh (cây Commands, trang của `FolderNode`) ghép, và không ghép kết quả tìm (nhãn là full path). Hai row hẹp **liền nhau** chung một hàng, chia đôi chiều ngang; row hẹp lẻ giữ cả hàng. Row hẹp ở Gọn là một dòng: description đi sau tên, dài thì cắt `…`, row không cao thêm.
+- Tự chọn lần đầu: Editor, PC, Mac → Compact. Android/iOS → Compact khi có chuột (`Mouse.current` khi chỉ bật Input System, không thì `Input.mousePresent`) hoặc mang dấu hiệu máy ảo: `SystemInfo.deviceModel` chứa `sdk_gphone`, `Android SDK built for`, `google_sdk`, `Emulator`, `Genymotion`, `vbox86`, `BlueStacks`, `LDPlayer`, `MuMu`, hoặc `SystemInfo.graphicsDeviceName` chứa `GeForce`, `Radeon`, `Intel`, `SwiftShader`, `llvmpipe`, `Emulator`, `Translator` (GPU của PC / vẽ bằng phần mềm). Còn lại Comfy. Chỉ là mặc định: giả lập thường đổi chuột thành chạm, đoán sai thì đổi tay.
+- Đổi tay: `hub.density` (trang chọn), hoặc code `DebugHub.Density = DebugHubDensity.Comfy;`. Lưu PlayerPrefs `DebugHub.Density` (tên giá trị); chưa chọn tay thì không lưu gì, mỗi lần mở app đoán lại. Đổi lúc panel mở: dựng lại trang đang xem, giữ stack.
+- `DebugHub.DensityChanged` bắn sau khi đổi (không bắn khi gán lại giá trị đang dùng).
+- Chưa mở hub thì không đọc gì: mật độ được hỏi lần đầu lúc bong bóng / ô password hiện (hoặc ô FPS dựng).
 
 ### `…` — thao tác trên một `ValueNode`
 

@@ -72,8 +72,26 @@ namespace Hlight.Debug.Hub
         private float searchDue;
         private Vector2 fittedCanvasSize;
         private string lastBuildError;
+        private DebugHubDensity density = DebugHubDensity.Comfy;
+
+        /// Đang dựng một trang lưới ở mật độ Gọn: Spawn đánh dấu row hẹp để PairNarrowRows ghép. Chỉ đúng trong Rebuild.
+        private bool buildingGrid;
 
         public bool IsOpen => gameObject.activeSelf;
+
+        /// Mật độ của panel. Mặc định Thoáng = đúng hình của prefab, nên panel dựng riêng (test) không đổi gì; DebugHub gán
+        /// giá trị thật (<see cref="HubDensity"/>) lúc hub hiện và mỗi lần nó đổi. Đổi lúc panel mở thì dựng lại trang đang
+        /// xem, giữ nguyên stack, từ khoá và vị trí cuộn. Cỡ chữ/dòng không đổi ở đây: DebugHub đổi CanvasScaler.
+        internal DebugHubDensity Density
+        {
+            get => density;
+            set
+            {
+                if (density == value) return;
+                density = value;
+                Refresh();
+            }
+        }
 
         internal bool TopIsFixedHeight => stack.Count > 0 && stack.Peek().Page.FixedHeight;
 
@@ -352,12 +370,16 @@ namespace Hlight.Debug.Hub
             ShowSubtitle(page.Subtitle);
             LayoutHeader(page);
 
+            // Trang nhập liệu/xác nhận không bị thay bằng kết quả command search.
+            var browsing = string.IsNullOrEmpty(query) || !page.Searchable;
+            // Kết quả tìm giữ một cột: nhãn là full path, nửa chiều ngang thì cắt mất phần nói lệnh nằm ở đâu.
+            buildingGrid = density == DebugHubDensity.Compact && page.Grid && browsing;
+
             // Chỗ duy nhất mọi trang đi qua, nên cũng là chỗ duy nhất bắt lỗi: folder của game ném (chưa load
             // level, service chưa có) thì trang hiện một dòng lỗi, không dừng giữa chừng với window sai cỡ.
             try
             {
-                // Trang nhập liệu/xác nhận không bị thay bằng kết quả command search.
-                if (string.IsNullOrEmpty(query) || !page.Searchable) page.Build?.Invoke(this);
+                if (browsing) page.Build?.Invoke(this);
                 else if (page.Search != null) page.Search(this, query);
                 lastBuildError = null;
             }
@@ -369,6 +391,8 @@ namespace Hlight.Debug.Hub
                 lastBuildError = message;
                 AddError("Trang này bị lỗi", message);
             }
+            if (buildingGrid) PairNarrowRows();
+            buildingGrid = false;
 
             FitWindowToContent();
         }

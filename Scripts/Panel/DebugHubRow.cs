@@ -25,5 +25,8 @@ namespace Hlight.Debug.Hub
 
         /// Nút `…` mở page Thao tác. Chỉ row của ValueNode bật nó.
         public Button more;
+
+        /// Row hẹp được ghép cặp ở lượt dựng này (mật độ Gọn, trang lệnh). Property: không serialize, Spawn gán lại mỗi lần.
+        internal bool Narrow { get; set; }
     }
 }

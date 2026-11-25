@@ -3,6 +3,7 @@
 ## Unreleased
 
 ### Thêm
+- Mật độ **Compact** (chuột) / **Comfy** (ngón tay). Compact: cả hub nhỏ lại còn 0,6 (một chỗ: canvas tham chiếu của CanvasScaler, ô FPS theo cùng), trang lệnh xếp lệnh chạy ngay và switch thành 2 cột, row sáng lên khi rê chuột, thanh cuộn bắt ≥ 24 px. Comfy giữ nguyên hình cũ. Tự chọn lần đầu: Editor/PC → Compact; Android/iOS → Compact khi có chuột hoặc là máy ảo (tên máy / GPU), còn lại Comfy. Đổi bằng `hub.density` hoặc `DebugHub.Density` (+ `DebugHub.DensityChanged`), lưu PlayerPrefs `DebugHub.Density`; đổi lúc panel mở thì dựng lại trang đang xem, giữ stack.
 - `view.fps`: ô FPS ở góc trên trái (trong safe area) — FPS trung bình và khung chậm nhất (ms) mỗi 0,5 s, tô xanh/vàng/đỏ theo FPS game nhắm tới. Vẫn hiện khi panel đóng hay bong bóng ẩn, không chặn chạm, nhớ qua phiên.
 
 ### Sửa

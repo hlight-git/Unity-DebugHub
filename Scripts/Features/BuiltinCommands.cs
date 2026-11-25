@@ -61,6 +61,11 @@ namespace Hlight.Debug.Hub
                 () => FpsOverlay.Enabled, v => FpsOverlay.Enabled = v);
 
             DebugHub.AddValue(this, "hub.repeat","Nút chạy lại lệnh cuối.", () => repeat.Enabled, v => repeat.Enabled = v);
+            // Enum có setter → row chọn giá trị (trang chọn có sẵn). Getter chỉ chạy khi row được dựng: máy chưa mở hub
+            // không đọc PlayerPrefs/SystemInfo.
+            DebugHub.AddValue(this, "hub.density",
+                "Mật độ: Compact = gọn cho chuột (nhỏ, lưới 2 cột), Comfy = thoáng cho ngón tay. Nhớ qua phiên.",
+                () => DebugHub.Density, v => DebugHub.Density = v);
             DebugHub.Add(this, "hub.hide", "Ẩn hub để nhìn game — gọi lại bằng lắc / gõ 4 góc.", () => { }).HidesHub();
 
             // Root page cũ có toggle "Show entry button" — không qua Visible vì đó có side effect

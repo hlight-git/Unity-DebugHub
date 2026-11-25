@@ -34,10 +34,14 @@ namespace Hlight.Debug.Hub
         /// mới đứng yên khi chuyển trang. Trang log tự tính là cố định.
         public readonly bool FixedHeight;
 
+        /// Trang lệnh: ở mật độ Gọn, các row "hẹp" liền nhau (lệnh chạy ngay, công tắc — xem NodeRenderer.IsNarrow)
+        /// xếp hai row một hàng. Thoáng và kết quả tìm (nhãn là full path) vẫn một cột.
+        public readonly bool Grid;
+
         public DebugPage(string title, Action<DebugHubPanel> build,
             Action<DebugHubPanel, string> search = null, bool searchable = true, bool live = false,
             string subtitle = null, bool showTools = false, Action<DebugHubPanel> more = null, bool isLog = false,
-            bool fixedHeight = false)
+            bool fixedHeight = false, bool grid = false)
         {
             Title = title;
             Build = build;
@@ -49,6 +53,7 @@ namespace Hlight.Debug.Hub
             More = more;
             IsLog = isLog;
             FixedHeight = fixedHeight || isLog;
+            Grid = grid;
         }
     }
 }
