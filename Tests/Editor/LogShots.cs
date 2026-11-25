@@ -73,7 +73,7 @@ namespace Hlight.Debug.Hub.Tests
             panel.Close();
             var entry = panel.transform.root.GetComponentInChildren<DebugHubEntry>(true);
             entry.Activating = true;
-            // Như trên máy: bong bóng dính mép phải, nút repeat nằm dưới entry.
+            // Như trên máy: bong bóng dính mép phải.
             var bubble = entry.GetComponent<FloatingBubble>();
             typeof(FloatingBubble).GetField("dockedEdge", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance)
                 .SetValue(bubble, FloatingBubble.Edge.Right);
@@ -81,10 +81,6 @@ namespace Hlight.Debug.Hub.Tests
             var canvas = (RectTransform)rect.parent;
             rect.anchoredPosition = new Vector2(canvas.rect.width * 0.5f - rect.rect.width * 0.5f - 24f, rect.anchoredPosition.y);
             entry.SetCounts(logs, warnings, errors);
-            // Nút repeat cạnh entry, như sau khi đã chạy một lệnh.
-            var repeat = panel.transform.root.GetComponentInChildren<RepeatButton>(true);
-            repeat.gameObject.SetActive(true);
-            repeat.Present("network.ping");
         }
 
         private static void OpenDetail(DebugHubPanel panel, bool firstError)

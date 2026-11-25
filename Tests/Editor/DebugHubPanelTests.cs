@@ -475,17 +475,21 @@ namespace Hlight.Debug.Hub.Tests
             Assert.LessOrEqual(((RectTransform)toast.transform).rect.height * phoneScale, 96f);
         }
 
+        /// Trang có tiêu đề: kính lúp và ⋯ nằm bên phải tiêu đề, cùng hàng.
         [Test]
         public void HeaderIcons_RenderAndShareTheTitleRow()
         {
-            panel.ShowFromRoot(CommandsPage.Root());
+            panel.ShowFromRoot(new DebugPage("icons", p => p.AddText("x"), (p, _) => p.AddText("x"),
+                menu: p => p.AddText("menu")));
             Canvas.ForceUpdateCanvases();
             var title = (TMP_Text)TestPanel.Field(panel, "title");
+            Assert.IsTrue(title.gameObject.activeSelf);
             var titleCorners = new Vector3[4];
             title.rectTransform.GetWorldCorners(titleCorners);
-            foreach (var name in new[] { "searchButton", "advancedButton" })
+            foreach (var name in new[] { "searchButton", "moreButton" })
             {
                 var button = (Button)TestPanel.Field(panel, name);
+                Assert.IsTrue(button.gameObject.activeSelf, name);
                 var icon = button.GetComponentInChildren<DebugHubIcon>();
                 Assert.IsNotNull(icon);
                 Assert.IsFalse(icon.raycastTarget);
@@ -495,6 +499,32 @@ namespace Hlight.Debug.Hub.Tests
                 Assert.GreaterOrEqual(corners[0].x, titleCorners[2].x);
                 Assert.AreEqual(titleCorners[0].y, corners[0].y, 1f);
             }
+        }
+
+        /// Gốc tab: ba tab thay tiêu đề, ⋯ ở bên phải tab và nằm trong hàng của tab; không còn nút công cụ, `?`, Log.
+        [Test]
+        public void TabRoot_ShowsTabsThenMoreAndClose_OnOneRow()
+        {
+            panel.ShowFromRoot(CommandsPage.Root());
+            Canvas.ForceUpdateCanvases();
+            Assert.IsFalse(((TMP_Text)TestPanel.Field(panel, "title")).gameObject.activeSelf);
+            var strip = (RectTransform)TestPanel.TabStripOf(panel).transform;
+            Assert.IsTrue(strip.gameObject.activeSelf);
+            var stripCorners = new Vector3[4];
+            strip.GetWorldCorners(stripCorners);
+            foreach (var name in new[] { "moreButton", "closeButton" })
+            {
+                var button = (Button)TestPanel.Field(panel, name);
+                Assert.IsTrue(button.gameObject.activeSelf, name);
+                var corners = new Vector3[4];
+                ((RectTransform)button.transform).GetWorldCorners(corners);
+                Assert.GreaterOrEqual(corners[0].x, stripCorners[2].x - 1f, name + " nằm bên phải tab");
+                var middle = (corners[0].y + corners[1].y) * 0.5f;
+                Assert.That(middle, Is.InRange(stripCorners[0].y, stripCorners[1].y), name + " cùng hàng với tab");
+            }
+            var buttons = ((Button)TestPanel.Field(panel, "searchButton")).transform.parent;
+            foreach (var removed in new[] { "Advanced", "Help", "Log" })
+                Assert.IsFalse(buttons.Find(removed).gameObject.activeSelf, removed + " đã thay bằng tab / ⋯");
         }
 
         [Test]
@@ -530,7 +560,7 @@ namespace Hlight.Debug.Hub.Tests
         [Test]
         public void Search_LeavesTitleVisible_AndUsesItsOwnHeaderRow()
         {
-            panel.ShowFromRoot(CommandsPage.Root());
+            panel.ShowFromRoot(CommandsPage.Folder(new[] { "info" }, "info"));
             panel.OpenSearch();
             var heading = (TMP_Text)TestPanel.Field(panel, "title");
             var input = (TMP_InputField)TestPanel.Field(panel, "searchInput");
@@ -543,6 +573,42 @@ namespace Hlight.Debug.Hub.Tests
             Assert.LessOrEqual(searchCorners[1].y, titleCorners[0].y, "search must not cover the page title");
             panel.CloseSearch();
             Assert.IsFalse(input.gameObject.activeSelf);
+        }
+
+        /// Trang Lệnh: ô tìm (nút) dưới tab, dải chip dưới nữa. Bấm ô tìm thì ô nhập thật hiện đúng chỗ đó, chip ẩn
+        /// (kết quả tìm không có mục); đóng tìm thì về như cũ.
+        [Test]
+        public void CommandPage_SearchBarOpensSearch_InPlace_UnderTheTabs()
+        {
+            panel.ShowFromRoot(CommandsPage.Root());
+            var input = (TMP_InputField)TestPanel.Field(panel, "searchInput");
+            var bar = (Button)TestPanel.Field(panel, "searchBar");
+            var rail = (ScrollRect)TestPanel.Field(panel, "rail");
+            Assert.IsTrue(bar.gameObject.activeSelf);
+            Assert.IsTrue(rail.gameObject.activeSelf);
+            Assert.IsFalse(input.gameObject.activeSelf);
+            Assert.IsFalse(TestPanel.SearchButtonOf(panel).gameObject.activeSelf, "trang Lệnh: ô tìm thay kính lúp");
+            var tabCorners = new Vector3[4];
+            var barCorners = new Vector3[4];
+            var railCorners = new Vector3[4];
+            ((RectTransform)TestPanel.TabStripOf(panel).transform).GetWorldCorners(tabCorners);
+            ((RectTransform)bar.transform).GetWorldCorners(barCorners);
+            ((RectTransform)rail.transform).GetWorldCorners(railCorners);
+            Assert.LessOrEqual(barCorners[1].y, tabCorners[0].y, "ô tìm dưới tab");
+            Assert.LessOrEqual(railCorners[1].y, barCorners[0].y, "chip dưới ô tìm");
+
+            bar.onClick.Invoke();
+
+            Assert.IsTrue(input.gameObject.activeSelf);
+            Assert.IsFalse(bar.gameObject.activeSelf);
+            Assert.IsFalse(rail.gameObject.activeSelf);
+            Assert.IsTrue(TestPanel.TabStripOf(panel).activeSelf, "tìm không che tab");
+            Assert.IsTrue(TestPanel.SearchButtonOf(panel).gameObject.activeSelf, "kính lúp để đóng ô tìm");
+
+            panel.CloseSearch();
+            Assert.IsFalse(input.gameObject.activeSelf);
+            Assert.IsTrue(bar.gameObject.activeSelf);
+            Assert.IsTrue(rail.gameObject.activeSelf);
         }
 
         [Test]

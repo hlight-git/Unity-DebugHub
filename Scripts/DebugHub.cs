@@ -32,7 +32,6 @@ namespace Hlight.Debug.Hub
         [SerializeField] private DebugHubEntry entry;
         [SerializeField] private DebugHubPanel panel;
         [FormerlySerializedAs("console")] [SerializeField] private BuiltinCommands commands;
-        [SerializeField] private RepeatButton repeat;
         [SerializeField] private TMP_InputField authenticationInputField;
         [Tooltip("Trang nội bộ của công ty: tới được một trang và trang chứa đúng chuỗi = coi như đã gõ đúng password. Android/PC kiểm lúc mở app (mở khoá ngầm, lắc để hiện bong bóng); iOS/macOS chỉ kiểm khi ô password mở.")]
         [SerializeField] private AutoUnlock autoUnlock = new();
@@ -102,14 +101,12 @@ namespace Hlight.Debug.Hub
                     if (Application.isPlaying) HubFont.Apply(instance.gameObject);
                     instance.ApplyDensity();
                     instance.entry.Activating = true;
-                    instance.repeat.Refresh();
                     return;
                 }
 
                 // Ẩn cả dòng kết quả: "ẩn hub" là để màn hình sạch (chụp ảnh level, xem UI game),
                 // chừa lại một dòng chữ nổi ở đáy thì vẫn dính vào ảnh.
                 instance.entry.Activating = false;
-                instance.repeat.gameObject.SetActive(false);
                 instance.panel.HideResult();
                 instance.panel.Close();
             }
@@ -160,7 +157,6 @@ namespace Hlight.Debug.Hub
             // Đăng ký command từ đây chứ không từ Awake của BuiltinCommands: bản trùng bị huỷ ngay trên kia thì
             // không đăng ký gì.
             commands.Initialize();
-            repeat.Initialize();
             Sending.Initialize(reporter, messenger, ShowSent);
             entry.Clicked += OpenCommandTree;
             // Kết quả dài bị cắt ở dòng nổi; toàn văn kèm stack nằm ở trang log, tại vạch của chính lần chạy
@@ -237,7 +233,6 @@ namespace Hlight.Debug.Hub
         // Bản trùng bị Destroy trong Awake chưa Initialize: `-=` handler chưa đăng ký là no-op.
         private void OnDestroy()
         {
-            repeat.Release();
             if (densityWired) HubDensity.Changed -= OnDensityChanged;
             // Thoát Play không reload domain: để lại thì code EditMode tra (và thêm glyph vào) font dynamic thật.
             if (instance == this) LogText.HasGlyph = null;
@@ -261,8 +256,7 @@ namespace Hlight.Debug.Hub
             switch (DecideAction(panel.IsOpen, entry.Activating, askingPassword, Unlocked, triggerPerformed))
             {
                 case DebugHubAction.ShowEntry:
-                    // Qua Visible chứ không set entry.Activating trực tiếp: nút repeat sống ngoài
-                    // entry, phải được refresh cùng lúc entry hiện lại.
+                    // Qua Visible chứ không set entry.Activating trực tiếp: font và mật độ phải áp trước khi entry hiện.
                     Visible = true;
                     RememberEntry(true);
                     break;
@@ -359,7 +353,7 @@ namespace Hlight.Debug.Hub
         }
 
         /// Một chỗ đổi cỡ cho cả hub: canvas tham chiếu chia cho hệ số mật độ (xem HubDensity.COMPACT_SCALE) — panel,
-        /// bong bóng, nút repeat, dòng kết quả, ô password cùng nhỏ lại. Bong bóng tự dời về mép khi canvas đổi cỡ; panel
+        /// bong bóng, dòng kết quả, ô password cùng nhỏ lại. Bong bóng tự dời về mép khi canvas đổi cỡ; panel
         /// dựng lại trang đang xem (lưới 2 cột), giữ stack.
         private void OnDensityChanged(DebugHubDensity density)
         {
@@ -367,9 +361,9 @@ namespace Hlight.Debug.Hub
             panel.Density = density;
         }
 
-        /// Gốc panel là cây command thẳng — không còn trang menu trung gian "Debug Hub". Các row cũ
-        /// của trang đó đều đã có chỗ riêng: Help ở nút "?" header, Proxima là command
-        /// console.proxima, "Show entry button" là command hub.entry (BuiltinCommands.Initialize()).
+        /// Gốc panel là tab Lệnh — không còn trang menu trung gian "Debug Hub". Các row cũ của trang đó đều đã có
+        /// chỗ riêng: Trợ giúp ở tab Công cụ và `⋯`, Proxima là command console.proxima, "Show entry button" là command
+        /// hub.entry (BuiltinCommands.Initialize()). Đóng panel giữ stack: mở lại về đúng trang đang xem.
         private void OpenCommandTree()
         {
             panel.Show(CommandsPage.Root());
@@ -381,7 +375,9 @@ namespace Hlight.Debug.Hub
             // Chặn cả khi chưa mở khoá: bấm vào dòng kết quả không được là cửa vào hub.
             if (!Unlocked) return;
             if (!panel.IsOpen) panel.Show(CommandsPage.Root());
-            if (panel.TopIsLog) panel.Replace(LogPage.Build(focusSeq));
+            // Đang ở gốc một tab (hoặc đang xem log): sang tab Log. Đang ở trang sâu hơn: chồng trang log lên, ‹ là về
+            // đúng chỗ đang làm.
+            if (panel.TopIsLog || panel.StackDepth <= 1) panel.Replace(LogPage.Build(focusSeq));
             else panel.Push(LogPage.Build(focusSeq));
         }
 
@@ -499,29 +495,6 @@ namespace Hlight.Debug.Hub
         {
             add => HubDensity.Changed += value;
             remove => HubDensity.Changed -= value;
-        }
-
-        /// Nút repeat: chạy lại dòng lệnh qua đúng luồng của panel — xác nhận, dòng kết quả, Dismiss, ghi
-        /// lệnh cuối. Command đã mất đăng ký thì xoá bản lưu, nút tự ẩn.
-        internal static void Repeat(string line)
-        {
-            if (!instance) return;
-            if (!DebugRegistry.Find(line, out var entry))
-            {
-                instance.panel.ShowResult($"Không còn command '{line}'.", true);
-                DebugRegistry.ClearLastCommand();
-                return;
-            }
-
-            var values = DebugRegistry.ArgumentsOf(line);
-            if (!entry.Node.Confirm)
-            {
-                CommandsPage.RunNow(instance.panel, entry, values);
-                return;
-            }
-            // Một chạm chạy thẳng `save.wipe` là tai nạn chờ sẵn: mở panel tới trang xác nhận.
-            instance.panel.Show(CommandsPage.Root());
-            CommandsPage.Run(instance.panel, entry, values);
         }
 
         /// Chạy coroutine chờ một awaitable. Ở trên DebugHub vì nó là MonoBehaviour sống suốt phiên —

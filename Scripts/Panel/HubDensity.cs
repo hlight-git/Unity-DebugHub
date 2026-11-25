@@ -25,7 +25,7 @@ namespace Hlight.Debug.Hub
         internal const string KEY = "DebugHub.Density";
 
         /// Hệ số cỡ của Gọn so với Thoáng, áp **một chỗ**: CanvasScaler của hub (và của ô FPS) lấy canvas tham chiếu
-        /// chia cho số này. Mọi hằng layout của panel, bong bóng, nút repeat, dòng kết quả đều tính theo đơn vị canvas
+        /// chia cho số này. Mọi hằng layout của panel, bong bóng, dòng kết quả đều tính theo đơn vị canvas
         /// nên nhỏ lại cùng tỉ lệ mà không phải sửa từng hằng — rải hệ số vào từng hằng là mỗi lần thêm UI lại quên một
         /// chỗ. Đánh đổi: chữ nhỏ cùng tỉ lệ với dòng (bản mẫu HTML co chữ ít hơn dòng); trên cửa sổ giả lập ~540×960
         /// chữ vẫn ~14–16 px, đọc tốt bằng chuột.

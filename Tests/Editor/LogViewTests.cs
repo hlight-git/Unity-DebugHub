@@ -74,17 +74,21 @@ namespace Hlight.Debug.Hub.Tests
             Assert.AreEqual(panel.MaxWindowHeight, window.rect.height, 1f);
         }
 
+        /// Gốc: tab Log và `⋯` (mục của hub). Trang log chồng lên stack (mở từ dòng kết quả lúc đang ở sâu): không có
+        /// tab, `⋯` vẫn còn vì trang log có thao tác riêng; trang không có thao tác thì không có `⋯`.
         [Test]
-        public void Header_ShowsLogOnRoot_AndMoreOnTheLogPage()
+        public void Header_ShowsLogTabOnRoot_AndMoreOnTheLogPage()
         {
-            var log = (Button)TestPanel.Field(panel, "logButton");
-            var more = (Button)TestPanel.Field(panel, "moreButton");
+            var more = TestPanel.MoreButtonOf(panel);
             panel.Show(CommandsPage.Root());
-            Assert.IsTrue(log.gameObject.activeSelf);
-            Assert.IsFalse(more.gameObject.activeSelf);
+            Assert.IsTrue(TestPanel.TabOf(panel, HubTab.Log).gameObject.activeInHierarchy);
+            Assert.IsTrue(more.gameObject.activeSelf);
+
+            panel.Push(new DebugPage("plain", p => p.AddText("plain")));
+            Assert.IsFalse(more.gameObject.activeSelf, "trang không có thao tác: không có ⋯");
 
             panel.Push(LogPage.Build());
-            Assert.IsFalse(log.gameObject.activeSelf);
+            Assert.IsFalse(TestPanel.TabStripOf(panel).activeSelf);
             Assert.IsTrue(more.gameObject.activeSelf);
         }
 

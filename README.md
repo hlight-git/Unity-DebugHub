@@ -74,10 +74,10 @@ DebugHub.Add<float, float>(this, "time.skip", "...", FastForward).Defaults("1", 
 |---|---|
 | `.Stays()` | giữ nguyên panel sau khi chạy |
 | `.HidesHub()` | ẩn cả entry, cho ảnh chụp sạch |
-| `.Confirms()` | chạy phải qua trang xác nhận (kể cả từ nút repeat) |
+| `.Confirms()` | chạy phải qua trang xác nhận (kể cả từ Gần đây) |
 | `.Reports()` / `.Silent()` | luôn / không bao giờ hiện dòng kết quả |
 | `.Defaults(params string[])` | seed tham số ban đầu, chỉ khi người dùng chưa nhập gì |
-| `.Priority(int)` | thứ tự trong cây Commands như `MenuItem`: số nhỏ lên trước (mặc định 0, âm để lên đầu) |
+| `.Priority(int)` | thứ tự trên trang Lệnh như `MenuItem`: số nhỏ lên trước (mặc định 0, âm để lên đầu) |
 
 Mặc định: `ActionNode` → đóng panel; `ValueNode` → ở lại; node do reflection sinh → ở lại.
 
@@ -126,16 +126,41 @@ DebugHub.Visible = true;    // hiện entry lại (chỉ ăn khi đã mở khoá
 
 ## Panel
 
-Một panel duy nhất điều hướng theo stack. Bấm nền ngoài = đóng (giữ stack, mở lại về đúng trang); `‹` = lùi một tầng; `×` = đóng. Gốc panel là cây command: path tách theo `.` thành cây trang (`prefs.set.int` → `Commands › prefs › set › int`).
+Một panel duy nhất điều hướng theo stack. Bấm nền ngoài hoặc `×` = đóng (giữ stack, mở lại về đúng trang); `‹` = lùi một tầng.
 
-- Entry bubble (như chat head Messenger): thả tay là bubble trôi theo đà rồi dính mép trái/phải gần điểm dừng — điểm dừng = chỗ nhấc tay + vận tốc × `momentum` (mặc định 0.18s, chỉnh ở Inspector). Thả nhẹ về mép gần, hất mạnh sang mép kia; dừng tay rồi mới nhấc thì không trôi. Kéo vào nút X ở đáy là bị hút vào, thả ra để ẩn hub.
-- Header: kính lúp (tìm), thanh điều chỉnh (công cụ/Advanced), `?` (trợ giúp) và Log — ba nút sau chỉ ở Commands gốc. Tiêu đề tự co tới 80% cỡ chữ khi hẹp chỗ.
-- Trợ giúp (`?`): ghi chú của game (`DebugHub.Notes.Add(...)`, chỉ hiện khi có), hai trang tra **Tất cả lệnh** (cùng thứ tự cây Commands, kèm kiểu tham số và mô tả; không gọi getter) và **Cú pháp address** (bấm một dòng là copy ví dụ), rồi cách mở / ẩn hub, cách đọc một dòng, header và nút nổi. Cách mở hub đọc từ chính các trigger đang gắn: trigger tự viết override `Hint` để có dòng của mình (null = không nhắc).
-- Thứ tự mỗi tầng, như `MenuItem` của Unity: `.Priority(n)` nhỏ lên trước; thư mục đứng ở priority nhỏ nhất trong nó; thư mục và lệnh xen nhau theo priority. Trùng priority thì thư mục trước, thư mục theo tên, lệnh theo thứ tự đăng ký. Kết quả tìm không theo priority. Không có đường kẻ ngăn nhóm như menu Unity.
-- Category gốc có nút sao: sao đặc = yêu thích, được đưa lên nhóm **Yêu thích** (cùng luật thứ tự ở trên), lưu PlayerPrefs.
-- Tìm ở một trang command chỉ lọc nhánh đó; ở gốc là toàn registry. Không quét vào `FolderNode` động. Trang có list riêng (member, type, instance, Objects) tự lọc list của nó.
-- Danh sách dài chia trang 40 mục.
+- Entry bubble (như chat head Messenger): thả tay là bubble trôi theo đà rồi dính mép trái/phải gần điểm dừng — điểm dừng = chỗ nhấc tay + vận tốc × `momentum` (mặc định 0.18s, chỉnh ở Inspector). Thả nhẹ về mép gần, hất mạnh sang mép kia; dừng tay rồi mới nhấc thì không trôi. Kéo vào nút X ở đáy là bị hút vào, thả ra để ẩn hub. Bấm bubble mở panel (tab Lệnh, hoặc trang đang xem lúc đóng).
+- Header ở gốc: ba tab **Lệnh / Log / Công cụ**, rồi `…` và `×`. Đổi tab = thay gốc stack; tab Lệnh nhớ chỗ đang cuộn. Mở sâu hơn gốc (trang thư mục, nhập tham số, member…) thì header là `‹` + tiêu đề như cũ, kính lúp khi trang tìm được. Tiêu đề tự co tới 80% cỡ chữ khi hẹp chỗ.
+- Tab **Log**: trang log (xem **Trang Log**), trên tab là số lỗi + cảnh báo Unity chưa xem.
+- Tab **Công cụ**: Objects, Duyệt (xem **Advanced**), Báo lỗi / Gửi message (khi có kênh, xem **Báo lỗi và message**), Trợ giúp.
+- `…` ở gốc tab: thao tác của trang đang xem (Log: Copy tất cả, Gửi qua message, Xoá), công tắc **Mật độ Gọn**, Trợ giúp. Trang sâu hơn chỉ có `…` khi trang có thao tác riêng. Thêm mục: thêm một hàm vào `HubMenu.Items`.
+- Trợ giúp: ghi chú của game (`DebugHub.Notes.Add(...)`, chỉ hiện khi có), hai trang tra **Tất cả lệnh** (cùng thứ tự cây lệnh, kèm kiểu tham số và mô tả; không gọi getter) và **Cú pháp address** (bấm một dòng là copy ví dụ), rồi cách mở / ẩn hub, cách đọc một dòng, tab và header. Cách mở hub đọc từ chính các trigger đang gắn: trigger tự viết override `Hint` để có dòng của mình (null = không nhắc).
 - Giá trị hiển thị là dữ liệu của game nên được bọc `<noparse>`; description do code viết thì vẫn dùng rich text của TMP (`<size=80%>`…).
+
+### Trang Lệnh
+
+Mọi lệnh trên một trang, không đi sâu từng tầng. Path tách theo `.` thành cây (`prefs.set.int` → `prefs › set › int`). Từ trên xuống:
+
+1. **Ô tìm** (dưới tab, ngoài vùng cuộn): bấm là mở ô tìm ngay tại đó, tìm cả registry (khớp path và mô tả, nhãn là full path, chia trang 40). Không quét vào `FolderNode` động. Kính lúp ở header đóng ô tìm.
+2. **Dải chip** (ngoài vùng cuộn): một chip mỗi mục; bấm là mở mục (nếu đang thu gọn) và cuộn tới nó. Chip của mục đang đọc (tiêu đề đã lên tới mép trên) sáng lên khi cuộn.
+3. **Gần đây** (xem dưới).
+4. Mỗi **nhóm gốc** là một mục mở sẵn: nhóm có sao lên đầu, rồi phần còn lại. Node không có dấu `.` gom vào mục **Khác**, đứng ở chỗ của node đầu tiên trong số đó.
+
+- Tiêu đề mục: chevron, tên, số lệnh, sao (nhóm gốc). Bấm tiêu đề = thu gọn / mở, nhớ theo máy (PlayerPrefs `DebugHub.CollapsedSections`, mỗi dòng một id). Sao đặc = yêu thích, lưu PlayerPrefs `DebugHub.CommandCategoryFavorites`.
+- Trong một mục: lá là row của nó (qua `NodeRenderer.Render`); thư mục tầng hai (`Cheat/Coin` của iKit.Cheat → `Cheat.Coin.…`) là **tiêu đề phụ** kèm số lệnh, con của nó dựng ngay dưới. Sâu hơn nữa (tầng ba) và `FolderNode` động vẫn là row mở trang như cây cũ; trang thư mục có kính lúp, tìm trong nhánh đó.
+- Thứ tự mỗi tầng, như `MenuItem` của Unity: `.Priority(n)` nhỏ lên trước; thư mục đứng ở priority nhỏ nhất trong nó; thư mục và lệnh xen nhau theo priority. Trùng priority thì thư mục trước, thư mục theo tên, lệnh theo thứ tự đăng ký. Kết quả tìm không theo priority. Không có đường kẻ ngăn nhóm như menu Unity.
+- Mật độ Gọn ghép row hẹp hai cột **trong từng mục**: tiêu đề mục và tiêu đề phụ cắt mạch ghép.
+- Trang dựng một lần mỗi lần mở / làm mới (không Live), không chia trang 40: mục thu gọn được và chip nhảy tới mục, mà chia trang thì chip không tới được mục ở trang sau. Danh sách khác (kết quả tìm, phần tử, method, instance) vẫn chia trang 40.
+- Trang có list riêng (member, type, instance, Objects) tự lọc list của nó.
+
+### Gần đây
+
+6 dòng lệnh khác nhau chạy gần nhất (path + đối số), mới nhất trên cùng. Mỗi dòng: icon chạy lại + `tên đối số` (value: `tên = giá trị`), dòng phụ là nhóm của lệnh. Bấm là chạy lại qua đúng luồng của panel: xác nhận (`Confirms()` → trang xác nhận), dòng kết quả, `HidesHub`; chạy xong lại lên đầu.
+
+- Luật ghi một bản cho panel, Gần đây và `Execute`: `ActionNode` chạy xong là ghi (kể cả không tham số), `ValueNode` chỉ ghi khi gán. **Không** ghi: công tắc `bool` (bật/tắt ngay trên dòng của nó), đối số là reference Unity (chạy lại ra object khác), node do reflection / `FolderNode` sinh (không có path), gửi báo lỗi / message.
+- Dòng y hệt đã có thì dời lên đầu; value chỉ một mục mỗi path (gán lần sau thay giá trị cũ).
+- Lưu PlayerPrefs `DebugHub.Recents` (path và đối số tách riêng, ghi ngay). Lệnh đang không đăng ký (owner đã huỷ, scene khác) thì mục **ẩn**, không xoá: vào lại là có lại. Số trên tiêu đề chỉ đếm mục đang hiện.
+- Chuyển từ bản cũ: lần đầu đọc, `DebugHub.LastCommand` (nút repeat) thành mục đầu rồi bị xoá, cùng cờ `DebugHub.RepeatButton`.
+- Danh sách không tự dựng lại sau mỗi lần chạy khi panel đang mở (row bên dưới không nhảy chỗ dưới ngón tay); cập nhật ở lần mở / làm mới kế tiếp.
 
 ### Mật độ
 
@@ -143,15 +168,15 @@ Hai mật độ, chọn theo cách trỏ chứ không theo kích thước màn (
 
 | | **Compact** (Gọn — chuột) | **Comfy** (Thoáng — ngón tay) |
 |---|---|---|
-| Cỡ | cả hub nhỏ lại còn 0,6 (panel, header, row, chữ, bong bóng, nút repeat, dòng kết quả, ô password, ô FPS) | như trước khi có mật độ |
+| Cỡ | cả hub nhỏ lại còn 0,6 (panel, header, row, chữ, bong bóng, dòng kết quả, ô password, ô FPS) | như trước khi có mật độ |
 | Trang lệnh | row hẹp liền nhau xếp 2 cột | một cột |
 | Rê chuột | row sáng lên | không (màn chạm sẽ sáng kẹt) |
 | Vùng bắt thanh cuộn | ≥ 24 px thật | ≥ 44 px thật |
 
 - Một chỗ đổi cỡ: canvas tham chiếu của CanvasScaler hub (prefab 1080×1920) chia cho hệ số (`HubDensity.COMPACT_SCALE`); mọi hằng layout tính theo đơn vị canvas nên nhỏ theo. Trần chiều rộng window chia theo cùng hệ số: window vẫn rộng bấy nhiêu pixel.
-- **Row hẹp** (`NodeRenderer.IsNarrow`): `ActionNode` chạy ngay (không tham số, không awaitable) và switch `bool` ghi được. Chỉ trang lệnh (cây Commands, trang của `FolderNode`) ghép, và không ghép kết quả tìm (nhãn là full path). Hai row hẹp **liền nhau** chung một hàng, chia đôi chiều ngang; row hẹp lẻ giữ cả hàng. Row hẹp ở Gọn là một dòng: description đi sau tên, dài thì cắt `…`, row không cao thêm.
+- **Row hẹp** (`NodeRenderer.IsNarrow`): `ActionNode` chạy ngay (không tham số, không awaitable) và switch `bool` ghi được. Chỉ trang lệnh (trang Lệnh — trong từng mục, trang thư mục, trang của `FolderNode`) ghép, và không ghép kết quả tìm (nhãn là full path). Hai row hẹp **liền nhau** chung một hàng, chia đôi chiều ngang; row hẹp lẻ giữ cả hàng. Row hẹp ở Gọn là một dòng: description đi sau tên, dài thì cắt `…`, row không cao thêm.
 - Tự chọn lần đầu: Editor, PC, Mac → Compact. Android/iOS → Compact khi có chuột (`Mouse.current` khi chỉ bật Input System, không thì `Input.mousePresent`) hoặc mang dấu hiệu máy ảo: `SystemInfo.deviceModel` chứa `sdk_gphone`, `Android SDK built for`, `google_sdk`, `Emulator`, `Genymotion`, `vbox86`, `BlueStacks`, `LDPlayer`, `MuMu`, hoặc `SystemInfo.graphicsDeviceName` chứa `GeForce`, `Radeon`, `Intel`, `SwiftShader`, `llvmpipe`, `Emulator`, `Translator` (GPU của PC / vẽ bằng phần mềm). Còn lại Comfy. Chỉ là mặc định: giả lập thường đổi chuột thành chạm, đoán sai thì đổi tay.
-- Đổi tay: `hub.density` (trang chọn), hoặc code `DebugHub.Density = DebugHubDensity.Comfy;`. Lưu PlayerPrefs `DebugHub.Density` (tên giá trị); chưa chọn tay thì không lưu gì, mỗi lần mở app đoán lại. Đổi lúc panel mở: dựng lại trang đang xem, giữ stack.
+- Đổi tay: `…` › **Mật độ Gọn** (công tắc), `hub.density` (trang chọn), hoặc code `DebugHub.Density = DebugHubDensity.Comfy;`. Lưu PlayerPrefs `DebugHub.Density` (tên giá trị); chưa chọn tay thì không lưu gì, mỗi lần mở app đoán lại. Đổi lúc panel mở: dựng lại trang đang xem, giữ stack.
 - `DebugHub.DensityChanged` bắn sau khi đổi (không bắn khi gán lại giá trị đang dùng).
 - Chưa mở hub thì không đọc gì: mật độ được hỏi lần đầu lúc bong bóng / ô password hiện (hoặc ô FPS dựng).
 
@@ -165,14 +190,6 @@ Hai mật độ, chọn theo cách trỏ chứ không theo kích thước màn (
 | Bỏ biến | chính biến `$ten` (trang Objects) |
 | Lưu vào `$…` | giá trị khác null; tên biến chỉ gồm chữ, số, `_` |
 
-### Nút repeat
-
-`hub.repeat` bật một nút nổi cạnh entry: icon + **tên lá của lệnh cuối**, bấm là chạy lại đúng dòng lệnh đó.
-
-- Lưu dòng lệnh (`path + args`, PlayerPrefs `DebugHub.LastCommand`). Luật ghi chỉ có một bản cho panel, `Execute` và nút repeat: `ActionNode` chạy xong là ghi (kể cả không tham số), `ValueNode` chỉ ghi khi gán. Đối số là reference Unity thì xoá bản lưu.
-- Chạy lại qua đúng luồng của panel: xác nhận (`Confirms()` → mở trang xác nhận), dòng kết quả, `HidesHub`. Command đã mất đăng ký thì báo lỗi và nút tự ẩn.
-- Ẩn khi kéo bubble, và khi hub bị ẩn.
-
 ### Ô FPS
 
 `view.fps` bật một ô nhỏ ở góc trên trái (trong safe area): `60 fps  18 ms` = FPS trung bình và khung chậm nhất trong 0,5 s vừa qua (tính bằng giờ thật, không theo `time.scale`). Con số FPS tô màu theo FPS game nhắm tới: xanh ≥ 90%, vàng ≥ 60%, đỏ dưới nữa. FPS nhắm tới: `targetFrameRate`; không đặt thì 30 trên mobile, tần số màn hình trên máy khác; desktop có `vSyncCount` thì theo vSync.
@@ -183,7 +200,7 @@ Hai mật độ, chọn theo cách trỏ chứ không theo kích thước màn (
 
 ### Dòng kết quả
 
-Log mà command in ra trong lúc chạy hiện ở dòng nổi dưới đáy (ngoài panel), chỉ với node có `ShowsResult` (mặc định = `Dismiss == Stay`, ghi đè bằng `.Reports()`/`.Silent()`). Lỗi luôn hiện. Dài quá thì cắt (không cắt giữa một tag); bấm để mở trang log tại vạch của chính lần chạy đã tạo dòng đó (dòng không do command tạo — copy, lỗi nhập — mở ở cuối log).
+Log mà command in ra trong lúc chạy hiện ở dòng nổi dưới đáy (ngoài panel), chỉ với node có `ShowsResult` (mặc định = `Dismiss == Stay`, ghi đè bằng `.Reports()`/`.Silent()`). Lỗi luôn hiện. Dài quá thì cắt (không cắt giữa một tag); bấm để mở trang log tại vạch của chính lần chạy đã tạo dòng đó (dòng không do command tạo — copy, lỗi nhập — mở ở cuối log): panel đang ở gốc một tab thì sang tab Log, đang ở trang sâu hơn thì chồng trang log lên (`‹` về chỗ đang làm).
 
 ### Font
 
@@ -194,7 +211,7 @@ Package **không mang font**. Lúc hub hiện lần đầu, `HubFont` tạo font
 
 ## Trang Log
 
-Nút Log ở header Commands gốc (kèm chấm đỏ số lỗi chưa xem). Nút nổi (entry) là ô đếm log mới chưa xem theo loại — Log / Cảnh báo / Lỗi, như IngameDebugConsole: luôn hiện ba số (số 0 mờ đi), cỡ cố định đủ cho `99+` để không lệch khỏi mép đang dính; bấm vẫn mở cây command; mở trang log là về 0. Bộ ghi (`LogRecorder`) chạy từ lúc khởi động trên máy được ghi (xem **Mở khoá**), giữ tối đa 4 MB chuỗi trong RAM, không ghi file (4 MB là ngân sách **chuỗi**: mảng ring + một `LogItem` mỗi log nằm ngoài con số đó, nên với log rất ngắn bộ nhớ thật trên máy tester có thể lên ~15–20 MB); máy không được ghi thì không đăng ký callback nào, chi phí 0. Đầu danh sách luôn nói ghi từ lúc nào và đã bỏ bao nhiêu log cũ.
+Tab Log ở header (số đỏ = lỗi + cảnh báo Unity chưa xem; đang ở tab Log thì ẩn). Nút nổi (entry) là ô đếm log mới chưa xem theo loại — Log / Cảnh báo / Lỗi, như IngameDebugConsole: luôn hiện ba số (số 0 mờ đi), cỡ cố định đủ cho `99+` để không lệch khỏi mép đang dính; bấm vẫn mở panel; mở trang log là về 0. Bộ ghi (`LogRecorder`) chạy từ lúc khởi động trên máy được ghi (xem **Mở khoá**), giữ tối đa 4 MB chuỗi trong RAM, không ghi file (4 MB là ngân sách **chuỗi**: mảng ring + một `LogItem` mỗi log nằm ngoài con số đó, nên với log rất ngắn bộ nhớ thật trên máy tester có thể lên ~15–20 MB); máy không được ghi thì không đăng ký callback nào, chi phí 0. Đầu danh sách luôn nói ghi từ lúc nào và đã bỏ bao nhiêu log cũ.
 
 - Panel giữ chiều cao tối đa cố định ở trang log và trang chi tiết, khỏi nhảy mỗi lần có log mới.
 - Chip Log / Cảnh báo / Lỗi bật tắt từng loại; số đếm là tổng, không đổi theo ô tìm. Chip Gộp (mặc định tắt) gộp log trùng (cùng loại, nội dung, stack) tại vị trí lần đầu, hàng ghi `×N`.
@@ -202,7 +219,7 @@ Nút Log ở header Commands gốc (kèm chấm đỏ số lỗi chưa xem). Nú
 - Mỗi hàng: icon theo loại (khác hình, không chỉ khác màu), 2 dòng nội dung, `HH:mm:ss.fff – nơi gọi`; hàng lỗi nền đỏ nhạt. Nơi gọi = frame đầu tiên thuộc code game (không phải engine, `Debug`, `com.hlight.logging`); stack không có frame game nào thì lấy frame đầu tiên không thuộc lớp log. Vạch `› lệnh` đánh dấu lúc chạy command; bấm dòng kết quả mở trang log đúng tại vạch đó.
 - Đang ở đáy thì bám theo log mới; cuộn lên thì hiện "N log mới".
 - Bấm hàng → trang chi tiết: nội dung đầy đủ (quá 4000 ký tự thì cắt khi hiện, Copy vẫn lấy đủ), stack từng frame (game sáng, engine mờ; kiểu đối số rút gọn, bỏ namespace), dòng phụ `HH:mm:ss.fff` (log gộp: `HH:mm:ss.fff – ×N, cuối HH:mm:ss`). Thanh **‹ Trước / Copy / Sau ›** ghim ở đáy window, ngoài vùng cuộn: Copy lấy nội dung kèm stack gốc, Trước/Sau đi qua các log của bộ lọc hiện tại.
-- `…`: Copy tất cả (theo bộ lọc, quá 500k ký tự giữ phần mới nhất), Gửi qua message (khi có Messenger, xem **Báo lỗi và message**), Xoá (ẩn mọi log tới lúc này; dòng đầu danh sách thành "đã ẩn N log, bấm để hiện lại", danh sách trống thì ghi "Đã xoá – chưa có log mới").
+- `…` ở header: Copy tất cả (theo bộ lọc, quá 500k ký tự giữ phần mới nhất), Gửi qua message (khi có Messenger, xem **Báo lỗi và message**), Xoá (ẩn mọi log tới lúc này; dòng đầu danh sách thành "đã ẩn N log, bấm để hiện lại", danh sách trống thì ghi "Đã xoá – chưa có log mới").
 - Nội dung log là dữ liệu game: vào TMP qua `<noparse>`, và mọi `</` trong dữ liệu bị chèn ký tự zero-width để không tag đóng nào thoát ra được. Ký tự font không có (`→`, emoji…) hiện thành `?` — không thì TMP bắn warning mỗi lần vẽ và warning lại thành log mới; Copy và tìm vẫn trên chuỗi gốc.
 
 ### Logcat (Android)
@@ -231,7 +248,7 @@ Chỗ cho project gửi lên API riêng: **báo lỗi** (tạo issue) và **mess
 
 1. Viết class con của `BugReporter` và/hoặc `MessageSender`.
 2. Thêm component đó vào **chính object DebugHub** (object này `DontDestroyOnLoad`; đặt trên GameObject khác trong scene đầu thì nó bị unload sau boot và row `hub.report` / `hub.message` biến mất theo).
-3. Kéo vào ô **Reporter** / **Messenger** của component DebugHub. Ô trống = không có row.
+3. Kéo vào ô **Reporter** / **Messenger** của component DebugHub. Ô trống = không có row. Row có ở nhóm `hub` của trang Lệnh và ở tab Công cụ (**Báo lỗi**, **Gửi message**).
 
 ```csharp
 public class ApiBugReporter : BugReporter
@@ -266,12 +283,12 @@ public class ApiBugReporter : BugReporter
 - `Fields()`: mọi ô của form — `Node.Value`, `Node.Choice` (danh sách lấy lúc dựng trang: người nhận, assignee), `Node.Text`. Gọi lại mỗi lần trang dựng lại: rẻ, không side effect. `Node.Choice` đọc danh sách ngay lúc dựng trang nên danh sách từ API phải được class con tải/cache sẵn (ví dụ trong `Start`/`OnEnable`) — `Fields()` tự nó không có side effect. Giá trị do class con giữ, tự quyết giữ hay xoá sau khi gửi.
 - `Send`: đọc field trước `await` đầu tiên; xoá field sau `await` thì chỉ xoá khi nó vẫn là giá trị vừa gửi (QA mở lại form gõ tiếp được trong lúc chờ). Trả chữ cho dòng kết quả (null = "Đã gửi báo lỗi." / "Đã gửi."). Ném = lỗi: hỏng ngay (validate) thì form còn mở; hỏng sau thì dòng kết quả đỏ, mở lại form vẫn còn giá trị. Phải tự có timeout.
 - Log › `…` › **Gửi qua message** chỉ hiện khi đã gán Messenger **và** bộ lọc hiện tại còn ít nhất 1 log.
-- Bấm Gửi: panel đóng, dòng kết quả "Đang gửi…" rồi kết quả. Mỗi kênh một lần gửi một lúc. Không vào nút repeat. Hub đang ẩn thì kết quả chỉ vào log.
+- Bấm Gửi: panel đóng, dòng kết quả "Đang gửi…" rồi kết quả. Mỗi kênh một lần gửi một lúc. Không vào Gần đây. Hub đang ẩn thì kết quả chỉ vào log.
 - API thêm trường: sửa payload / `Fields()` / `Send` của class con. Package chỉ đổi khi API cần thứ chỉ hub có (ảnh/video) — lúc đó thêm field vào `BugReport`, class con cũ không vỡ.
 
 ## Advanced
 
-Mở bằng nút công cụ: **Objects** (address đã ghim + biến `$`) và **Duyệt** (Assembly → Type → Instance → member).
+Ở tab Công cụ: **Objects** (address đã ghim + biến `$`) và **Duyệt** (Assembly → Type → Instance → member).
 
 ### Address
 

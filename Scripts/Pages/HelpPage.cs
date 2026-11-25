@@ -5,7 +5,7 @@ using System.Text;
 
 namespace Hlight.Debug.Hub
 {
-    /// Trang Trợ giúp (nút `?` ở Commands gốc): cách dùng hub, ghi chú của game, rồi hai trang tra cứu — cú pháp address
+    /// Trang Trợ giúp (tab Công cụ, và `⋯`): cách dùng hub, ghi chú của game, rồi hai trang tra cứu — cú pháp address
     /// và mọi lệnh. Mỗi mục là một khối chữ: cả trang vài row, không phải một row mỗi dòng (~0,9 ms/row).
     internal static class HelpPage
     {
@@ -22,14 +22,14 @@ namespace Hlight.Debug.Hub
                 if (DebugHub.Notes.Count > 0) Section(panel, "Ghi chú của game", DebugHub.Notes);
 
                 // Hai trang tra lên đầu: thứ hay mở nhất, không bắt cuộn qua cả trang chữ hướng dẫn.
-                panel.AddNavigation("Tất cả lệnh", Commands(), "Cùng thứ tự với cây Commands.",
+                panel.AddNavigation("Tất cả lệnh", Commands(), "Cùng thứ tự với trang Lệnh.",
                     DebugRegistry.All.Count.ToString());
                 panel.AddNavigation("Cú pháp address", AddressSyntax(), "Gõ ở Objects › Nhập address…; bấm một dòng để copy.");
 
                 Section(panel, "Mở / ẩn hub", openHints.Concat(new[]
                 {
                     "Kéo bong bóng vào nút X ở đáy để ẩn; gọi lại bằng các cách trên.",
-                    "Bấm nền tối ngoài panel để đóng (mở lại về đúng trang đang xem); ‹ để lùi một trang.",
+                    "Bấm nền tối ngoài panel hoặc × để đóng (mở lại về đúng trang đang xem); ‹ để lùi một trang.",
                 }));
 
                 Section(panel, "Đọc một dòng", new[]
@@ -39,16 +39,18 @@ namespace Hlight.Debug.Hub
                     "Công tắc: bật / tắt ngay.",
                     "Ô nhập: gõ rồi Enter hoặc bấm ra ngoài là ghi.",
                     "Nút …: copy giá trị, ghim vào Objects, lưu vào $biến.",
-                    "Sao ở nhóm gốc: đưa nhóm lên mục Yêu thích.",
+                    "Tiêu đề nhóm: bấm để thu gọn / mở (nhớ theo máy); sao đưa nhóm lên đầu trang Lệnh.",
                     "Dòng chữ nổi ở đáy là kết quả lệnh vừa chạy: bấm để mở trang Log tại đúng lần chạy đó.",
                 });
 
-                Section(panel, "Header và nút nổi", new[]
+                Section(panel, "Tab và header", new[]
                 {
-                    "Kính lúp: tìm trong trang đang mở; ở Commands gốc là tìm mọi lệnh.",
-                    "Log: log của phiên (kèm logcat Android, log hệ thống iOS); chấm đỏ là số lỗi chưa xem.",
-                    "Công cụ: Objects (mục đã ghim, biến $) và Duyệt (tìm type / instance rồi mở ra).",
-                    "hub.repeat: bật nút nổi chạy lại lệnh cuối.",
+                    "Lệnh: mọi lệnh trên một trang, mỗi nhóm một mục. Ô tìm ở đầu tìm mọi lệnh; dải chip nhảy tới từng mục.",
+                    "Gần đây: 6 lệnh vừa chạy (kèm tham số), bấm là chạy lại. Công tắc bật/tắt không vào đây.",
+                    "Log: log của phiên (kèm logcat Android, log hệ thống iOS); số đỏ là lỗi + cảnh báo chưa xem.",
+                    "Công cụ: Objects (mục đã ghim, biến $), Duyệt (tìm type / instance rồi mở ra), báo lỗi, gửi message.",
+                    "… ở header: thao tác của trang đang xem, mật độ Gọn / Thoáng, Trợ giúp.",
+                    "Kính lúp (trang sâu hơn): tìm trong trang đang mở.",
                     "view.fps: ô FPS ở góc trên trái (FPS trung bình, khung chậm nhất ms), vẫn hiện khi hub ẩn.",
                     "hub.density: Compact (chuột: nhỏ, lệnh và công tắc xếp 2 cột) hoặc Comfy (ngón tay: to, 1 cột).",
                 });
@@ -80,7 +82,7 @@ namespace Hlight.Debug.Hub
             }, searchable: false);
         }
 
-        /// Mọi lệnh đã đăng ký, mỗi nhóm gốc một khối, cùng thứ tự với cây Commands (CommandsPage.Rows, có priority).
+        /// Mọi lệnh đã đăng ký, mỗi nhóm gốc một khối, cùng thứ tự với cây lệnh (CommandsPage.Rows, có priority).
         /// Không gọi getter: Help là chỗ tra, giá trị đã hiện trên chính row của nó — và getter của game có thể có side effect.
         internal static DebugPage Commands()
         {
@@ -97,7 +99,7 @@ namespace Hlight.Debug.Hub
                 {
                     var entries = new List<DebugRegistry.Entry>();
                     Collect(all, row, Array.Empty<string>(), entries);
-                    // Tên nhóm mờ, như tiêu đề nhóm ở Commands gốc: khác hẳn đường dẫn lệnh in đậm bên dưới.
+                    // Tên nhóm mờ, như tiêu đề mục ở trang Lệnh: khác hẳn đường dẫn lệnh in đậm bên dưới.
                     if (row.Folder != null) panel.AddText($"<color={Palette.MUTED}><b>{row.Folder}</b></color>");
                     panel.AddText(string.Join(GAP, entries.ConvertAll(Describe)));
                 }

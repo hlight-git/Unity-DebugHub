@@ -7,7 +7,8 @@ using UnityEngine.UI;
 namespace Hlight.Debug.Hub
 {
     /// Panel duy nhất của debug hub. Nội dung do page dựng ra qua các hàm Add*; điều hướng bằng stack.
-    /// Back (nút ‹ ở header) lùi từng bước; bấm ra vùng tối bên ngoài đóng panel (stack giữ nguyên).
+    /// Đáy stack là gốc một tab (Lệnh / Log / Công cụ): header hiện ba tab; đổi tab = thay đáy stack. Mở sâu hơn thì
+    /// header là ‹ + tiêu đề; ‹ lùi từng bước; bấm ra vùng tối bên ngoài hoặc × đóng panel (stack giữ nguyên).
     ///
     /// Ngôn ngữ hình ảnh: row tối + chevron = đi sang page khác, row tối + tên accent = chạy ngay,
     /// row nền accent = hành động chính của page (một cái mỗi page), row tối + switch = bật/tắt.
@@ -32,9 +33,9 @@ namespace Hlight.Debug.Hub
 
         [Header("Log")]
         [SerializeField] private LogView logView;
-        [SerializeField] private Button logButton;
-        [Tooltip("Số lỗi chưa xem trên nút Log. Ẩn/hiện qua object cha (Badge).")]
+        [Tooltip("Số lỗi + cảnh báo chưa xem. Ẩn/hiện qua object cha (Badge), được dời sang tab Log lúc dựng header.")]
         [SerializeField] private TMP_Text logBadge;
+        [Tooltip("Nút ⋯: ở gốc tab mở trang Thêm (thao tác của trang + mục của hub), trang khác mở thao tác của trang.")]
         [SerializeField] private Button moreButton;
         [Tooltip("Hàng nút ghim đáy window, ngoài vùng cuộn (trang chi tiết log). Tắt mặc định; bật qua ShowBar.")]
         [SerializeField] private DebugHubBar footer;
@@ -42,8 +43,6 @@ namespace Hlight.Debug.Hub
         [Header("Header")]
         [SerializeField] private TMP_InputField searchInput;
         [SerializeField] private Button searchButton;
-        [SerializeField] private Button advancedButton;
-        [SerializeField] private Button helpButton;
         [SerializeField] private Button closeButton;
 
         private string query = string.Empty;
@@ -136,10 +135,8 @@ namespace Hlight.Debug.Hub
         {
             if (stack.Count == 0 || !stack.Peek().Page.Searchable) return;
             stack.Peek().SearchOpen = true;
-            searchInput.gameObject.SetActive(true);
-            LayoutHeader(stack.Peek().Page);
+            ApplyHeader(stack.Peek().Page);
             FitWindowToContent();
-            searchInput.SetTextWithoutNotify(query);
             searchInput.Select();
             searchInput.ActivateInputField();
         }
@@ -148,11 +145,10 @@ namespace Hlight.Debug.Hub
         {
             if (stack.Count > 0) stack.Peek().SearchOpen = false;
             searchInput.gameObject.SetActive(false);
-            title.gameObject.SetActive(true);
             Query = string.Empty;
             if (stack.Count > 0)
             {
-                LayoutHeader(stack.Peek().Page);
+                ApplyHeader(stack.Peek().Page);
                 FitWindowToContent();
             }
         }
@@ -173,7 +169,6 @@ namespace Hlight.Debug.Hub
                 pendingQuery = value;
                 searchDue = Time.unscaledTime + 0.12f;
             });
-            helpButton.onClick.AddListener(() => Push(HelpPage.Build()));
             if (subtitle.TryGetComponent<Button>(out var copy))
             {
                 copy.onClick.AddListener(() =>
@@ -183,12 +178,7 @@ namespace Hlight.Debug.Hub
                     ShowResult("đã copy address", false);
                 });
             }
-            advancedButton.onClick.AddListener(() => Push(AdvancedPage.Root()));
-            logButton.onClick.AddListener(() => Push(LogPage.Build()));
-            moreButton.onClick.AddListener(() =>
-            {
-                if (stack.Count > 0) stack.Peek().Page.More?.Invoke(this);
-            });
+            moreButton.onClick.AddListener(OpenMenu);
         }
 
         private void Update()
@@ -200,6 +190,9 @@ namespace Hlight.Debug.Hub
                 FitWindowToContent();
                 RestoreScroll(position);
             }
+            // Hai việc rẻ mỗi frame lúc panel mở: so một số nguyên, so vị trí cuộn. Chỉ gán khi đổi.
+            if (TabsShown) RefreshLogBadge(false);
+            UpdateRailHighlight(false);
             if (pendingQuery != null)
             {
                 if (Time.unscaledTime >= searchDue) Query = pendingQuery;
@@ -353,22 +346,7 @@ namespace Hlight.Debug.Hub
             logView.Close();
             Clear();
             var page = stack.Peek().Page;
-            var searching = page.Searchable && stack.Peek().SearchOpen;
-            searchInput.gameObject.SetActive(searching);
-            searchInput.SetTextWithoutNotify(query);
-            title.gameObject.SetActive(true);
-            title.text = page.Title;
-            backButton.gameObject.SetActive(stack.Count > 1);
-            searchButton.gameObject.SetActive(page.Searchable);
-            advancedButton.gameObject.SetActive(page.ShowTools);
-            helpButton.gameObject.SetActive(page.ShowTools);
-            logButton.gameObject.SetActive(page.ShowTools);
-            moreButton.gameObject.SetActive(page.More != null);
-            var unseen = LogRecorder.ErrorCount - LogModel.Shared.Seen[(int)LogGroup.Error];
-            logBadge.transform.parent.gameObject.SetActive(unseen > 0);
-            if (unseen > 0) logBadge.text = LogText.Badge(unseen);
-            ShowSubtitle(page.Subtitle);
-            LayoutHeader(page);
+            ApplyHeader(page);
 
             // Trang nhập liệu/xác nhận không bị thay bằng kết quả command search.
             var browsing = string.IsNullOrEmpty(query) || !page.Searchable;
@@ -393,8 +371,10 @@ namespace Hlight.Debug.Hub
             }
             if (buildingGrid) PairNarrowRows();
             buildingGrid = false;
+            SyncRail();
 
             FitWindowToContent();
+            UpdateRailHighlight(true);
         }
 
     }

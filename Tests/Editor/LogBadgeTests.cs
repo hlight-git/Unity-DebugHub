@@ -63,7 +63,37 @@ namespace Hlight.Debug.Hub.Tests
             Assert.AreEqual("1", Label("Error").text, "lỗi native không đếm");
         }
 
-        /// Mở trang log là "đã xem": quay về gốc thì chấm đỏ trên nút Log tắt.
+        /// Số trên tab Log = lỗi + cảnh báo Unity chưa xem (log thường và log native không tính).
+        [Test]
+        public void LogTabBadge_CountsErrorsAndWarnings()
+        {
+            LogRecorder.Receive("e1", null, LogType.Error);
+            LogRecorder.Receive("w1", null, LogType.Warning);
+            LogRecorder.Receive("l1", null, LogType.Log);
+            LogRecorder.ReceiveNative(System.DateTime.Now, LogType.Error, "MIUIInput", "noise", null);
+
+            panel.Show(CommandsPage.Root());
+
+            Assert.IsTrue(TestPanel.LogBadgeOf(panel).activeSelf);
+            Assert.AreEqual("2", ((TMP_Text)TestPanel.Field(panel, "logBadge")).text);
+            Assert.AreEqual(TestPanel.TabOf(panel, HubTab.Log).transform, TestPanel.LogBadgeOf(panel).transform.parent,
+                "chấm đếm nằm trên tab Log");
+        }
+
+        /// Đang ở tab Log thì không có số: đang xem rồi.
+        [Test]
+        public void LogTabBadge_HidesOnTheLogTab()
+        {
+            LogRecorder.Receive("e1", null, LogType.Error);
+            panel.Show(CommandsPage.Root());
+            Assert.IsTrue(TestPanel.LogBadgeOf(panel).activeSelf);
+
+            panel.ShowTab(HubTab.Log);
+
+            Assert.IsFalse(TestPanel.LogBadgeOf(panel).activeSelf);
+        }
+
+        /// Mở trang log là "đã xem": quay về gốc thì chấm đỏ trên tab Log tắt.
         [Test]
         public void LogButtonBadge_ClearsOnceTheLogPageWasSeen()
         {

@@ -10,8 +10,6 @@ namespace Hlight.Debug.Hub
     /// thì hub tự giữ để có description, hình thái, owner.
     internal static class DebugRegistry
     {
-        private const string LAST_KEY = "DebugHub.LastCommand";
-
         internal sealed class Entry
         {
             public string Path;          // nguyên văn lúc đăng ký, để hiển thị
@@ -47,17 +45,6 @@ namespace Hlight.Debug.Hub
                 entries.RemoveAll(entry => !entry.Alive);
                 return entries;
             }
-        }
-
-        public static string LastCommand => PlayerPrefs.GetString(LAST_KEY, string.Empty);
-
-        public static void ClearLastCommand()
-        {
-            // Đã không có thì thôi: lệnh không lưu được chạy lặp lại (Execute trong vòng lặp) không ghi đĩa mỗi lần.
-            if (!PlayerPrefs.HasKey(LAST_KEY)) return;
-            PlayerPrefs.DeleteKey(LAST_KEY);
-            PlayerPrefs.Save();
-            LastCommandChanged?.Invoke();
         }
 
         internal static T Register<T>(Object owner, string path, T node) where T : DebugNode
@@ -285,39 +272,8 @@ namespace Hlight.Debug.Hub
             return true;
         }
 
-        /// Ghi lại dòng lệnh cho nút repeat. Encode từ **giá trị đã parse sau khi chạy thành công**,
-        /// không nối thô chuỗi nhập. Giá trị nào không có biểu diễn độc lập với session (reference
-        /// Unity) thì xoá hẳn bản lưu, không để nút trỏ vào lệnh cũ.
-        internal static void RecordLastCommand(string path, DebugNode node, object[] parsed)
-        {
-            var line = new StringBuilder(path);
-            var types = node is ActionNode action
-                ? Array.ConvertAll(action.Parameters, p => p.Type)
-                : new[] { ((ValueNode)node).Declared };
-
-            for (var i = 0; i < parsed.Length; i++)
-            {
-                if (!DebugValues.TryToArgument(parsed[i], types[i], out var text))
-                {
-                    ClearLastCommand();
-                    return;
-                }
-                line.Append(' ').Append(text);
-            }
-            // Lệnh y hệt lần trước (nút repeat, Execute trong vòng lặp của game): không ghi đĩa lại, nút cũng không đổi gì.
-            var recorded = line.ToString();
-            if (recorded == LastCommand) return;
-            PlayerPrefs.SetString(LAST_KEY, recorded);
-            PlayerPrefs.Save();
-            LastCommandChanged?.Invoke();
-        }
-
-        /// Nút repeat sống ngoài panel nên không thấy được lúc nào có lệnh mới; không có event này
-        /// thì nhãn của nó đứng im tới lần bật/tắt sau.
-        internal static event Action LastCommandChanged;
-
         /// Chạy bằng một dòng lệnh: "level.goto 5" — đường của DebugHub.Execute (code game, test). Tách tham số
-        /// bằng DebugValues.SplitArguments nên quote xử lý y như ô nhập tham số và dòng lệnh nút repeat lưu.
+        /// bằng DebugValues.SplitArguments nên quote xử lý y như ô nhập tham số.
         internal static bool Execute(string line, out string message)
         {
             var values = ArgumentsOf(line);
@@ -335,9 +291,9 @@ namespace Hlight.Debug.Hub
             return RunEntry(entry, values, out message, out _);
         }
 
-        /// Một đường chạy duy nhất cho node đã đăng ký — panel, Execute và nút repeat đều qua đây nên
-        /// luật ghi lệnh cuối chỉ có một bản: ActionNode chạy xong là ghi (kể cả 0 tham số), ValueNode
-        /// chỉ ghi khi gán, đọc thì không.
+        /// Một đường chạy duy nhất cho node đã đăng ký — panel, Gần đây và Execute đều qua đây nên luật ghi vào
+        /// Gần đây chỉ có một bản: ActionNode chạy xong là ghi (kể cả 0 tham số), ValueNode chỉ ghi khi gán, đọc
+        /// thì không (xem <see cref="Record"/>).
         ///
         /// <paramref name="mark"/>: seq vạch log của chính lần chạy này (0 = không vạch). Trả ra đây chứ không đọc
         /// "vạch cuối" sau đó: lệnh khác (Execute từ code game, Await) có thể đã vạch chen vào.
@@ -361,20 +317,26 @@ namespace Hlight.Debug.Hub
             return ok;
         }
 
-        /// Tách khỏi Execute vì nút repeat phải hỏi "lệnh này là node nào" (để biết nó có
-        /// Confirms() không) mà **không** được chạy nó.
+        /// Tách khỏi Execute: hỏi "dòng lệnh này là node nào" (để biết nó có Confirms() không) mà **không** chạy nó.
         internal static bool Find(string line, out Entry found)
         {
             found = null;
             var values = ArgumentsOf(line);
-            if (values == null) return false;
+            return values != null && Find(PathOf(line), values.Length, out found);
+        }
 
-            var path = PathOf(line).ToLowerInvariant();
+        /// Node đăng ký ở path này nhận được chừng này đối số. Gần đây tra theo path và số đối số đã lưu riêng, không
+        /// tách lại một dòng lệnh.
+        internal static bool Find(string path, int argumentCount, out Entry found)
+        {
+            found = null;
+            if (string.IsNullOrEmpty(path)) return false;
+            var lookup = path.ToLowerInvariant();
             foreach (var entry in All)
             {
-                if (entry.Lookup != path) continue;
-                if (entry.Node is ActionNode action && action.Parameters.Length != values.Length) continue;
-                if (entry.Node is ValueNode && values.Length > 1) continue;
+                if (entry.Lookup != lookup) continue;
+                if (entry.Node is ActionNode action && action.Parameters.Length != argumentCount) continue;
+                if (entry.Node is ValueNode && argumentCount > 1) continue;
                 found = entry;
                 return true;
             }
@@ -400,21 +362,26 @@ namespace Hlight.Debug.Hub
             return arguments.Count > 0 ? arguments[0] : string.Empty;
         }
 
-        /// Parse lại đúng như lúc chạy (có `$var`) rồi mới mã hoá: reference thì RecordLastCommand xoá bản
-        /// lưu thay vì để nút repeat trỏ vào lệnh trước đó.
+        /// Ghi vào Gần đây. Encode từ **giá trị đã parse sau khi chạy thành công** (có `$var`), không nối thô chuỗi
+        /// nhập. Không ghi:
+        /// - công tắc bool: bật/tắt ngay trên dòng của nó, một mục Gần đây chỉ đẩy lệnh khác ra khỏi danh sách;
+        /// - đối số không có biểu diễn độc lập với phiên (reference Unity): chạy lại sẽ ra object khác hoặc lỗi.
+        /// Mục cũ giữ nguyên trong cả hai trường hợp.
         private static void Record(Entry entry, string[] values)
         {
+            if (entry.Node is ValueNode value && value.Declared == typeof(bool)) return;
             var types = entry.Node is ActionNode action
                 ? Array.ConvertAll(action.Parameters, p => p.Type)
                 : new[] { ((ValueNode)entry.Node).Declared };
-            var parsed = new object[values.Length];
+            var encoded = new StringBuilder();
             for (var i = 0; i < values.Length; i++)
             {
-                if (DebugValues.TryParse(values[i], types[i], out parsed[i], out _, allowVars: true)) continue;
-                ClearLastCommand();
-                return;
+                if (!DebugValues.TryParse(values[i], types[i], out var parsed, out _, allowVars: true)) return;
+                if (!DebugValues.TryToArgument(parsed, types[i], out var text)) return;
+                if (i > 0) encoded.Append(' ');
+                encoded.Append(text);
             }
-            RecordLastCommand(entry.Path, entry.Node, parsed);
+            Recents.Record(entry.Path, encoded.ToString(), entry.Node is ValueNode);
         }
 
         #endregion

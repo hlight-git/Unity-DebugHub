@@ -33,7 +33,7 @@ namespace Hlight.Debug.Hub
         private CanvasScaler scaler;
         private Rect appliedSafeArea;
 
-        /// Lưu qua phiên như `hub.repeat`: đo hiệu năng thường kéo dài nhiều lần mở app.
+        /// Lưu qua phiên như mật độ, bong bóng: đo hiệu năng thường kéo dài nhiều lần mở app.
         internal static bool Enabled
         {
             get => PlayerPrefs.GetInt(ENABLED_KEY) == 1;

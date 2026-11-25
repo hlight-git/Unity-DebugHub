@@ -8,10 +8,8 @@ namespace Hlight.Debug.Hub.Tests
     /// Storage của hub: đăng ký, key, owner, trùng path, và chạy bằng dòng lệnh.
     public class DebugRegistryTests
     {
-        private const string LAST_KEY = "DebugHub.LastCommand";
-
         private readonly List<DebugNode> registered = new();
-        private string lastBackup;
+        private PrefsSnapshot prefs;
         private static int takenInt;
         private static bool flag;
 
@@ -20,8 +18,7 @@ namespace Hlight.Debug.Hub.Tests
         [SetUp]
         public void SetUp()
         {
-            lastBackup = PlayerPrefs.GetString(LAST_KEY, string.Empty);
-            PlayerPrefs.DeleteKey(LAST_KEY);
+            prefs = PrefsSnapshot.CommandPage();
             registered.Clear();
             takenInt = 0;
             flag = false;
@@ -32,7 +29,7 @@ namespace Hlight.Debug.Hub.Tests
         {
             foreach (var node in registered) DebugHub.Remove(node);
             registered.Clear();
-            PlayerPrefs.SetString(LAST_KEY, lastBackup);
+            prefs.Restore();
         }
 
         /// Trang Params/Xác nhận giữ entry qua lần đóng panel: owner chết trong lúc đó thì bấm Chạy không
@@ -143,14 +140,14 @@ namespace Hlight.Debug.Hub.Tests
         }
 
         [Test]
-        public void LastCommand_RecordsWhatJustRan_QuotingArgumentsThatNeedIt()
+        public void Execute_RecordsWhatJustRan_InRecents()
         {
             Track(DebugHub.Add<int>(null, "level.goto", "d", TakeLevel));
 
             Assert.IsTrue(DebugHub.Execute("level.goto 5", out _));
 
             Assert.AreEqual(5, takenInt);
-            Assert.AreEqual("level.goto 5", DebugRegistry.LastCommand);
+            Assert.AreEqual("level.goto 5", Recents.All[0].Line);
         }
 
         [Test]
@@ -232,7 +229,7 @@ namespace Hlight.Debug.Hub.Tests
 
             Assert.IsTrue(DebugHub.Execute("level.next", out _));
 
-            Assert.AreEqual("level.next", DebugRegistry.LastCommand);
+            Assert.AreEqual("level.next", Recents.All[0].Line);
         }
 
         [Test]
@@ -244,11 +241,13 @@ namespace Hlight.Debug.Hub.Tests
 
             DebugHub.Execute("view.fps", out _);
 
-            Assert.AreEqual("level.goto 5", DebugRegistry.LastCommand);
+            Assert.AreEqual(1, Recents.All.Count);
+            Assert.AreEqual("level.goto 5", Recents.All[0].Line);
         }
 
+        /// Reference Unity không có biểu diễn độc lập với phiên: không ghi, và không đụng mục đã có.
         [Test]
-        public void Execute_WithAVariableArgument_ClearsTheStaleLastCommand()
+        public void Execute_WithAVariableArgument_IsNotRecorded()
         {
             Track(DebugHub.Add<int>(null, "level.goto", "d", TakeLevel));
             Track(DebugHub.Add<GameObject>(null, "pick.go", "d", _ => { }));
@@ -258,7 +257,8 @@ namespace Hlight.Debug.Hub.Tests
             try
             {
                 Assert.IsTrue(DebugHub.Execute("pick.go $g", out _));
-                Assert.IsEmpty(DebugRegistry.LastCommand, "reference không ghi lại được — xoá, không giữ lệnh cũ");
+                Assert.AreEqual(1, Recents.All.Count, "reference không ghi lại được");
+                Assert.AreEqual("level.goto 5", Recents.All[0].Line, "mục cũ giữ nguyên");
             }
             finally
             {

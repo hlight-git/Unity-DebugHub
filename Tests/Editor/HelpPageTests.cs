@@ -87,6 +87,19 @@ namespace Hlight.Debug.Hub.Tests
             finally { DebugHub.Remove(node); }
         }
 
+        /// Trợ giúp nói về tab, Gần đây và nút … ở header — không còn nút repeat (hub.repeat đã bỏ).
+        [Test]
+        public void Help_DescribesTabsAndRecents_NotTheRepeatButton()
+        {
+            panel.ShowFromRoot(HelpPage.Build(Array.Empty<string>()));
+            var text = Text();
+
+            StringAssert.Contains("Gần đây", text);
+            StringAssert.Contains("Công cụ", text);
+            StringAssert.Contains("… ở header", text);
+            StringAssert.DoesNotContain("hub.repeat", text);
+        }
+
         [Test]
         public void AddressSyntax_ListsCopyableExamples()
         {

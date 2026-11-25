@@ -9,7 +9,6 @@ namespace Hlight.Debug.Hub
     /// giữ nguyên để prefab không mất reference.
     public class BuiltinCommands : MonoBehaviour
     {
-        [SerializeField] private RepeatButton repeat;
         [SerializeField] private DebugHubEntry entry;
 
         /// DebugHub gọi sau khi chắc mình là bản duy nhất — xem DebugHub.Awake.
@@ -60,7 +59,6 @@ namespace Hlight.Debug.Hub
             DebugHub.AddValue(this, "view.fps", "Ô FPS ở góc trên trái: FPS trung bình và khung chậm nhất (ms) mỗi 0,5 s. Nhớ qua phiên.",
                 () => FpsOverlay.Enabled, v => FpsOverlay.Enabled = v);
 
-            DebugHub.AddValue(this, "hub.repeat","Nút chạy lại lệnh cuối.", () => repeat.Enabled, v => repeat.Enabled = v);
             // Enum có setter → row chọn giá trị (trang chọn có sẵn). Getter chỉ chạy khi row được dựng: máy chưa mở hub
             // không đọc PlayerPrefs/SystemInfo.
             DebugHub.AddValue(this, "hub.density",
@@ -69,12 +67,11 @@ namespace Hlight.Debug.Hub
             DebugHub.Add(this, "hub.hide", "Ẩn hub để nhìn game — gọi lại bằng lắc / gõ 4 góc.", () => { }).HidesHub();
 
             // Root page cũ có toggle "Show entry button" — không qua Visible vì đó có side effect
-            // đóng panel, chỉ set thẳng entry rồi Refresh() để nút repeat theo kịp. Bật/tắt cố ý nên nhớ qua phiên.
+            // đóng panel, chỉ set thẳng entry. Bật/tắt cố ý nên nhớ qua phiên.
             DebugHub.AddValue(this, "hub.entry", "Hiện/ẩn nút bấm mở hub.", () => entry.Activating, value =>
             {
                 entry.Activating = value;
                 DebugHub.RememberEntry(value);
-                repeat.Refresh();
             });
         }
 

@@ -2,7 +2,16 @@
 
 ## Unreleased
 
+### Đổi (breaking)
+- **Bỏ nút repeat** (`hub.repeat`, `RepeatButton`, PlayerPrefs `DebugHub.RepeatButton`) — thay bằng mục **Gần đây** của trang Lệnh. `DebugRegistry.LastCommand` / `ClearLastCommand` / `LastCommandChanged` bỏ theo. Lệnh cuối đã lưu (`DebugHub.LastCommand`) thành mục đầu của Gần đây ở lần đọc đầu rồi bị xoá. Prefab: bỏ object `RepeatButton`.
+- Header ở gốc thành ba tab **Lệnh / Log / Công cụ** + `…` + `×`; bỏ nút công cụ, `?` và Log (prefab: ba nút đó tắt sẵn). `DebugPage`: `showTools` / `More` thay bằng `tab` / `Menu`.
+
 ### Thêm
+- Trang **Lệnh** phẳng: ô tìm và dải chip (nhảy tới mục, sáng theo mục đang đọc) ngoài vùng cuộn; mục Gần đây; mỗi nhóm gốc một mục mở sẵn (nhóm có sao lên đầu, node không có nhóm vào mục Khác), thu gọn được, nhớ theo máy (`DebugHub.CollapsedSections`); thư mục tầng hai là tiêu đề phụ dựng tại chỗ, sâu hơn vẫn là trang riêng. Lưới 2 cột của Gọn ghép trong từng mục.
+- **Gần đây**: 6 dòng lệnh khác nhau vừa chạy (kèm đối số), bấm là chạy lại qua đúng luồng của panel. Luật ghi như nút repeat cũ, thêm: công tắc `bool` không ghi, value chỉ một mục mỗi path, đối số reference không ghi (không còn xoá mục cũ). Lệnh chưa đăng ký thì mục ẩn, không xoá. Lưu `DebugHub.Recents`.
+- Tab **Công cụ**: Objects, Duyệt, Báo lỗi / Gửi message (khi có kênh), Trợ giúp. Tab **Log** mang số lỗi + cảnh báo chưa xem (trước chỉ đếm lỗi).
+- `…` ở gốc tab: thao tác của trang (Log: Copy tất cả, Gửi qua message, Xoá), công tắc Mật độ Gọn, Trợ giúp.
+- Bấm dòng kết quả lúc panel ở gốc một tab: sang tab Log thay vì chồng thêm một tầng.
 - Mật độ **Compact** (chuột) / **Comfy** (ngón tay). Compact: cả hub nhỏ lại còn 0,6 (một chỗ: canvas tham chiếu của CanvasScaler, ô FPS theo cùng), trang lệnh xếp lệnh chạy ngay và switch thành 2 cột, row sáng lên khi rê chuột, thanh cuộn bắt ≥ 24 px. Comfy giữ nguyên hình cũ. Tự chọn lần đầu: Editor/PC → Compact; Android/iOS → Compact khi có chuột hoặc là máy ảo (tên máy / GPU), còn lại Comfy. Đổi bằng `hub.density` hoặc `DebugHub.Density` (+ `DebugHub.DensityChanged`), lưu PlayerPrefs `DebugHub.Density`; đổi lúc panel mở thì dựng lại trang đang xem, giữ stack.
 - `view.fps`: ô FPS ở góc trên trái (trong safe area) — FPS trung bình và khung chậm nhất (ms) mỗi 0,5 s, tô xanh/vàng/đỏ theo FPS game nhắm tới. Vẫn hiện khi panel đóng hay bong bóng ẩn, không chặn chạm, nhớ qua phiên.
 

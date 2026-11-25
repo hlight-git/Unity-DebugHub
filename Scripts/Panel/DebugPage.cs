@@ -21,11 +21,13 @@ namespace Hlight.Debug.Hub
         /// dòng này nói mình đang ở đâu; bấm vào là copy.
         public readonly string Subtitle;
 
-        /// Hiện nút công cụ (Advanced), `?` và Log ở header — chỉ Commands gốc.
-        public readonly bool ShowTools;
+        /// Trang gốc của một tab (Lệnh / Log / Công cụ). Nằm ở đáy stack thì header hiện ba tab thay cho tiêu đề;
+        /// mở sâu hơn (hoặc trang được đẩy lên stack như trang log mở từ dòng kết quả) thì header như mọi trang khác.
+        public readonly HubTab? Tab;
 
-        /// Nút `…` ở header mở thao tác của cả trang. null = ẩn.
-        public readonly Action<DebugHubPanel> More;
+        /// Thao tác của cả trang, dựng vào trang `⋯` (Log: Copy tất cả, Gửi qua message, Xoá). Ở gốc tab, `⋯` luôn có
+        /// (thêm mục của hub, xem HubMenu); trang khác chỉ có `⋯` khi có cái này.
+        public readonly Action<DebugHubPanel> Menu;
 
         /// Trang log: panel cao tối đa cố định (không co theo nội dung), chừa chỗ thanh lọc dưới header.
         public readonly bool IsLog;
@@ -38,10 +40,14 @@ namespace Hlight.Debug.Hub
         /// xếp hai row một hàng. Thoáng và kết quả tìm (nhãn là full path) vẫn một cột.
         public readonly bool Grid;
 
+        /// Header có ô tìm (bấm là mở tìm) và dải chip nhảy tới từng mục (DebugHubPanel.AddSection) thay cho kính lúp:
+        /// trang Lệnh. Cả hai nằm ngoài vùng cuộn nên luôn thấy.
+        public readonly bool CommandBar;
+
         public DebugPage(string title, Action<DebugHubPanel> build,
             Action<DebugHubPanel, string> search = null, bool searchable = true, bool live = false,
-            string subtitle = null, bool showTools = false, Action<DebugHubPanel> more = null, bool isLog = false,
-            bool fixedHeight = false, bool grid = false)
+            string subtitle = null, HubTab? tab = null, Action<DebugHubPanel> menu = null, bool isLog = false,
+            bool fixedHeight = false, bool grid = false, bool commandBar = false)
         {
             Title = title;
             Build = build;
@@ -49,11 +55,12 @@ namespace Hlight.Debug.Hub
             Searchable = searchable && search != null;
             Live = live;
             Subtitle = subtitle;
-            ShowTools = showTools;
-            More = more;
+            Tab = tab;
+            Menu = menu;
             IsLog = isLog;
             FixedHeight = fixedHeight || isLog;
             Grid = grid;
+            CommandBar = commandBar;
         }
     }
 }

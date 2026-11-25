@@ -88,16 +88,107 @@ namespace Hlight.Debug.Hub.Tests
 
         public static GameObject ToastOf(DebugHubPanel panel) => ((DebugHubToast)Field("toast").GetValue(panel)).gameObject;
 
-        public static RepeatButton BuildRepeatButton()
+        /// Nút `⋯` ở header.
+        public static Button MoreButtonOf(DebugHubPanel panel) => (Button)Field("moreButton").GetValue(panel);
+
+        /// Nút của một tab (dựng bằng code lúc panel dựng trang đầu tiên).
+        public static Button TabOf(DebugHubPanel panel, HubTab tab) => ((Button[])Field("tabs").GetValue(panel))[(int)tab];
+
+        /// Dải tab ở header (cha của ba nút tab).
+        public static GameObject TabStripOf(DebugHubPanel panel) => ((RectTransform)Field("tabStrip").GetValue(panel)).gameObject;
+
+        /// Chấm đếm lỗi + cảnh báo trên tab Log.
+        public static GameObject LogBadgeOf(DebugHubPanel panel) => ((TMPro.TMP_Text)Field("logBadge").GetValue(panel)).transform.parent.gameObject;
+
+        /// Nhãn tiêu đề một mục của trang Lệnh, đúng như DebugHubPanel.AddSection dựng.
+        public static string SectionHeader(string title) => $"<color={Palette.MUTED}><b>{title}</b></color>";
+
+        /// Row tiêu đề của mục mang tên này.
+        public static DebugHubRow SectionHeaderRow(DebugHubPanel panel, string title)
         {
-            var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(PREFAB_PATH);
-            var instance = Object.Instantiate(prefab);
-            return instance.GetComponentInChildren<RepeatButton>(true);
+            var header = SectionHeader(title);
+            foreach (var row in Rows(panel))
+                if (row && row.label && row.label.text == header) return row;
+            Assert.Fail($"không có mục \"{title}\"");
+            return null;
         }
+
+        /// Row nằm trong một mục: sau tiêu đề của nó, trước tiêu đề mục kế tiếp. Trang Lệnh phẳng có lệnh của mọi nhóm
+        /// (kể cả của test khác còn đăng ký): tìm trong đúng mục thì không bấm nhầm.
+        public static List<DebugHubRow> SectionRows(DebugHubPanel panel, string title)
+        {
+            var header = SectionHeader(title);
+            var rows = new List<DebugHubRow>();
+            var inside = false;
+            foreach (var row in Rows(panel))
+            {
+                if (!row || !row.label) continue;
+                var label = row.label.text;
+                if (label == header) { inside = true; continue; }
+                if (!inside) continue;
+                if (IsSectionHeader(label)) break;
+                rows.Add(row);
+            }
+            return rows;
+        }
+
+        public static List<string> SectionLabels(DebugHubPanel panel, string title) =>
+            SectionRows(panel, title).ConvertAll(row => row.label.text);
+
+        public static void ClickRowInSection(DebugHubPanel panel, string title, string fragment)
+        {
+            foreach (var row in SectionRows(panel, title))
+            {
+                if (!Plain(row.label.text).Contains(fragment) || !row.button) continue;
+                row.button.onClick.Invoke();
+                return;
+            }
+            Assert.Fail($"mục \"{title}\" không có row nào chứa \"{fragment}\"");
+        }
+
+        /// Nhãn bỏ vỏ `<noparse>` của dữ liệu đã Escape (đối số ở dòng Gần đây): so trên chữ nhìn thấy.
+        public static string Plain(string label) => label.Replace("<noparse>", string.Empty).Replace("</noparse>", string.Empty);
+
+        private static bool IsSectionHeader(string label) =>
+            label.StartsWith($"<color={Palette.MUTED}><b>") && label.EndsWith("</b></color>") && !label.Contains("<size");
 
         private static FieldInfo Field(string name)
         {
             return typeof(DebugHubPanel).GetField(name, BindingFlags.Instance | BindingFlags.NonPublic);
         }
+    }
+
+    /// Giữ PlayerPrefs của máy dev qua test: chụp các khoá (chuỗi) lúc SetUp, trả lại đúng như cũ lúc TearDown — kể cả
+    /// "chưa có khoá". Gần đây có cache trong RAM nên trả xong thì bỏ cache.
+    internal sealed class PrefsSnapshot
+    {
+        private readonly List<(string Key, bool Had, string Value)> saved = new();
+
+        public PrefsSnapshot(params string[] keys)
+        {
+            foreach (var key in keys) saved.Add((key, PlayerPrefs.HasKey(key), PlayerPrefs.GetString(key, string.Empty)));
+        }
+
+        /// Xoá hết các khoá đã chụp: test bắt đầu từ máy sạch.
+        public PrefsSnapshot Clear()
+        {
+            foreach (var (key, _, _) in saved) PlayerPrefs.DeleteKey(key);
+            Recents.Unload();
+            return this;
+        }
+
+        public void Restore()
+        {
+            foreach (var (key, had, value) in saved)
+            {
+                if (had) PlayerPrefs.SetString(key, value);
+                else PlayerPrefs.DeleteKey(key);
+            }
+            Recents.Unload();
+        }
+
+        /// Các khoá trang Lệnh ghi: Gần đây (và khoá cũ của nút repeat), mục thu gọn, nhóm yêu thích.
+        public static PrefsSnapshot CommandPage() => new PrefsSnapshot(Recents.KEY, Recents.LEGACY_KEY,
+            CollapsedSections.KEY, "DebugHub.CommandCategoryFavorites").Clear();
     }
 }

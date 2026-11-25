@@ -3,22 +3,58 @@ using System.Collections.Generic;
 
 namespace Hlight.Debug.Hub
 {
-    /// Page Commands: cây page dựng từ path của node trong <see cref="DebugRegistry"/>. Mỗi dấu '.'
-    /// là một tầng (prefs.set.int -> prefs › set › int) nên không còn khái niệm "category" đặc biệt,
-    /// chỉ có thư mục và lá; node không có dấu '.' nằm ngay ở tầng đầu.
+    /// Trang Lệnh (gốc tab Lệnh): mọi lệnh trên một trang phẳng, không đi sâu từng tầng. Từ trên xuống: Gần đây, rồi
+    /// mỗi nhóm gốc là một mục mở sẵn (nhóm có sao lên đầu). Path tách theo '.' thành cây (prefs.set.int ->
+    /// prefs › set › int): nhóm gốc là mục, thư mục tầng hai là tiêu đề phụ dựng tại chỗ, sâu hơn nữa vẫn là row mở trang
+    /// (<see cref="Folder"/>) như trước. Node không có dấu '.' gom vào mục Khác.
     ///
     /// Page dựng từ **prefix**, không giữ sẵn danh sách: panel giữ stack khi đóng nên page sống rất
     /// lâu, giữ danh sách thì mở lại có thể dựng row cho node đã rụng (owner bị Destroy).
+    ///
+    /// Không chia trang 40 mục ở đây: mục thu gọn được và chip nhảy tới mục, mà chia trang thì chip không tới được mục
+    /// nằm ở trang sau. Trang dựng một lần mỗi lần mở / làm mới (không Live). Kết quả tìm vẫn chia trang 40.
     internal static class CommandsPage
     {
-        public static DebugPage Root() => Folder(Array.Empty<string>(), "Commands");
+        /// Id của mục Gần đây và mục gom node không có nhóm. Bắt đầu bằng `#` để không trùng tên một nhóm lệnh.
+        internal const string RECENT_SECTION = "#recent";
+        internal const string LOOSE_SECTION = "#loose";
 
+        public static DebugPage Root()
+        {
+            return new DebugPage("Lệnh", BuildRoot, (panel, query) => SearchFolder(panel, query, Array.Empty<string>()),
+                tab: HubTab.Commands, grid: true, commandBar: true);
+        }
+
+        /// Trang của một thư mục sâu hơn tầng dựng tại chỗ (từ tầng ba), hoặc mở thẳng từ code.
         internal static DebugPage Folder(string[] prefix, string title)
         {
             return new DebugPage(title, panel => BuildFolder(panel, prefix),
                 (panel, query) => SearchFolder(panel, query, prefix),
-                subtitle: prefix.Length == 0 ? null : "Commands › " + string.Join(" › ", prefix),
-                showTools: prefix.Length == 0, grid: true);
+                subtitle: "Lệnh › " + string.Join(" › ", prefix), grid: true);
+        }
+
+        /// Một mục của trang Lệnh: tiêu đề thu gọn được (DebugHubPanel.AddSection) + các row bên trong. Trang Lệnh là
+        /// danh sách các mục này (<see cref="Sections"/>): thêm một loại mục (vd. Đã ghim) = chèn một Section vào đó.
+        internal sealed class Section
+        {
+            /// Khoá nhớ trạng thái thu gọn và chip trên dải nhảy. Nhóm lệnh: tên nhóm.
+            public readonly string Id;
+            public readonly string Title;
+            public readonly int Count;
+
+            /// null = không có sao (Gần đây, Khác); true/false = nhóm lệnh đang/không yêu thích.
+            public readonly bool? Favorite;
+
+            public readonly Action<DebugHubPanel> Build;
+
+            public Section(string id, string title, int count, bool? favorite, Action<DebugHubPanel> build)
+            {
+                Id = id;
+                Title = title;
+                Count = count;
+                Favorite = favorite;
+                Build = build;
+            }
         }
 
         /// Một dòng ở một tầng của cây: thư mục (Folder, Count) hoặc lá (Entry).
@@ -68,6 +104,116 @@ namespace Hlight.Debug.Hub
             return rows;
         }
 
+        /// Các mục của trang Lệnh, đúng thứ tự hiện: Gần đây, nhóm có sao, rồi phần còn lại theo luật của
+        /// <see cref="Rows"/>; node không có nhóm gom một mục Khác, đứng ở chỗ của node đầu tiên trong số đó.
+        internal static List<Section> Sections()
+        {
+            var rows = Rows(DebugRegistry.All, Array.Empty<string>());
+            var sections = new List<Section> { RecentSection() };
+
+            var favorites = new HashSet<string>(CommandCategoryFavorites.All, StringComparer.OrdinalIgnoreCase);
+            foreach (var row in rows)
+                if (row.Folder != null && favorites.Contains(row.Folder)) sections.Add(CategorySection(row, true));
+
+            var loose = LeavesOf(rows);
+            var looseAdded = false;
+            foreach (var row in rows)
+            {
+                if (row.Folder != null)
+                {
+                    if (!favorites.Contains(row.Folder)) sections.Add(CategorySection(row, false));
+                    continue;
+                }
+                if (looseAdded) continue;
+                looseAdded = true;
+                sections.Add(new Section(LOOSE_SECTION, "Khác", loose.Count, null, panel =>
+                {
+                    foreach (var entry in loose) Render(panel, entry, LabelOf(entry, loose));
+                }));
+            }
+            return sections;
+        }
+
+        private static void BuildRoot(DebugHubPanel panel)
+        {
+            var sections = Sections();
+            foreach (var section in sections) AddSection(panel, section);
+            if (sections.Count == 1) panel.AddText("Chưa có command nào.");
+        }
+
+        /// Tiêu đề của mục rồi, nếu mục đang mở, các row của nó. Sao đổi nhóm yêu thích rồi dựng lại trang.
+        internal static void AddSection(DebugHubPanel panel, Section section)
+        {
+            Action toggleFavorite = null;
+            if (section.Favorite != null)
+            {
+                toggleFavorite = () =>
+                {
+                    CommandCategoryFavorites.Toggle(section.Title);
+                    panel.Refresh();
+                };
+            }
+            if (panel.AddSection(section.Id, section.Title, section.Count, section.Favorite, toggleFavorite))
+                section.Build(panel);
+        }
+
+        /// Gần đây: chỉ mục mà lệnh đang đăng ký (mục còn lại ẩn, không xoá — vào lại scene là có lại).
+        private static Section RecentSection()
+        {
+            var recents = Recents.Available();
+            return new Section(RECENT_SECTION, "Gần đây", recents.Count, null, panel =>
+            {
+                if (recents.Count == 0)
+                {
+                    panel.AddText(Palette.Wrap("Lệnh đã chạy sẽ hiện ở đây.", TextStyle.Note));
+                    return;
+                }
+                foreach (var (item, entry) in recents) AddRecent(panel, item, entry);
+            });
+        }
+
+        /// Icon chạy lại + `tên đối số` (value: `tên = giá trị`), dòng phụ là nhóm của lệnh. Chạy lại qua đúng luồng của
+        /// trang Lệnh: trang xác nhận, dòng kết quả, Dismiss — và lại lên đầu Gần đây.
+        private static void AddRecent(DebugHubPanel panel, Recents.Item item, DebugRegistry.Entry entry)
+        {
+            var name = LastSegment(entry);
+            // Đối số là chữ người dùng gõ: qua Escape.
+            var arguments = LogText.Escape(item.Arguments);
+            var label = item.Arguments.Length == 0 ? name
+                : entry.Node is ValueNode ? $"{name} = {arguments}"
+                : $"{name} {arguments}";
+            var segments = Segments(entry);
+            var group = segments.Length > 1 ? string.Join(" › ", segments, 0, segments.Length - 1) : null;
+            panel.AddRecent(label, () => Run(panel, entry, item.Values()), group);
+        }
+
+        private static Section CategorySection(Row row, bool favorite)
+        {
+            var category = row.Folder;
+            return new Section(category, category, row.Count, favorite, panel => BuildCategory(panel, category));
+        }
+
+        /// Một nhóm gốc dựng tại chỗ: lá là row của nó, thư mục con là tiêu đề phụ + con của nó. Một tầng thôi: thư mục
+        /// sâu hơn là row mở trang như cây cũ.
+        private static void BuildCategory(DebugHubPanel panel, string category)
+        {
+            var all = DebugRegistry.All;
+            var prefix = new[] { category };
+            var rows = Rows(all, prefix);
+            var leaves = LeavesOf(rows);
+            foreach (var row in rows)
+            {
+                if (row.Entry != null)
+                {
+                    Render(panel, row.Entry, LabelOf(row.Entry, leaves));
+                    continue;
+                }
+                var inner = Concat(prefix, row.Folder);
+                panel.AddSubheader(row.Folder, row.Count);
+                AddRows(panel, Rows(all, inner), inner);
+            }
+        }
+
         private static void BuildFolder(DebugHubPanel panel, string[] prefix)
         {
             var rows = Rows(DebugRegistry.All, prefix);
@@ -76,44 +222,30 @@ namespace Hlight.Debug.Hub
                 panel.AddText("Chưa có command nào.");
                 return;
             }
-
-            var leaves = rows.FindAll(row => row.Entry != null).ConvertAll(row => row.Entry);
-            if (prefix.Length > 0)
-            {
-                foreach (var row in rows) AddRow(panel, row, prefix, leaves, false);
-                return;
-            }
-
-            // Gốc: nhóm Yêu thích lên đầu, cùng một luật thứ tự với phần còn lại.
-            var favorites = new HashSet<string>(CommandCategoryFavorites.All, StringComparer.OrdinalIgnoreCase);
-            bool IsFavorite(Row row) => row.Folder != null && favorites.Contains(row.Folder);
-            var favoriteCount = rows.FindAll(IsFavorite).Count;
-            if (favoriteCount > 0) panel.AddText($"<color={Palette.FAVORITE}><b>Yêu thích</b></color>");
-            foreach (var row in rows)
-                if (IsFavorite(row)) AddRow(panel, row, prefix, leaves, true);
-            if (favoriteCount > 0 && favoriteCount < rows.Count) panel.AddText($"<color={Palette.MUTED}><b>Tất cả</b></color>");
-            foreach (var row in rows)
-                if (!IsFavorite(row)) AddRow(panel, row, prefix, leaves, false);
+            AddRows(panel, rows, prefix);
         }
 
-        private static void AddRow(DebugHubPanel panel, Row row, string[] prefix, List<DebugRegistry.Entry> leaves, bool favorite)
+        /// Một tầng của cây kiểu trang thư mục: lá là row của nó, thư mục là row mở trang.
+        private static void AddRows(DebugHubPanel panel, List<Row> rows, string[] prefix)
         {
-            if (row.Entry != null)
+            var leaves = LeavesOf(rows);
+            foreach (var row in rows)
             {
-                var entry = row.Entry;
-                NodeRenderer.Render(panel, entry.Node, (node, values) => Dispatch(panel, entry, node, values),
-                    LabelOf(entry, leaves));
-                return;
+                if (row.Entry != null) Render(panel, row.Entry, LabelOf(row.Entry, leaves));
+                else panel.AddNavigation(row.Folder, Folder(Concat(prefix, row.Folder), row.Folder), null, row.Count.ToString());
             }
-            if (prefix.Length == 0)
-            {
-                AddRootCategory(panel, row.Folder, row.Count, favorite);
-                return;
-            }
-            panel.AddNavigation(row.Folder, Folder(Concat(prefix, row.Folder), row.Folder), null, row.Count.ToString());
         }
 
-        /// Chỉ tìm trong nhánh đang mở. Không gọi Children của folder động khi tìm registry.
+        private static List<DebugRegistry.Entry> LeavesOf(List<Row> rows) =>
+            rows.FindAll(row => row.Entry != null).ConvertAll(row => row.Entry);
+
+        /// Row của một lệnh đã đăng ký, qua NodeRenderer như mọi row. Tab Công cụ dùng lại cho hub.report / hub.message.
+        internal static void Render(DebugHubPanel panel, DebugRegistry.Entry entry, string label)
+        {
+            NodeRenderer.Render(panel, entry.Node, (node, values) => Dispatch(panel, entry, node, values), label);
+        }
+
+        /// Chỉ tìm trong nhánh đang mở (ở trang Lệnh là cả registry). Không gọi Children của folder động khi tìm.
         private static void SearchFolder(DebugHubPanel panel, string query, string[] prefix)
         {
             var matches = new List<DebugRegistry.Entry>();
@@ -123,27 +255,10 @@ namespace Hlight.Debug.Hub
             }
             if (matches.Count == 0) { panel.AddText("Không có command nào khớp."); return; }
 
-            panel.AddPaged(matches, match =>
-            {
-                var entry = match;
-                // Full path qua tham số label của Render, KHÔNG ghi vào entry.Node.Label: node đó
-                // còn sống ở ParamsPage/confirm-page kế tiếp (title = node.Label) — ghi đè ở đây sẽ
-                // rò rỉ full path vào tiêu đề trang sau, mất luôn tên lá.
-                NodeRenderer.Render(panel, entry.Node, (node, values) => Dispatch(panel, entry, node, values),
-                    entry.Path);
-            });
-        }
-
-        private static void AddRootCategory(DebugHubPanel panel, string category, int count, bool favorite)
-        {
-            panel.AddNavigation(category, Folder(new[] { category }, category), null, count.ToString());
-            // Đặc/rỗng chứ không chỉ khác màu: phân biệt được cả khi không nhìn ra màu.
-            panel.AttachTrailingAction(favorite ? DebugHubIcon.Symbol.StarFilled : DebugHubIcon.Symbol.Star,
-                Palette.ToColor(favorite ? Palette.FAVORITE : Palette.MUTED), () =>
-                {
-                    CommandCategoryFavorites.Toggle(category);
-                    panel.Refresh();
-                });
+            // Full path qua tham số label của Render, KHÔNG ghi vào entry.Node.Label: node đó còn sống ở
+            // ParamsPage/confirm-page kế tiếp (title = node.Label) — ghi đè ở đây sẽ rò rỉ full path vào tiêu đề
+            // trang sau, mất luôn tên lá.
+            panel.AddPaged(matches, match => Render(panel, match, match.Path));
         }
 
         /// Callback của một leaf đi xuống **cả cây con** của nó: mở một FolderNode do game đăng ký rồi
@@ -157,7 +272,7 @@ namespace Hlight.Debug.Hub
                 return;
             }
 
-            // Node con do game dựng trong AddFolder: không có path nên không vào LastCommand và không
+            // Node con do game dựng trong AddFolder: không có path nên không vào Gần đây và không
             // có gì để echo ngoài log của chính nó.
             NodeRenderer.RunInspect(panel, node, values);
         }
@@ -214,8 +329,8 @@ namespace Hlight.Debug.Hub
 
         #region Label
 
-        /// Tên hiện trên row: segment cuối (full path ở trang Search đi qua tham số label của
-        /// NodeRenderer.Render trực tiếp bằng entry.Path — xem SearchAll, không qua đây). Overload
+        /// Tên hiện trên row: segment cuối (full path ở kết quả tìm đi qua tham số label của
+        /// NodeRenderer.Render trực tiếp bằng entry.Path — xem SearchFolder, không qua đây). Overload
         /// trùng path trong cùng một thư mục thì thêm số tham số, không thì hai row giống nhau y hệt.
         /// Description do panel format, không cắt: ParamsPage/ActionsPage đọc lại nguyên văn node.Description,
         /// row dài thì tự wrap (GrowRowsToLabel lo phần cao).

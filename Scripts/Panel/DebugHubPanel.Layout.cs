@@ -33,12 +33,16 @@ namespace Hlight.Debug.Hub
             }
         }
 
+        /// Từ trên xuống: hàng tiêu đề (hoặc ba tab ở gốc) + nút; dòng address; ô tìm (trang Lệnh: luôn có, là nút mở tìm
+        /// khi chưa tìm); dải chip (trang Lệnh, khi không tìm).
         private void LayoutHeader(DebugPage page)
         {
             var header = (RectTransform)title.transform.parent;
             var hasSubtitle = !string.IsNullOrEmpty(page.Subtitle);
             var searching = page.Searchable && stack.Peek().SearchOpen;
-            var height = HEADER_HEIGHT + (hasSubtitle ? SUBTITLE_HEIGHT : 0f) + (searching ? SEARCH_HEIGHT : 0f);
+            var searchRow = searching || page.CommandBar;
+            var railHeight = page.CommandBar && !searching ? RAIL_HEIGHT : 0f;
+            var height = HEADER_HEIGHT + (hasSubtitle ? SUBTITLE_HEIGHT : 0f) + (searchRow ? SEARCH_HEIGHT : 0f) + railHeight;
             header.SetSizeWithCurrentAnchors(RectTransform.Axis.Vertical, height);
             header.anchoredPosition = new Vector2(0f, -height * 0.5f);
 
@@ -58,25 +62,50 @@ namespace Hlight.Debug.Hub
             rect.offsetMin = new Vector2(left, -140f);
             rect.offsetMax = new Vector2(-172f - toolsWidth, -8f);
 
+            // Ba tab chiếm đúng chỗ của tiêu đề, thấp hơn một chút để không dính mép trên window.
+            if (tabStrip)
+            {
+                tabStrip.anchorMin = new Vector2(0f, 1f);
+                tabStrip.anchorMax = Vector2.one;
+                tabStrip.pivot = new Vector2(0.5f, 1f);
+                tabStrip.offsetMin = new Vector2(left, -132f);
+                tabStrip.offsetMax = new Vector2(-172f - toolsWidth, -16f);
+            }
+
             var sub = subtitle.rectTransform;
             sub.anchorMin = new Vector2(0f, 1f);
             sub.anchorMax = Vector2.one;
             sub.offsetMin = new Vector2(INSET, -216f);
             sub.offsetMax = new Vector2(-INSET, -144f);
 
-            var field = (RectTransform)searchInput.transform;
-            field.anchorMin = Vector2.zero;
-            field.anchorMax = new Vector2(1f, 0f);
-            field.offsetMin = new Vector2(INSET, 8f);
-            field.offsetMax = new Vector2(-INSET, 140f);
+            // Ô tìm thật và nút mở tìm (trang Lệnh) cùng một chỗ: bấm nút là ô hiện ngay tại đó.
+            PlaceAboveRail((RectTransform)searchInput.transform, railHeight);
+            if (searchBar) PlaceAboveRail((RectTransform)searchBar.transform, railHeight);
+            if (rail)
+            {
+                var strip = (RectTransform)rail.transform;
+                strip.anchorMin = Vector2.zero;
+                strip.anchorMax = new Vector2(1f, 0f);
+                strip.pivot = new Vector2(0.5f, 0f);
+                strip.offsetMin = new Vector2(INSET, 8f);
+                strip.offsetMax = new Vector2(-INSET, Mathf.Max(8f, railHeight - 4f));
+            }
             if (searchInput.placeholder is TMP_Text hint)
-                hint.text = page.ShowTools ? "Tìm tất cả lệnh…" : $"Tìm trong {page.Title}…";
+                hint.text = page.CommandBar ? "Tìm tất cả lệnh…" : $"Tìm trong {page.Title}…";
             searchButton.GetComponentInChildren<DebugHubIcon>(true).color =
                 searching ? AccentColor : Palette.ToColor("#D9E4F1");
             var viewport = (RectTransform)scrollRect.transform;
             var logBar = page.IsLog ? LogView.BAR_HEIGHT : 0f;
             viewport.offsetMax = new Vector2(viewport.offsetMax.x, -height - 12f - logBar);
             logView.PlaceBar(height);
+        }
+
+        private static void PlaceAboveRail(RectTransform field, float railHeight)
+        {
+            field.anchorMin = Vector2.zero;
+            field.anchorMax = new Vector2(1f, 0f);
+            field.offsetMin = new Vector2(INSET, 8f + railHeight);
+            field.offsetMax = new Vector2(-INSET, 140f + railHeight);
         }
 
         private void ShowSubtitle(string address)

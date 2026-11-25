@@ -188,7 +188,7 @@ namespace Hlight.Debug.Hub.Tests
         private List<string> LogActions()
         {
             panel.ShowFromRoot(new DebugPage("root", p => p.AddText("root")));
-            LogPage.Build().More(panel);
+            panel.Push(HubMenu.Page(LogPage.Build(), false));
             return TestPanel.LabelsOf(panel);
         }
 
@@ -212,12 +212,11 @@ namespace Hlight.Debug.Hub.Tests
             Assert.IsTrue(LogActions().Any(label => label.StartsWith("Gửi qua message")));
         }
 
-        /// Row Gửi chạy qua RunInspect (node không đăng ký): không thành lệnh của nút repeat.
+        /// Row Gửi chạy qua RunInspect (node không đăng ký): không vào Gần đây.
         [Test]
-        public void Sending_IsNotRecordedForRepeat()
+        public void Sending_IsNotRecordedInRecents()
         {
-            var backup = DebugRegistry.LastCommand;
-            DebugRegistry.ClearLastCommand();
+            var prefs = PrefsSnapshot.CommandPage();
             try
             {
                 Sending.Initialize(reporter, null, Show);
@@ -228,11 +227,11 @@ namespace Hlight.Debug.Hub.Tests
                 }));
                 TestPanel.ClickRowContaining(panel, "Gửi");
 
-                Assert.AreEqual(string.Empty, DebugRegistry.LastCommand);
+                Assert.AreEqual(0, Recents.All.Count);
             }
             finally
             {
-                if (backup.Length > 0) PlayerPrefs.SetString("DebugHub.LastCommand", backup);
+                prefs.Restore();
             }
         }
     }

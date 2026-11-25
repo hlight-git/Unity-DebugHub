@@ -65,7 +65,7 @@ namespace Hlight.Debug.Hub
         public bool IsDragging => isDragging;
         public Edge DockedEdge => dockedEdge;
 
-        /// Đã nằm yên ở mép: không kéo, không trượt. Nút repeat hỏi cái này để khỏi dời theo mỗi frame.
+        /// Đã nằm yên ở mép: không kéo, không trượt. Thứ bám theo bong bóng hỏi cái này để khỏi dời theo mỗi frame.
         public bool Settled { get; private set; }
         private RectTransform CanvasRect => (RectTransform)canvas.transform;
 

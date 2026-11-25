@@ -39,6 +39,7 @@ namespace Hlight.Debug.Hub
         private void Clear()
         {
             FooterShown = false;
+            sectionMarks.Clear();
             Unpair();
             foreach (var row in spawnedRows)
             {
@@ -471,7 +472,24 @@ namespace Hlight.Debug.Hub
                     template.label.TryGetComponent<LayoutElement>(out var sourceElement))
                     element.preferredHeight = sourceElement.preferredHeight;
             }
-            if (row.detail) row.detail.text = string.Empty;
+            if (row.detail)
+            {
+                row.detail.text = string.Empty;
+                row.detail.color = template.detail.color;
+            }
+            // Tiêu đề mục (AddSection) đổi nền, xoay chevron; dòng Gần đây có icon đầu dòng.
+            if (row.TryGetComponent<Image>(out var background) && template.TryGetComponent<Image>(out var sourceBackground))
+                background.color = sourceBackground.color;
+            var chevron = row.transform.Find("Chevron");
+            var sourceChevron = template.transform.Find("Chevron");
+            if (chevron && sourceChevron)
+            {
+                chevron.localRotation = sourceChevron.localRotation;
+                if (chevron.TryGetComponent<TMP_Text>(out var arrow) && sourceChevron.TryGetComponent<TMP_Text>(out var sourceArrow))
+                    arrow.color = sourceArrow.color;
+            }
+            var lead = row.transform.Find(LEAD_ICON);
+            if (lead) lead.gameObject.SetActive(false);
             if (row.input)
             {
                 row.input.contentType = template.input.contentType;

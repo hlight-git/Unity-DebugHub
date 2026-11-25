@@ -70,7 +70,7 @@ namespace Hlight.Debug.Hub
             return Convert.ToString(value, CultureInfo.InvariantCulture);
         }
 
-        /// Một đối số dùng được trong dòng lệnh (nút repeat, DebugHub.Execute). Khác ToText ở hai chỗ:
+        /// Một đối số dùng được trong dòng lệnh (Gần đây, DebugHub.Execute). Khác ToText ở hai chỗ:
         /// từ chối thứ không có biểu diễn độc lập với session, và bọc quote khi có khoảng trắng —
         /// không bọc thì Vector3 "1 2 3" bị SplitArguments tách thành ba đối số.
         public static bool TryToArgument(object value, Type declared, out string text)

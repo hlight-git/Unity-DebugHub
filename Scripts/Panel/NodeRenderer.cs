@@ -264,7 +264,7 @@ namespace Hlight.Debug.Hub
             else panel.AddPaged(matches, child => Render(panel, child, (n, values) => RunInspect(panel, n, values)));
         }
 
-        /// Chạy một node do reflection sinh: không ghi LastCommand (không có path để chạy lại).
+        /// Chạy một node do reflection sinh: không vào Gần đây (không có path để chạy lại).
         /// Cùng luật với CommandsPage.Dispatch: sửa một field thành công mà không log gì thì im,
         /// không bật một toast rỗng. Internal (không private): AdvancedPage dùng lại đúng chính sách
         /// này ở Watch/Types/Instances thay vì tự lặp lambda `DebugRegistry.Run(n, values, out _)`
