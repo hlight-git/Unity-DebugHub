@@ -364,13 +364,13 @@ namespace Hlight.Debug.Hub
 
         internal static void RunNow(DebugHubPanel panel, DebugRegistry.Entry entry, string[] values)
         {
-            var ok = DebugRegistry.RunEntry(entry, values, out var message, out var mark);
+            var ok = DebugRegistry.RunEntry(entry, values, out var message);
 
-            // Lỗi thì luôn hiện. Còn lại chỉ hiện khi node là loại cần đọc kết quả và thật sự có in
-            // ra gì: "> view.fps true" hay log của luồng load level nổi giữa màn hình chỉ là rác.
-            if (!ok) panel.ShowResult($"{entry.Path}: {message}", true, mark);
+            // Lỗi thì luôn hiện. Chạy được thì im (row / chip đã loé), trừ khi `.Reports()` hoặc người dùng bật "Tất cả" — và phải có
+            // in gì: "> view.fps true" hay log của luồng load level nổi lên màn hình chỉ là rác. Xem ResultLine.
+            if (!ok) panel.ShowReport($"{entry.Path}: {message}", true);
             else if (entry.Node.ShowsResult && !string.IsNullOrEmpty(message))
-                panel.ShowResult($"> {entry.Path} {string.Join(" ", values)}\n{message}", false, mark);
+                panel.ShowReport($"> {entry.Path} {string.Join(" ", values)}\n{message}", false);
             else panel.HideResult();
 
             if (!ok) return;

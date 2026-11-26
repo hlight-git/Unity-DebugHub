@@ -73,10 +73,10 @@ DebugHub.AddValue(this, "player.level", "...", get, set).Range(1, 60).Step(1);
 
 | Hàm | Làm gì |
 |---|---|
-| `.Stays()` | giữ nguyên panel sau khi chạy |
+| `.Stays()` | giữ nguyên panel sau khi chạy (không còn tự hiện kết quả: muốn đọc thì thêm `.Reports()`) |
 | `.HidesHub()` | ẩn cả entry, cho ảnh chụp sạch |
 | `.Confirms()` | phải xác nhận mới chạy. Bấm một row (kể cả dòng Gần đây): bấm lần đầu **lên cò** row 2,5 s (nền đỏ, nhãn `Bấm lần nữa: …`), lần hai chạy. Trang xác nhận chỉ còn cho đường không phải bấm một row lệnh: nút **Chạy** của trang nhập tham số, ô giá trị / `…` › Gán của `ValueNode`, node reflection ở trang member. `ValueNode` số có `.Confirms()` không có −/+ (mỗi bước một xác nhận thì vô nghĩa) |
-| `.Reports()` / `.Silent()` | luôn / không bao giờ hiện dòng kết quả |
+| `.Reports()` / `.Silent()` | luôn / không bao giờ hiện dòng kết quả khi chạy **thành công** (lỗi luôn hiện) — xem [Dòng kết quả](#dòng-kết-quả) |
 | `.Defaults(params string[])` | seed tham số ban đầu, chỉ khi người dùng chưa nhập gì |
 | `.Range(min, max)` | `ValueNode` số: nút −/+, cuộn chuột và kéo ngang kẹp vào `[min, max]`. Không chặn ô gõ tay, không thay setter của game |
 | `.Step(x)` | bước một lần bấm −/+ (mặc định 1 cho số nguyên — làm tròn, tối thiểu 1 — và 0,1 cho số thực) |
@@ -203,7 +203,9 @@ Biến bất kỳ dòng lệnh nào thành nút trên màn game (dock cạnh bon
 **Dock** (màn game):
 
 - Cột chip cạnh bong bóng, cùng mép với bong bóng; bong bóng ở nửa dưới thì mọc lên, nửa trên thì mọc xuống; ghim 1 luôn sát bong bóng. Cao tối đa tới mép vùng an toàn, quá thì cuộn.
-- Chip đầu **Ghim**: bấm để thu gọn còn **N ghim** (nhớ qua phiên); ghim thêm một lệnh thì mở ra.
+- Đầu dock là **nút bật/tắt**: icon ghim + mũi tên (màu ngọc, nền ngả ngọc để thấy ngay là bấm được). Đang mở: chỉ icon + mũi tên, gọn; bấm thì thu gọn còn **icon + N ghim + mũi tên** (nhớ qua phiên, `DebugHub.PinDockCollapsed`; chưa chọn bao giờ thì mở). Mũi tên chỉ về phía danh sách mở ra khi đang thu gọn, ngược lại (về phía bong bóng) khi đang mở. Ghim thêm một lệnh thì dock mở ra.
+- **Mờ khi rảnh**: 3 s không ai chạm (rê chuột / bấm xuống header hay chip, bấm chip, chạy ghim bằng phím `DebugHub.RunPin`, chip đang lên cò `.Confirms()`) thì cả dock mờ còn 35% trong 0,25 s; rê chuột vào hay bấm xuống là rõ ngay và đếm lại 3 s. Mờ **không chặn chạm**: chip ăn ngay ở lần bấm đầu, không cần bấm "đánh thức" trước. Dùng giờ thật (`time.scale = 0` vẫn mờ); dock ẩn thì không tính giờ, hiện lại là rõ.
+- Chip nhẹ hơn: nền nhạt (alpha 0,80). **Gọn** thu chiều cao chip, đệm hai bên, nút −/+ và header 10%; **Thoáng** giữ cỡ cho ngón tay (chip 112 đơn vị canvas 1080 ≈ 112 px thật ≥ 44).
 - Canvas riêng (sorting order 32766, ngay dưới canvas của hub), chép thước của hub (cả mật độ). Không có nền chặn: chạm vào khe giữa các chip đi xuống game.
 - Ẩn khi panel mở, khi đang kéo bong bóng, khi hub ẩn (`DebugHub.Visible = false`, `hub.hide`, lệnh `.HidesHub()` vừa chạy), khi tắt `hub.pins` (nhớ qua phiên) — như luật nút repeat cũ.
 - Giá trị trên chip đọc lại 4 lần/giây, **chỉ** khi dock đang hiện và không thu gọn.
@@ -258,7 +260,22 @@ Hai mật độ, chọn theo cách trỏ chứ không theo kích thước màn (
 
 ### Dòng kết quả
 
-Log mà command in ra trong lúc chạy hiện ở dòng nổi dưới đáy (ngoài panel), chỉ với node có `ShowsResult` (mặc định = `Dismiss == Stay`, ghi đè bằng `.Reports()`/`.Silent()`). Lỗi luôn hiện. Dài quá thì cắt (không cắt giữa một tag); bấm để mở trang log tại vạch của chính lần chạy đã tạo dòng đó (dòng không do command tạo — copy, lỗi nhập — mở ở cuối log): panel đang ở gốc một tab thì sang tab Log, đang ở trang sâu hơn thì chồng trang log lên (`‹` về chỗ đang làm).
+Phản hồi chính khi chạy lệnh là row / chip **loé lên**; dòng kết quả chỉ để thêm thông tin, nên mặc định **thành công thì im**.
+
+| Trường hợp | Hiện dòng kết quả? |
+|---|---|
+| Lỗi (lệnh ném, tham số sai, ghim chết, lỗi gán) | luôn |
+| Chạy được, node không gọi `.Reports()` / `.Silent()` | không — trừ khi người dùng bật **Tất cả** (và lệnh có in gì) |
+| Chạy được, `.Reports()` | có, nếu lệnh in gì ra |
+| Chạy được, `.Silent()` | không bao giờ (kể cả "Tất cả") |
+| Gán giá trị từ row / −/+ / chip (`ValueNode`) | không bao giờ in khi thành công (trừ `.Reports()` tường minh) |
+| Lời báo của giao diện (copy, ghim, theo dõi…) | như "chạy được": chỉ khi "Tất cả" |
+| "Đang gửi…" và kết quả báo lỗi / message | luôn (node gửi dùng `.Reports()`; kết quả về sau panel đóng đi qua `ShowReport`) |
+
+- **Cài đặt**: lệnh `hub.results` (`Lỗi` / `Tất cả`, mặc định `Lỗi`) và công tắc **Hiện mọi kết quả** trong `…`. Lưu PlayerPrefs `DebugHub.ResultLine` (`Lỗi` | `Tất cả`). `prefs.get` / `prefs.set.*` dùng `.Reports()` nên luôn hiện.
+- **Chỗ đứng**: dòng nhỏ cạnh bong bóng như bóng thoại — phía trong màn hình, kẹp trong vùng an toàn, ở phía **ngược** với dock ghim (bong bóng nửa dưới: dock mọc lên, dòng nằm từ đỉnh bong bóng xuống; nửa trên thì ngược lại) nên không đè dock. Bong bóng ẩn thì về giữa đáy vùng an toàn như trước. Chữ tối đa 560 đơn vị rộng, dài quá thì cắt 120 ký tự (không cắt giữa một tag).
+- **Không chặn chạm** (không phần tử nào là raycast target — chạm xuyên xuống game) và **không bấm được**: toàn văn kèm stack xem ở tab Log (vạch `› lệnh` đánh dấu lúc chạy; số trên bong bóng và tab Log đếm lỗi).
+- **Tự ẩn**: 1,5 s với thành công, 3 s với lỗi (giờ thật). Hub ẩn (`hub.hide`) thì dòng ẩn theo.
 
 ### Font
 
@@ -274,7 +291,7 @@ Tab Log ở header (số đỏ = lỗi + cảnh báo Unity chưa xem; đang ở 
 - Panel giữ chiều cao tối đa cố định ở trang log và trang chi tiết, khỏi nhảy mỗi lần có log mới.
 - Chip Log / Cảnh báo / Lỗi bật tắt từng loại; số đếm là tổng, không đổi theo ô tìm. Chip Gộp (mặc định tắt) gộp log trùng (cùng loại, nội dung, stack) tại vị trí lần đầu, hàng ghi `×N`.
 - Tìm bằng ô tìm của header: khớp nội dung và nơi gọi, phần khớp được tô. Bộ lọc ẩn hết log thì có nút **Bỏ lọc** (bật lại cả ba loại, xoá từ khoá và đóng ô tìm).
-- Mỗi hàng: icon theo loại (khác hình, không chỉ khác màu), 2 dòng nội dung, `HH:mm:ss.fff – nơi gọi`; hàng lỗi nền đỏ nhạt. Nơi gọi = frame đầu tiên thuộc code game (không phải engine, `Debug`, `com.hlight.logging`); stack không có frame game nào thì lấy frame đầu tiên không thuộc lớp log. Vạch `› lệnh` đánh dấu lúc chạy command; bấm dòng kết quả mở trang log đúng tại vạch đó.
+- Mỗi hàng: icon theo loại (khác hình, không chỉ khác màu), 2 dòng nội dung, `HH:mm:ss.fff – nơi gọi`; hàng lỗi nền đỏ nhạt. Nơi gọi = frame đầu tiên thuộc code game (không phải engine, `Debug`, `com.hlight.logging`); stack không có frame game nào thì lấy frame đầu tiên không thuộc lớp log. Vạch `› lệnh` đánh dấu lúc chạy command (log nào in ra sau thao tác nào).
 - Đang ở đáy thì bám theo log mới; cuộn lên thì hiện "N log mới".
 - Bấm hàng → trang chi tiết: nội dung đầy đủ (quá 4000 ký tự thì cắt khi hiện, Copy vẫn lấy đủ), stack từng frame (game sáng, engine mờ; kiểu đối số rút gọn, bỏ namespace), dòng phụ `HH:mm:ss.fff` (log gộp: `HH:mm:ss.fff – ×N, cuối HH:mm:ss`). Thanh **‹ Trước / Copy / Sau ›** ghim ở đáy window, ngoài vùng cuộn: Copy lấy nội dung kèm stack gốc, Trước/Sau đi qua các log của bộ lọc hiện tại.
 - `…` ở header: Copy tất cả (theo bộ lọc, quá 500k ký tự giữ phần mới nhất), Gửi qua message (khi có Messenger, xem **Báo lỗi và message**), Xoá (ẩn mọi log tới lúc này; dòng đầu danh sách thành "đã ẩn N log, bấm để hiện lại", danh sách trống thì ghi "Đã xoá – chưa có log mới").

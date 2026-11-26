@@ -306,7 +306,7 @@ namespace Hlight.Debug.Hub
 
         /// Chạy một node do reflection sinh: không vào Gần đây (không có path để chạy lại).
         /// Cùng luật với CommandsPage.Dispatch: sửa một field thành công mà không log gì thì im,
-        /// không bật một toast rỗng. Internal (không private): AdvancedPage dùng lại đúng chính sách
+        /// không bật một dòng kết quả rỗng. Internal (không private): AdvancedPage dùng lại đúng chính sách
         /// này ở Watch/Types/Instances thay vì tự lặp lambda `DebugRegistry.Run(n, values, out _)`
         /// nuốt lỗi.
         internal static void RunInspect(DebugHubPanel panel, DebugNode node, string[] values)
@@ -328,7 +328,7 @@ namespace Hlight.Debug.Hub
         private static void RunInspectNow(DebugHubPanel panel, DebugNode node, string[] values)
         {
             var ok = DebugRegistry.Run(node, values, out var message);
-            if (!ok || (node.ShowsResult && !string.IsNullOrEmpty(message))) panel.ShowResult(message, !ok);
+            if (!ok || (node.ShowsResult && !string.IsNullOrEmpty(message))) panel.ShowReport(message, !ok);
             else panel.HideResult();
             if (!ok) return;
             if (node.Dismiss == DismissMode.HideHub) DebugHub.Visible = false;

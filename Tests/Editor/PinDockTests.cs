@@ -2,6 +2,7 @@ using System.Collections.Generic;
 using System.Linq;
 using NUnit.Framework;
 using UnityEngine;
+using UnityEngine.EventSystems;
 using UnityEngine.UI;
 
 namespace Hlight.Debug.Hub.Tests
@@ -156,9 +157,10 @@ namespace Hlight.Debug.Hub.Tests
             Assert.AreEqual(420f, inside.Anchor.x);
         }
 
-        /// Chip "Ghim" thu gọn dock còn "N ghim"; nhớ qua phiên. Ghim thêm một lệnh từ panel thì dock mở ra.
+        /// Nút ở đầu dock: đang mở = icon ghim + mũi tên (nhãn ẩn); bấm thu gọn còn "N ghim" + mũi tên đảo chiều; nhớ qua phiên. Ghim thêm
+        /// một lệnh từ panel thì dock mở ra. Mũi tên chỉ về phía danh sách mở ra khi thu gọn, ngược lại khi đang mở.
         [Test]
-        public void Collapse_IsRemembered_AndANewPinOpensTheDock()
+        public void Toggle_ShowsLabelOnlyWhenCollapsed_FlipsTheChevron_AndIsRemembered()
         {
             Track(DebugHub.Add(null, "pindock.a", "d", () => { }));
             Track(DebugHub.Add(null, "pindock.b", "d", () => { }));
@@ -166,14 +168,20 @@ namespace Hlight.Debug.Hub.Tests
             Pins.Add("pindock.b", string.Empty);
             Dock();
             dock.Tick(now);
-            Assert.AreEqual("Ghim", dock.HeaderLabel.text);
+            var opensUp = dock.LastPlacement.Up;
+            var towardsList = opensUp ? DebugHubIcon.Symbol.ChevronUp : DebugHubIcon.Symbol.ChevronDown;
+            var towardsBubble = opensUp ? DebugHubIcon.Symbol.ChevronDown : DebugHubIcon.Symbol.ChevronUp;
+            Assert.IsFalse(dock.HeaderLabel.gameObject.activeSelf, "đang mở: chỉ icon ghim + mũi tên");
+            Assert.AreEqual(towardsBubble, dock.HeaderChevron.symbol, "đang mở: mũi tên chỉ về phía thu lại");
             Assert.IsNotNull(Chip(0).Rect);
 
             dock.Header.onClick.Invoke();
 
             Assert.IsTrue(PinDock.Collapsed);
             Assert.AreEqual(1, PlayerPrefs.GetInt(PinDock.COLLAPSED_KEY));
+            Assert.IsTrue(dock.HeaderLabel.gameObject.activeSelf);
             Assert.AreEqual("2 ghim", dock.HeaderLabel.text);
+            Assert.AreEqual(towardsList, dock.HeaderChevron.symbol, "thu gọn: mũi tên chỉ về phía danh sách sẽ mở ra");
             Assert.IsNull(Chip(0).Rect, "thu gọn: không có chip nào");
             PinDock.Unload();
             Assert.IsTrue(PinDock.Collapsed, "đọc lại từ PlayerPrefs");
@@ -183,6 +191,165 @@ namespace Hlight.Debug.Hub.Tests
             panel.ShowFromRoot(CommandsPage.Root());
             panel.SetPinned(PinTarget.Live(DebugRegistry.All.First(e => e.Path == "pindock.c"), "c"), string.Empty, true);
             Assert.IsFalse(PinDock.Collapsed, "ghim mới: dock mở ra");
+        }
+
+        #endregion
+
+        #region Idle fade
+
+        private void OnePin()
+        {
+            Track(DebugHub.Add(null, "pindock.fade", "d", () => { }));
+            Pins.Add("pindock.fade", string.Empty);
+            Dock();
+            dock.Tick(now);
+        }
+
+        private static void Pointer(GameObject target, ExecuteEvents.EventFunction<IPointerEnterHandler> enter) =>
+            ExecuteEvents.Execute(target, new PointerEventData(null), enter);
+
+        /// Sau 3 s không ai chạm: mờ còn 35% trong 0,25 s. Chưa đủ 3 s thì vẫn rõ. Giờ đưa vào bằng Tick (không phụ thuộc time scale).
+        [Test]
+        public void Dock_FadesToThirtyFivePercent_AfterThreeIdleSeconds()
+        {
+            OnePin();
+            Assert.AreEqual(1f, dock.Alpha);
+
+            now = PinDock.IDLE_SECONDS - 0.1f;
+            dock.Tick(now);
+            Assert.AreEqual(1f, dock.Alpha, "chưa đủ rảnh");
+
+            now = PinDock.IDLE_SECONDS;
+            dock.Tick(now);
+            Assert.Less(dock.Alpha, 1f, "bắt đầu mờ");
+            Assert.Greater(dock.Alpha, PinDock.IDLE_ALPHA, "nhưng chưa tới đáy: mờ dần, không tắt phụt");
+
+            now += PinDock.FADE_SECONDS;
+            dock.Tick(now);
+            Assert.AreEqual(PinDock.IDLE_ALPHA, dock.Alpha, 0.001f);
+            now += 10f;
+            dock.Tick(now);
+            Assert.AreEqual(PinDock.IDLE_ALPHA, dock.Alpha, 0.001f, "không mờ thêm");
+        }
+
+        /// Rê chuột vào / bấm xuống header hay chip: rõ ngay, đếm lại 3 s.
+        [Test]
+        public void PointerOnTheDock_WakesItAtOnce_AndRestartsTheTimer()
+        {
+            OnePin();
+            now = PinDock.IDLE_SECONDS + PinDock.FADE_SECONDS;
+            dock.Tick(now);
+            dock.Tick(now + PinDock.FADE_SECONDS);
+            Assert.AreEqual(PinDock.IDLE_ALPHA, dock.Alpha, 0.001f);
+
+            now += 1f;
+            Pointer(dock.Header.gameObject, ExecuteEvents.pointerEnterHandler);
+            Assert.AreEqual(1f, dock.Alpha, "rê chuột vào header: rõ ngay");
+
+            now += PinDock.IDLE_SECONDS - 0.5f;
+            dock.Tick(now);
+            Assert.AreEqual(1f, dock.Alpha, "timer đếm lại từ lúc chạm");
+
+            ExecuteEvents.Execute(Chip(0).Button.gameObject, new PointerEventData(null), ExecuteEvents.pointerDownHandler);
+            now += PinDock.IDLE_SECONDS - 0.5f;
+            dock.Tick(now);
+            Assert.AreEqual(1f, dock.Alpha, "bấm xuống chip cũng đếm lại");
+
+            now += 0.5f + PinDock.FADE_SECONDS;
+            dock.Tick(now);
+            dock.Tick(now + PinDock.FADE_SECONDS);
+            Assert.Less(dock.Alpha, 1f, "rảnh tiếp thì lại mờ");
+        }
+
+        /// Chip đang mờ vẫn ăn ở lần bấm đầu (không cần "đánh thức" bằng một cú bấm trước), và bấm xong thì rõ lại.
+        [Test]
+        public void ChipsWork_OnTheFirstTap_WhileTheDockIsFaded()
+        {
+            var ran = 0;
+            Track(DebugHub.Add(null, "pindock.tap", "d", () => ran++));
+            Pins.Add("pindock.tap", string.Empty);
+            Dock();
+            dock.Tick(now);
+            now = 10f;
+            dock.Tick(now);
+            now += PinDock.FADE_SECONDS;
+            dock.Tick(now);
+            Assert.AreEqual(PinDock.IDLE_ALPHA, dock.Alpha, 0.001f);
+            var group = dock.GetComponentInChildren<CanvasGroup>(true);
+            Assert.IsTrue(group.blocksRaycasts && group.interactable, "mờ không chặn chạm");
+
+            Chip(0).Button.onClick.Invoke();
+
+            Assert.AreEqual(1, ran);
+            Assert.AreEqual(1f, dock.Alpha);
+        }
+
+        /// Chạy ghim bằng phím (API) cũng là một lần chạm.
+        [Test]
+        public void RunningAPinByKey_WakesTheDock()
+        {
+            OnePin();
+            now = 10f;
+            dock.Tick(now);
+            now += PinDock.FADE_SECONDS;
+            dock.Tick(now);
+            Assert.Less(dock.Alpha, 1f);
+
+            Assert.IsTrue(dock.Activate(0));
+
+            Assert.AreEqual(1f, dock.Alpha);
+        }
+
+        /// Ẩn thì không tính giờ; hiện lại là rõ, không ló ra đã mờ.
+        [Test]
+        public void Dock_ShowsAgainFullyOpaque_AfterBeingHiddenWhileFaded()
+        {
+            OnePin();
+            now = 10f;
+            dock.Tick(now);
+            now += PinDock.FADE_SECONDS;
+            dock.Tick(now);
+            Assert.Less(dock.Alpha, 1f);
+
+            hubVisible = false;
+            dock.Tick(now);
+            hubVisible = true;
+            now += 5f;
+            dock.Tick(now);
+
+            Assert.IsTrue(dock.Shown);
+            Assert.AreEqual(1f, dock.Alpha);
+        }
+
+        /// Header và mọi chip đều có điểm bắt sự kiện con trỏ để đánh thức dock.
+        [Test]
+        public void HeaderAndChips_CarryTheWakeComponent()
+        {
+            OnePin();
+            Assert.IsNotNull(dock.Header.GetComponent<DockWake>());
+            Assert.IsNotNull(Chip(0).Button.GetComponent<DockWake>());
+        }
+
+        #endregion
+
+        #region Density
+
+        /// Gọn thu chip nhỏ lại ~10% (chiều cao, đệm), nền nhạt hơn; Thoáng giữ cỡ cho ngón tay (≥ 44 px thật ở canvas 1080).
+        [Test]
+        public void Compact_TightensChipsByTenPercent_ComfyKeepsTheTouchSize()
+        {
+            OnePin();
+            var comfy = dock.ChipHeight;
+            Assert.GreaterOrEqual(comfy, 44f * 1080f / 360f * 0.5f, "Thoáng: đủ to cho ngón tay");
+            var comfyHeight = Chip(0).Rect.GetComponent<LayoutElement>().preferredHeight;
+            Assert.AreEqual(comfy, comfyHeight, 0.01f);
+            Assert.Less(Chip(0).Button.image.color.a, 0.9f, "nền chip nhẹ hơn trước (0,93)");
+
+            HubDensity.Set(DebugHubDensity.Compact);
+            dock.Tick(now);
+
+            Assert.AreEqual(comfy * PinDock.COMPACT_TIGHTEN, dock.ChipHeight, 0.01f);
+            Assert.AreEqual(dock.ChipHeight, Chip(0).Rect.GetComponent<LayoutElement>().preferredHeight, 0.01f);
         }
 
         #endregion
@@ -238,7 +405,7 @@ namespace Hlight.Debug.Hub.Tests
         public void RunningAChip_UsesThePanelFlow_AndFlashes()
         {
             var coin = 0;
-            Track(DebugHub.Add(null, "pindock.say", "d", () => UnityEngine.Debug.Log("pindock said")).Stays());
+            Track(DebugHub.Add(null, "pindock.say", "d", () => UnityEngine.Debug.Log("pindock said")).Stays().Reports());
             Track(DebugHub.AddValue(null, "pindock.coin", "d", () => coin, v => coin = v));
             Pins.Add("pindock.say", string.Empty);
             Pins.Add("pindock.coin", "50000");

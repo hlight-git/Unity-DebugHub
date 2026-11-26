@@ -7,7 +7,7 @@ namespace Hlight.Debug.Hub
     [RequireComponent(typeof(CanvasRenderer))]
     public sealed class DebugHubIcon : MaskableGraphic
     {
-        public enum Symbol { Search, Tools, Close, Star, Disc, Replay, StarFilled, Log, More, Info, Warning, Error, Collapse, Down, Plus, Minus, Play, Pin, PinFilled, Grip }
+        public enum Symbol { Search, Tools, Close, Star, Disc, Replay, StarFilled, Log, More, Info, Warning, Error, Collapse, Down, Plus, Minus, Play, Pin, PinFilled, Grip, ChevronUp, ChevronDown }
 
         [SerializeField, UnityEngine.Serialization.FormerlySerializedAs("symbol")] private Symbol symbolShape;
 
@@ -123,6 +123,12 @@ namespace Hlight.Debug.Hub
                 Line(mesh, new Vector2(0f, 0.32f), new Vector2(0f, -0.30f));
                 Line(mesh, new Vector2(-0.22f, -0.08f), new Vector2(0f, -0.30f));
                 Line(mesh, new Vector2(0.22f, -0.08f), new Vector2(0f, -0.30f));
+            }
+            else if (symbol == Symbol.ChevronDown || symbol == Symbol.ChevronUp)
+            {
+                var tip = symbol == Symbol.ChevronDown ? -0.14f : 0.14f;
+                Line(mesh, new Vector2(-0.28f, -tip), new Vector2(0f, tip));
+                Line(mesh, new Vector2(0.28f, -tip), new Vector2(0f, tip));
             }
             else if (symbol == Symbol.Plus)
             {

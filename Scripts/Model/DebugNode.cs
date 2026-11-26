@@ -53,9 +53,9 @@ namespace Hlight.Debug.Hub
         /// Thứ tự trong cây Commands (xem DebugNodeExtensions.Priority). Chỉ node đăng ký dùng.
         internal int priority;
 
-        /// Có hiện dòng kết quả sau khi chạy hay không. Mặc định suy từ Dismiss vì đó là cùng
-        /// một câu chuyện: panel ở lại = đang đọc dữ liệu nên cần thấy output.
-        public bool ShowsResult => showsResult ?? Dismiss == DismissMode.Stay;
+        /// Lệnh chạy **thành công** có hiện dòng kết quả không (lỗi thì luôn hiện). `.Reports()` = luôn, `.Silent()` = không bao giờ;
+        /// không gọi thì theo cài đặt "Tất cả" của người dùng (`hub.results`) — mặc định chỉ lỗi — và giá trị gán từ row không bao giờ in.
+        public bool ShowsResult => showsResult ?? (this is not ValueNode && ResultLine.All);
     }
 
     /// Một giá trị đọc được; Set != null thì thay được **chính giá trị này**

@@ -5202,7 +5202,7 @@ RectTransform:
   m_AnchorMin: {x: 0.03, y: 0}
   m_AnchorMax: {x: 0.97, y: 0}
   m_AnchoredPosition: {x: 0, y: 40}
-  m_SizeDelta: {x: 0, y: 230}
+  m_SizeDelta: {x: 0, y: 110}
   m_Pivot: {x: 0.5, y: 0}
 --- !u!222 &2388295602271505252
 CanvasRenderer:
@@ -5226,7 +5226,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: UnityEngine.UI::UnityEngine.UI.Image
   m_Material: {fileID: 0}
   m_Color: {r: 0.07, g: 0.08, b: 0.1, a: 0.95}
-  m_RaycastTarget: 1
+  m_RaycastTarget: 0
   m_RaycastPadding: {x: 0, y: 0, z: 0, w: 0}
   m_Maskable: 1
   m_OnCullStateChanged:
@@ -5281,7 +5281,7 @@ MonoBehaviour:
     m_PressedTrigger: Pressed
     m_SelectedTrigger: Selected
     m_DisabledTrigger: Disabled
-  m_Interactable: 1
+  m_Interactable: 0
   m_TargetGraphic: {fileID: 3650161916875088797}
   m_OnClick:
     m_PersistentCalls:
@@ -5300,8 +5300,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Hlight.Debug.Hub::Hlight.Debug.Hub.DebugHubToast
   label: {fileID: 8694471839490740850}
   button: {fileID: 949302596068748548}
-  duration: 6
-  characterLimit: 240
+  characterLimit: 120
 --- !u!1 &3223390498765626549
 GameObject:
   m_ObjectHideFlags: 0
@@ -12207,8 +12206,8 @@ MonoBehaviour:
   m_faceColor:
     serializedVersion: 2
     rgba: 4294967295
-  m_fontSize: 50
-  m_fontSizeBase: 50
+  m_fontSize: 42
+  m_fontSizeBase: 42
   m_fontWeight: 400
   m_enableAutoSizing: 0
   m_fontSizeMin: 0

@@ -43,7 +43,7 @@ namespace Hlight.Debug.Hub.Tests
             Assert.IsTrue(DebugRegistry.Find("deadtest.run", out var entry));
             Object.DestroyImmediate(owner);
 
-            Assert.IsFalse(DebugRegistry.RunEntry(entry, System.Array.Empty<string>(), out var message, out _));
+            Assert.IsFalse(DebugRegistry.RunEntry(entry, System.Array.Empty<string>(), out var message));
             Assert.IsFalse(ran);
             StringAssert.Contains("gỡ", message);
         }

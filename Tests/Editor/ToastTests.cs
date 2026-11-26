@@ -22,9 +22,10 @@ namespace Hlight.Debug.Hub.Tests
         }
 
         [Test]
-        public void SafeBottomInset_ConvertsDevicePixelsToCanvasUnits()
+        public void Duration_IsShortForSuccess_LongerForErrors()
         {
-            Assert.AreEqual(80f, DebugHubToast.SafeBottomInset(1920f, 840f, 35f), 0.001f);
+            Assert.AreEqual(1.5f, DebugHubToast.DurationOf(false));
+            Assert.AreEqual(3f, DebugHubToast.DurationOf(true));
         }
     }
 }

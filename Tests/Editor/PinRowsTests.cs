@@ -201,6 +201,7 @@ namespace Hlight.Debug.Hub.Tests
             Assert.IsFalse(pin.IconShown);
 
             hover.Light();
+            ResultLine.All = true;   // lời báo "Đã ghim" chỉ hiện khi bật "Tất cả"
             pin.Icon.onClick.Invoke();
 
             CollectionAssert.AreEqual(new[] { "pinrow.go" }, Lines());
@@ -225,6 +226,7 @@ namespace Hlight.Debug.Hub.Tests
             pin = PinOf(Row("pinrow", "go"));
             Assert.IsTrue(pin.IconShown);
 
+            ResultLine.All = true;
             pin.Icon.onClick.Invoke();
             Assert.AreEqual(0, Pins.Count);
             StringAssert.Contains("Đã bỏ ghim", panel.LastResult);

@@ -32,7 +32,8 @@ namespace Hlight.Debug.Hub
             return node;
         }
 
-        /// Luôn hiện dòng kết quả, kể cả khi node đóng panel sau khi chạy.
+        /// Luôn hiện dòng kết quả khi chạy thành công (nếu có in gì), kể cả khi người dùng để chế độ "Lỗi". Dùng cho lệnh mà kết quả chính là
+        /// thứ người ta muốn đọc (tra dữ liệu, "Đang gửi…").
         public static T Reports<T>(this T node) where T : DebugNode
         {
             node.showsResult = true;

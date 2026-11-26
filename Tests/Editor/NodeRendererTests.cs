@@ -160,9 +160,9 @@ namespace Hlight.Debug.Hub.Tests
         }
 
         /// Sửa một field trên Members page thành công mà không log gì thì phải
-        /// im re, không bật một toast rỗng (RunInspect phải theo đúng luật của CommandsPage.Dispatch).
+        /// im re, không bật một dòng kết quả rỗng (RunInspect phải theo đúng luật của CommandsPage.Dispatch).
         [Test]
-        public void SilentSuccessfulEdit_OnAMembersPage_DoesNotPopAToast()
+        public void SilentSuccessfulEdit_OnAMembersPage_DoesNotShowAResultLine()
         {
             var holder = new Holder();
             Render(Node.Value<Holder>("h", () => holder, null));
@@ -174,7 +174,7 @@ namespace Hlight.Debug.Hub.Tests
 
             Assert.AreEqual(9, holder.Number, "giá trị vẫn phải ghi được");
             Assert.IsFalse(TestPanel.ToastOf(panel).activeSelf,
-                "sửa field thành công không log gì thì không được bật toast rỗng");
+                "sửa field thành công không log gì thì không được bật dòng kết quả rỗng");
         }
 
         private class Holder { public int Number = 1; }

@@ -14,16 +14,16 @@ namespace Hlight.Debug.Hub
         /// DebugHub gọi sau khi chắc mình là bản duy nhất — xem DebugHub.Awake.
         internal void Initialize()
         {
-            // Đọc/ghi dữ liệu thì Stays(): kết quả hiện ở dòng kết quả, người ta còn tra tiếp chứ
-            // không phải chạy một lần rồi ra nhìn game.
+            // Đọc/ghi dữ liệu thì Stays() + Reports(): người ta còn tra tiếp, và kết quả chính là thứ muốn đọc — hiện ở dòng kết quả
+            // dù để chế độ "Lỗi".
             DebugHub.Add<string>(this, "prefs.get", "Log giá trị đang lưu trong PlayerPrefs.", GetPlayerPrefsValue)
-                .Stays();
+                .Stays().Reports();
             DebugHub.Add<string, string>(this, "prefs.set.str", "Ghi PlayerPrefs dạng string.", SetPlayerPrefsValue)
-                .Stays();
+                .Stays().Reports();
             DebugHub.Add<string, int>(this, "prefs.set.int", "Ghi PlayerPrefs dạng int.", SetPlayerPrefsValue)
-                .Stays();
+                .Stays().Reports();
             DebugHub.Add<string, float>(this, "prefs.set.float", "Ghi PlayerPrefs dạng float.", SetPlayerPrefsValue)
-                .Stays();
+                .Stays().Reports();
 
             DebugHub.AddValue(this, "time.scale", "Time scale hiện tại.", () => Time.timeScale, SetTimeScale);
 
@@ -67,6 +67,10 @@ namespace Hlight.Debug.Hub
             // Getter chỉ chạy khi row được dựng (hub đã mở): máy chưa mở hub không đọc PlayerPrefs của dock.
             DebugHub.AddValue(this, "hub.pins", "Hiện/ẩn dock ghim cạnh bong bóng (lệnh đã ghim). Nhớ qua phiên.",
                 () => PinDock.Enabled, v => PinDock.Enabled = v);
+            // Chọn một chuỗi (Node.Choice) chứ không enum: tên lựa chọn là tiếng Việt có dấu cách.
+            DebugRegistry.Register(this, "hub.results", Node.Choice("hub.results", () => ResultLine.Mode, v => ResultLine.Mode = v,
+                () => ResultLine.Options,
+                "Dòng kết quả cạnh bong bóng: Lỗi = chỉ khi lệnh lỗi (mặc định; lệnh .Reports() vẫn hiện), Tất cả = cả lệnh thành công có in gì. Nhớ qua phiên."));
             DebugHub.Add(this, "hub.hide", "Ẩn hub để nhìn game — gọi lại bằng lắc / gõ 4 góc.", () => { }).HidesHub();
 
             // Root page cũ có toggle "Show entry button" — không qua Visible vì đó có side effect

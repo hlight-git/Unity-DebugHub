@@ -26,10 +26,10 @@ namespace Hlight.Debug.Hub.Tests
             LogModel.ResetShared();
         }
 
-        private void Open(long focusSeq = 0)
+        private void Open()
         {
             panel.Show(CommandsPage.Root());
-            panel.Push(LogPage.Build(focusSeq));
+            panel.Push(LogPage.Build());
             view.Tick();
         }
 
@@ -221,19 +221,6 @@ namespace Hlight.Debug.Hub.Tests
         }
 
         [Test]
-        public void MissingFocusMarker_FallsBackToFollowingTheBottom()
-        {
-            LogRecorder.Start();
-            Logs(100);
-            var seq = LogRecorder.Mark("level.goto 5");
-            LogModel.Shared.Clear();
-            Logs(100);
-            Open(seq);
-            Assert.AreEqual(view.Content.rect.height - Viewport.rect.height, view.Content.anchoredPosition.y, 1f);
-            Assert.IsTrue(LogModel.Shared.Follow);
-        }
-
-        [Test]
         public void Following_StaysAtTheBottom_AsLogsArrive()
         {
             Logs(200);
@@ -264,20 +251,6 @@ namespace Hlight.Debug.Hub.Tests
             view.Tick();
             Assert.IsFalse(view.PillVisible);
             Assert.AreEqual(view.Content.rect.height - Viewport.rect.height, view.Content.anchoredPosition.y, 1f);
-        }
-
-        [Test]
-        public void FocusSeq_ScrollsTheMarkerToTheTop_AndSelectsIt()
-        {
-            LogRecorder.Start();
-            Logs(100);
-            var seq = LogRecorder.Mark("level.goto 5");
-            Logs(100);
-            Open(seq);
-            var index = LogModel.Shared.IndexOfSeq(seq);
-            Assert.AreEqual(index * LogView.ROW_HEIGHT, view.Content.anchoredPosition.y, 1f);
-            Assert.AreEqual(seq, LogModel.Shared.SelectedSeq);
-            Assert.IsFalse(LogModel.Shared.Follow);
         }
     }
 }

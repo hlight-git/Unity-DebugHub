@@ -91,6 +91,9 @@ namespace Hlight.Debug.Hub.Tests
 
         public static GameObject ToastOf(DebugHubPanel panel) => ((DebugHubToast)Field("toast").GetValue(panel)).gameObject;
 
+        /// Dòng kết quả đang hiện (bật) hay không.
+        public static bool ResultShown(DebugHubPanel panel) => ToastOf(panel).activeSelf;
+
         /// Nút `⋯` ở header.
         public static Button MoreButtonOf(DebugHubPanel panel) => (Button)Field("moreButton").GetValue(panel);
 
@@ -223,12 +226,13 @@ namespace Hlight.Debug.Hub.Tests
             Pins.Unload();
             PinDock.Unload();
             HubDensity.Unload();
+            ResultLine.Unload();
         }
 
         /// Các khoá trang Lệnh ghi: Gần đây (và khoá cũ của nút repeat), mục thu gọn, nhóm yêu thích, đối số lần chạy trước của row
-        /// inline, bộ ghim và hai cờ của dock ghim.
+        /// inline, bộ ghim, hai cờ của dock ghim và chế độ dòng kết quả.
         public static PrefsSnapshot CommandPage() => new PrefsSnapshot(Recents.KEY, Recents.LEGACY_KEY,
             CollapsedSections.KEY, "DebugHub.CommandCategoryFavorites", LastArgs.KEY, Pins.KEY, PinDock.ENABLED_KEY,
-            PinDock.COLLAPSED_KEY).Clear();
+            PinDock.COLLAPSED_KEY, ResultLine.KEY).Clear();
     }
 }

@@ -41,20 +41,21 @@ namespace Hlight.Debug.Hub
                     "Nút …: copy giá trị, theo dõi ở Objects, lưu vào $biến.",
                     "Biểu tượng ghim cuối dòng: ghim / bỏ ghim ra màn hình (Gọn: rê chuột vào dòng mới hiện). Giữ dòng (Thoáng) hoặc chuột phải: menu Ghim, Ghim preset, Copy dòng lệnh, Copy giá trị.",
                     "Tiêu đề nhóm: bấm để thu gọn / mở (nhớ theo máy); sao đưa nhóm lên đầu trang Lệnh.",
-                    "Dòng chữ nổi ở đáy là kết quả lệnh vừa chạy: bấm để mở trang Log tại đúng lần chạy đó.",
+                    "Dòng chữ nhỏ cạnh bong bóng báo lỗi (và kết quả của lệnh đòi báo); lệnh chạy được thì im, row / chip loé lên là xong. Dòng tự ẩn sau vài giây, không chặn chạm, không bấm được — xem đủ ở tab Log. Muốn thấy mọi kết quả: ⋯ › Hiện mọi kết quả (hub.results).",
                 });
 
                 Section(panel, "Tab và header", new[]
                 {
                     "Lệnh: mọi lệnh trên một trang, mỗi nhóm một mục. Ô tìm ở đầu tìm mọi lệnh; dải chip nhảy tới từng mục.",
                     "Đã ghim: lệnh đã ghim, đầu trang Lệnh; kéo tay nắm bên trái để xếp. Ghim của cảnh khác mờ, gạch ngang, tự sáng lại khi lệnh có lại.",
-                    "Dock ghim: các ghim thành nút cạnh bong bóng trên màn game (bật/tắt, −/+, bấm để đổi lựa chọn, bấm để copy giá trị). Chip \"Ghim\" thu gọn / mở dock. Ẩn khi panel mở, kéo bong bóng, hub ẩn; tắt hẳn bằng hub.pins.",
+                    "Dock ghim: các ghim thành nút cạnh bong bóng trên màn game (bật/tắt, −/+, bấm để đổi lựa chọn, bấm để copy giá trị). Nút \"Ghim ⌄\" ở đầu dock thu gọn / mở; dock tự mờ sau vài giây không chạm, chạm hay rê chuột vào là rõ lại. Ẩn khi panel mở, kéo bong bóng, hub ẩn; tắt hẳn bằng hub.pins.",
                     "Gần đây: 6 lệnh vừa chạy (kèm tham số), bấm là chạy lại. Công tắc bật/tắt không vào đây.",
                     "Log: log của phiên (kèm logcat Android, log hệ thống iOS); số đỏ là lỗi + cảnh báo chưa xem.",
                     "Công cụ: Objects (mục đang theo dõi, biến $), Duyệt (tìm type / instance rồi mở ra), báo lỗi, gửi message.",
-                    "… ở header: thao tác của trang đang xem, mật độ Gọn / Thoáng, Trợ giúp.",
+                    "… ở header: thao tác của trang đang xem, mật độ Gọn / Thoáng, hiện mọi kết quả, Trợ giúp.",
                     "Kính lúp (trang sâu hơn): tìm trong trang đang mở.",
                     "view.fps: ô FPS ở góc trên trái (FPS trung bình, khung chậm nhất ms), vẫn hiện khi hub ẩn.",
+                    "hub.results: Lỗi (mặc định, chỉ báo lỗi) hoặc Tất cả (cả lệnh chạy được mà có in gì).",
                     "hub.density: Compact (chuột: nhỏ, lệnh và công tắc xếp 2 cột) hoặc Comfy (ngón tay: to, 1 cột).",
                 });
             }, searchable: false);

@@ -182,15 +182,17 @@ namespace Hlight.Debug.Hub.Tests
             Assert.IsFalse(panel.IsOpen);
         }
 
-        /// Dòng kết quả chỉ dành cho node đọc dữ liệu (Dismiss = Stay) và có in ra gì. Node đổi
-        /// state của game thì im, kể cả khi luồng bên trong nó có log — đó là ca của level.*.
+        /// Dòng kết quả mặc định im khi chạy được (row loé là đủ); chỉ hiện cho node xin `.Reports()` mà có in ra gì. `.Stays()` không còn
+        /// tự hiện, node đổi state của game thì im kể cả khi luồng bên trong nó có log — đó là ca của level.*.
         [Test]
-        public void Result_ShowsOnlyForReadingCommandsThatLogged()
+        public void Result_ShowsOnlyForReportingCommandsThatLogged()
         {
             var toast = instance.transform.Find("Toast").gameObject;
-            Track(DebugHub.Add(null, "flowtest.quiet", "Không in gì", NoArg).Stays());
+            Track(DebugHub.Add(null, "flowtest.quiet", "Không in gì", NoArg).Stays().Reports());
             Track(DebugHub.Add(null, "flowtest.reads", "Đọc dữ liệu",
-                () => UnityEngine.Debug.Log("coins: 120")).Stays());
+                () => UnityEngine.Debug.Log("coins: 120")).Stays().Reports());
+            Track(DebugHub.Add(null, "flowtest.staysonly", "Ở lại nhưng không xin báo",
+                () => UnityEngine.Debug.Log("coins: 7")).Stays());
             Track(DebugHub.Add(null, "flowtest.changes", "Đổi state, luồng bên trong có log",
                 () => UnityEngine.Debug.Log("[Flow] loading level 5")));
 
@@ -201,6 +203,9 @@ namespace Hlight.Debug.Hub.Tests
             TestPanel.ClickRowInSection(panel, "flowtest", "reads");
             Assert.IsTrue(toast.activeSelf);
             StringAssert.Contains("coins: 120", toast.GetComponentInChildren<TMP_Text>(true).text);
+
+            TestPanel.ClickRowInSection(panel, "flowtest", "staysonly");
+            Assert.IsFalse(toast.activeSelf, "Stays() không xin báo thì im");
 
             TestPanel.ClickRowInSection(panel, "flowtest", "changes");
             Assert.IsFalse(toast.activeSelf, "command đổi state thì im, dù trong lúc chạy có log");

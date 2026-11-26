@@ -164,10 +164,8 @@ namespace Hlight.Debug.Hub
             commands.Initialize();
             Sending.Initialize(reporter, messenger, ShowSent);
             entry.Clicked += OpenCommandTree;
-            // Kết quả dài bị cắt ở dòng nổi; toàn văn kèm stack nằm ở trang log, tại vạch của chính lần chạy
-            // đã tạo dòng đó. Gắn từ đây: Panel tắt sẵn trong prefab, Awake của nó chưa chạy tới lần mở đầu.
-            panel.WireToast();
-            panel.ResultClicked += () => OpenLog(panel.LastResultSeq);
+            // Dòng kết quả đứng cạnh bong bóng; kết quả dài bị cắt, toàn văn kèm stack nằm ở trang log (dòng không bấm được).
+            panel.SetResultAnchor(() => entry.Bubble ? (RectTransform)entry.Bubble.transform : null);
             authenticationInputField.onEndEdit.AddListener(OnAuthenticationInputFieldSubmitted);
             // Tạo một lần: lambda tạo trong Update là một lần cấp phát mỗi frame trên máy mọi người chơi.
             triggerPerformed = () => AnyTriggerPerformed(triggers, Unlocked);
@@ -409,23 +407,11 @@ namespace Hlight.Debug.Hub
             panel.Show(CommandsPage.Root());
         }
 
-        /// focusSeq 0 = mở ở cuối, bám log mới.
-        private void OpenLog(long focusSeq)
-        {
-            // Chặn cả khi chưa mở khoá: bấm vào dòng kết quả không được là cửa vào hub.
-            if (!Unlocked) return;
-            if (!panel.IsOpen) panel.Show(CommandsPage.Root());
-            // Đang ở gốc một tab (hoặc đang xem log): sang tab Log. Đang ở trang sâu hơn: chồng trang log lên, ‹ là về
-            // đúng chỗ đang làm.
-            if (panel.TopIsLog || panel.StackDepth <= 1) panel.Replace(LogPage.Build(focusSeq));
-            else panel.Push(LogPage.Build(focusSeq));
-        }
-
         /// Kết quả gửi về sau khi panel đã đóng. Hub đang ẩn (QA ẩn để quay màn hình) thì chỉ còn log, không chèn dòng
         /// chữ vào video.
         private void ShowSent(string text, bool error)
         {
-            if (Visible) panel.ShowResult(text, error);
+            if (Visible) panel.ShowReport(text, error);
         }
 
         #region API
@@ -541,7 +527,7 @@ namespace Hlight.Debug.Hub
         /// node do reflection sinh thì không có chỗ nào để chạy coroutine.
         ///
         /// Kết quả về **sau** khi DebugRegistry.Run đã trả nên nó vào trang log, không vào dòng kết quả
-        /// của lần chạy đó — bấm dòng kết quả là mở trang log tại command vừa chạy.
+        /// của lần chạy đó.
         internal static void Await(object awaitable, string label)
         {
             if (awaitable == null) return;

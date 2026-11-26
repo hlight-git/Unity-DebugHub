@@ -15,12 +15,43 @@ namespace Hlight.Debug.Hub.Tests
         }
 
         [Test]
-        public void ShowsResult_FollowsDismiss_UnlessOverridden()
+        public void ShowsResult_IsOffByDefault_ReportsOptsIn_SilentOptsOut()
         {
-            Assert.IsFalse(Node.Action("run", () => { }).ShowsResult);
-            Assert.IsTrue(Node.Action("run", () => { }).Stays().ShowsResult);
-            Assert.IsTrue(Node.Action("run", () => { }).Reports().ShowsResult);
-            Assert.IsFalse(Node.Action("run", () => { }).Stays().Silent().ShowsResult);
+            var prefs = new PrefsSnapshot(ResultLine.KEY).Clear();
+            ResultLine.Unload();
+            try
+            {
+                Assert.IsFalse(Node.Action("run", () => { }).ShowsResult);
+                Assert.IsFalse(Node.Action("run", () => { }).Stays().ShowsResult, "Stays() không còn tự hiện kết quả");
+                Assert.IsTrue(Node.Action("run", () => { }).Reports().ShowsResult);
+                Assert.IsFalse(Node.Action("run", () => { }).Stays().Silent().ShowsResult);
+            }
+            finally
+            {
+                prefs.Restore();
+                ResultLine.Unload();
+            }
+        }
+
+        /// "Tất cả" mở dòng kết quả cho lệnh không bày tỏ gì; `.Silent()` vẫn im; giá trị gán (ValueNode) vẫn không in khi thành công.
+        [Test]
+        public void ShowsResult_AllMode_OpensPlainActions_ButNotSilentOrValues()
+        {
+            var prefs = new PrefsSnapshot(ResultLine.KEY).Clear();
+            ResultLine.Unload();
+            try
+            {
+                ResultLine.All = true;
+                Assert.IsTrue(Node.Action("run", () => { }).ShowsResult);
+                Assert.IsFalse(Node.Action("run", () => { }).Silent().ShowsResult);
+                Assert.IsFalse(Node.Value("v", () => 1, _ => { }).ShowsResult);
+                Assert.IsTrue(Node.Value("v", () => 1, _ => { }).Reports().ShowsResult);
+            }
+            finally
+            {
+                prefs.Restore();
+                ResultLine.Unload();
+            }
         }
 
         [Test]

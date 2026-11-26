@@ -122,7 +122,7 @@ namespace Hlight.Debug.Hub.Tests
 
             DebugHub.Execute("recent.say \"xin chào\"", out _);
             Assert.IsTrue(DebugRegistry.Find(path, 0, out var entry));
-            Assert.IsTrue(DebugRegistry.RunEntry(entry, new string[0], out _, out _));
+            Assert.IsTrue(DebugRegistry.RunEntry(entry, new string[0], out _));
 
             Recents.Unload();   // như mở app lại: đọc từ PlayerPrefs
 
@@ -132,7 +132,7 @@ namespace Hlight.Debug.Hub.Tests
             Assert.AreEqual(0, available[0].Item.Values().Length);
             CollectionAssert.AreEqual(new[] { "xin chào" }, available[1].Item.Values());
             said = null;
-            Assert.IsTrue(DebugRegistry.RunEntry(available[1].Entry, available[1].Item.Values(), out _, out _));
+            Assert.IsTrue(DebugRegistry.RunEntry(available[1].Entry, available[1].Item.Values(), out _));
             Assert.AreEqual("xin chào", said);
             Assert.AreEqual(100, coins);
         }

@@ -6,21 +6,19 @@ namespace Hlight.Debug.Hub
     /// qua các lần mở. Tìm dùng ô tìm của header như mọi trang khác; thao tác của cả trang nằm trong `⋯`.
     internal static class LogPage
     {
-        internal static DebugPage Build(long focusSeq = 0)
+        internal static DebugPage Build()
         {
             var model = LogModel.Shared;
             return new DebugPage("Log",
                 panel =>
                 {
                     model.Query = string.Empty;
-                    panel.ShowLog(model, focusSeq);
-                    // Chỉ nhảy lần đầu; lùi từ trang chi tiết về thì giữ chỗ đang đọc.
-                    focusSeq = 0;
+                    panel.ShowLog(model);
                 },
                 (panel, query) =>
                 {
                     model.Query = query;
-                    panel.ShowLog(model, 0);
+                    panel.ShowLog(model);
                 },
                 tab: HubTab.Log,
                 menu: panel => AddActions(panel, model),

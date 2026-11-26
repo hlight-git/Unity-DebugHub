@@ -49,7 +49,6 @@ namespace Hlight.Debug.Hub
         private LogModel model;
         private bool wired;
         private bool pendingBottom;
-        private long pendingFocus;
         private int newRows;
         /// Version lúc dựng chiều cao lần cuối. Không đọc Version đầu Tick: lọc/gộp/xoá chạy từ handler bấm,
         /// tức trước LateUpdate, nên so trong cùng một Tick là không bao giờ thấy đổi.
@@ -79,7 +78,7 @@ namespace Hlight.Debug.Hub
 
         /// Panel gọi từ Build của trang log. Không cuộn ở đây: panel còn RestoreScroll sau Build, nên cuộn
         /// (bám đáy / nhảy tới vạch) để Tick ở LateUpdate làm.
-        internal void Open(DebugHubPanel owner, ScrollRect scroll, LogModel logModel, long focusSeq)
+        internal void Open(DebugHubPanel owner, ScrollRect scroll, LogModel logModel)
         {
             panel = owner;
             scrollRect = scroll;
@@ -96,13 +95,7 @@ namespace Hlight.Debug.Hub
                 seenVersion = shownNewRows = shownEmpty = -1;
                 for (var i = 0; i < shownCounts.Length; i++) shownCounts[i] = -1;
             }
-            if (focusSeq > 0)
-            {
-                pendingFocus = focusSeq;
-                model.SelectedSeq = focusSeq;
-                model.Follow = false;
-            }
-            else if (model.Follow) pendingBottom = true;
+            if (model.Follow) pendingBottom = true;
         }
 
         internal void Close()
@@ -129,7 +122,7 @@ namespace Hlight.Debug.Hub
             var changed = appended > 0 || model.Version != seenVersion;
             seenVersion = model.Version;
             // Cao đúng số hàng trước khi cuộn: ScrollTo kẹp theo chiều cao content.
-            var resized = changed || pendingFocus > 0 || pendingBottom;
+            var resized = changed || pendingBottom;
             if (resized)
             {
                 Content.sizeDelta = new Vector2(Content.sizeDelta.x, model.RowCount * ROW_HEIGHT);
@@ -139,17 +132,7 @@ namespace Hlight.Debug.Hub
                 if (Content.anchoredPosition.y > max) ScrollTo(max);
             }
 
-            if (pendingFocus > 0)
-            {
-                var index = model.IndexOfSeq(pendingFocus);
-                // Vạch đã bị Xoá hoặc bị bỏ vì cũ: không nhảy được thì về đáy, đừng đứng ở đầu với Follow tắt.
-                if (index > 0) ScrollTo(index * ROW_HEIGHT);
-                else ScrollToBottom();
-                pendingFocus = 0;
-                pendingBottom = false;
-                newRows = 0;
-            }
-            else if (pendingBottom || (changed && model.Follow))
+            if (pendingBottom || (changed && model.Follow))
             {
                 ScrollToBottom();
                 pendingBottom = false;

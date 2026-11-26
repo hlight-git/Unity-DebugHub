@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using TMPro;
 using UnityEngine;
+using UnityEngine.EventSystems;
 using UnityEngine.UI;
 
 namespace Hlight.Debug.Hub
@@ -40,8 +41,13 @@ namespace Hlight.Debug.Hub
     }
 
     /// Dock ghim trên màn game: cột chip cạnh bong bóng, cùng mép với bong bóng; bong bóng ở nửa dưới thì mọc lên, nửa trên thì
-    /// mọc xuống. Cao tối đa tới mép màn hình (trừ safe area), quá thì cuộn. Đầu dock là chip "Ghim" — bấm để thu gọn còn
-    /// "N ghim" (nhớ qua phiên). Ghim số 1 luôn nằm sát bong bóng.
+    /// mọc xuống. Cao tối đa tới mép màn hình (trừ safe area), quá thì cuộn. Đầu dock là nút bật/tắt: icon ghim + mũi tên (chỉ về phía
+    /// danh sách mở ra khi đang thu gọn, ngược lại khi đang mở) — bấm để thu gọn còn "N ghim" (nhớ qua phiên). Ghim số 1 luôn nằm sát
+    /// bong bóng.
+    ///
+    /// **Mờ khi rảnh**: <see cref="IDLE_SECONDS"/> giây không ai chạm (rê chuột / chạm vào header hay chip, bấm chip, chạy ghim bằng
+    /// phím, chip đang lên cò) thì cả dock mờ còn <see cref="IDLE_ALPHA"/>; chạm lại là rõ ngay. Mờ không chặn chạm: chip vẫn ăn ở lần
+    /// bấm đầu. Dùng giờ thật (time scale 0 vẫn mờ), và chỉ tính khi đang hiện.
     ///
     /// Canvas riêng ngay dưới canvas của hub (panel mở thì che dock — mà dock vốn ẩn khi panel mở). Không có nền chặn: chạm vào
     /// khe giữa các chip đi thẳng xuống game. Dựng bằng code lúc hub đã mở khoá **và** có ít nhất một ghim (DebugHub), nên máy
@@ -76,9 +82,19 @@ namespace Hlight.Debug.Hub
         private const float MAX_LABEL = 520f;
         private const float DEAD_ALPHA = 0.42f;
 
-        private static readonly Color ChipColor = new(0.09f, 0.12f, 0.17f, 0.93f);
-        private static readonly Color ChipArmedColor = new(0.29f, 0.11f, 0.13f, 0.96f);
-        private static readonly Color HeaderColor = new(0.09f, 0.12f, 0.17f, 0.85f);
+        /// Không ai chạm dock chừng này giây (giờ thật) thì nó mờ đi còn <see cref="IDLE_ALPHA"/> trong <see cref="FADE_SECONDS"/>.
+        internal const float IDLE_SECONDS = 3f;
+        internal const float FADE_SECONDS = 0.25f;
+        internal const float IDLE_ALPHA = 0.35f;
+
+        /// Gọn (chuột, trỏ chính xác) thu chip nhỏ lại chừng này: chiều cao, đệm hai bên, nút −/+, header. Thoáng giữ nguyên để ngón tay
+        /// vẫn bấm trúng (≥ 44 px thật).
+        internal const float COMPACT_TIGHTEN = 0.9f;
+
+        private static readonly Color ChipColor = new(0.09f, 0.12f, 0.17f, 0.80f);
+        private static readonly Color ChipArmedColor = new(0.29f, 0.11f, 0.13f, 0.88f);
+        /// Header ngả sang xanh ngọc để thấy ngay là nút bấm, không lẫn với chip.
+        private static readonly Color HeaderColor = new(0.10f, 0.20f, 0.23f, 0.88f);
 
         private static bool? savedEnabled;
         private static bool? savedCollapsed;
@@ -169,8 +185,12 @@ namespace Hlight.Debug.Hub
         private CanvasScaler scaler;
         private RectTransform dock;
         private VerticalLayoutGroup dockLayout;
+        private CanvasGroup dockGroup;
         private Button header;
         private TMP_Text headerLabel;
+        private DebugHubIcon headerPin;
+        private DebugHubIcon headerChevron;
+        private HorizontalLayoutGroup headerRow;
         private RectTransform list;
         private LayoutElement listElement;
         private ScrollRect scroll;
@@ -178,7 +198,6 @@ namespace Hlight.Debug.Hub
         private VerticalLayoutGroup contentLayout;
 
         private readonly List<PinChip> chips = new();
-        private readonly Vector3[] corners = new Vector3[4];
         private readonly StepRecord steps = new();
         private Arming arming;
 
@@ -192,6 +211,8 @@ namespace Hlight.Debug.Hub
         private DebugHubDensity builtDensity;
         private int builtVersion = -1;
         private float nextRefresh;
+        private float lastTouched;
+        private float fadedAt;
         private Rect placedBubble;
         private Vector2 placedCanvas;
         private Placement placement;
@@ -203,10 +224,23 @@ namespace Hlight.Debug.Hub
 
         internal Placement LastPlacement => placement;
 
-        /// Chip "Ghim" / "N ghim" ở đầu dock.
+        /// Nút bật/tắt ở đầu dock: icon ghim, "N ghim" (chỉ khi thu gọn), mũi tên.
         internal Button Header => header;
 
         internal TMP_Text HeaderLabel => headerLabel;
+
+        /// Mũi tên của nút bật/tắt: hướng về phía danh sách mở ra khi đang thu gọn, ngược lại khi đang mở.
+        internal DebugHubIcon HeaderChevron => headerChevron;
+
+        /// Độ rõ hiện tại của cả dock (1 = rõ, <see cref="IDLE_ALPHA"/> = mờ khi rảnh).
+        internal float Alpha => dockGroup ? dockGroup.alpha : 1f;
+
+        /// Chiều cao một chip theo mật độ lúc dựng (Gọn thu <see cref="COMPACT_TIGHTEN"/>).
+        internal float ChipHeight => Tight(CHIP_HEIGHT);
+
+        private float HeaderHeight => Tight(HEADER_HEIGHT);
+
+        private float Tight(float value) => builtDensity == DebugHubDensity.Compact ? value * COMPACT_TIGHTEN : value;
 
         /// Chip đang lên cò (`.Confirms()`), null khi không có.
         internal PinChip ArmedChip => arming?.Armed as PinChip;
@@ -277,6 +311,9 @@ namespace Hlight.Debug.Hub
                 {
                     dirty = true;
                     nextRefresh = now;
+                    // Vừa hiện: rõ, đếm lại từ đầu (không hiện ra đã mờ).
+                    lastTouched = fadedAt = now;
+                    SetAlpha(1f);
                 }
                 else
                 {
@@ -288,6 +325,7 @@ namespace Hlight.Debug.Hub
 
             arming.Tick(now);
             steps.Tick(now);
+            FadeTick(now);
             if (CopyScaler()) dirty = true;
             if (builtCollapsed != Collapsed || builtDensity != HubDensity.Current) dirty = true;
             if (dirty) Rebuild();
@@ -312,6 +350,39 @@ namespace Hlight.Debug.Hub
             Layout();
         }
 
+        #region Idle fade
+
+        /// Có người vừa chạm dock: rõ ngay, đếm lại <see cref="IDLE_SECONDS"/>. Chip, header gọi qua <see cref="DockWake"/>; chạy ghim
+        /// bằng phím (API) gọi trong Activate.
+        internal void Wake() => Touch(DebugHubPanel.Clock());
+
+        private void Touch(float now)
+        {
+            lastTouched = now;
+            fadedAt = now;
+            SetAlpha(1f);
+        }
+
+        /// Mờ dần về <see cref="IDLE_ALPHA"/> khi đủ rảnh, trong <see cref="FADE_SECONDS"/>. Chip đang lên cò (đợi bấm lần hai) không
+        /// tính là rảnh.
+        private void FadeTick(float now)
+        {
+            if (arming.Armed != null) lastTouched = now;
+            var idle = now - lastTouched >= IDLE_SECONDS;
+            if (idle && Alpha > IDLE_ALPHA)
+                SetAlpha(Mathf.MoveTowards(Alpha, IDLE_ALPHA, Mathf.Max(0f, now - fadedAt) / FADE_SECONDS * (1f - IDLE_ALPHA)));
+            fadedAt = now;
+        }
+
+        private void SetAlpha(float alpha)
+        {
+            if (dockGroup && !Mathf.Approximately(dockGroup.alpha, alpha)) dockGroup.alpha = alpha;
+        }
+
+        private void AddWake(GameObject target) => target.AddComponent<DockWake>().Owner = this;
+
+        #endregion
+
         #region Build
 
         private void BuildFrame()
@@ -327,27 +398,37 @@ namespace Hlight.Debug.Hub
             var fitter = dock.gameObject.AddComponent<ContentSizeFitter>();
             fitter.horizontalFit = ContentSizeFitter.FitMode.PreferredSize;
             fitter.verticalFit = ContentSizeFitter.FitMode.PreferredSize;
+            // Mờ khi rảnh: một CanvasGroup cho cả dock (chip có CanvasGroup riêng cho ghim chết, hai alpha nhân nhau).
+            dockGroup = dock.gameObject.AddComponent<CanvasGroup>();
 
+            // Header = nút bật/tắt: icon ghim + (khi thu gọn) "N ghim" + mũi tên. Màu ngọc, không xám như chip, để thấy ngay là bấm được.
             header = panel.CloneChip("Header", dock, "Ghim", HEADER_FONT);
             header.image.color = HeaderColor;
             headerLabel = header.GetComponentInChildren<TMP_Text>(true);
-            headerLabel.color = Palette.ToColor(Palette.MUTED);
-            var headerRow = header.gameObject.AddComponent<HorizontalLayoutGroup>();
-            headerRow.padding = new RectOffset(22, 26, 0, 0);
+            headerLabel.color = Color.white;
+            headerRow = header.gameObject.AddComponent<HorizontalLayoutGroup>();
             headerRow.spacing = 8f;
             headerRow.childAlignment = TextAnchor.MiddleCenter;
             headerRow.childControlWidth = headerRow.childControlHeight = true;
             headerRow.childForceExpandWidth = headerRow.childForceExpandHeight = false;
             var pin = NewRect("Icon", header.transform);
             pin.SetAsFirstSibling();
-            var glyph = pin.gameObject.AddComponent<DebugHubIcon>();
-            glyph.raycastTarget = false;
-            glyph.symbol = DebugHubIcon.Symbol.Pin;
-            glyph.color = Palette.ToColor(Palette.MUTED);
+            headerPin = pin.gameObject.AddComponent<DebugHubIcon>();
+            headerPin.raycastTarget = false;
+            headerPin.symbol = DebugHubIcon.Symbol.Pin;
+            headerPin.color = DebugHubPanel.Accent;
             Fix(pin.gameObject, 44f, 44f);
+            var arrow = NewRect("Chevron", header.transform);
+            headerChevron = arrow.gameObject.AddComponent<DebugHubIcon>();
+            headerChevron.raycastTarget = false;
+            headerChevron.symbol = DebugHubIcon.Symbol.ChevronDown;
+            headerChevron.color = DebugHubPanel.Accent;
+            Fix(arrow.gameObject, 44f, 44f);
             Fix(header.gameObject, -1f, HEADER_HEIGHT);
+            AddWake(header.gameObject);
             header.onClick.AddListener(() =>
             {
+                Wake();
                 Collapsed = !Collapsed;
                 Rebuild();
             });
@@ -408,7 +489,7 @@ namespace Hlight.Debug.Hub
 
             // Thu gọn vẫn giữ dữ liệu của từng ghim (không UI): chạy ghim N bằng phím vẫn được khi dock thu gọn.
             var pins = Pins.All;
-            headerLabel.text = builtCollapsed ? $"{pins.Count} ghim" : "Ghim";
+            PaintHeader(pins.Count);
             list.gameObject.SetActive(!builtCollapsed);
             for (var i = 0; i < pins.Count; i++)
             {
@@ -422,6 +503,27 @@ namespace Hlight.Debug.Hub
             }
             Layout();
             relayout = false;
+        }
+
+        /// Nút bật/tắt theo trạng thái: thu gọn = icon + "N ghim" + mũi tên (chỉ về phía danh sách sẽ mở ra); đang mở = icon + mũi tên
+        /// gọn (chỉ ngược lại, về phía bong bóng), nhãn ẩn. Cỡ theo mật độ (Gọn nhỏ hơn 10%).
+        private void PaintHeader(int pinCount)
+        {
+            headerLabel.text = builtCollapsed ? $"{pinCount} ghim" : "Ghim";
+            headerLabel.gameObject.SetActive(builtCollapsed);
+            headerRow.padding = builtCollapsed
+                ? new RectOffset((int)Tight(22f), (int)Tight(18f), 0, 0)
+                : new RectOffset((int)Tight(18f), (int)Tight(14f), 0, 0);
+            Fix(header.gameObject, -1f, HeaderHeight);
+            PaintChevron();
+        }
+
+        /// Mũi tên: dock mọc lên thì danh sách mở lên trên. Thu gọn → chỉ hướng mở; đang mở → chỉ hướng thu (về bong bóng).
+        private void PaintChevron()
+        {
+            var opensUp = placement.Up;
+            var towardsList = builtCollapsed;
+            headerChevron.symbol = opensUp == towardsList ? DebugHubIcon.Symbol.ChevronUp : DebugHubIcon.Symbol.ChevronDown;
         }
 
         private static PinChip Resolve(Pins.Pin pin, int index)
@@ -446,16 +548,17 @@ namespace Hlight.Debug.Hub
             button.image.color = ChipColor;
             chip.Label = button.GetComponentInChildren<TMP_Text>(true);
             chip.Label.alignment = TextAlignmentOptions.MidlineLeft;
+            AddWake(button.gameObject);
             chip.Group = button.gameObject.AddComponent<CanvasGroup>();
             chip.Group.alpha = chip.Dead ? DEAD_ALPHA : 1f;
 
             var row = button.gameObject.AddComponent<HorizontalLayoutGroup>();
-            row.padding = new RectOffset((int)CHIP_PADDING, (int)CHIP_PADDING, 0, 0);
+            row.padding = new RectOffset((int)Tight(CHIP_PADDING), (int)Tight(CHIP_PADDING), 0, 0);
             row.spacing = 14f;
             row.childAlignment = TextAnchor.MiddleLeft;
             row.childControlWidth = row.childControlHeight = true;
             row.childForceExpandWidth = row.childForceExpandHeight = false;
-            Fix(button.gameObject, -1f, CHIP_HEIGHT);
+            Fix(button.gameObject, -1f, ChipHeight);
 
             // Điều khiển trước, LayoutElement của nhãn sau: ô giá trị nhân bản từ nhãn, không được mang theo bề rộng cố định của nó.
             if (!chip.Dead)
@@ -508,8 +611,8 @@ namespace Hlight.Debug.Hub
             chip.Value = NewValueText(chip);
             chip.Value.alignment = TextAlignmentOptions.Center;
             steps.Plus = panel.CloneIcon("Plus", chip.Rect, DebugHubIcon.Symbol.Plus);
-            Fix(steps.Minus.gameObject, STEP_BUTTON, STEP_BUTTON);
-            Fix(steps.Plus.gameObject, STEP_BUTTON, STEP_BUTTON);
+            Fix(steps.Minus.gameObject, Tight(STEP_BUTTON), Tight(STEP_BUTTON));
+            Fix(steps.Plus.gameObject, Tight(STEP_BUTTON), Tight(STEP_BUTTON));
             AddStep(steps.Minus, steps, -1);
             AddStep(steps.Plus, steps, 1);
             steps.OnStep = units => Step(chip, units);
@@ -541,6 +644,7 @@ namespace Hlight.Debug.Hub
             placedBubble = bubbleRect;
             placedCanvas = root.rect.size;
             placement = Place(area, bubbleRect);
+            PaintChevron();
 
             var up = placement.Up;
             var right = placement.Right;
@@ -551,7 +655,7 @@ namespace Hlight.Debug.Hub
                 : right ? TextAnchor.UpperRight : TextAnchor.UpperLeft;
             dockLayout.childAlignment = alignment;
             contentLayout.childAlignment = alignment;
-            // Gần bong bóng trước: mọc lên thì chip "Ghim" ở đáy, ghim 1 ngay trên nó.
+            // Gần bong bóng trước: mọc lên thì nút bật/tắt ở đáy, ghim 1 ngay trên nó.
             dockLayout.reverseArrangement = up;
             contentLayout.reverseArrangement = up;
 
@@ -567,7 +671,7 @@ namespace Hlight.Debug.Hub
             {
                 foreach (var chip in chips) FitLabel(chip);
                 LayoutRebuilder.ForceRebuildLayoutImmediate(content);
-                var room = Mathf.Max(CHIP_HEIGHT, placement.MaxHeight - HEADER_HEIGHT - SPACING);
+                var room = Mathf.Max(ChipHeight, placement.MaxHeight - HeaderHeight - SPACING);
                 listElement.preferredWidth = listElement.minWidth = LayoutUtility.GetPreferredWidth(content);
                 listElement.preferredHeight = Mathf.Min(LayoutUtility.GetPreferredHeight(content), room);
                 scroll.verticalNormalizedPosition = up ? 0f : 1f;
@@ -589,32 +693,10 @@ namespace Hlight.Debug.Hub
 
         /// Vùng an toàn của màn hình (notch, thanh điều hướng; đã kẹp vào màn, xem HubScreen) trong toạ độ canvas dock. Lề do
         /// Place trừ.
-        private Rect SafeArea()
-        {
-            var rect = root.rect;
-            var safe = HubScreen.SafeArea;
-            var sx = rect.width / Mathf.Max(1f, Screen.width);
-            var sy = rect.height / Mathf.Max(1f, Screen.height);
-            var area = Rect.MinMaxRect(rect.xMin + safe.xMin * sx, rect.yMin + safe.yMin * sy,
-                rect.xMin + safe.xMax * sx, rect.yMin + safe.yMax * sy);
-            return area.width > 0f && area.height > 0f ? area : rect;
-        }
+        private Rect SafeArea() => HubScreen.SafeAreaIn(root);
 
         /// Bong bóng trong toạ độ canvas dock. Đi qua toạ độ màn hình nên không phụ thuộc thước của hai canvas.
-        private bool TryBubbleRect(out Rect rect)
-        {
-            rect = default;
-            if (!bubble || !bubble.gameObject.activeInHierarchy) return false;
-            var canvas = bubble.GetComponentInParent<Canvas>();
-            var camera = canvas && canvas.rootCanvas.renderMode != RenderMode.ScreenSpaceOverlay ? canvas.rootCanvas.worldCamera : null;
-            bubble.GetWorldCorners(corners);
-            var min = RectTransformUtility.WorldToScreenPoint(camera, corners[0]);
-            var max = RectTransformUtility.WorldToScreenPoint(camera, corners[2]);
-            if (!RectTransformUtility.ScreenPointToLocalPointInRectangle(root, min, null, out var a) ||
-                !RectTransformUtility.ScreenPointToLocalPointInRectangle(root, max, null, out var b)) return false;
-            rect = Rect.MinMaxRect(Mathf.Min(a.x, b.x), Mathf.Min(a.y, b.y), Mathf.Max(a.x, b.x), Mathf.Max(a.y, b.y));
-            return rect.width > 0f && rect.height > 0f;
-        }
+        private bool TryBubbleRect(out Rect rect) => HubScreen.BubbleIn(root, bubble, out rect);
 
         #endregion
 
@@ -652,16 +734,18 @@ namespace Hlight.Debug.Hub
         /// Bấm chip <paramref name="index"/> (0 = ghim 1) như bấm bằng tay. Bước bàn phím (Alt+1–9) gọi qua DebugHub.RunPin.
         internal bool Activate(int index)
         {
+            Wake();
             if (dirty || chips.Count != Pins.Count || builtVersion != DebugRegistry.Version) Rebuild();
             if (index < 0 || index >= chips.Count) return false;
             Activate(chips[index]);
             return true;
         }
 
-        /// Bấm một chip. Chạy qua đúng luồng của trang Lệnh (CommandsPage.RunNow: dòng kết quả, Gần đây, HidesHub); `.Confirms()` thì
+        /// Bấm một chip. Chạy qua đúng luồng của trang Lệnh (CommandsPage.RunNow: dòng kết quả theo ResultLine, Gần đây, HidesHub); `.Confirms()` thì
         /// bấm hai lần như row (Arming). Ghim chết chỉ báo "chưa có trong cảnh này".
         internal void Activate(PinChip chip)
         {
+            Wake();
             if (chip.Dead || chip.Entry.Detached || !chip.Entry.Alive)
             {
                 panel.ShowResult($"\"{Pins.LabelOf(chip.Name, chip.Pin.Arguments, false)}\" chưa có trong cảnh này", true);
@@ -712,6 +796,7 @@ namespace Hlight.Debug.Hub
 
         private void Step(PinChip chip, int units)
         {
+            Wake();
             if (chip.Dead || chip.Entry.Node is not ValueNode node) return;
             if (!NumberStep.Apply(node, units, out var shown, out var error))
             {
