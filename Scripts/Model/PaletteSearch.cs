@@ -84,6 +84,11 @@ namespace Hlight.Debug.Hub
         /// Lệnh hub thấp hơn lệnh của game cùng điểm khớp.
         private const float HUB_PENALTY = 1f;
 
+        /// Tên lá **đúng bằng** chữ gõ (bỏ dấu, hoa thường, khoảng trắng) lên đầu; tên lá **bắt đầu bằng** chữ gõ trên khớp giữa từ.
+        /// Đủ lớn hơn mọi chênh lệch điểm chữ ở cùng một chữ gõ: `coin` ra `Coin` trước `+100 Coin`, `Coins` trước `Add Coin`.
+        private const float EXACT_BONUS = 30f;
+        private const float PREFIX_BONUS = 10f;
+
         private static readonly Dictionary<char, char> folded = new();
 
         #region Fold
@@ -134,9 +139,14 @@ namespace Hlight.Debug.Hub
 
         #region Fuzzy
 
-        /// Tìm mờ: mọi chữ của <paramref name="query"/> (bỏ khoảng trắng, bỏ dấu) xuất hiện theo thứ tự trong <paramref name="text"/>.
-        /// Điểm: đầu từ (đầu chuỗi, sau dấu cách / `.` / `_` / `-`…, chữ hoa giữa camelCase, số đầu tiên) 8, chữ thường 1, liền chữ
-        /// trước +4, trừ 0,05 mỗi ký tự trải từ chữ khớp đầu tới cuối. <paramref name="marks"/> = vị trí chữ khớp trong text.
+        /// Tìm mờ: mọi chữ của <paramref name="query"/> (bỏ khoảng trắng, bỏ dấu) xuất hiện theo thứ tự trong <paramref name="text"/>,
+        /// và **không được là khớp lỏng**. Luật duy nhất (không có ngưỡng điểm): mỗi chữ khớp phải thuộc một trong ba loại —
+        /// (1) đầu từ (đầu chuỗi, sau dấu cách / `.` / `_` / `-`…, chữ hoa giữa camelCase, số đầu tiên); (2) liền ngay chữ khớp trước;
+        /// (3) nằm **cùng từ** với chữ khớp trước (viết tắt trong một từ: `gt` → `goto`, `cfg` → `config`). Riêng chữ đầu tiên chưa có
+        /// chữ trước: phải ở đầu từ, hoặc mở một đoạn liền ≥ 2 chữ (`oin` → `coin`). Nhờ vậy không nhảy từ một từ sang giữa từ khác:
+        /// `coin` không còn khớp "Đưa mọi **co**ng tắc về mặc định" (`i`, `n` nằm giữa "đ**in**h").
+        /// Điểm: đầu từ 8, chữ thường 1, liền chữ trước +4, trừ 0,05 mỗi ký tự trải từ chữ khớp đầu tới cuối. Khớp tham lam từ trái:
+        /// chữ nào không đủ điều kiện thì bỏ qua và thử tiếp. <paramref name="marks"/> = vị trí chữ khớp trong text.
         internal static bool Fuzzy(string query, string text, out float score, out int[] marks)
         {
             score = 0f;
@@ -151,7 +161,9 @@ namespace Hlight.Debug.Hub
             for (var i = 0; i < text.Length && qi < q.Length; i++)
             {
                 if (FoldChar(text[i]) != q[qi]) continue;
-                score += WordStart(text, i) ? WORD_START : LETTER;
+                var start = WordStart(text, i);
+                if (!start && !Anchored(text, q, qi, i, last)) continue;
+                score += start ? WORD_START : LETTER;
                 if (last == i - 1) score += CONTIGUOUS;
                 hits[qi++] = i;
                 last = i;
@@ -164,6 +176,29 @@ namespace Hlight.Debug.Hub
             score -= (hits[hits.Length - 1] - hits[0]) * SPREAD;
             marks = hits;
             return true;
+        }
+
+        /// Chữ khớp không ở đầu từ: có chỗ tựa không (xem <see cref="Fuzzy"/>)? Liền chữ trước, hoặc cùng từ với nó, hoặc (chữ đầu tiên)
+        /// mở đầu một đoạn liền.
+        private static bool Anchored(string text, string q, int qi, int i, int last)
+        {
+            if (qi == 0) return i + 1 < text.Length && qi + 1 < q.Length && FoldChar(text[i + 1]) == q[qi + 1];
+            if (last == i - 1) return true;
+            for (var j = last + 1; j < i; j++)
+            {
+                if (WordStart(text, j)) return false;
+            }
+            return true;
+        }
+
+        /// Cộng cho tên lá đúng / bắt đầu bằng chữ gõ (so sau khi bỏ dấu, hoa thường, khoảng trắng — như <see cref="Fuzzy"/>).
+        private static float LeafBonus(string query, string name)
+        {
+            var q = FoldQuery(query);
+            if (q.Length == 0) return 0f;
+            var leaf = FoldQuery(name);
+            if (leaf == q) return EXACT_BONUS;
+            return leaf.StartsWith(q, StringComparison.Ordinal) ? PREFIX_BONUS : 0f;
         }
 
         private static bool WordStart(string text, int i)
@@ -340,7 +375,8 @@ namespace Hlight.Debug.Hub
                     if (!Fuzzy(line, hub[i].Name, out var score, out var marks)) continue;
                     items.Add(new PaletteItem
                     {
-                        Hub = hub[i], Name = hub[i].Name, Category = "hub", Score = score - HUB_PENALTY, Marks = marks,
+                        Hub = hub[i], Name = hub[i].Name, Category = "hub", Score = score + LeafBonus(line, hub[i].Name) - HUB_PENALTY,
+                        Marks = marks,
                         Order = all.Count + i,
                     });
                 }
@@ -364,7 +400,8 @@ namespace Hlight.Debug.Hub
                 if (values == null) continue;
                 var nameQuery = string.Join(" ", tokens.GetRange(0, k));
 
-                if (!Fuzzy(nameQuery, name, out var score, out var marks))
+                if (Fuzzy(nameQuery, name, out var score, out var marks)) score += LeafBonus(nameQuery, name);
+                else
                 {
                     // Gõ cả nhóm (`coin add`): khớp trên `nhóm tên`, thấp hơn một chút; chỉ tô phần nằm trong tên.
                     if (categoryWords == null || !Fuzzy(nameQuery, categoryWords + " " + name, out score, out var wide)) continue;

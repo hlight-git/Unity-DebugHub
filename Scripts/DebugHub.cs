@@ -244,7 +244,11 @@ namespace Hlight.Debug.Hub
         // Bản trùng bị Destroy trong Awake chưa Initialize: `-=` handler chưa đăng ký là no-op.
         private void OnDestroy()
         {
-            if (densityWired) HubDensity.Changed -= OnDensityChanged;
+            if (densityWired)
+            {
+                HubDensity.Changed -= OnDensityChanged;
+                HubKeepOpen.Changed -= OnKeepOpenChanged;
+            }
             if (pinsWired) Pins.Changed -= RefreshDock;
             if (dock) Destroy(dock.gameObject);
             // Thoát Play không reload domain: để lại thì code EditMode tra (và thêm glyph vào) font dynamic thật.
@@ -386,6 +390,7 @@ namespace Hlight.Debug.Hub
             {
                 densityWired = true;
                 HubDensity.Changed += OnDensityChanged;
+                HubKeepOpen.Changed += OnKeepOpenChanged;
                 if (TryGetComponent(out scaler)) comfyReference = scaler.referenceResolution;
             }
             OnDensityChanged(HubDensity.Current);
@@ -399,6 +404,9 @@ namespace Hlight.Debug.Hub
             if (scaler) scaler.referenceResolution = comfyReference / HubDensity.ScaleOf(density);
             panel.Density = density;
         }
+
+        /// Giữ mở đổi (công tắc, `hub.keep`, code game): panel đang mở về chỗ mới.
+        private void OnKeepOpenChanged() => panel.ApplyKeepOpen();
 
         /// Lần đầu hub hiện (đã mở khoá): đọc bộ ghim, nghe nó đổi, dựng dock nếu có ghim. Trước đó không đụng gì của ghim.
         private void WirePins()
@@ -555,6 +563,14 @@ namespace Hlight.Debug.Hub
         {
             add => HubDensity.Changed += value;
             remove => HubDensity.Changed -= value;
+        }
+
+        /// "Giữ mở khi chơi": panel hạ xuống đáy vùng an toàn (~52%), không nền tối, chạm ra ngoài không đóng — nửa trên của game vẫn
+        /// chơi được. Gán = lưu PlayerPrefs `DebugHub.KeepOpen` và áp ngay lên panel đang mở. Lệnh `hub.keep` gán qua đây.
+        public static bool KeepOpen
+        {
+            get => HubKeepOpen.On;
+            set => HubKeepOpen.On = value;
         }
 
         /// Chạy coroutine chờ một awaitable. Ở trên DebugHub vì nó là MonoBehaviour sống suốt phiên —

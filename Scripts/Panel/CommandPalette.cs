@@ -144,21 +144,18 @@ namespace Hlight.Debug.Hub
                     () => Using(DebugHub.Density == DebugHubDensity.Comfy)),
                 new("Dòng kết quả: chỉ lỗi", () => ResultLine.All = false, () => Using(!ResultLine.All)),
                 new("Dòng kết quả: tất cả", () => ResultLine.All = true, () => Using(ResultLine.All)),
-                new("Copy bộ ghim", CopyPins, () => $"{Pins.Count} ghim"),
+                new("Giữ mở khi chơi", ToggleKeepOpen, () => Using(HubKeepOpen.On)),
+                new("Copy bộ ghim", panel.CopyPinSet, () => $"{Pins.Count} ghim"),
+                new("Dán bộ ghim", panel.PastePinSet),
                 new("Trợ giúp", () => panel.OpenPage(HelpPage.Build())),
             };
         }
 
-        /// Cả bộ ghim vào clipboard, mỗi ghim một dòng lệnh — dán sang máy khác (Pins.Import).
-        private void CopyPins()
+        /// Bật/tắt giữ mở; panel đang đóng thì mở ở tab Lệnh trước để thấy ngay kết quả (như bản mẫu).
+        private void ToggleKeepOpen()
         {
-            if (Pins.Count == 0)
-            {
-                panel.ShowResult("Chưa ghim gì để copy.", true);
-                return;
-            }
-            GUIUtility.systemCopyBuffer = Pins.Export();
-            panel.ShowResult($"Đã copy {Pins.Count} ghim", false);
+            if (!panel.IsOpen) panel.OpenTab(HubTab.Commands);
+            panel.SetKeepOpen(!HubKeepOpen.On);
         }
 
         #endregion

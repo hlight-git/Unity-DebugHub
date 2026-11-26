@@ -141,15 +141,23 @@ DebugHub.Visible = true;    // hiện entry lại (chỉ ăn khi đã mở khoá
 
 ## Panel
 
-Một panel duy nhất điều hướng theo stack. Bấm nền ngoài hoặc `×` = đóng (giữ stack, mở lại về đúng trang); `‹` = lùi một tầng.
+Một panel duy nhất điều hướng theo stack. Bấm nền ngoài (trừ khi **Giữ mở khi chơi**) hoặc `×` = đóng (giữ stack, mở lại về đúng trang); `‹` = lùi một tầng.
 
 - Entry bubble (như chat head Messenger): thả tay là bubble trôi theo đà rồi dính mép trái/phải gần điểm dừng — điểm dừng = chỗ nhấc tay + vận tốc × `momentum` (mặc định 0.18s, chỉnh ở Inspector). Thả nhẹ về mép gần, hất mạnh sang mép kia; dừng tay rồi mới nhấc thì không trôi. Kéo vào nút X ở đáy là bị hút vào, thả ra để ẩn hub. Bấm bubble mở panel (tab Lệnh, hoặc trang đang xem lúc đóng).
 - Header ở gốc: ba tab **Lệnh / Log / Công cụ**, rồi `…` và `×`. Đổi tab = thay gốc stack; tab Lệnh nhớ chỗ đang cuộn. Mở sâu hơn gốc (trang thư mục, nhập tham số, member…) thì header là `‹` + tiêu đề như cũ, kính lúp khi trang tìm được. Tiêu đề tự co tới 80% cỡ chữ khi hẹp chỗ.
 - Tab **Log**: trang log (xem **Trang Log**), trên tab là số lỗi + cảnh báo Unity chưa xem.
 - Tab **Công cụ**: Objects, Duyệt (xem **Advanced**), Báo lỗi / Gửi message (khi có kênh, xem **Báo lỗi và message**), Trợ giúp.
-- `…` ở gốc tab: thao tác của trang đang xem (Log: Copy tất cả, Gửi qua message, Xoá), công tắc **Mật độ Gọn**, Trợ giúp. Trang sâu hơn chỉ có `…` khi trang có thao tác riêng. Thêm mục: thêm một hàm vào `HubMenu.Items`.
+- `…` ở gốc tab: thao tác của trang đang xem (Log: Copy tất cả, Gửi qua message, Xoá), rồi mục của hub, theo thứ tự: công tắc **Mật độ Gọn**, **Hiện mọi kết quả**, **Giữ mở khi chơi**, **Copy bộ ghim (N)**, **Dán bộ ghim**, Trợ giúp. Trang sâu hơn chỉ có `…` khi trang có thao tác riêng. Thêm mục: thêm một hàm vào `HubMenu.Items`.
 - Trợ giúp: ghi chú của game (`DebugHub.Notes.Add(...)`, chỉ hiện khi có), hai trang tra **Tất cả lệnh** (cùng thứ tự cây lệnh, kèm kiểu tham số và mô tả; không gọi getter) và **Cú pháp address** (bấm một dòng là copy ví dụ), rồi cách mở / ẩn hub, cách đọc một dòng, tab và header, bảng lệnh, bàn phím. Cách mở hub đọc từ chính các trigger đang gắn: trigger tự viết override `Hint` để có dòng của mình (null = không nhắc).
 - Giá trị hiển thị là dữ liệu của game nên được bọc `<noparse>`; description do code viết thì vẫn dùng rich text của TMP (`<size=80%>`…).
+
+### Giữ mở khi chơi
+
+Chỉnh lệnh mà vẫn chơi được. Bật: panel **hạ xuống đáy vùng an toàn, cao 52%** vùng đó (Thoáng và Gọn; cố định, không co theo nội dung nên không nhảy khi đổi trang), **bỏ nền tối** và **chạm ra ngoài window xuyên xuống game, không đóng panel**. `×`, `Esc`, `` ` `` / `F1` vẫn đóng. Tắt: như cũ (giữa màn hình, nền tối, bấm nền đóng).
+
+- Bật / tắt: nút cửa sổ-nửa-dưới ở header cạnh `…` (chỉ ở gốc tab; sáng ngọc khi bật), `…` › **Giữ mở khi chơi**, lệnh `hub.keep` (bool), bảng lệnh **Giữ mở khi chơi** (mở panel ở tab Lệnh nếu đang đóng), code `DebugHub.KeepOpen`. Lưu PlayerPrefs `DebugHub.KeepOpen` (1 / 0), mặc định tắt; đổi lúc panel mở thì dựng lại trang đang xem, giữ stack và vị trí cuộn.
+- Dock ghim vẫn ẩn khi panel mở (không đổi). Dòng kết quả đứng **trên đỉnh window** (không nằm dưới nó); bảng lệnh vẫn là lớp phủ ở đỉnh màn hình, có nền tối riêng.
+- Chưa mở khoá: không đọc `DebugHub.KeepOpen`, không dựng gì thêm.
 
 ### Trang Lệnh
 
@@ -218,7 +226,7 @@ Biến bất kỳ dòng lệnh nào thành nút trên màn game (dock cạnh bon
 - `.Confirms()`: bấm hai lần trong 2,5 s ngay tại chip (nền đỏ, `Bấm lần nữa: …`) — cùng lớp `Arming` với row. Dock thu gọn (chạy bằng phím) thì báo ở dòng kết quả.
 - **Ghim chết**: lệnh chưa đăng ký ở cảnh hiện tại (owner đã huỷ, iKit gỡ cheat) → chip mờ, gạch ngang, vẫn giữ chỗ; bấm báo "chưa có trong cảnh này"; lệnh đăng ký lại là tự sáng. Theo `DebugRegistry.Added` / `Removed` (+ `Version`), không quét registry mỗi frame; owner chết thì dock hỏi chính entry đang giữ (`Alive`) mỗi nhịp đọc.
 - Không trùng: cùng path (không phân biệt hoa thường) và cùng đối số là một ghim.
-- **Lưu** PlayerPrefs `DebugHub.Pins`: mỗi ghim một dòng lệnh `path đối số`, đúng cú pháp `DebugHub.Execute` — copy cả bộ sang máy khác được. Dán: bỏ dòng không đọc được (rỗng, path trong nháy / ngoặc) và dòng đã có, **giữ** dòng mà lệnh chưa đăng ký. Cờ dock: `DebugHub.PinDock` (`hub.pins`), `DebugHub.PinDockCollapsed`.
+- **Lưu** PlayerPrefs `DebugHub.Pins`: mỗi ghim một dòng lệnh `path đối số`, đúng cú pháp `DebugHub.Execute` — copy cả bộ sang máy khác được. Dán (`…` › **Dán bộ ghim**, bảng lệnh **Dán bộ ghim**): thêm vào cuối bộ hiện có, dòng đã có không thêm lần nữa; báo "Đã thêm N ghim, bỏ M dòng" (clipboard trống hoặc không có dòng hợp lệ thì báo lỗi, không đổi gì). Copy (`…` › **Copy bộ ghim (N)**, bảng lệnh **Copy bộ ghim**): cả bộ vào clipboard, báo "Đã copy N ghim". Cả hai hiện dòng kết quả bất kể cài đặt `hub.results`. Dán: bỏ dòng không đọc được (rỗng, path trong nháy / ngoặc) và dòng đã có, **giữ** dòng mà lệnh chưa đăng ký. Cờ dock: `DebugHub.PinDock` (`hub.pins`), `DebugHub.PinDockCollapsed`.
 - Chưa mở khoá: không dựng dock, không đọc `DebugHub.Pins`, không nghe sự kiện nào. Dock dựng lúc hub hiện mà đã có ghim, hoặc lúc ghim cái đầu tiên.
 - "Ghim" chỉ còn nghĩa **ghim ra màn hình**. Đưa address vào Objects là **Theo dõi** (nút `…`).
 
@@ -227,13 +235,13 @@ Biến bất kỳ dòng lệnh nào thành nút trên màn game (dock cạnh bon
 Gõ tên, gõ luôn tham số, Enter. Hộp nổi gần đỉnh màn hình, trên canvas của hub (cạnh panel, không trong panel) nên **mở được khi panel đóng** — chạy lệnh ngay trên màn game. Mở bằng ô tìm của trang Lệnh, `Ctrl+K` / `Cmd+K`, `/` (xem **Bàn phím**). Bấm ra ngoài hộp hoặc `Esc` là đóng.
 
 - **Ô trống**: nhóm **Gần đây** (đúng dòng đã chạy, kèm đối số) rồi **Đã ghim**; lệnh chưa đăng ký bỏ qua.
-- **Tìm mờ** trên tên lá (`PaletteSearch.Fuzzy`): mọi chữ gõ (bỏ khoảng trắng) có mặt theo thứ tự, không phân biệt hoa thường, **bỏ dấu tiếng Việt** (tách dấu, `đ` → `d`): `gtl` ra `GoToLevel`, `bat` ra `Bật`. Điểm: chữ ở đầu từ (sau dấu cách / `.` / `_` / `-`…, chữ hoa giữa camelCase, số đầu tiên) 8, chữ thường 1, liền chữ trước +4, trừ 0,05 mỗi ký tự trải. Không khớp tên thì thử `nhóm tên` (`coin add`), trừ 3. Lệnh vừa chạy cộng tới 3 (giảm 0,3 theo vị trí trong Gần đây). Chữ khớp tô xanh ngọc; tên, nhóm, đối số là dữ liệu nên qua `LogText.Escape`.
+- **Tìm mờ** trên tên lá (`PaletteSearch.Fuzzy`): mọi chữ gõ (bỏ khoảng trắng) có mặt theo thứ tự, không phân biệt hoa thường, **bỏ dấu tiếng Việt** (tách dấu, `đ` → `d`): `gtl` ra `GoToLevel`, `bat` ra `Bật`. **Luật loại khớp lỏng** (không có ngưỡng điểm): mỗi chữ khớp phải ở đầu từ, **hoặc** liền ngay chữ khớp trước, **hoặc** cùng từ với chữ khớp trước (viết tắt trong một từ: `gt` → `goto`, `cfg` → `config`); chữ khớp đầu tiên phải ở đầu từ hoặc mở một đoạn liền ≥ 2 chữ (`oin` → `coin`). Vì vậy không nhảy từ một từ sang giữa từ khác: `coin` không còn ra "Đưa mọi **co**ng tắc về mặc định". Điểm: chữ ở đầu từ (sau dấu cách / `.` / `_` / `-`…, chữ hoa giữa camelCase, số đầu tiên) 8, chữ thường 1, liền chữ trước +4, trừ 0,05 mỗi ký tự trải; **tên lá đúng bằng chữ gõ** (bỏ dấu, hoa thường, khoảng trắng) +30 — lên đầu (`coin` → `Coin` trước `+100 Coin`); **tên lá bắt đầu bằng chữ gõ** +10 — trên khớp giữa từ. Không khớp tên thì thử `nhóm tên` (`coin add`), trừ 3. Lệnh vừa chạy cộng tới 3 (giảm 0,3 theo vị trí trong Gần đây). Chữ khớp tô xanh ngọc; tên, nhóm, đối số là dữ liệu nên qua `LogText.Escape`.
 - **Tham số sau tên**: thử tách dòng ở mọi chỗ giữa hai từ (tách bằng `DebugValues.SplitArguments` như ô nhập: nháy, ngoặc giữ một đối số), phần sau phải hợp với node (`PaletteSearch.ParseArgs`), hợp thì +6:
   - lệnh: đúng số tham số, mỗi cái parse được theo kiểu (`goto 30`, `warp 3 4`; thiếu / thừa thì cách tách đó không khớp);
   - giá trị ghi được: một đối số — số (`coin 50000`, `1,5` = `1.5`), bool `on/off/bật/tắt/1/0/true/false/yes/no` (`fps off`), enum / `Node.Choice` theo chữ đầu, khớp đủ được ưu tiên (`quality lo` → `Low`), chuỗi;
   - không nhận: object Unity, list (tìm theo tên trong scene ở mỗi phím gõ thì đắt), giá trị chỉ đọc.
 - Tối đa 30 dòng, thấy 9, còn lại cuộn. Dòng: tên (+ đối số đậm, giá trị là `= v`), nhóm mờ, `– đã ghim`; bên phải: tham số còn thiếu `‹level›`, giá trị hiện tại, hoặc `đang dùng` của lệnh hub.
-- **Lệnh của hub** (điểm −1): Mở Log, Mở Công cụ, Mật độ Gọn (chuột) / Thoáng (chạm), Dòng kết quả: chỉ lỗi / tất cả, Copy bộ ghim (`Pins.Export()` vào clipboard), Trợ giúp. Mở Log / Công cụ / Trợ giúp mở panel nếu đang đóng.
+- **Lệnh của hub** (điểm −1): Mở Log, Mở Công cụ, Mật độ Gọn (chuột) / Thoáng (chạm), Dòng kết quả: chỉ lỗi / tất cả, Giữ mở khi chơi (bật / tắt, mở panel nếu đang đóng), Copy bộ ghim (`Pins.Export()` vào clipboard), Dán bộ ghim (`Pins.Import`, thêm vào cuối), Trợ giúp. Mở Log / Công cụ / Trợ giúp mở panel nếu đang đóng.
 
 | Phím | Dòng đang chọn | Làm gì |
 |---|---|---|

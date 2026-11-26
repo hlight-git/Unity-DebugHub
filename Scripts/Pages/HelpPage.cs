@@ -29,7 +29,7 @@ namespace Hlight.Debug.Hub
                 Section(panel, "Mở / ẩn hub", openHints.Concat(new[]
                 {
                     "Kéo bong bóng vào nút X ở đáy để ẩn; gọi lại bằng các cách trên.",
-                    "Bấm nền tối ngoài panel hoặc × để đóng (mở lại về đúng trang đang xem); ‹ để lùi một trang.",
+                    "Bấm nền tối ngoài panel hoặc × để đóng (mở lại về đúng trang đang xem); ‹ để lùi một trang. Đang giữ mở khi chơi thì chạm ngoài không đóng, chỉ × / Esc / `.",
                 }));
 
                 Section(panel, "Đọc một dòng", new[]
@@ -52,7 +52,8 @@ namespace Hlight.Debug.Hub
                     "Gần đây: 6 lệnh vừa chạy (kèm tham số), bấm là chạy lại. Công tắc bật/tắt không vào đây.",
                     "Log: log của phiên (kèm logcat Android, log hệ thống iOS); số đỏ là lỗi + cảnh báo chưa xem.",
                     "Công cụ: Objects (mục đang theo dõi, biến $), Duyệt (tìm type / instance rồi mở ra), báo lỗi, gửi message.",
-                    "… ở header: thao tác của trang đang xem, mật độ Gọn / Thoáng, hiện mọi kết quả, Trợ giúp.",
+                    "Nút cửa sổ cạnh …: Giữ mở khi chơi — panel hạ xuống đáy (~52% màn hình), không nền tối, chạm ra ngoài vẫn chơi được game; × / Esc / ` đóng. Cũng ở … và hub.keep.",
+                    "… ở header: thao tác của trang đang xem, mật độ Gọn / Thoáng, hiện mọi kết quả, giữ mở khi chơi, Copy / Dán bộ ghim, Trợ giúp.",
                     "Kính lúp (trang sâu hơn): tìm trong trang đang mở.",
                     "view.fps: ô FPS ở góc trên trái (FPS trung bình, khung chậm nhất ms), vẫn hiện khi hub ẩn.",
                     "hub.results: Lỗi (mặc định, chỉ báo lỗi) hoặc Tất cả (cả lệnh chạy được mà có in gì).",
@@ -62,11 +63,11 @@ namespace Hlight.Debug.Hub
                 Section(panel, "Bảng lệnh", new[]
                 {
                     "Mở bằng ô tìm của trang Lệnh, Ctrl K (Cmd K) hoặc /, cả khi panel đóng. Ô trống: Gần đây và Đã ghim.",
-                    "Gõ vài chữ của tên, không cần dấu, không cần liền: gtl ra goto level. Gõ cả nhóm cũng được: coin add.",
+                    "Gõ vài chữ của tên, không cần dấu: gtl ra goto level, cfg ra config. Chữ gõ phải ở đầu từ, liền nhau hoặc trong cùng một từ — không nhảy vào giữa từ khác. Tên đúng chữ gõ lên đầu. Gõ cả nhóm cũng được: coin add.",
                     "Gõ tham số sau tên: goto 30, coin 50000, fps off (on/off/bật/tắt/1/0), quality lo (enum, lựa chọn theo chữ đầu).",
                     "Enter: chạy; lệnh cần tham số mà chưa gõ thì điền tên rồi chờ; giá trị bool thì bật/tắt; số thì điền tên; chỉ đọc thì copy. Lệnh cần xác nhận: Enter hai lần.",
                     "Shift+Enter: ghim / bỏ ghim đúng dòng đó. Tab: điền tên. Lên / Xuống: chọn dòng. Esc: đóng.",
-                    "Có cả lệnh của hub: Mở Log, Mở Công cụ, mật độ Gọn / Thoáng, dòng kết quả, Copy bộ ghim, Trợ giúp.",
+                    "Có cả lệnh của hub: Mở Log, Mở Công cụ, mật độ Gọn / Thoáng, dòng kết quả, Giữ mở khi chơi, Copy / Dán bộ ghim, Trợ giúp.",
                 });
 
                 Section(panel, "Bàn phím (máy đã mở khoá)", new[]

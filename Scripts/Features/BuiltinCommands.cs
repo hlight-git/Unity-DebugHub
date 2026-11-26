@@ -67,6 +67,9 @@ namespace Hlight.Debug.Hub
             // Getter chỉ chạy khi row được dựng (hub đã mở): máy chưa mở hub không đọc PlayerPrefs của dock.
             DebugHub.AddValue(this, "hub.pins", "Hiện/ẩn dock ghim cạnh bong bóng (lệnh đã ghim). Nhớ qua phiên.",
                 () => PinDock.Enabled, v => PinDock.Enabled = v);
+            DebugHub.AddValue(this, "hub.keep",
+                "Giữ mở khi chơi: panel hạ xuống đáy (~52% màn hình), không nền tối, chạm ra ngoài không đóng — nửa trên vẫn chơi được. × / Esc / ` vẫn đóng. Nhớ qua phiên.",
+                () => DebugHub.KeepOpen, v => DebugHub.KeepOpen = v);
             // Chọn một chuỗi (Node.Choice) chứ không enum: tên lựa chọn là tiếng Việt có dấu cách.
             DebugRegistry.Register(this, "hub.results", Node.Choice("hub.results", () => ResultLine.Mode, v => ResultLine.Mode = v,
                 () => ResultLine.Options,

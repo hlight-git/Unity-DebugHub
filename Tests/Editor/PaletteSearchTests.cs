@@ -73,12 +73,31 @@ namespace Hlight.Debug.Hub.Tests
             Assert.Greater(camel, middle, "chữ hoa giữa camelCase là đầu từ");
 
             Assert.IsTrue(PaletteSearch.Fuzzy("ab", "ab", out var run, out _));
-            Assert.IsTrue(PaletteSearch.Fuzzy("ab", "axb", out var gap, out _));
+            Assert.IsTrue(PaletteSearch.Fuzzy("ab", "axb", out var gap, out _), "viết tắt trong một từ");
             Assert.Greater(run, gap, "liền nhau");
 
             Assert.IsTrue(PaletteSearch.Fuzzy("ad", "a d", out var near, out _));
             Assert.IsTrue(PaletteSearch.Fuzzy("ad", "a xxxxxxxx d", out var far, out _));
             Assert.Greater(near, far, "trải xa bị trừ");
+        }
+
+        /// Khớp lỏng bị bỏ: chữ khớp phải ở đầu từ, liền chữ trước, hoặc cùng từ với chữ trước — không nhảy sang giữa một từ khác.
+        [Test]
+        public void Fuzzy_RejectsLooseMatches_ButKeepsAbbreviations()
+        {
+            Assert.IsFalse(PaletteSearch.Fuzzy("coin", "Đưa mọi công tắc về mặc định", out _, out _),
+                "co ở \"công\" rồi in ở giữa \"định\"");
+            Assert.IsFalse(PaletteSearch.Fuzzy("coin", "Giới hạn cạnh ngắn (px) của cổng", out _, out _));
+            Assert.IsFalse(PaletteSearch.Fuzzy("ab", "a xb", out _, out _), "b đơn lẻ giữa từ khác");
+            Assert.IsFalse(PaletteSearch.Fuzzy("d", "mod", out _, out _), "một chữ giữa từ");
+
+            Assert.IsTrue(PaletteSearch.Fuzzy("gtl", "Go To Level", out _, out var initials));
+            CollectionAssert.AreEqual(new[] { 0, 3, 6 }, initials, "đầu mỗi từ");
+            Assert.IsTrue(PaletteSearch.Fuzzy("sel", "Select Level", out _, out _), "đoạn liền");
+            Assert.IsTrue(PaletteSearch.Fuzzy("gt", "goto", out _, out _), "viết tắt trong một từ");
+            Assert.IsTrue(PaletteSearch.Fuzzy("cfg", "Config", out _, out _));
+            Assert.IsTrue(PaletteSearch.Fuzzy("oin", "Coin", out _, out _), "đoạn liền mở đầu giữa từ");
+            Assert.IsTrue(PaletteSearch.Fuzzy("coin", "+100 Coin", out _, out _));
         }
 
         #endregion
@@ -167,6 +186,52 @@ namespace Hlight.Debug.Hub.Tests
             var log = PaletteSearch.Build("mo log", hub);
             Assert.AreEqual("Mở Log", log[0].Hub?.Name, "bỏ dấu: \"mo log\" ra \"Mở Log\"");
             Assert.AreEqual("hub", log[0].Category);
+        }
+
+        /// Tên lá đúng bằng chữ gõ (bỏ dấu, hoa thường) lên đầu; tên lá bắt đầu bằng chữ gõ trên khớp giữa từ — bất kể thứ tự đăng ký.
+        [Test]
+        public void Build_RanksExactLeaf_ThenLeafPrefix_ThenTheRest()
+        {
+            Track(DebugHub.Add(null, "pal.cheat.addcoin", "d", () => { }));
+            Track(DebugHub.Add(null, "pal.cheat.plus", "d", () => { }));
+            Track(DebugHub.Add(null, "pal.cheat.coins", "d", () => { }));
+            Track(DebugHub.AddValue(null, "pal.cheat.coin", "d", () => 0, _ => { }));
+            Track(DebugHub.Add(null, "pal.cheat.x", "d", () => { }));
+            // Tên lá có khoảng trắng và dấu: đăng ký theo path, tên lá = đoạn cuối.
+            Track(DebugRegistry.Register(null, "pal.cheat.+100 Coin", Node.Action("+100 Coin", () => { })));
+            Track(DebugRegistry.Register(null, "pal.cheat.Đưa mọi công tắc về mặc định", Node.Action("Đưa mọi công tắc về mặc định", () => { })));
+
+            var items = PaletteSearch.Build("coin", null).Where(item => item.Entry != null && item.Entry.Path.StartsWith("pal.")).ToList();
+            var names = items.Select(item => item.Name).ToList();
+
+            Assert.AreEqual("coin", names[0], "đúng tên lá: đầu tiên");
+            Assert.AreEqual("coins", names[1], "bắt đầu bằng chữ gõ: trên khớp giữa từ");
+            CollectionAssert.Contains(names, "+100 Coin");
+            Assert.Less(names.IndexOf("coins"), names.IndexOf("+100 Coin"));
+            Assert.Less(names.IndexOf("coins"), names.IndexOf("addcoin"));
+            CollectionAssert.DoesNotContain(names, "Đưa mọi công tắc về mặc định", "khớp lỏng bị bỏ");
+        }
+
+        /// Không phân biệt dấu / hoa thường / khoảng trắng khi so tên lá, cả với lệnh của hub.
+        [Test]
+        public void Build_ExactLeaf_IgnoresMarksCaseAndSpaces()
+        {
+            Track(DebugHub.Add(null, "pal.go.togo", "d", () => { }));
+            Track(DebugRegistry.Register(null, "pal.go.Go To Level", Node.Action("Go To Level", () => { })));
+            Track(DebugRegistry.Register(null, "pal.go.Select Level = 30", Node.Action("Select Level = 30", () => { })));
+
+            var gtl = PaletteSearch.Build("gtl", null);
+            Assert.AreEqual("Go To Level", Find(gtl, "pal.go.Go To Level")?.Name);
+
+            var exact = PaletteSearch.Build("gotolevel", null);
+            Assert.AreEqual("Go To Level", exact[0].Name);
+
+            var sel = PaletteSearch.Build("sel 30", null);
+            Assert.IsNotNull(sel.Find(item => item.Name == "Select Level = 30"), "sel + đối số 30 vẫn ra Select Level = 30");
+
+            var hub = new List<HubCommand> { new("Giữ mở khi chơi", () => { }), new("Mở Log", () => { }) };
+            Assert.AreEqual("Giữ mở khi chơi", PaletteSearch.Build("GIU MO KHI CHOI", hub)[0].Hub?.Name);
+            Assert.AreEqual("Mở Log", PaletteSearch.Build("mo", hub)[0].Hub?.Name, "tên bắt đầu bằng chữ gõ");
         }
 
         /// Tên lá trùng với lệnh khác thì Tab / Enter điền cả nhóm để lần tìm sau vẫn ra đúng lệnh.

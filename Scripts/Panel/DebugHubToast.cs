@@ -45,12 +45,17 @@ namespace Hlight.Debug.Hub
         private Coroutine hide;
         private bool configured;
         private Func<RectTransform> bubble;
+        private Func<RectTransform, float?> floor;
 
         /// Hiện dòng này bao lâu theo loại.
         internal static float DurationOf(bool error) => error ? ERROR_SECONDS : SUCCESS_SECONDS;
 
         /// Bong bóng để dòng bám theo (hỏi mỗi lần hiện). null / bong bóng ẩn = vị trí cũ ở giữa đáy.
         internal void SetBubble(Func<RectTransform> source) => bubble = source;
+
+        /// Mép dưới tối thiểu của dòng (toạ độ local của cha), hỏi mỗi lần hiện: window giữ mở đáy màn hình thì dòng đứng trên nó.
+        /// Hàm trả null = không có giới hạn.
+        internal void SetFloor(Func<RectTransform, float?> source) => floor = source;
 
         /// Chỗ dòng đang đứng, trong toạ độ local của cha. Test đọc.
         internal Rect PlacedRect { get; private set; }
@@ -159,6 +164,8 @@ namespace Hlight.Debug.Hub
             var rect = (RectTransform)transform;
             var parent = (RectTransform)rect.parent;
             var area = parent ? HubScreen.SafeAreaIn(parent) : new Rect(0f, 0f, Screen.width, Screen.height);
+            if (parent && floor?.Invoke(parent) is { } above && above > area.yMin)
+                area.yMin = Mathf.Min(above, area.yMax - MIN_HEIGHT - 2f * EDGE);
             var beside = false;
             Rect bubbleRect = default;
             if (parent) beside = HubScreen.BubbleIn(parent, bubble?.Invoke(), out bubbleRect);

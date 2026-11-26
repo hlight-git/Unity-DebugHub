@@ -94,6 +94,15 @@ namespace Hlight.Debug.Hub.Tests
         /// Dòng kết quả đang hiện (bật) hay không.
         public static bool ResultShown(DebugHubPanel panel) => ToastOf(panel).activeSelf;
 
+        /// Nút "Giữ mở khi chơi" ở header (dựng bằng code cùng lúc với ba tab).
+        public static Button KeepButtonOf(DebugHubPanel panel) => (Button)Field("keepButton").GetValue(panel);
+
+        /// Nền tối quanh window (chặn chạm khi không giữ mở).
+        public static Button BackgroundOf(DebugHubPanel panel) => (Button)Field("backgroundButton").GetValue(panel);
+
+        /// Khung window của panel.
+        public static RectTransform WindowOf(DebugHubPanel panel) => (RectTransform)Field("window").GetValue(panel);
+
         /// Nút `⋯` ở header.
         public static Button MoreButtonOf(DebugHubPanel panel) => (Button)Field("moreButton").GetValue(panel);
 
@@ -227,12 +236,13 @@ namespace Hlight.Debug.Hub.Tests
             PinDock.Unload();
             HubDensity.Unload();
             ResultLine.Unload();
+            HubKeepOpen.Unload();
         }
 
         /// Các khoá trang Lệnh ghi: Gần đây (và khoá cũ của nút repeat), mục thu gọn, nhóm yêu thích, đối số lần chạy trước của row
-        /// inline, bộ ghim, hai cờ của dock ghim và chế độ dòng kết quả.
+        /// inline, bộ ghim, hai cờ của dock ghim, chế độ dòng kết quả và cờ giữ mở.
         public static PrefsSnapshot CommandPage() => new PrefsSnapshot(Recents.KEY, Recents.LEGACY_KEY,
             CollapsedSections.KEY, "DebugHub.CommandCategoryFavorites", LastArgs.KEY, Pins.KEY, PinDock.ENABLED_KEY,
-            PinDock.COLLAPSED_KEY, ResultLine.KEY).Clear();
+            PinDock.COLLAPSED_KEY, ResultLine.KEY, HubKeepOpen.KEY).Clear();
     }
 }

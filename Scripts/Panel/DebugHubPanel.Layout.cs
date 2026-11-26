@@ -126,6 +126,9 @@ namespace Hlight.Debug.Hub
         /// Window cao đúng bằng nội dung, chặn trên bởi MaxWindowHeight (quá thì scroll).
         private void FitWindowToContent()
         {
+            var keep = KeepActive;
+            // Giữ mở: không nền tối nên chạm ra ngoài window xuyên xuống game (và không đóng panel).
+            if (backgroundButton.gameObject.activeSelf == keep) backgroundButton.gameObject.SetActive(!keep);
             fittedCanvasSize = ((RectTransform)transform).rect.size;
             window.anchorMin = new Vector2(0.5f, window.anchorMin.y);
             window.anchorMax = new Vector2(0.5f, window.anchorMax.y);
@@ -144,6 +147,13 @@ namespace Hlight.Debug.Hub
             // Hàng hai cột cao theo row cao hơn trong nó — sau khi row đã cao theo label.
             FitPairHeights();
             LayoutRebuilder.ForceRebuildLayoutImmediate(content);
+
+            if (keep)
+            {
+                DockWindow();
+                SyncScrollbar();
+                return;
+            }
 
             var viewport = (RectTransform)scrollRect.transform;
             // Scroll view neo stretch trong window nên khoảng chừa cho header + padding = offset trên/dưới.

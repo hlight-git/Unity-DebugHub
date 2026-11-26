@@ -7,7 +7,7 @@ namespace Hlight.Debug.Hub
     [RequireComponent(typeof(CanvasRenderer))]
     public sealed class DebugHubIcon : MaskableGraphic
     {
-        public enum Symbol { Search, Tools, Close, Star, Disc, Replay, StarFilled, Log, More, Info, Warning, Error, Collapse, Down, Plus, Minus, Play, Pin, PinFilled, Grip, ChevronUp, ChevronDown }
+        public enum Symbol { Search, Tools, Close, Star, Disc, Replay, StarFilled, Log, More, Info, Warning, Error, Collapse, Down, Plus, Minus, Play, Pin, PinFilled, Grip, ChevronUp, ChevronDown, Keep }
 
         [SerializeField, UnityEngine.Serialization.FormerlySerializedAs("symbol")] private Symbol symbolShape;
 
@@ -158,7 +158,27 @@ namespace Hlight.Debug.Hub
                     FilledCircle(mesh, new Vector2(0.11f, row * 0.24f), 0.065f);
                 }
             }
+            else if (symbol == Symbol.Keep)
+            {
+                // Cửa sổ có thanh ngang giữa, nửa dưới tô đặc: panel đáy màn hình, nửa trên còn chơi được.
+                Box(mesh, new Vector2(-0.36f, -0.34f), new Vector2(0.36f, 0.34f));
+                Line(mesh, new Vector2(-0.36f, 0f), new Vector2(0.36f, 0f));
+                FilledBox(mesh, new Vector2(-0.36f, -0.34f), new Vector2(0.36f, 0f));
+            }
             else FilledCircle(mesh, Vector2.zero, 0.48f);
+        }
+
+        private void FilledBox(VertexHelper mesh, Vector2 min, Vector2 max)
+        {
+            var rect = rectTransform.rect;
+            var scale = Mathf.Min(rect.width, rect.height);
+            var start = mesh.currentVertCount;
+            mesh.AddVert(rect.center + new Vector2(min.x, min.y) * scale, color, Vector2.zero);
+            mesh.AddVert(rect.center + new Vector2(min.x, max.y) * scale, color, Vector2.zero);
+            mesh.AddVert(rect.center + new Vector2(max.x, max.y) * scale, color, Vector2.zero);
+            mesh.AddVert(rect.center + new Vector2(max.x, min.y) * scale, color, Vector2.zero);
+            mesh.AddTriangle(start, start + 1, start + 2);
+            mesh.AddTriangle(start, start + 2, start + 3);
         }
 
         private void Circle(VertexHelper mesh, Vector2 center, float radius)

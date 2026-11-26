@@ -112,6 +112,7 @@ namespace Hlight.Debug.Hub
             // Trang Lệnh có ô tìm riêng dưới tab: kính lúp chỉ hiện lúc đang tìm, để đóng ô tìm.
             searchButton.gameObject.SetActive(page.Searchable && (!page.CommandBar || searching));
             moreButton.gameObject.SetActive(tabbed || page.Menu != null);
+            PaintKeep(tabbed);
             searchBar.gameObject.SetActive(page.CommandBar && !searching);
             searchKeyHint.gameObject.SetActive(density == DebugHubDensity.Compact);
             rail.gameObject.SetActive(page.CommandBar && !searching);
@@ -174,6 +175,7 @@ namespace Hlight.Debug.Hub
             searchKeyHint.rectTransform.offsetMax = new Vector2(-INSET * 1.5f, 0f);
 
             rail = BuildRail(header);
+            EnsureKeepButton();
         }
 
         /// Phím mở bảng lệnh như hiện ở ô tìm: Cmd trên máy Apple, Ctrl nơi khác.

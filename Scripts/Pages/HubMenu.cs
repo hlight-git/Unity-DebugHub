@@ -7,7 +7,7 @@ namespace Hlight.Debug.Hub
     internal static class HubMenu
     {
         /// Mục của hub, theo thứ tự hiện. Thêm mục = thêm một hàm dựng row vào đây.
-        private static readonly Action<DebugHubPanel>[] Items = { Density, Results, Help };
+        private static readonly Action<DebugHubPanel>[] Items = { Density, Results, Keep, CopyPins, PastePins, Help };
 
         internal static DebugPage Page(DebugPage context, bool hubItems)
         {
@@ -34,6 +34,21 @@ namespace Hlight.Debug.Hub
             panel.AddToggle("Hiện mọi kết quả", ResultLine.All, on => ResultLine.All = on,
                 "Bật: lệnh chạy được mà có in gì cũng hiện thành dòng nhỏ cạnh bong bóng. Tắt: chỉ hiện lỗi (và lệnh đòi báo kết quả).");
         }
+
+        /// Công tắc "Giữ mở khi chơi" (cũng là nút ở header và `hub.keep`): bật = panel hạ xuống đáy, nền không tối, chạm ra ngoài không đóng.
+        private static void Keep(DebugHubPanel panel)
+        {
+            panel.AddToggle("Giữ mở khi chơi", HubKeepOpen.On, panel.SetKeepOpen,
+                "Bật: panel hạ xuống đáy (~52% màn hình), không nền tối, chạm ra ngoài không đóng — nửa trên vẫn chơi được. × / Esc / ` vẫn đóng.");
+        }
+
+        /// Cả bộ ghim vào clipboard, mỗi ghim một dòng — dán sang máy khác bằng mục kế bên.
+        private static void CopyPins(DebugHubPanel panel) =>
+            panel.AddAction($"Copy bộ ghim ({Pins.Count})", panel.CopyPinSet, "Mỗi ghim một dòng lệnh.");
+
+        /// Thêm các ghim trong clipboard vào cuối bộ hiện có; bỏ dòng không đọc được và dòng đã có.
+        private static void PastePins(DebugHubPanel panel) =>
+            panel.AddAction("Dán bộ ghim", panel.PastePinSet, "Thêm vào bộ hiện có, không thay.");
 
         private static void Help(DebugHubPanel panel) => panel.AddNavigation("Trợ giúp", HelpPage.Build());
     }

@@ -148,7 +148,7 @@ namespace Hlight.Debug.Hub
 
         private void Awake()
         {
-            backgroundButton.onClick.AddListener(Close);
+            backgroundButton.onClick.AddListener(BackgroundClicked);
             backButton.onClick.AddListener(Pop);
             closeButton.onClick.AddListener(Close);
 
@@ -259,6 +259,7 @@ namespace Hlight.Debug.Hub
         internal void ShowReport(string text, bool error)
         {
             LastResult = text;
+            toast.SetFloor(DockedTop);
             toast.Show(text, error);
         }
 
