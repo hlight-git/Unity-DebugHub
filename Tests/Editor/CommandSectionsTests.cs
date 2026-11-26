@@ -189,6 +189,7 @@ namespace Hlight.Debug.Hub.Tests
             Add("secg1.solo");
             Add("secg2.left");
             Add("secg2.right");
+            panel.GridMinWindowWidth = 0f;
             panel.Density = DebugHubDensity.Compact;
             panel.ShowFromRoot(CommandsPage.Root());
 

@@ -22,6 +22,8 @@ namespace Hlight.Debug.Hub.Tests
             saved = PlayerPrefs.GetString(HubDensity.KEY, string.Empty);
             HubDensity.Unload();
             panel = TestPanel.Build();
+            // Canvas EditMode theo cỡ Game view: lưới hai cột ở đây không phụ thuộc bề rộng (có test riêng cho ngưỡng).
+            panel.GridMinWindowWidth = 0f;
             content = panel.transform.Find("Window/Scroll View/Viewport/Content");
             Assert.IsNotNull(content, "Content transform not found at expected path");
         }
@@ -133,6 +135,30 @@ namespace Hlight.Debug.Hub.Tests
             Assert.Greater(width, ((RectTransform)content).rect.width * 0.4f);
             var pair = (RectTransform)a.transform.parent;
             Assert.AreEqual(((RectTransform)a.transform).rect.height, pair.rect.height, 0.5f, "hàng cao bằng row");
+        }
+
+        [Test]
+        public void Compact_WindowNarrowerThanTwoColumns_KeepsOneColumn()
+        {
+            panel.GridMinWindowWidth = float.MaxValue;
+            panel.Density = DebugHubDensity.Compact;
+            panel.ShowFromRoot(GridPage());
+
+            foreach (var row in TestPanel.Rows(panel)) Assert.AreEqual(content, row.transform.parent);
+            Assert.AreEqual(TextWrappingModes.Normal, Row("a").label.textWrappingMode, "một cột: mô tả xuống dòng như Thoáng");
+        }
+
+        [Test]
+        public void Compact_GridThreshold_IsReadOnEachRebuild()
+        {
+            panel.GridMinWindowWidth = float.MaxValue;
+            panel.Density = DebugHubDensity.Compact;
+            panel.ShowFromRoot(GridPage());
+            Assert.AreEqual(content, Row("a").transform.parent);
+
+            panel.GridMinWindowWidth = 0f;
+            panel.Refresh();
+            Assert.AreNotEqual(content, Row("a").transform.parent);
         }
 
         [Test]

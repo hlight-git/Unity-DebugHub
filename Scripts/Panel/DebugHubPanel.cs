@@ -76,6 +76,9 @@ namespace Hlight.Debug.Hub
         /// Đang dựng một trang lưới ở mật độ Gọn: Spawn đánh dấu row hẹp để PairNarrowRows ghép. Chỉ đúng trong Rebuild.
         private bool buildingGrid;
 
+        /// Window đủ rộng cho lưới hai cột lúc dựng trang lần cuối (WideEnoughForGrid).
+        private bool wideAtBuild;
+
         public bool IsOpen => gameObject.activeSelf;
 
         /// Mật độ của panel. Mặc định Thoáng = đúng hình của prefab, nên panel dựng riêng (test) không đổi gì; DebugHub gán
@@ -190,6 +193,12 @@ namespace Hlight.Debug.Hub
             TickTimers();
             if (((RectTransform)transform).rect.size != fittedCanvasSize)
             {
+                // Qua ngưỡng lưới hai cột (xoay máy, đổi cỡ chữ, đổi cỡ Game view): dựng lại trang, giữ stack.
+                if (WideEnoughForGrid() != wideAtBuild)
+                {
+                    Refresh();
+                    return;
+                }
                 var position = scrollRect.verticalNormalizedPosition;
                 FitWindowToContent();
                 RestoreScroll(position);
@@ -381,7 +390,8 @@ namespace Hlight.Debug.Hub
             // Trang nhập liệu/xác nhận không bị thay bằng kết quả command search.
             var browsing = string.IsNullOrEmpty(query) || !page.Searchable;
             // Kết quả tìm giữ một cột: nhãn là full path, nửa chiều ngang thì cắt mất phần nói lệnh nằm ở đâu.
-            buildingGrid = density == DebugHubDensity.Compact && page.Grid && browsing;
+            wideAtBuild = WideEnoughForGrid();
+            buildingGrid = density == DebugHubDensity.Compact && page.Grid && browsing && wideAtBuild;
 
             // Chỗ duy nhất mọi trang đi qua, nên cũng là chỗ duy nhất bắt lỗi: folder của game ném (chưa load
             // level, service chưa có) thì trang hiện một dòng lỗi, không dừng giữa chừng với window sai cỡ.

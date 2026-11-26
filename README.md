@@ -297,7 +297,7 @@ Hai mật độ, chọn theo cách trỏ chứ không theo kích thước màn (
 | | **Compact** (Gọn — chuột) | **Comfy** (Thoáng — ngón tay) |
 |---|---|---|
 | Cỡ | cả hub nhỏ lại còn 0,6 (panel, header, row, chữ, bong bóng, dòng kết quả, ô password, ô FPS) | như trước khi có mật độ |
-| Trang lệnh | row hẹp liền nhau xếp 2 cột | một cột |
+| Trang lệnh | row hẹp liền nhau xếp 2 cột khi window rộng ≥ 1400 đơn vị canvas (mỗi cột ~18 ký tự + công tắc; khung điện thoại của Game view / giả lập là một cột) | một cột |
 | Rê chuột | row sáng lên | không (màn chạm sẽ sáng kẹt) |
 | Ghim | biểu tượng ghim hiện khi rê chuột; chuột phải mở menu ghim; số 1–9 ở Đã ghim và dock | giữ row 0,45 s mở menu ghim; biểu tượng chỉ ở row đã ghim |
 | Gợi ý phím | `Ctrl K` trên ô tìm, chân bảng lệnh | không |

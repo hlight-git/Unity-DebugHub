@@ -123,6 +123,22 @@ namespace Hlight.Debug.Hub
             return address.Length <= max ? address : "…" + address.Substring(address.Length - max + 1);
         }
 
+        /// Window hẹp hơn chừng này (đơn vị canvas, cùng thước với nhãn row 54) thì lưới Gọn về một cột: mỗi cột cần ~18 ký tự nhãn
+        /// cộng công tắc. Đo theo đơn vị canvas chứ không theo pixel: đơn vị canvas đã theo cỡ chữ thật (HubScale), nên đây là số chữ
+        /// vừa một cột. Khung điện thoại của Game view / giả lập (window ~1260) một cột; điện thoại thật dùng chuột, PC hai cột.
+        internal const float GRID_MIN_WINDOW_WIDTH = 1400f;
+
+        /// Ngưỡng đang dùng; test đặt 0 (lưới luôn bật) hoặc rất lớn (luôn một cột) vì canvas EditMode theo cỡ Game view.
+        internal float GridMinWindowWidth { get; set; } = GRID_MIN_WINDOW_WIDTH;
+
+        /// Bề rộng window sắp có (như FitWindowToContent tính), đủ cho hai cột không. Canvas chưa có cỡ (chưa layout) thì coi là đủ.
+        private bool WideEnoughForGrid()
+        {
+            var canvas = ((RectTransform)transform).rect.width;
+            if (canvas <= 0f) return true;
+            return Mathf.Min(maxWindowWidth / UiScale, canvas - 64f) >= GridMinWindowWidth;
+        }
+
         /// Window cao đúng bằng nội dung, chặn trên bởi MaxWindowHeight (quá thì scroll).
         private void FitWindowToContent()
         {
