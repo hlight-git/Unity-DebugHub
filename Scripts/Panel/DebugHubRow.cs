@@ -31,6 +31,20 @@ namespace Hlight.Debug.Hub
 
         private InlineControls inline;
 
+        /// Nhãn không kèm dòng phụ, và dòng phụ (mô tả / trạng thái) như Spawn nhận. Panel đo hai phần riêng để cắt dòng phụ còn một
+        /// dòng (Gọn) / hai dòng (Thoáng). Property: không serialize, Spawn gán lại mỗi lần.
+        internal string LabelOnly { get; set; }
+        internal string Secondary { get; set; }
+
+        /// Mô tả đầy đủ cho tooltip (Gọn) và dòng đầu của menu giữ dòng. NodeRenderer đặt mô tả của node (dòng phụ có thể là trạng thái).
+        internal string Tooltip { get; set; }
+
+        /// Tooltip có gì để nói: dòng phụ bị cắt `…`, hoặc khác mô tả (trạng thái `.Shows()`).
+        internal bool TooltipNeeded { get; set; }
+
+        /// Nút `…` chỉ hiện khi rê chuột lên row hoặc row được chọn bằng phím (Gọn). Cột của nó vẫn chừa chỗ: row không nhảy.
+        internal bool MoreOnHover { get; set; }
+
         /// Chữ đã chốt của ô nhập của row (row giá trị: gán khi chốt). Esc trong ô trả về chữ này; null = ô nháp, Esc chỉ huỷ phần
         /// đang gõ. Property: không serialize; về pool thì xoá.
         internal string Committed { get; set; }

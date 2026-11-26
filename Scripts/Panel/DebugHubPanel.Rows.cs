@@ -40,6 +40,7 @@ namespace Hlight.Debug.Hub
         {
             FooterShown = false;
             sectionMarks.Clear();
+            HideTooltip();
             // Bước −/+ đang chờ ghi Gần đây thì ghi luôn: đổi trang / đóng panel không làm mất. Row lên cò không cần gỡ: Reset trả
             // lớp đỏ và nhãn khi row tái dùng.
             FlushStepRecord();
@@ -249,6 +250,7 @@ namespace Hlight.Debug.Hub
                 PlaceControls(row, row.Inline);
                 row.more.onClick.RemoveAllListeners();
                 row.more.onClick.AddListener(() => Push(ActionsPage.For(node, current, run)));
+                HideMoreUntilHover(row);
                 return;
             }
             if (row.input)
@@ -270,6 +272,33 @@ namespace Hlight.Debug.Hub
 
             row.more.onClick.RemoveAllListeners();
             row.more.onClick.AddListener(() => Push(ActionsPage.For(node, current, run)));
+            HideMoreUntilHover(row);
+        }
+
+        /// Mô tả đầy đủ của row vừa dựng (tooltip, dòng đầu của menu giữ dòng).
+        internal void DescribeLastRow(string description)
+        {
+            if (spawnedRows.Count == 0) return;
+            var row = spawnedRows[spawnedRows.Count - 1];
+            if (row) row.Tooltip = description;
+        }
+
+        /// Gọn: `…` của row chỉ hiện khi rê chuột lên row hoặc row được chọn bằng phím. Gọi sau khi cột của `…` đã chừa chỗ.
+        private void HideMoreUntilHover(DebugHubRow row)
+        {
+            if (density != DebugHubDensity.Compact) return;
+            row.MoreOnHover = true;
+            RefreshMore(row);
+        }
+
+        /// Bật / tắt `…` của row MoreOnHover theo chuột (RowHover) và viền chọn của bàn phím.
+        internal static void RefreshMore(DebugHubRow row)
+        {
+            if (!row || !row.MoreOnHover || !row.more) return;
+            var ring = row.transform.Find(FOCUS_RING);
+            var lit = row.TryGetComponent<RowHover>(out var hover) && hover.enabled && hover.Lit;
+            var show = lit || (ring && ring.gameObject.activeSelf);
+            if (row.more.gameObject.activeSelf != show) row.more.gameObject.SetActive(show);
         }
 
         /// Chọn một giá trị trong danh sách: row hiện giá trị hiện tại, bấm vào thì mở page liệt kê
@@ -414,6 +443,11 @@ namespace Hlight.Debug.Hub
             row.transform.SetAsLastSibling();
             row.gameObject.SetActive(true);
             row.Narrow = narrow && buildingGrid;
+            row.LabelOnly = label;
+            row.Secondary = description;
+            row.Tooltip = description;
+            row.TooltipNeeded = false;
+            row.MoreOnHover = false;
             if (row.label)
             {
                 var separator = row.Narrow ? "  " : "\n";
@@ -426,7 +460,7 @@ namespace Hlight.Debug.Hub
                     row.label.overflowMode = TextOverflowModes.Ellipsis;
                 }
             }
-            RowHover.Attach(row, density == DebugHubDensity.Compact);
+            RowHover.Attach(row, density == DebugHubDensity.Compact, this);
             spawnedRows.Add(row);
             FitRowColumns(row, false);
             return row;
@@ -533,6 +567,8 @@ namespace Hlight.Debug.Hub
                 row.input.textComponent.color = template.input.textComponent.color;
                 ((RectTransform)row.input.transform).offsetMax = ((RectTransform)template.input.transform).offsetMax;
             }
+            row.MoreOnHover = false;
+            row.TooltipNeeded = false;
             if (row.more)
             {
                 row.more.gameObject.SetActive(false);

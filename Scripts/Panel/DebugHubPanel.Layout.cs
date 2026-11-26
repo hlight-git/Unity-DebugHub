@@ -162,22 +162,44 @@ namespace Hlight.Debug.Hub
             bar.SetValueWithoutNotify(scrollRect.verticalNormalizedPosition);
         }
 
-        /// Row nào có label wrap quá chỗ dành cho nó (tên + description hai dòng) thì cao thêm đúng
-        /// phần thiếu. Template giữ nguyên chiều cao một dòng nên row không có description không đổi gì.
+        /// Row nào có label wrap quá chỗ dành cho nó (tên + description) thì cao thêm đúng phần thiếu. Template giữ nguyên chiều
+        /// cao một dòng nên row không có description không đổi gì.
+        ///
+        /// Dòng phụ (mô tả / trạng thái) không bao giờ dài cả đoạn: Gọn **một** dòng, Thoáng tối đa **hai**, phần thừa cắt `…` (TMP
+        /// Ellipsis trên đúng chiều cao đó). Mô tả đầy đủ ở tooltip (Gọn) và menu giữ dòng. Row bị cắt (hoặc dòng phụ là trạng thái
+        /// khác mô tả) được đánh dấu cần tooltip.
         private void GrowRowsToLabel()
         {
+            var descriptionLines = density == DebugHubDensity.Compact ? 1 : 2;
             foreach (var row in spawnedRows)
             {
                 if (!row || !row.label) continue;
 
                 var label = row.label;
-                var extra = label.preferredHeight - label.rectTransform.rect.height;
+                var wanted = label.preferredHeight;
+                if (!string.IsNullOrEmpty(row.Secondary) && label.textWrappingMode != TextWrappingModes.NoWrap && row.LabelOnly != null)
+                {
+                    var limit = label.GetPreferredValues(row.LabelOnly + DescriptionSample(descriptionLines),
+                        label.rectTransform.rect.width, 0f).y;
+                    if (wanted > limit + 1f)
+                    {
+                        wanted = limit;
+                        label.overflowMode = TextOverflowModes.Ellipsis;
+                        row.TooltipNeeded = true;
+                    }
+                }
+                // Row hẹp (nhãn và dòng phụ chung một dòng, cắt `…`): cần tooltip khi chữ dài hơn row.
+                else if (!string.IsNullOrEmpty(row.Secondary) && label.preferredWidth > label.rectTransform.rect.width + 1f)
+                    row.TooltipNeeded = true;
+                if (!string.IsNullOrEmpty(row.Tooltip) && row.Tooltip != row.Secondary) row.TooltipNeeded = true;
+
+                var extra = wanted - label.rectTransform.rect.height;
                 if (extra <= 1f) continue;
 
                 // Label bị một layout group trong row điều khiển (row input) thì phải nới cả nó,
                 // không thì row cao ra nhưng chữ vẫn bị cắt.
                 if (label.TryGetComponent<LayoutElement>(out var labelElement))
-                    labelElement.preferredHeight = label.preferredHeight;
+                    labelElement.preferredHeight = wanted;
 
                 // Sửa thẳng sizeDelta chứ không phải LayoutElement.preferredHeight: layout group của
                 // content để ChildControlHeight = 0 nên nó lấy sizeDelta của row, không nhìn LayoutElement.
@@ -185,5 +207,11 @@ namespace Hlight.Debug.Hub
                 rect.sizeDelta = new Vector2(rect.sizeDelta.x, rect.sizeDelta.y + extra);
             }
         }
+
+        /// Đuôi mẫu để đo chiều cao "nhãn + n dòng phụ" (cùng cỡ chữ với dòng phụ thật). Chữ mẫu có dấu chồng trên và chân dưới: TMP
+        /// cao dòng theo chữ cao nhất trong dòng, mẫu thấp hơn chữ thật thì mô tả ngắn có dấu cũng bị coi là tràn.
+        private static string DescriptionSample(int lines) => lines <= 1
+            ? $"\n<size={DescriptionSize}>Ặgỷ</size>"
+            : $"\n<size={DescriptionSize}>Ặgỷ\nẶgỷ</size>";
     }
 }

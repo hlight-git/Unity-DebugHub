@@ -232,6 +232,26 @@ namespace Hlight.Debug.Hub.Tests
             Assert.AreEqual(PinDock.IDLE_ALPHA, dock.Alpha, 0.001f, "không mờ thêm");
         }
 
+        /// Mờ khi rảnh chỉ làm nhạt nền: chữ (CanvasGroup của dock) giữ ≥ 0,85; nền chip còn đúng 35% alpha gốc.
+        [Test]
+        public void IdleFade_KeepsTextReadable_OnlyBackgroundsFade()
+        {
+            OnePin();
+            var full = dock.ChipBackgroundAlpha(0);
+
+            now = PinDock.IDLE_SECONDS + PinDock.FADE_SECONDS + 1f;
+            dock.Tick(now);
+            dock.Tick(now + 1f);
+
+            Assert.AreEqual(PinDock.IDLE_ALPHA, dock.Alpha, 0.001f);
+            Assert.GreaterOrEqual(dock.TextAlpha, PinDock.IDLE_TEXT_ALPHA - 0.001f, "chữ vẫn rõ");
+            Assert.AreEqual(full * PinDock.IDLE_ALPHA, dock.ChipBackgroundAlpha(0) * dock.TextAlpha, 0.002f, "nền mờ đúng 35%");
+
+            dock.Wake();
+            Assert.AreEqual(1f, dock.TextAlpha);
+            Assert.AreEqual(full, dock.ChipBackgroundAlpha(0), 0.001f, "chạm lại: nền về như cũ");
+        }
+
         /// Rê chuột vào / bấm xuống header hay chip: rõ ngay, đếm lại 3 s.
         [Test]
         public void PointerOnTheDock_WakesItAtOnce_AndRestartsTheTimer()

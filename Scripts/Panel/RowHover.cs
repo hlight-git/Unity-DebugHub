@@ -13,12 +13,14 @@ namespace Hlight.Debug.Hub
     ///
     /// Gắn lúc row được dựng ở Gọn lần đầu (panel gọi <see cref="Attach"/>); row chưa từng dựng ở Gọn không có component.
     [DisallowMultipleComponent]
-    internal sealed class RowHover : MonoBehaviour, IPointerEnterHandler, IPointerExitHandler
+    internal sealed class RowHover : MonoBehaviour, IPointerEnterHandler, IPointerExitHandler, IPointerDownHandler
     {
         /// Pha trắng chừng này vào nền: #253246 → ~#2E3B50, gần `--row-hi` của bản mẫu.
         private const float LIGHTEN = 0.05f;
 
         private Graphic background;
+        private DebugHubRow row;
+        private DebugHubPanel panel;
         private Color normal;
         private bool lit;
 
@@ -29,14 +31,16 @@ namespace Hlight.Debug.Hub
 
         /// Bật/tắt hover cho một row. Chỉ row có nền (Image ở root) — row chữ không có gì để tô. Tắt thì không thêm
         /// component.
-        internal static void Attach(DebugHubRow row, bool on)
+        internal static void Attach(DebugHubRow row, bool on, DebugHubPanel owner = null)
         {
             if (!row.TryGetComponent<RowHover>(out var hover))
             {
                 if (!on || !row.TryGetComponent<Image>(out var image)) return;
                 hover = row.gameObject.AddComponent<RowHover>();
                 hover.background = image;
+                hover.row = row;
             }
+            hover.panel = owner;
             hover.enabled = on;
         }
 
@@ -55,6 +59,9 @@ namespace Hlight.Debug.Hub
             background.color = Color.Lerp(normal, Color.white, LIGHTEN);
             lit = true;
             if (Pin) Pin.Hover(true);
+            // `…` chỉ hiện khi rê (Gọn) và tooltip mô tả đầy đủ sau một nhịp.
+            DebugHubPanel.RefreshMore(row);
+            if (panel) panel.HoverRow(row, true);
         }
 
         internal void Unlight()
@@ -63,6 +70,14 @@ namespace Hlight.Debug.Hub
             lit = false;
             if (background) background.color = normal;
             if (Pin) Pin.Hover(false);
+            DebugHubPanel.RefreshMore(row);
+            if (panel) panel.HoverRow(row, false);
+        }
+
+        /// Bấm xuống row: tooltip ẩn (đang làm việc với row, không cần đọc thêm).
+        public void OnPointerDown(PointerEventData eventData)
+        {
+            if (panel && enabled) panel.HideTooltip();
         }
     }
 }

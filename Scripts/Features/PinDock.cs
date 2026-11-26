@@ -87,6 +87,9 @@ namespace Hlight.Debug.Hub
         internal const float FADE_SECONDS = 0.25f;
         internal const float IDLE_ALPHA = 0.35f;
 
+        /// Lúc mờ chữ (nhãn, giá trị, icon) không dưới chừng này: chỉ nền nhạt đi, chữ vẫn đọc được trên nền game.
+        internal const float IDLE_TEXT_ALPHA = 0.85f;
+
         /// Gọn (chuột, trỏ chính xác) thu chip nhỏ lại chừng này: chiều cao, đệm hai bên, nút −/+, header. Thoáng giữ nguyên để ngón tay
         /// vẫn bấm trúng (≥ 44 px thật).
         internal const float COMPACT_TIGHTEN = 0.9f;
@@ -186,6 +189,13 @@ namespace Hlight.Debug.Hub
         private RectTransform dock;
         private VerticalLayoutGroup dockLayout;
         private CanvasGroup dockGroup;
+
+        /// Độ rõ của nền (1 = rõ, <see cref="IDLE_ALPHA"/> = mờ khi rảnh). Chữ theo CanvasGroup của dock, không dưới
+        /// <see cref="IDLE_TEXT_ALPHA"/>; nền nhân thêm phần còn lại (xem <see cref="SetAlpha"/>).
+        private float fade = 1f;
+
+        /// Nền của header, chip, nút −/+: alpha gốc của từng cái. Dựng lại cùng chip; mờ chỉ đổi alpha của các nền này.
+        private readonly List<(Graphic Graphic, PinChip Chip, bool Face, float Alpha)> backgrounds = new();
         private Button header;
         private TMP_Text headerLabel;
         private DebugHubIcon headerPin;
@@ -232,8 +242,14 @@ namespace Hlight.Debug.Hub
         /// Mũi tên của nút bật/tắt: hướng về phía danh sách mở ra khi đang thu gọn, ngược lại khi đang mở.
         internal DebugHubIcon HeaderChevron => headerChevron;
 
-        /// Độ rõ hiện tại của cả dock (1 = rõ, <see cref="IDLE_ALPHA"/> = mờ khi rảnh).
-        internal float Alpha => dockGroup ? dockGroup.alpha : 1f;
+        /// Độ rõ hiện tại của nền dock (1 = rõ, <see cref="IDLE_ALPHA"/> = mờ khi rảnh).
+        internal float Alpha => fade;
+
+        /// Độ rõ của chữ trên dock: CanvasGroup của cả dock, không dưới <see cref="IDLE_TEXT_ALPHA"/>.
+        internal float TextAlpha => dockGroup ? dockGroup.alpha : 1f;
+
+        /// Alpha thật của nền chip <paramref name="index"/> (test).
+        internal float ChipBackgroundAlpha(int index) => chips[index].Button ? chips[index].Button.image.color.a : 0f;
 
         /// Chiều cao một chip theo mật độ lúc dựng (Gọn thu <see cref="COMPACT_TIGHTEN"/>).
         internal float ChipHeight => Tight(CHIP_HEIGHT);
@@ -381,9 +397,34 @@ namespace Hlight.Debug.Hub
             fadedAt = now;
         }
 
+        /// Mờ hai tầng: CanvasGroup của dock (chữ, icon, cả nền) giữ ≥ <see cref="IDLE_TEXT_ALPHA"/>; nền nhân thêm alpha / tầng đó để
+        /// tổng cộng đúng bằng <paramref name="alpha"/>. Chỉ chạy khi độ rõ đổi (0,25 s lúc mờ dần, một lần lúc chạm): không gì mỗi frame.
         private void SetAlpha(float alpha)
         {
-            if (dockGroup && !Mathf.Approximately(dockGroup.alpha, alpha)) dockGroup.alpha = alpha;
+            if (Mathf.Approximately(fade, alpha)) return;
+            fade = alpha;
+            ApplyFade();
+        }
+
+        private void ApplyFade()
+        {
+            if (!dockGroup) return;
+            var group = Mathf.Max(fade, IDLE_TEXT_ALPHA);
+            if (!Mathf.Approximately(dockGroup.alpha, group)) dockGroup.alpha = group;
+            var scale = fade / group;
+            foreach (var (graphic, chip, face, alpha) in backgrounds)
+            {
+                if (!graphic) continue;
+                var color = graphic.color;
+                color.a = (face && chip.Armed ? ChipArmedColor.a : alpha) * scale;
+                graphic.color = color;
+            }
+        }
+
+        /// <paramref name="face"/>: nền chính của chip (đổi màu khi lên cò).
+        private void AddBackground(Graphic graphic, PinChip chip = null, bool face = false)
+        {
+            if (graphic) backgrounds.Add((graphic, chip, face, graphic.color.a));
         }
 
         private void AddWake(GameObject target) => target.AddComponent<DockWake>().Owner = this;
@@ -411,6 +452,7 @@ namespace Hlight.Debug.Hub
             // Header = nút bật/tắt: icon ghim + (khi thu gọn) "N ghim" + mũi tên. Màu ngọc, không xám như chip, để thấy ngay là bấm được.
             header = panel.CloneChip("Header", dock, "Ghim", HEADER_FONT);
             header.image.color = HeaderColor;
+            AddBackground(header.image);
             headerLabel = header.GetComponentInChildren<TMP_Text>(true);
             headerLabel.color = Color.white;
             headerRow = header.gameObject.AddComponent<HorizontalLayoutGroup>();
@@ -487,6 +529,8 @@ namespace Hlight.Debug.Hub
             relayout = false;
             arming.Forget();
             steps.Flush();
+            // Nền của chip cũ đi theo chip; nền header giữ.
+            backgrounds.RemoveAll(item => item.Chip != null);
             foreach (var chip in chips)
             {
                 if (!chip.Rect) continue;
@@ -510,6 +554,7 @@ namespace Hlight.Debug.Hub
             {
                 foreach (var chip in chips) Refresh(chip);
             }
+            ApplyFade();
             Layout();
             relayout = false;
         }
@@ -555,6 +600,7 @@ namespace Hlight.Debug.Hub
             chip.Button = button;
             chip.Rect = (RectTransform)button.transform;
             button.image.color = ChipColor;
+            AddBackground(button.image, chip, true);
             chip.Label = button.GetComponentInChildren<TMP_Text>(true);
             chip.Label.alignment = TextAlignmentOptions.MidlineLeft;
             AddWake(button.gameObject);
@@ -620,6 +666,8 @@ namespace Hlight.Debug.Hub
             chip.Value = NewValueText(chip);
             chip.Value.alignment = TextAlignmentOptions.Center;
             steps.Plus = panel.CloneIcon("Plus", chip.Rect, DebugHubIcon.Symbol.Plus);
+            AddBackground(steps.Minus.image, chip);
+            AddBackground(steps.Plus.image, chip);
             Fix(steps.Minus.gameObject, Tight(STEP_BUTTON), Tight(STEP_BUTTON));
             Fix(steps.Plus.gameObject, Tight(STEP_BUTTON), Tight(STEP_BUTTON));
             AddStep(steps.Minus, steps, -1);
@@ -830,6 +878,7 @@ namespace Hlight.Debug.Hub
             if (target is not PinChip chip || !chip.Rect) return;
             chip.Armed = armed;
             chip.Button.image.color = armed ? ChipArmedColor : ChipColor;
+            ApplyFade();
             PaintLabel(chip);
             // Nhãn dài / ngắn thêm "Bấm lần nữa: ": bề rộng cột chỉ đo ở Layout, không đo lại thì nhãn lên cò bị cắt.
             if (!shown)

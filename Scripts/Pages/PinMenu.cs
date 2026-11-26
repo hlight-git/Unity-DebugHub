@@ -13,6 +13,10 @@ namespace Hlight.Debug.Hub
         {
             return new DebugPage(target.Name, page =>
             {
+                // Mô tả đầy đủ (row chỉ còn một / hai dòng, có khi là trạng thái): dòng chữ đầu menu, không bấm được.
+                var description = target.Node?.Description;
+                if (!string.IsNullOrEmpty(description)) page.AddText(Palette.Wrap(description, TextStyle.Note));
+
                 var arguments = target.Arguments();
                 if (arguments == null)
                 {

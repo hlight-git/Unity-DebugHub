@@ -164,6 +164,7 @@ namespace Hlight.Debug.Hub
             if (!on)
             {
                 if (ring) ring.gameObject.SetActive(false);
+                RefreshMore(row);
                 return;
             }
             if (!ring)
@@ -181,6 +182,7 @@ namespace Hlight.Debug.Hub
             }
             ring.gameObject.SetActive(true);
             ring.SetAsLastSibling();
+            RefreshMore(row);
         }
 
         private static void Edge(RectTransform ring, Vector2 min, Vector2 max, Vector2 offsetMin, Vector2 offsetMax)

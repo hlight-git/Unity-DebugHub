@@ -75,6 +75,7 @@ namespace Hlight.Debug.Hub
             RowArming.Tick(now);
             stepRecord.Tick(now);
             TickLongPress(now);
+            TickTooltip(now);
         }
 
         /// Ghi ngay bước đang chờ (người dùng dừng, đổi trang, đóng panel).

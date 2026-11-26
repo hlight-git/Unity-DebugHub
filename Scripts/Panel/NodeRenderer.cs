@@ -24,9 +24,11 @@ namespace Hlight.Debug.Hub
             {
                 case TextNode text: RenderText(panel, text); return;
                 case FolderNode folder: RenderFolder(panel, folder, run, label); return;
-                case ActionNode action: RenderAction(panel, action, run, label); return;
-                case ValueNode value: RenderValue(panel, value, run, label); return;
+                case ActionNode action: RenderAction(panel, action, run, label); break;
+                case ValueNode value: RenderValue(panel, value, run, label); break;
             }
+            // Tooltip / menu giữ dòng đọc **mô tả** của node, kể cả khi dòng phụ là trạng thái `.Shows()`.
+            panel.DescribeLastRow(node.Description);
         }
 
         /// Row "hẹp": một nhãn ngắn + một chạm, không có ô nhập hay giá trị để đọc — lệnh không tham số (row chạy ngay)
