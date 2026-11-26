@@ -58,10 +58,16 @@ namespace Hlight.Debug.Hub.Tests
             Assert.IsTrue(System.Linq.Enumerable.Contains(TypeFinder.SearchAll("UnityEngine.Application"), typeof(Application)));
         }
 
+        /// Cắt ở trần, và là N cái đầu **theo tên** (không phải N cái gặp trước). Chuỗi hiếm: chuỗi ngắn như "e" khớp gần hết domain.
         [Test]
-        public void SearchAll_RespectsItsLimit()
+        public void SearchAll_RespectsItsLimit_AndKeepsTheFirstByName()
         {
-            Assert.LessOrEqual(TypeFinder.SearchAll("e", limit: 10).Count, 10);
+            var found = TypeFinder.SearchAll("Hlight.Debug.Hub.DebugHub", limit: 3);
+
+            Assert.AreEqual(3, found.Count);
+            Assert.AreEqual(typeof(DebugHub), found[0], "DebugHub đứng đầu theo tên");
+            for (var i = 1; i < found.Count; i++)
+                Assert.Less(string.CompareOrdinal(found[i - 1].FullName, found[i].FullName), 0, "theo thứ tự tên");
         }
 
         [Test]

@@ -29,7 +29,7 @@ namespace Hlight.Debug.Hub
                 Section(panel, "Mở / ẩn hub", openHints.Concat(new[]
                 {
                     "Kéo bong bóng vào nút X ở đáy để ẩn; gọi lại bằng các cách trên.",
-                    "Bấm nền tối ngoài panel hoặc × để đóng (mở lại về đúng trang đang xem); ‹ để lùi một trang. Đang giữ mở khi chơi thì chạm ngoài không đóng, chỉ × / Esc / `.",
+                    "Bấm nền tối ngoài panel hoặc × để đóng (mở lại về đúng trang đang xem); ‹ để lùi một trang. Đang giữ mở khi chơi thì chạm ngoài không đóng: × hoặc ` đóng; Esc lùi trang / đóng ô tìm trước rồi mới đóng.",
                 }));
 
                 Section(panel, "Đọc một dòng", new[]
@@ -37,7 +37,7 @@ namespace Hlight.Debug.Hub
                     "› ở cuối: mở sang trang khác.",
                     "Tên màu xanh ngọc: bấm là chạy ngay.",
                     "Công tắc: bật / tắt ngay.",
-                    "Ô nhập: gõ rồi Enter hoặc bấm ra ngoài là ghi.",
+                    "Ô nhập: gõ rồi Enter hoặc bấm ra ngoài là ghi; Esc huỷ chữ đang gõ, không ghi.",
                     "Nút …: copy giá trị, theo dõi ở Objects, lưu vào $biến.",
                     "Biểu tượng ghim cuối dòng: ghim / bỏ ghim ra màn hình (Gọn: rê chuột vào dòng mới hiện). Giữ dòng (Thoáng) hoặc chuột phải: menu Ghim, Ghim preset, Copy dòng lệnh, Copy giá trị.",
                     "Tiêu đề nhóm: bấm để thu gọn / mở (nhớ theo máy); sao đưa nhóm lên đầu trang Lệnh.",
@@ -52,7 +52,7 @@ namespace Hlight.Debug.Hub
                     "Gần đây: 6 lệnh vừa chạy (kèm tham số), bấm là chạy lại. Công tắc bật/tắt không vào đây.",
                     "Log: log của phiên (kèm logcat Android, log hệ thống iOS); số đỏ là lỗi + cảnh báo chưa xem.",
                     "Công cụ: Objects (mục đang theo dõi, biến $), Duyệt (tìm type / instance rồi mở ra), báo lỗi, gửi message.",
-                    "Nút cửa sổ cạnh …: Giữ mở khi chơi — panel hạ xuống đáy (~52% màn hình), không nền tối, chạm ra ngoài vẫn chơi được game; × / Esc / ` đóng. Cũng ở … và hub.keep.",
+                    "Nút cửa sổ cạnh …: Giữ mở khi chơi — panel hạ xuống đáy (~52% màn hình), không nền tối, chạm ra ngoài vẫn chơi được game; × hoặc ` đóng, Esc lùi trang rồi mới đóng. Lệnh chạy xong không đóng panel. Cũng ở … và hub.keep.",
                     "… ở header: thao tác của trang đang xem, mật độ Gọn / Thoáng, hiện mọi kết quả, giữ mở khi chơi, Copy / Dán bộ ghim, Trợ giúp.",
                     "Kính lúp (trang sâu hơn): tìm trong trang đang mở.",
                     "view.fps: ô FPS ở góc trên trái (FPS trung bình, khung chậm nhất ms), vẫn hiện khi hub ẩn.",
@@ -76,7 +76,8 @@ namespace Hlight.Debug.Hub
                     "Ctrl K / Cmd K, /: bảng lệnh. Alt 1–9: chạy ghim thứ N, panel mở hay đóng.",
                     "Esc: đóng bảng lệnh, rồi lùi trang (menu …), rồi đóng panel.",
                     "Trong panel: Lên / Xuống chọn dòng (viền xanh ngọc); Enter / Space chạy, bật/tắt, vào ô số, chạy ô tham số, đổi lựa chọn; Trái / Phải bước số (Shift ×10), đổi lựa chọn; P ghim / bỏ ghim; Alt+Lên / Xuống ở Đã ghim đổi chỗ ghim.",
-                    "Trong ô số / ô tham số của hub: Lên / Xuống tăng giảm, Enter chốt (ô tham số: chạy), Esc rời ô.",
+                    "Trong ô số / ô tham số của hub: Lên / Xuống tăng giảm, Enter chốt (ô tham số: chạy), Esc huỷ chữ đang gõ và rời ô (không gán).",
+                    "Giữ mở khi chơi: phím dòng (Lên / Xuống, Enter, Trái / Phải, P) chỉ ăn sau khi bấm vào panel, mở panel bằng phím, hoặc Lên / Xuống lúc chuột nằm trên panel; bấm vào game là trả phím cho game.",
                     "Đang gõ ở ô nhập của game thì hub không nghe phím nào.",
                 });
             }, searchable: false);

@@ -16,6 +16,8 @@ namespace Hlight.Debug.Hub.Tests
         public bool Control { get; set; }
         public bool Alt { get; set; }
         public bool Command { get; set; }
+        public bool PointerPressed { get; set; }
+        public Vector2? PointerPosition { get; set; }
 
         public bool AnyPressed => pressed.Count > 0;
         public bool Pressed(HubKey key) => pressed.Contains(key);
@@ -36,6 +38,7 @@ namespace Hlight.Debug.Hub.Tests
             pressed.Clear();
             held.Clear();
             Shift = Control = Alt = Command = false;
+            PointerPressed = false;
         }
 
         /// Giữ <paramref name="key"/> qua các frame sau (lặp).
@@ -61,6 +64,7 @@ namespace Hlight.Debug.Hub.Tests
         private HubKeyboard keyboard;
         private Component focused;
         private bool unlocked;
+        private bool overWindow;
         private float now;
 
         [SetUp]
@@ -75,6 +79,7 @@ namespace Hlight.Debug.Hub.Tests
             keys = new FakeKeys();
             focused = null;
             unlocked = true;
+            overWindow = false;
             keyboard = new HubKeyboard(panel, keys)
             {
                 RunPin = index =>
@@ -84,6 +89,7 @@ namespace Hlight.Debug.Hub.Tests
                 },
                 FocusedField = () => focused,
                 Unlocked = () => unlocked,
+                OverWindow = _ => overWindow,
             };
         }
 
@@ -108,6 +114,16 @@ namespace Hlight.Debug.Hub.Tests
         private void Press(HubKey key, bool shift = false, bool control = false, bool alt = false)
         {
             keys.Down(key, shift, control, alt);
+            keyboard.Tick(now);
+            keys.Up();
+            keyboard.Tick(now);
+            now += 0.02f;
+        }
+
+        /// Một frame có cú bấm chuột / chạm (ở trong window hay ngoài tuỳ <see cref="overWindow"/>), rồi nhả.
+        private void Click()
+        {
+            keys.PointerPressed = true;
             keyboard.Tick(now);
             keys.Up();
             keyboard.Tick(now);
@@ -443,6 +459,143 @@ namespace Hlight.Debug.Hub.Tests
             Assert.AreEqual("6", arg.text);
             Press(HubKey.Enter);
             Assert.AreEqual(6, level);
+        }
+
+        /// Esc trong ô số: chữ đang gõ bị huỷ, ô về giá trị đang có, không gán gì — kể cả khi TMP bắn onEndEdit lúc nhả ô sau đó.
+        [Test]
+        public void EscapeInANumberField_RestoresTheValue_AndAssignsNothing()
+        {
+            var coin = 10;
+            var sets = 0;
+            Track(DebugHub.AddValue(null, "kb.coin", "d", () => coin, v =>
+            {
+                coin = v;
+                sets++;
+            }));
+            panel.ShowFromRoot(CommandsPage.Root());
+            var coinRow = TestPanel.SectionRows(panel, "kb").First(row => TestPanel.Plain(row.label.text).StartsWith("coin"));
+            var field = coinRow.Inline.Value;
+            focused = field;
+
+            field.text = "42";
+            Press(HubKey.Escape);
+
+            Assert.AreEqual(10, coin);
+            Assert.AreEqual("10", field.text, "ô về giá trị đang có");
+            Assert.AreEqual(coinRow, panel.FocusedRow, "Esc: về dòng");
+            Assert.IsTrue(panel.IsOpen, "Esc trong ô chỉ rời ô");
+            field.onEndEdit.Invoke(field.text);
+            Assert.AreEqual(0, sets, "onEndEdit muộn của TMP không gán");
+
+            // Bước bằng ↑ rồi gõ dở rồi Esc: về giá trị sau bước, không về chữ lúc vào ô.
+            Press(HubKey.Up);
+            Assert.AreEqual(11, coin);
+            field.text = "99";
+            Press(HubKey.Escape);
+            Assert.AreEqual(11, coin);
+            Assert.AreEqual("11", field.text);
+        }
+
+        /// Esc trong ô giá trị thường (chuỗi): về chữ đã chốt lần cuối, không gán. Chốt bằng onEndEdit vẫn như cũ.
+        [Test]
+        public void EscapeInAValueField_RestoresTheCommittedText_AndAssignsNothing()
+        {
+            var name = "bob";
+            var sets = 0;
+            Track(DebugHub.AddValue(null, "kb.name", "d", () => name, v =>
+            {
+                name = v;
+                sets++;
+            }));
+            panel.ShowFromRoot(CommandsPage.Root());
+            var nameRow = TestPanel.SectionRows(panel, "kb").First(row => TestPanel.Plain(row.label.text).StartsWith("name"));
+            var field = nameRow.input;
+            Assert.IsNotNull(field);
+            focused = field;
+
+            field.text = "alice";
+            Press(HubKey.Escape);
+            Assert.AreEqual("bob", name);
+            Assert.AreEqual("bob", field.text);
+            field.onEndEdit.Invoke(field.text);
+            Assert.AreEqual(0, sets);
+
+            field.text = "carol";
+            field.onEndEdit.Invoke(field.text);
+            Assert.AreEqual("carol", name, "chốt bằng Enter / rời ô vẫn gán");
+            Assert.AreEqual(1, sets);
+            // Chạy lệnh có thể dựng lại trang: lấy lại row.
+            nameRow = TestPanel.SectionRows(panel, "kb").First(row => TestPanel.Plain(row.label.text).StartsWith("name"));
+            field = nameRow.input;
+            focused = field;
+
+            field.text = "dave";
+            Press(HubKey.Escape);
+            Assert.AreEqual("carol", name);
+            Assert.AreEqual("carol", field.text, "về chữ chốt lần cuối");
+            Assert.AreEqual(1, sets);
+        }
+
+        #endregion
+
+        #region Keep open
+
+        /// Giữ mở: panel mở bằng chuột / code thì phím dòng để cho game. ↑/↓ lúc con trỏ trên window, bấm trong window, hay mở bằng
+        /// phím thì bàn phím về panel; bấm ra ngoài window (vào game) hoặc đóng panel thì trả lại.
+        [Test]
+        public void KeepOpen_RowKeysWaitUntilTheUserEngagesThePanel()
+        {
+            var runs = 0;
+            Track(DebugHub.Add(null, "kb.alpha", "d", () => runs++).Stays());
+            HubKeepOpen.On = true;
+            panel.ShowFromRoot(CommandsPage.Root());
+
+            Press(HubKey.Down);
+            Assert.IsNull(panel.FocusedRow, "chưa làm việc với panel: ↓ là của game");
+            Press(HubKey.Enter);
+            Press(HubKey.Space);
+            Press(HubKey.P);
+            Assert.AreEqual(0, runs);
+            Assert.AreEqual(0, Pins.Count);
+
+            overWindow = true;
+            Press(HubKey.Down);
+            Assert.IsTrue(panel.Engaged, "↓ lúc con trỏ trên window");
+            Assert.IsNotNull(panel.FocusedRow);
+
+            overWindow = false;
+            Click();
+            Assert.IsFalse(panel.Engaged, "bấm vào game");
+            Assert.IsNull(panel.FocusedRow, "viền chọn tắt");
+            Press(HubKey.Down);
+            Assert.IsNull(panel.FocusedRow);
+
+            overWindow = true;
+            Click();
+            Assert.IsTrue(panel.Engaged, "bấm trong window");
+            overWindow = false;
+            FocusOn("alpha");
+            Press(HubKey.Enter);
+            Assert.AreEqual(1, runs);
+
+            panel.Close();
+            Assert.IsFalse(panel.Engaged, "đóng panel thì trả bàn phím");
+            Press(HubKey.Backquote);
+            Assert.IsTrue(panel.IsOpen);
+            Assert.IsTrue(panel.Engaged, "mở bằng phím");
+            Press(HubKey.Down);
+            Assert.IsNotNull(panel.FocusedRow);
+        }
+
+        /// Không giữ mở (panel che game): phím dòng ăn ngay, không cần gì trước; bấm chuột không đổi gì.
+        [Test]
+        public void Modal_RowKeysWorkWithoutEngaging()
+        {
+            Track(DebugHub.Add(null, "kb.alpha", "d", () => { }));
+            panel.ShowFromRoot(CommandsPage.Root());
+            Click();
+            Press(HubKey.Down);
+            Assert.IsNotNull(panel.FocusedRow);
         }
 
         #endregion

@@ -31,6 +31,10 @@ namespace Hlight.Debug.Hub
 
         private InlineControls inline;
 
+        /// Chữ đã chốt của ô nhập của row (row giá trị: gán khi chốt). Esc trong ô trả về chữ này; null = ô nháp, Esc chỉ huỷ phần
+        /// đang gõ. Property: không serialize; về pool thì xoá.
+        internal string Committed { get; set; }
+
         /// Điều khiển nhập ngay trên row (−/+, nút chọn, ô đối số); null ở row thường. Chỉ row dựng từ template inline có.
         internal InlineControls Inline
         {

@@ -126,7 +126,7 @@ namespace Hlight.Debug.Hub
             var saved = new Saved();
             foreach (var pair in map) saved.items.Add(new SavedItem { key = pair.Key, args = pair.Value });
             PlayerPrefs.SetString(KEY, JsonUtility.ToJson(saved));
-            PlayerPrefs.Save();
+            HubPrefs.Save();
         }
     }
 }

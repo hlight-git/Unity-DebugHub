@@ -160,7 +160,7 @@ namespace Hlight.Debug.Hub
             if (PlayerPrefs.HasKey(LEGACY_BUTTON_KEY))
             {
                 PlayerPrefs.DeleteKey(LEGACY_BUTTON_KEY);
-                PlayerPrefs.Save();
+                HubPrefs.Save();
             }
             if (!PlayerPrefs.HasKey(LEGACY_KEY)) return;
             var line = PlayerPrefs.GetString(LEGACY_KEY, string.Empty);
@@ -188,7 +188,7 @@ namespace Hlight.Debug.Hub
             foreach (var item in items)
                 saved.items.Add(new SavedItem { path = item.Path, args = item.Arguments, value = item.IsValue });
             PlayerPrefs.SetString(KEY, JsonUtility.ToJson(saved));
-            PlayerPrefs.Save();
+            HubPrefs.Save();
         }
     }
 }

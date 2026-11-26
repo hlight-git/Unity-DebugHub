@@ -29,7 +29,7 @@ namespace Hlight.Debug.Hub
                 if (All == value) return;
                 savedAll = value;
                 PlayerPrefs.SetString(KEY, value ? ALL : ERRORS);
-                PlayerPrefs.Save();
+                HubPrefs.Save();
             }
         }
 

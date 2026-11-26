@@ -74,16 +74,12 @@ namespace Hlight.Debug.Hub
         public const int SEARCH_ALL_LIMIT = 100;
 
         /// Type trong **một** assembly. Một assembly của game có vài trăm–vài nghìn type, lọc xong
-        /// dưới một mili-giây. Sắp xếp **rồi** mới cắt: cắt trước thì ra N cái đầu theo thứ tự
-        /// GetTypes, không phải N cái đầu theo tên.
+        /// dưới một mili-giây. N cái đầu **theo tên**, không phải N cái đầu theo thứ tự GetTypes.
         public static IReadOnlyList<Type> Search(Assembly assembly, string fragment, int limit = SEARCH_LIMIT)
         {
-            var found = new List<Type>();
-            foreach (var type in TypesOf(assembly))
-            {
-                if (Matches(type, fragment)) found.Add(type);
-            }
-            return SortAndCut(found, limit);
+            var found = new TopByName(limit);
+            foreach (var type in TypesOf(assembly)) Offer(found, type, fragment);
+            return found.ToList();
         }
 
         /// Tìm type trên **mọi** assembly. Đắt (80k type) nên chỉ gọi từ worker của Suggester, và có
@@ -93,33 +89,63 @@ namespace Hlight.Debug.Hub
         /// `GetTypes()` không trả chúng).
         public static IReadOnlyList<Type> SearchAll(string fragment, int limit = SEARCH_ALL_LIMIT)
         {
-            var found = new List<Type>();
-            if (string.IsNullOrEmpty(fragment)) return found;
+            if (string.IsNullOrEmpty(fragment)) return new List<Type>();
 
+            // Giữ N cái nhỏ nhất theo tên trong lúc quét, không gom hết rồi sắp: chuỗi ngắn ("e") khớp gần hết 80k type, sắp cả
+            // đống (mỗi lần so dựng lại FullName) là hàng chục giây.
+            var found = new TopByName(limit);
             foreach (var assembly in AppDomain.CurrentDomain.GetAssemblies())
             {
-                foreach (var type in TypesOf(assembly))
-                {
-                    if (Matches(type, fragment)) found.Add(type);
-                }
+                foreach (var type in TypesOf(assembly)) Offer(found, type, fragment);
             }
-            return SortAndCut(found, limit);
+            return found.ToList();
         }
 
         /// Type do compiler sinh (`<>c`, `<Start>d__5`, anonymous type) đều có '<' trong tên: không ai
-        /// mở chúng, và chúng chiếm chỗ trong trần kết quả.
-        private static bool Matches(Type type, string fragment)
+        /// mở chúng, và chúng chiếm chỗ trong trần kết quả. FullName đọc một lần cho cả lọc lẫn xếp.
+        private static void Offer(TopByName found, Type type, string fragment)
         {
-            if (type.Name.IndexOf('<') >= 0) return false;
-            return string.IsNullOrEmpty(fragment) ||
-                   (type.FullName ?? type.Name).IndexOf(fragment, StringComparison.OrdinalIgnoreCase) >= 0;
+            if (type.Name.IndexOf('<') >= 0) return;
+            var name = type.FullName ?? type.Name;
+            if (!string.IsNullOrEmpty(fragment) && name.IndexOf(fragment, StringComparison.OrdinalIgnoreCase) < 0) return;
+            found.Offer(name, type);
         }
 
-        private static List<Type> SortAndCut(List<Type> found, int limit)
+        /// N type có tên (so ordinal) nhỏ nhất đã gặp, giữ sẵn thứ tự. Cái mới lớn hơn cái cuối khi đã đủ N thì bỏ ngay, không chèn.
+        private sealed class TopByName
         {
-            found.Sort((a, b) => string.CompareOrdinal(a.FullName, b.FullName));
-            if (found.Count > limit) found.RemoveRange(limit, found.Count - limit);
-            return found;
+            private readonly int limit;
+            private readonly List<string> names = new();
+            private readonly List<Type> types = new();
+
+            internal TopByName(int limit) => this.limit = Math.Max(0, limit);
+
+            internal void Offer(string name, Type type)
+            {
+                var count = names.Count;
+                if (limit == 0 || (count == limit && string.CompareOrdinal(name, names[count - 1]) >= 0)) return;
+                var index = UpperBound(name);
+                names.Insert(index, name);
+                types.Insert(index, type);
+                if (names.Count <= limit) return;
+                names.RemoveAt(limit);
+                types.RemoveAt(limit);
+            }
+
+            /// Chỗ chèn sau mọi tên bằng nó: hai type trùng FullName (hai assembly) giữ thứ tự gặp.
+            private int UpperBound(string name)
+            {
+                int low = 0, high = names.Count;
+                while (low < high)
+                {
+                    var middle = (low + high) / 2;
+                    if (string.CompareOrdinal(names[middle], name) <= 0) low = middle + 1;
+                    else high = middle;
+                }
+                return low;
+            }
+
+            internal List<Type> ToList() => new(types);
         }
 
         /// Ranh giới root/step của address: lấy **prefix dài nhất** phân giải được thành một

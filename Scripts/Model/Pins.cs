@@ -302,7 +302,7 @@ namespace Hlight.Debug.Hub
         private static void Save()
         {
             PlayerPrefs.SetString(KEY, Export());
-            PlayerPrefs.Save();
+            HubPrefs.Save();
             Changed?.Invoke();
         }
     }

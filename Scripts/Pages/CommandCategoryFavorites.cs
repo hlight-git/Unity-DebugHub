@@ -31,7 +31,7 @@ namespace Hlight.Debug.Hub
             if (items.RemoveAll(saved => string.Equals(saved, category, System.StringComparison.OrdinalIgnoreCase)) == 0)
                 items.Add(category);
             PlayerPrefs.SetString(Key, string.Join("\n", items));
-            PlayerPrefs.Save();
+            HubPrefs.Save();
         }
     }
 }

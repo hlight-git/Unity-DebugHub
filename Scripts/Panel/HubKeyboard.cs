@@ -54,6 +54,12 @@ namespace Hlight.Debug.Hub
 
         /// Cmd trên máy Apple (Windows key nơi khác).
         bool Command { get; }
+
+        /// Nút trái chuột / ngón tay vừa nhấn frame này. Giữ mở: bấm trong window là làm việc với panel, ngoài window là chơi game.
+        bool PointerPressed { get; }
+
+        /// Vị trí con trỏ / ngón tay, toạ độ màn hình; null khi không có thiết bị trỏ.
+        Vector2? PointerPosition { get; }
     }
 
     /// Đọc bàn phím theo backend nhập đang bật, như KeyPressDebuggerAuthenticationTrigger: chỉ Input System thì hỏi Keyboard.current
@@ -106,6 +112,8 @@ namespace Hlight.Debug.Hub
         public bool Control => Keyboard.current is { } keyboard && keyboard.ctrlKey.isPressed;
         public bool Alt => Keyboard.current is { } keyboard && keyboard.altKey.isPressed;
         public bool Command => Keyboard.current is { } keyboard && (keyboard.leftMetaKey.isPressed || keyboard.rightMetaKey.isPressed);
+        public bool PointerPressed => Pointer.current is { } pointer && pointer.press.wasPressedThisFrame;
+        public Vector2? PointerPosition => Pointer.current is { } pointer ? pointer.position.ReadValue() : null;
 #else
         private static readonly KeyCode[][] Codes =
         {
@@ -142,6 +150,8 @@ namespace Hlight.Debug.Hub
         public bool Control => Input.GetKey(KeyCode.LeftControl) || Input.GetKey(KeyCode.RightControl);
         public bool Alt => Input.GetKey(KeyCode.LeftAlt) || Input.GetKey(KeyCode.RightAlt) || Input.GetKey(KeyCode.AltGr);
         public bool Command => Input.GetKey(KeyCode.LeftCommand) || Input.GetKey(KeyCode.RightCommand);
+        public bool PointerPressed => Input.GetMouseButtonDown(0);
+        public Vector2? PointerPosition => Input.mousePosition;
 #endif
     }
 
@@ -149,8 +159,11 @@ namespace Hlight.Debug.Hub
     /// từ Update của nó (trước EventSystem — nhả nút đang giữ selection kịp, Enter không bấm hộ nút đó). Máy chưa mở khoá không có
     /// object này, không đọc phím nào.
     ///
-    /// Đang gõ ở ô nhập của game thì bỏ qua mọi phím. Ô nhập của hub: Esc rời ô; ô số: ↑/↓ bước, Enter chốt; ô đối số: ↑/↓ bước
-    /// (tham số số), Enter chạy. Bảng lệnh mở thì nó nhận ↑/↓/Enter/Tab/Esc; chữ do ô nhập của nó tự nhận.
+    /// Đang gõ ở ô nhập của game (uGUI, TMP hay UI Toolkit) thì bỏ qua mọi phím. Ô nhập của hub: Esc huỷ chữ đang gõ và rời ô (không
+    /// gán gì); ô số: ↑/↓ bước, Enter chốt; ô đối số: ↑/↓ bước (tham số số), Enter chạy. Bảng lệnh mở thì nó nhận ↑/↓/Enter/Tab/Esc;
+    /// chữ do ô nhập của nó tự nhận.
+    ///
+    /// Giữ mở: phím dòng chỉ ăn khi bàn phím thuộc panel (<see cref="DebugHubPanel.Engaged"/>), không thì để cho game.
     internal sealed class HubKeyboard
     {
         /// Giữ ↑/↓/←/→ chừng này giây thì bắt đầu lặp, mỗi lần cách <see cref="REPEAT_INTERVAL"/>.
@@ -175,10 +188,14 @@ namespace Hlight.Debug.Hub
         /// Ô nhập đang gõ (TMP_InputField / InputField đang focus), null khi không có. Mặc định hỏi EventSystem; test đưa vào.
         internal Func<Component> FocusedField { get; set; } = FocusedInputField;
 
+        /// Điểm màn hình nằm trong window của panel. Mặc định hỏi panel (hình học canvas); test đưa vào.
+        internal Func<Vector2?, bool> OverWindow { get; set; }
+
         internal HubKeyboard(DebugHubPanel panel, IHubKeyReader keys = null)
         {
             this.panel = panel;
             Keys = keys ?? new HubKeyReader();
+            OverWindow = panel.OverWindow;
             TogglePanel = () =>
             {
                 if (panel.IsOpen)
@@ -191,14 +208,37 @@ namespace Hlight.Debug.Hub
             };
         }
 
-        /// Ô nhập đang focus theo EventSystem: TMP_InputField hoặc InputField của uGUI.
+        /// Ô nhập đang focus theo EventSystem: TMP_InputField hoặc InputField của uGUI; không có thì ô chữ của UI Toolkit đang gõ
+        /// (UIDocument của game — trả về chính UIDocument, coi như ô của game).
         internal static Component FocusedInputField()
         {
             var events = EventSystem.current;
             var selected = events ? events.currentSelectedGameObject : null;
-            if (!selected) return null;
-            if (selected.TryGetComponent<TMP_InputField>(out var tmp) && tmp.isFocused) return tmp;
-            if (selected.TryGetComponent<InputField>(out var legacy) && legacy.isFocused) return legacy;
+            if (selected)
+            {
+                if (selected.TryGetComponent<TMP_InputField>(out var tmp) && tmp.isFocused) return tmp;
+                if (selected.TryGetComponent<InputField>(out var legacy) && legacy.isFocused) return legacy;
+            }
+            return FocusedToolkitField();
+        }
+
+        /// UIDocument có ô chữ sửa được (TextField, IntegerField…) đang giữ focus; null khi không có. Chỉ hỏi lúc có phím vừa nhấn
+        /// (Tick đã lọc), nên quét UIDocument mỗi lần là rẻ. Project tắt module UI Toolkit thì không có gì để hỏi.
+        private static Component FocusedToolkitField()
+        {
+#if DEBUG_HUB_UITK
+            foreach (var document in UnityEngine.Object.FindObjectsByType<UnityEngine.UIElements.UIDocument>(FindObjectsSortMode.None))
+            {
+                if (!document || !document.isActiveAndEnabled) continue;
+                var root = document.rootVisualElement;
+                var focused = root?.panel?.focusController?.focusedElement as UnityEngine.UIElements.VisualElement;
+                // Focus nằm ở phần tử chữ bên trong ô; đi lên tới khi gặp phần sửa được.
+                for (var element = focused; element != null; element = element.parent)
+                {
+                    if (element is UnityEngine.UIElements.ITextEdition edition && !edition.isReadOnly) return document;
+                }
+            }
+#endif
             return null;
         }
 
@@ -207,6 +247,13 @@ namespace Hlight.Debug.Hub
         {
             if (!Unlocked()) return;
             var keys = Keys;
+            // Giữ mở: bấm / chạm quyết định bàn phím thuộc ai — trong window là panel, ngoài (vào game) là game. Bảng lệnh mở thì
+            // cú bấm thuộc bảng lệnh, không tính.
+            if (panel.IsOpen && panel.KeepActive && !panel.PaletteOpen && keys.PointerPressed)
+            {
+                if (OverWindow(keys.PointerPosition)) panel.Engage();
+                else panel.Disengage();
+            }
             if (repeating.HasValue && !keys.Held(repeating.Value)) repeating = null;
             if (!keys.AnyPressed && !repeating.HasValue) return;
 
@@ -218,6 +265,8 @@ namespace Hlight.Debug.Hub
             if (panel.PaletteOpen)
             {
                 Palette(panel.PaletteBox, now, command, shift);
+                // Chạy / mở trang bằng Enter của bảng lệnh: người dùng đang ở bàn phím.
+                if (!panel.PaletteOpen && panel.IsOpen && keys.Pressed(HubKey.Enter)) panel.Engage();
                 return;
             }
 
@@ -231,17 +280,20 @@ namespace Hlight.Debug.Hub
 
             if (command && keys.Pressed(HubKey.K))
             {
+                panel.Engage();
                 panel.OpenPalette('k');
                 return;
             }
             if (!command && !alt && keys.Pressed(HubKey.Slash))
             {
+                panel.Engage();
                 panel.OpenPalette('/');
                 return;
             }
             if (!command && !alt && (keys.Pressed(HubKey.Backquote) || keys.Pressed(HubKey.F1)))
             {
                 TogglePanel?.Invoke();
+                panel.Engage();
                 return;
             }
             if (alt && !command)
@@ -259,6 +311,12 @@ namespace Hlight.Debug.Hub
                 return;
             }
             if (!panel.IsOpen || command) return;
+            if (!panel.RowKeysActive)
+            {
+                // Giữ mở, bàn phím đang của game: chỉ ↑/↓ lúc con trỏ nằm trên window là cố ý dùng panel.
+                if (!(keys.Pressed(HubKey.Up) || keys.Pressed(HubKey.Down)) || !OverWindow(keys.PointerPosition)) return;
+                panel.Engage();
+            }
             Rows(now, alt, shift);
         }
 
@@ -297,7 +355,9 @@ namespace Hlight.Debug.Hub
             var keys = Keys;
             if (keys.Pressed(HubKey.Escape))
             {
-                panel.LeaveField(field, true);
+                // Ô tìm: rời ô, giữ từ khoá. Ô của row: huỷ chữ đang gõ, không gán.
+                if (field == panel.SearchField) panel.LeaveField(field, true);
+                else panel.CancelField(field);
                 return;
             }
 

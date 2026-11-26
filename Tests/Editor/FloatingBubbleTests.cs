@@ -94,6 +94,7 @@ namespace Hlight.Debug.Hub.Tests
             PlayerPrefs.SetFloat("DebugHub.BubbleAlong", 0.5f);
             var prefab = AssetDatabase.LoadAssetAtPath<GameObject>("Packages/com.hlight.debug-hub/Prefabs/DebugHub.prefab");
             instance = Object.Instantiate(prefab);
+            TestFont.Apply(instance);
             var bubble = instance.GetComponentInChildren<FloatingBubble>(true);
             bubble.gameObject.SetActive(true);
             typeof(FloatingBubble).GetMethod("OnEnable", BindingFlags.Instance | BindingFlags.NonPublic).Invoke(bubble, null);

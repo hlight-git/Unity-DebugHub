@@ -332,7 +332,8 @@ namespace Hlight.Debug.Hub
             else panel.HideResult();
             if (!ok) return;
             if (node.Dismiss == DismissMode.HideHub) DebugHub.Visible = false;
-            if (node.Dismiss != DismissMode.Stay) panel.Close();
+            // Giữ mở: ClosePanel coi như Stay, như CommandsPage.RunNow.
+            if (node.Dismiss == DismissMode.HideHub || (node.Dismiss == DismissMode.ClosePanel && !panel.KeepActive)) panel.Close();
         }
 
         /// Chữ phụ căn phải: đủ để biết bên trong có gì mà không phải mở ra. Tên object là dữ liệu game, tên kiểu generic

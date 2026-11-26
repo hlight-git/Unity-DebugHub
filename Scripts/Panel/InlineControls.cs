@@ -89,6 +89,9 @@ namespace Hlight.Debug.Hub
 
         internal void EndHold() => hold.Release();
 
+        /// Đang giữ nút −/+ (lặp bước). Trang Live không dựng lại lúc này.
+        internal bool Holding => hold.Down;
+
         /// Đưa thời gian vào: bước lặp đến hạn thì áp. Update gọi với Time.unscaledTime; test gọi với giờ tự chọn.
         internal void Tick(float now)
         {

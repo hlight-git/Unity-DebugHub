@@ -43,35 +43,69 @@ namespace Hlight.Debug.Hub
         {
             if (tried) return font;
             tried = true;
+            font = CreateFromSystem();
+            if (!font) UnityEngine.Debug.LogWarning("[DebugHub] Không tìm được font hệ thống có tiếng Việt, dùng font mặc định của TMP.");
+            return font;
+        }
+
+        /// Font asset mới từ font hệ thống đầu tiên trong <see cref="Families"/> vẽ được <see cref="Probe"/> (dynamic, nhiều atlas,
+        /// không lưu thành file); null khi máy không có font nào hợp. Không cache: <see cref="Get"/> cache, test tự giữ bản của nó.
+        internal static TMP_FontAsset CreateFromSystem() => Create(Families, Probe);
+
+        /// Như <see cref="CreateFromSystem"/> với danh sách tên và chuỗi thử của người gọi (test thêm font ký hiệu làm fallback).
+        internal static TMP_FontAsset Create(string[] families, string probe)
+        {
             var installed = Font.GetOSInstalledFontNames() ?? Array.Empty<string>();
-            foreach (var family in Families)
+            foreach (var family in families)
             {
                 // Tra trước: CreateFontAsset(family, style) tự log một dòng mỗi tên không có trên máy.
                 if (Array.IndexOf(installed, family) < 0) continue;
 
                 var candidate = TMP_FontAsset.CreateFontAsset(family, Style);
                 if (!candidate) continue;
-                if (candidate.HasCharacters(Probe, out uint[] _, false, true))
+                if (string.IsNullOrEmpty(probe) || candidate.HasCharacters(probe, out uint[] _, false, true))
                 {
                     candidate.name = "DebugHub " + family;
-                    font = candidate;
-                    break;
+                    return candidate;
                 }
-                foreach (var atlas in candidate.atlasTextures) Object.Destroy(atlas);
-                Object.Destroy(candidate.material);
-                Object.Destroy(candidate);
+                Release(candidate);
             }
-
-            if (!font) UnityEngine.Debug.LogWarning("[DebugHub] Không tìm được font hệ thống có tiếng Việt, dùng font mặc định của TMP.");
-            return font;
+            return null;
         }
 
-        /// Thoát Play không reload domain: asset tạo lúc chạy đã bị huỷ, phải tạo lại ở lần Play sau.
-        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-        private static void ResetStatics()
+        /// Huỷ một font asset tạo lúc chạy cùng atlas và material của nó. EditMode (test) không gọi được Object.Destroy.
+        internal static void Release(TMP_FontAsset asset)
+        {
+            if (!asset) return;
+            foreach (var atlas in asset.atlasTextures) Destroy(atlas);
+            Destroy(asset.material);
+            Destroy(asset);
+        }
+
+        private static void Destroy(Object target)
+        {
+            if (!target) return;
+            if (Application.isPlaying) Object.Destroy(target);
+            else Object.DestroyImmediate(target);
+        }
+
+        /// Test: mọi chữ của hub dùng <paramref name="given"/> (kể cả null = để nguyên font của prefab), không tạo font hệ thống nào.
+        /// Font do người gọi tạo và huỷ; <see cref="Forget"/> trả về như cũ.
+        internal static void Use(TMP_FontAsset given)
+        {
+            font = given;
+            tried = true;
+        }
+
+        /// Quên font đã tạo / đã gán: lần hiện sau tạo lại. Không huỷ asset.
+        internal static void Forget()
         {
             tried = false;
             font = null;
         }
+
+        /// Thoát Play không reload domain: asset tạo lúc chạy đã bị huỷ, phải tạo lại ở lần Play sau.
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        private static void ResetStatics() => Forget();
     }
 }

@@ -114,7 +114,7 @@ Mặc định: `ActionNode` → đóng panel; `ValueNode` → ở lại; node do
 - **Nút chọn**: chọn là áp ngay qua luồng của node (`Confirms()` → trang xác nhận như trước). enum có nút `…` như trước, `Node.Choice` không.
 - **Ô đối số**: đối số lần chạy trước điền sẵn, nhớ theo **path + số tham số** qua phiên (PlayerPrefs `DebugHub.LastArgs`, chỉ ghi khi chạy từ panel: ▶ / Enter / trang nhập); chưa dùng thì lấy `.Defaults()`. Tên tham số ở dòng phụ. Giá trị sai thì ô đỏ và ▶ báo lỗi, không chạy.
 - **Kích thước**: Comfy giữ điều khiển cao 132 đơn vị (= 44 px ở viewport 360), nút −/+/▶ vuông; Compact nhỏ hơn (96).
-- **Lên cò** (`.Confirms()` trên `ActionNode`, ▶ của ô đối số, dòng Gần đây): một row lên cò tại một thời điểm, bấm row khác thì row trước tự gỡ.
+- **Lên cò** (`.Confirms()` trên `ActionNode`, ▶ của ô đối số, dòng Gần đây): một row lên cò tại một thời điểm, bấm row khác thì row trước tự gỡ. Trang `live: true` (dựng lại 4 lần/giây) **bỏ nhịp dựng lại** trong lúc một row đang lên cò hoặc đang giữ −/+: cò còn nguyên cho lần bấm hai, nút đang giữ không bị nhả.
 
 Row chạy ngay (`ActionNode` không tham số) và switch là **row hẹp**: ở mật độ Compact, trang lệnh xếp chúng 2 cột (xem **Panel › Mật độ**). `Render` chỉ báo cờ hẹp, panel ghép cặp.
 
@@ -153,9 +153,11 @@ Một panel duy nhất điều hướng theo stack. Bấm nền ngoài (trừ kh
 
 ### Giữ mở khi chơi
 
-Chỉnh lệnh mà vẫn chơi được. Bật: panel **hạ xuống đáy vùng an toàn, cao 52%** vùng đó (Thoáng và Gọn; cố định, không co theo nội dung nên không nhảy khi đổi trang), **bỏ nền tối** và **chạm ra ngoài window xuyên xuống game, không đóng panel**. `×`, `Esc`, `` ` `` / `F1` vẫn đóng. Tắt: như cũ (giữa màn hình, nền tối, bấm nền đóng).
+Chỉnh lệnh mà vẫn chơi được. Bật: panel **hạ xuống đáy vùng an toàn, cao 52%** vùng đó (Thoáng và Gọn; cố định, không co theo nội dung nên không nhảy khi đổi trang), **bỏ nền tối** và **chạm ra ngoài window xuyên xuống game, không đóng panel**. `×` và `` ` `` / `F1` vẫn đóng; `Esc` như khi không giữ mở: đóng bảng lệnh → lùi trang / đóng ô tìm → tới gốc tab mới đóng panel. Tắt: như cũ (giữa màn hình, nền tối, bấm nền đóng).
 
 - Bật / tắt: nút cửa sổ-nửa-dưới ở header cạnh `…` (chỉ ở gốc tab; sáng ngọc khi bật), `…` › **Giữ mở khi chơi**, lệnh `hub.keep` (bool), bảng lệnh **Giữ mở khi chơi** (mở panel ở tab Lệnh nếu đang đóng), code `DebugHub.KeepOpen`. Lưu PlayerPrefs `DebugHub.KeepOpen` (1 / 0), mặc định tắt; đổi lúc panel mở thì dựng lại trang đang xem, giữ stack và vị trí cuộn.
+- Lệnh chạy xong **không đóng panel**: `DismissMode.ClosePanel` (mặc định của `DebugHub.Add`) coi như `.Stays()` (`CommandsPage.RunNow`, node reflection ở trang member). `.HidesHub()` vẫn ẩn hub.
+- **Phím dòng chờ người dùng**: panel nằm đó trong lúc chơi, game có thể dùng chính `↑` `↓` `←` `→` `Enter` `Space` `P`. Nên phím dòng (xem **Bàn phím**: `↑/↓`, `Enter/Space`, `←/→`, `P`, `Alt+↑/↓`) chỉ ăn khi bàn phím **thuộc panel** (`DebugHubPanel.Engaged`): mở panel bằng phím (`` ` `` / `F1`, `Enter` ở bảng lệnh), mở bảng lệnh bằng phím lúc panel mở, bấm / chạm **trong window**, hoặc `↑/↓` lúc con trỏ nằm trên window (cú đó vừa nhận bàn phím vừa chọn dòng). Bấm / chạm **ra ngoài window** (vào game) hoặc đóng panel là trả bàn phím cho game (viền chọn tắt). Phím toàn cục (`` ` ``, `F1`, `Ctrl/Cmd+K`, `/`, `Alt+1–9`, `Esc`) và phím trong ô nhập của hub không đổi. Không giữ mở thì như cũ: panel che game, phím dòng ăn ngay.
 - Dock ghim vẫn ẩn khi panel mở (không đổi). Dòng kết quả đứng **trên đỉnh window** (không nằm dưới nó); bảng lệnh vẫn là lớp phủ ở đỉnh màn hình, có nền tối riêng.
 - Chưa mở khoá: không đọc `DebugHub.KeepOpen`, không dựng gì thêm.
 
@@ -202,7 +204,7 @@ Biến bất kỳ dòng lệnh nào thành nút trên màn game (dock cạnh bon
 
 - Biểu tượng ghim cuối row. **Gọn**: cột ghim luôn chừa chỗ, biểu tượng hiện khi rê chuột (đặc = đã ghim, bấm là ghim / bỏ ghim). **Thoáng**: chỉ row đã ghim có biểu tượng (đặc, bấm là bỏ ghim).
 - **Giữ row 0,45 s** (Thoáng; trượt quá 8 px là đang cuộn, thôi) hoặc **chuột phải** (Gọn, Thoáng cũng ăn): menu **Ghim ra màn hình** / **Bỏ ghim**, **Ghim preset "tên = giá trị"** (giá trị ghi được), **Copy dòng lệnh**, **Copy giá trị**. Menu là một trang như `…`, chọn xong tự lùi.
-- Row lệnh có tham số ghim đúng đối số đang gõ (`Ghim "goto 25"`); biểu tượng đặc khi đã ghim một bộ đối số bất kỳ của lệnh đó.
+- Row lệnh có tham số ghim đúng đối số đang gõ (`Ghim "goto 25"`). Biểu tượng **đặc** khi **đúng** bộ đối số đang gõ đã ghim (bấm = bỏ ghim đúng bộ đó); lệnh đã ghim với bộ khác thì biểu tượng **rỗng màu ngọc** (bấm = ghim thêm bộ đang gõ). Biểu tượng đổi theo lúc gõ.
 - Dòng **Gần đây** ghim được: ghim đúng dòng lệnh đó.
 - **Bảng lệnh**: Shift+Enter ghim / bỏ ghim đúng dòng đang chọn. **Bàn phím**: `P` trên dòng chọn, `Alt+↑/↓` trên một dòng của Đã ghim đổi chỗ, `Alt+1–9` chạy ghim N.
 - Code: `Pins.Toggle(path, args)`, `Pins.Move(from, to)`, `DebugHub.RunPin(i)`, `Pins.Export()` / `Pins.Import(text, replace, out skipped)`.
@@ -223,7 +225,7 @@ Biến bất kỳ dòng lệnh nào thành nút trên màn game (dock cạnh bon
 **Luật**
 
 - Chạy từ chip đi đúng luồng của trang Lệnh (`CommandsPage.RunNow`): dòng kết quả, luật Gần đây (công tắc bool không ghi; −/+ ghi một lần sau khi dừng), `Dismiss` / `HidesHub`. Chip và row loé lên khi chạy.
-- `.Confirms()`: bấm hai lần trong 2,5 s ngay tại chip (nền đỏ, `Bấm lần nữa: …`) — cùng lớp `Arming` với row. Dock thu gọn (chạy bằng phím) thì báo ở dòng kết quả.
+- `.Confirms()`: bấm hai lần trong 2,5 s ngay tại chip (nền đỏ, `Bấm lần nữa: …`) — cùng lớp `Arming` với row. Không thấy chip để tô đỏ — dock thu gọn, hoặc dock đang ẩn (`Alt+N` lúc panel mở / hub ẩn) — thì báo `Bấm lần nữa: …` ở dòng kết quả; cò vẫn hết hạn sau 2,5 s dù dock ẩn, `Alt+N` lần hai trong hạn mới chạy.
 - **Ghim chết**: lệnh chưa đăng ký ở cảnh hiện tại (owner đã huỷ, iKit gỡ cheat) → chip mờ, gạch ngang, vẫn giữ chỗ; bấm báo "chưa có trong cảnh này"; lệnh đăng ký lại là tự sáng. Theo `DebugRegistry.Added` / `Removed` (+ `Version`), không quét registry mỗi frame; owner chết thì dock hỏi chính entry đang giữ (`Alive`) mỗi nhịp đọc.
 - Không trùng: cùng path (không phân biệt hoa thường) và cùng đối số là một ghim.
 - **Lưu** PlayerPrefs `DebugHub.Pins`: mỗi ghim một dòng lệnh `path đối số`, đúng cú pháp `DebugHub.Execute` — copy cả bộ sang máy khác được. Dán (`…` › **Dán bộ ghim**, bảng lệnh **Dán bộ ghim**): thêm vào cuối bộ hiện có, dòng đã có không thêm lần nữa; báo "Đã thêm N ghim, bỏ M dòng" (clipboard trống hoặc không có dòng hợp lệ thì báo lỗi, không đổi gì). Copy (`…` › **Copy bộ ghim (N)**, bảng lệnh **Copy bộ ghim**): cả bộ vào clipboard, báo "Đã copy N ghim". Cả hai hiện dòng kết quả bất kể cài đặt `hub.results`. Dán: bỏ dòng không đọc được (rỗng, path trong nháy / ngoặc) và dòng đã có, **giữ** dòng mà lệnh chưa đăng ký. Cờ dock: `DebugHub.PinDock` (`hub.pins`), `DebugHub.PinDockCollapsed`.
@@ -280,10 +282,11 @@ Chỉ khi máy **đã mở khoá**: `HubKeyboard` tạo lúc mở khoá, `DebugH
 | `Alt+↑` / `Alt+↓` | dòng của Đã ghim | đổi chỗ với ghim kề bên (`panel.MovePin`); dòng chọn đi theo |
 | `↑` `↓` | ô số / ô tham số của hub | tăng / giảm (Shift ×10; ô tham số chỉ khi tham số là số) |
 | `Enter` | ô số / ô tham số của hub | chốt (ô tham số: chạy), về dòng |
-| `Esc` | ô nhập của hub | rời ô, dòng chứa ô thành dòng chọn |
+| `Esc` | ô nhập của hub | **huỷ** chữ đang gõ, rời ô, **không gán** (ô số / ô giá trị về giá trị đã chốt; ô tham số / ô của trang nhập về chữ lúc vào ô; ô tìm giữ từ khoá); dòng chứa ô thành dòng chọn |
 
 - Dòng chọn có **viền xanh ngọc** (cả hai mật độ), cùng tồn tại với hover của Gọn. Chưa bấm phím thì không có viền; đóng panel là quên. Trang dựng lại (bật/tắt, ghim, Live) vẫn giữ đúng dòng (theo path + đối số, không theo object của pool).
-- Đang gõ ở **ô nhập của game**: hub bỏ qua mọi phím (kể cả `Esc`). Ở ô nhập của hub: chỉ `Esc`, `Enter`, mũi tên như bảng trên.
+- Đang gõ ở **ô nhập của game** (uGUI `InputField`, `TMP_InputField`, hoặc ô chữ sửa được của UI Toolkit đang giữ focus trong một `UIDocument` — khi project có module UI Toolkit, define `DEBUG_HUB_UITK` tự bật qua `versionDefines`): hub bỏ qua mọi phím (kể cả `Esc`). Ở ô nhập của hub: chỉ `Esc`, `Enter`, mũi tên như bảng trên.
+- **Giữ mở khi chơi**: phím dòng (`↑/↓`, `Enter/Space`, `←/→`, `P`, `Alt+↑/↓`) chỉ ăn khi bàn phím thuộc panel — xem **Panel › Giữ mở khi chơi**.
 - Nút của hub đang giữ selection của EventSystem (vừa bấm chuột) thì được nhả khi bấm `Enter` / mũi tên: phím không bấm hộ nút đó.
 - Gợi ý phím chỉ ở Gọn: `Ctrl K` trên ô tìm, chân bảng lệnh; số 1–9 trên ghim (Đã ghim, dock).
 
@@ -512,6 +515,8 @@ Debugger của SDK khác (vd `sdk.zego`) do game tự đăng ký.
 ```bash
 unity cmd --project-path . run_tests --mode EditMode --filter "Hlight.Debug.Hub.Tests" --filter_type assembly
 ```
+
+Cả assembly test chạy trong `RegistryIsolation` (`[SetUpFixture]`): cất node game khỏi registry, tạo **một** font test từ font hệ thống (như `HubFont`, cộng font ký hiệu của máy làm fallback; không lưu thành file) đưa vào `HubFont.Use` — `TestPanel.Build` gán nó cho mọi chữ của panel, nên test không sinh glyph vào asset font của game (prefab không gán font; không có bước này EditMode vẽ bằng `TMP_Settings.defaultFontAsset`) — và bật `HubPrefs.Deferred` (PlayerPrefs không ép ghi đĩa sau từng thao tác).
 
 `AgentTestRunner` (chạy test đồng bộ cho agent) chỉ hỗ trợ `[SetUp]` / `[Test]` / `[TearDown]`, và không có log scope: test dùng `LogAssert.Expect` luôn đỏ ở đó dù đúng. Lệnh `run_tests` ở trên là chuẩn; runner này chỉ để dùng khi Test Runner treo.
 

@@ -69,6 +69,7 @@ namespace Hlight.Debug.Hub.Tests
 
             var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(PREFAB_PATH);
             instance = Object.Instantiate(prefab);
+            TestFont.Apply(instance);
             panel = instance.GetComponentInChildren<DebugHubPanel>(true);
             content = panel.transform.Find("Window/Scroll View/Viewport/Content");
         }

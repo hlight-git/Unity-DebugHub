@@ -365,6 +365,7 @@ namespace Hlight.Debug.Hub
             });
             if (onSubmit != null)
             {
+                row.Committed = current;
                 input.onEndEdit.AddListener(value =>
                 {
                     if (input.wasCanceled || value == current) return;
@@ -374,6 +375,7 @@ namespace Hlight.Debug.Hub
                         return;
                     }
                     current = value;
+                    row.Committed = value;
                     onSubmit(value);
                 });
             }
@@ -555,6 +557,7 @@ namespace Hlight.Debug.Hub
             if (row.more) row.more.onClick.RemoveAllListeners();
             var inline = row.Inline;
             if (inline) inline.ReleaseListeners();
+            row.Committed = null;
             if (!row.input) return;
             row.input.onValueChanged.RemoveAllListeners();
             row.input.onEndEdit.RemoveAllListeners();

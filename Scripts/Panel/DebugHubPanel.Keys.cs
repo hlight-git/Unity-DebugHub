@@ -153,6 +153,7 @@ namespace Hlight.Debug.Hub
             focusIndex = -1;
             focusKey = null;
             keyboardUsed = false;
+            Engaged = false;
         }
 
         /// Viền accent bốn cạnh, phủ cả row, không nhận chạm. Tạo lần đầu, lần sau bật / tắt.
@@ -208,6 +209,37 @@ namespace Hlight.Debug.Hub
             else if (bottom > scrolled + viewport.rect.height) scrolled = bottom - viewport.rect.height;
             else return;
             RestoreScroll(1f - Mathf.Clamp01(scrolled / scrollable));
+        }
+
+        #endregion
+
+        #region Engagement
+
+        /// Giữ mở: bàn phím đang thuộc panel (người dùng vừa làm việc với panel). Chưa thì phím dòng (↑/↓, Enter/Space, ←/→, P,
+        /// Alt+↑/↓) để cho game — panel nằm đó trong lúc chơi, game có thể dùng chính các phím ấy. Bật khi: mở panel bằng phím
+        /// (backquote, F1, Enter ở bảng lệnh), mở bảng lệnh bằng phím lúc panel đang mở, bấm / chạm trong window, hoặc ↑/↓ lúc con trỏ
+        /// nằm trên window. Tắt khi: bấm / chạm ra ngoài window (vào game), đóng panel. Không giữ mở thì không cần (panel che game).
+        internal bool Engaged { get; private set; }
+
+        /// Phím dòng có tác dụng không: panel giữa màn hình (không giữ mở) thì luôn có, giữ mở thì chỉ khi <see cref="Engaged"/>.
+        internal bool RowKeysActive => !KeepActive || Engaged;
+
+        internal void Engage()
+        {
+            if (IsOpen) Engaged = true;
+        }
+
+        /// Trả bàn phím cho game: thôi chọn dòng (viền tắt), như lúc đóng panel.
+        internal void Disengage() => ForgetFocus();
+
+        /// Điểm màn hình <paramref name="screen"/> nằm trong window của panel; null (không có thiết bị trỏ) = không.
+        internal bool OverWindow(Vector2? screen)
+        {
+            if (!screen.HasValue || !window) return false;
+            var canvas = window.GetComponentInParent<Canvas>();
+            canvas = canvas ? canvas.rootCanvas : null;
+            var camera = canvas && canvas.renderMode != RenderMode.ScreenSpaceOverlay ? canvas.worldCamera : null;
+            return RectTransformUtility.RectangleContainsScreenPoint(window, screen.Value, camera);
         }
 
         #endregion
@@ -343,6 +375,33 @@ namespace Hlight.Debug.Hub
             if (!field || !EventSystem.current) return;
             field.Select();
             field.ActivateInputField();
+        }
+
+        /// Esc trong một ô nhập của row: huỷ chữ đang gõ rồi rời ô về dòng, **không gán gì**. Ô số / ô giá trị về chữ đã chốt
+        /// (<see cref="DebugHubRow.Committed"/>, ô số theo giá trị đang hiện); ô khác (ô đối số, ô nhập của trang tham số) về chữ lúc
+        /// vào ô (TMP tự trả khi huỷ).
+        ///
+        /// Không dùng <see cref="LeaveField"/> trơn: tắt ô bằng DeactivateInputField thì TMP bắn onEndEdit(chữ đang gõ) với
+        /// wasCanceled = false, row coi là chốt. OnCancel của TMP đánh dấu huỷ trước (wasCanceled = true, chữ về như lúc vào ô); sau
+        /// đó mới trả chữ đã chốt, để lần onEndEdit nào tới sau cũng chỉ thấy chữ không đổi.
+        internal void CancelField(TMP_InputField field)
+        {
+            if (!field) return;
+            if (field.isFocused) field.OnCancel(new BaseEventData(EventSystem.current));
+            var row = field.GetComponentInParent<DebugHubRow>();
+            var committed = CommittedText(row, field);
+            // Gán qua text (không WithoutNotify): màu hợp lệ / sai của ô đi theo chữ trả lại.
+            if (committed != null && field.text != committed) field.text = committed;
+            LeaveField(field, true);
+        }
+
+        /// Chữ đã chốt của ô: ô số inline theo giá trị đang hiện, ô giá trị thường theo Committed; null = ô nháp (không có gì để trả).
+        private static string CommittedText(DebugHubRow row, TMP_InputField field)
+        {
+            if (!row || row.input != field) return null;
+            var inline = row.Inline;
+            if (inline && inline.HasStepper && inline.Value == field) return inline.Shown;
+            return row.Committed;
         }
 
         /// Rời ô nhập đang gõ; <paramref name="selectRow"/>: dòng chứa ô thành dòng chọn.

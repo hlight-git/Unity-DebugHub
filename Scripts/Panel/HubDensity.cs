@@ -84,7 +84,7 @@ namespace Hlight.Debug.Hub
             // Đọc trước khi ghi: đọc sau thì Load thấy chính giá trị vừa ghi và không bao giờ bắn Changed.
             var was = Current;
             PlayerPrefs.SetString(KEY, value.ToString());
-            PlayerPrefs.Save();
+            HubPrefs.Save();
             current = value;
             if (was != value) Changed?.Invoke(value);
         }

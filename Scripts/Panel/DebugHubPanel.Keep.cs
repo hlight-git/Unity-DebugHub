@@ -12,21 +12,25 @@ namespace Hlight.Debug.Hub
         private Color keepOffColor;
         private readonly Vector3[] dockCorners = new Vector3[4];
 
+        /// Cờ giữ mở mà trang đang hiện được dựng theo; null = chưa dựng. ApplyKeepOpen chỉ dựng lại khi khác.
+        private bool? builtKeep;
+
         /// Đang ở chế độ giữ mở (cờ lưu theo máy).
         internal bool KeepActive => HubKeepOpen.On;
 
         /// Công tắc: lưu, rồi áp ngay lên panel đang mở. DebugHub cũng nghe <see cref="HubKeepOpen.Changed"/> (cho `hub.keep`) và gọi
-        /// <see cref="ApplyKeepOpen"/> — gọi hai lần vô hại.
+        /// <see cref="ApplyKeepOpen"/> — lần gọi sau thấy trang đã dựng theo cờ mới thì thôi, nên chỉ dựng lại một lần.
         internal void SetKeepOpen(bool on)
         {
             HubKeepOpen.On = on;
             ApplyKeepOpen();
         }
 
-        /// Đổi cờ khi panel mở: dựng lại trang đang xem (header sáng/tắt nút, window về chỗ mới), giữ stack và vị trí cuộn.
+        /// Đổi cờ khi panel mở: dựng lại trang đang xem (header sáng/tắt nút, window về chỗ mới), giữ stack và vị trí cuộn. Trang đã
+        /// dựng theo cờ hiện tại thì không làm gì. Tắt giữ mở thì bàn phím về panel như cũ (panel che game).
         internal void ApplyKeepOpen()
         {
-            if (IsOpen) Refresh();
+            if (IsOpen && builtKeep != KeepActive) Refresh();
         }
 
         /// Bấm vào nền tối quanh window: đóng panel — trừ khi giữ mở (nền đó bị tắt, nhưng chặn thêm ở đây cho chắc).

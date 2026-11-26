@@ -4,7 +4,9 @@ using UnityEngine;
 namespace Hlight.Debug.Hub
 {
     /// "Giữ mở khi chơi": panel hạ xuống đáy vùng an toàn, cao <see cref="HEIGHT_FRACTION"/> vùng đó, bỏ nền tối và không đóng khi chạm
-    /// ra ngoài — nửa trên vẫn chơi được trong lúc chỉnh lệnh. `×` / Esc / phím backquote vẫn đóng. Tắt = như cũ (giữa màn hình, nền tối).
+    /// ra ngoài — nửa trên vẫn chơi được trong lúc chỉnh lệnh. `×` / phím backquote vẫn đóng; Esc lùi trang / đóng ô tìm trước, tới gốc
+    /// tab mới đóng. Lệnh `DismissMode.ClosePanel` coi như Stay (CommandsPage.RunNow). Phím dòng chỉ ăn khi bàn phím thuộc panel
+    /// (<see cref="DebugHubPanel.Engaged"/>). Tắt = như cũ (giữa màn hình, nền tối).
     ///
     /// Lưu PlayerPrefs `DebugHub.KeepOpen` (1 / 0), đọc lần đầu có người hỏi — máy chưa mở khoá không đọc gì.
     internal static class HubKeepOpen
@@ -27,7 +29,7 @@ namespace Hlight.Debug.Hub
                 if (On == value) return;
                 saved = value;
                 PlayerPrefs.SetInt(KEY, value ? 1 : 0);
-                PlayerPrefs.Save();
+                HubPrefs.Save();
                 Changed?.Invoke();
             }
         }

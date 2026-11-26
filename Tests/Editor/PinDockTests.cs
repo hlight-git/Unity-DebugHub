@@ -449,6 +449,78 @@ namespace Hlight.Debug.Hub.Tests
             Assert.IsNull(dock.ArmedChip);
         }
 
+        /// Alt+N trên ghim `.Confirms()` lúc dock ẩn (panel mở, hub ẩn): lần đầu lên cò và nói bằng dòng kết quả (không có chip nào để
+        /// tô đỏ); cò vẫn hết hạn sau 2,5 s dù dock ẩn; Alt+N lần hai trong hạn mới chạy.
+        [Test]
+        public void ConfirmPin_ByKeyWhileHidden_ReportsTheArm_ExpiresAndRunsOnTheSecondPress()
+        {
+            var ran = 0;
+            Track(DebugHub.Add(null, "pindock.wipe", "d", () => ran++).Confirms().Stays());
+            Pins.Add("pindock.wipe", string.Empty);
+            Dock();
+            hubVisible = false;
+            dock.Tick(now);
+            Assert.IsFalse(dock.Shown);
+
+            Assert.IsTrue(dock.Activate(0));
+            Assert.AreEqual(0, ran);
+            Assert.IsNotNull(dock.ArmedChip);
+            StringAssert.StartsWith(Arming.PREFIX, panel.LastResult, "lên cò mà dock ẩn: nói bằng dòng kết quả");
+
+            now = Arming.SECONDS + 0.1f;
+            dock.Tick(now);
+            Assert.IsNull(dock.ArmedChip, "hết hạn cả khi dock ẩn");
+
+            dock.Activate(0);
+            Assert.AreEqual(0, ran, "hết hạn rồi: lần sau là lên cò lại");
+            now += 1f;
+            dock.Tick(now);
+            dock.Activate(0);
+            Assert.AreEqual(1, ran, "lần hai trong hạn thì chạy");
+            Assert.IsNull(dock.ArmedChip);
+        }
+
+        /// Chip lên cò dài ra ("Bấm lần nữa: …"): cột chip rộng theo, không cắt nhãn; gỡ cò thì co lại.
+        [Test]
+        public void ArmedChip_WidensTheColumn_AndShrinksBackOnDisarm()
+        {
+            Track(DebugHub.Add(null, "pindock.wipe", "d", () => { }).Confirms().Stays());
+            Pins.Add("pindock.wipe", string.Empty);
+            Dock();
+            dock.Tick(now);
+            var chip = Chip(0);
+            var before = dock.ListWidth;
+
+            chip.Button.onClick.Invoke();
+
+            Assert.IsNotNull(dock.ArmedChip);
+            Assert.Greater(dock.ListWidth, before, "cột rộng ra theo nhãn lên cò");
+            Assert.GreaterOrEqual(dock.ListWidth + 0.5f, LayoutUtility.GetPreferredWidth(chip.Rect), "chip lọt trong cột");
+
+            now = Arming.SECONDS + 0.1f;
+            dock.Tick(now);
+            Assert.IsNull(dock.ArmedChip);
+            Assert.AreEqual(before, dock.ListWidth, 0.5f, "gỡ cò: cột về như cũ");
+        }
+
+        /// Dock dựng khi chưa có CanvasScaler của hub (Alt+N trước khi hub hiện lần nào) tự tìm scaler của canvas chứa panel và chép
+        /// thước của nó, không kẹt ở thước mặc định.
+        [Test]
+        public void Dock_BuiltWithoutTheHubScaler_FindsItAndCopiesItsScale()
+        {
+            Track(DebugHub.Add(null, "pindock.go", "d", () => { }));
+            Pins.Add("pindock.go", string.Empty);
+            var hubScaler = TestPanel.RootOf(panel).GetComponent<CanvasScaler>();
+            Assume.That(hubScaler, Is.Not.Null);
+            hubScaler.referenceResolution = new Vector2(1500f, 2700f);
+
+            dock = PinDock.Create(panel, null, null, () => hubVisible, () => dragging);
+            dock.Tick(now);
+
+            Assert.AreSame(hubScaler, dock.HubScaler);
+            Assert.AreEqual(new Vector2(1500f, 2700f), dock.GetComponent<CanvasScaler>().referenceResolution);
+        }
+
         /// Giá trị trên chip đọc lại 4 lần/giây, chỉ khi dock đang hiện (và không thu gọn).
         [Test]
         public void Values_AreReadOnlyWhileShown()

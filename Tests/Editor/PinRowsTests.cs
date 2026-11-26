@@ -233,6 +233,36 @@ namespace Hlight.Debug.Hub.Tests
             Assert.IsFalse(PinOf(Row("pinrow", "go")).IconShown);
         }
 
+        /// Row có ô đối số: biểu tượng đặc chỉ khi **đúng** đối số đang gõ đã ghim (bấm = bỏ ghim đúng cái đó); lệnh ghim với đối số
+        /// khác thì biểu tượng rỗng màu accent (bấm = ghim thêm). Biểu tượng đổi theo lúc gõ.
+        [Test]
+        public void ArgsRow_FilledIconMeansTheseArgumentsArePinned()
+        {
+            Track(DebugHub.Add<int>(null, "pinrow.goto", "d", _ => { }).Stays());
+            Pins.Add("pinrow.goto", "5");
+            panel.ShowFromRoot(CommandsPage.Root());
+            var row = Row("pinrow", "goto");
+            var pin = PinOf(row);
+            var arg = row.Inline.Args[0];
+
+            arg.text = "5";
+            Assert.IsTrue(pin.Pinned);
+            Assert.IsTrue(pin.IconShown);
+
+            arg.text = "6";
+            Assert.IsFalse(pin.Pinned, "6 chưa ghim: không đặc");
+            Assert.IsTrue(pin.PinnedOther);
+            Assert.IsTrue(pin.IconShown, "ghim đối số khác: biểu tượng rỗng vẫn hiện");
+
+            pin.Icon.onClick.Invoke();
+            CollectionAssert.AreEquivalent(new[] { "pinrow.goto 5", "pinrow.goto 6" }, Lines(), "bấm biểu tượng rỗng: ghim thêm 6");
+
+            var again = PinOf(Row("pinrow", "goto"));
+            Assert.IsTrue(again.Pinned, "giờ 6 đã ghim: đặc");
+            again.Icon.onClick.Invoke();
+            CollectionAssert.AreEqual(new[] { "pinrow.goto 5" }, Lines(), "bấm biểu tượng đặc: bỏ đúng 6, giữ 5");
+        }
+
         /// Cột ghim lùi các con neo mép phải của row; row về pool thì trả lại đúng chỗ cũ.
         [Test]
         public void PinColumn_IsGivenBack_WhenTheRowIsReused()

@@ -553,6 +553,47 @@ namespace Hlight.Debug.Hub.Tests
             Assert.IsNotNull(panel.ArmedRow);
         }
 
+        /// Trang `live: true` dựng lại 4 lần/giây, nhưng không lúc một row đang lên cò (mất cò = bấm lần hai thành lần đầu) hay đang
+        /// giữ −/+ (dựng lại nhả nút).
+        [Test]
+        public void LivePage_SkipsTheRebuild_WhileARowIsArmed_OrAStepperIsHeld()
+        {
+            var ran = 0;
+            var count = 0;
+            Track(DebugHub.Add(null, "inllive.wipe", "d", () => ran++).Confirms().Stays());
+            Track(DebugHub.AddValue(null, "inllive.count", "d", () => count, v => count = v));
+            var wipe = DebugRegistry.All.First(entry => entry.Path == "inllive.wipe");
+            var counter = DebugRegistry.All.First(entry => entry.Path == "inllive.count");
+            panel.ShowFromRoot(new DebugPage("Live", p =>
+            {
+                CommandsPage.Render(p, wipe, "wipe");
+                CommandsPage.Render(p, counter, "count");
+            }, live: true));
+            DebugHubRow Find(string name) => TestPanel.Rows(panel).First(row => row.label && row.label.text.StartsWith(name));
+            var t = 100f;
+            Assert.IsTrue(panel.TickLive(t), "trang Live dựng lại theo nhịp");
+
+            var row = Find("wipe");
+            row.button.onClick.Invoke();
+            Assert.AreSame(row, panel.ArmedRow);
+            t += 1f;
+            Assert.IsFalse(panel.TickLive(t), "đang lên cò: không dựng lại");
+            Assert.AreSame(row, panel.ArmedRow);
+            row.button.onClick.Invoke();
+            Assert.AreEqual(1, ran, "bấm lần hai vẫn chạy");
+
+            t += 1f;
+            Assert.IsTrue(panel.TickLive(t));
+            var inline = Find("count").Inline;
+            inline.BeginHold(1, false, t);
+            t += 1f;
+            Assert.IsFalse(panel.TickLive(t), "đang giữ +: không dựng lại");
+            Assert.IsTrue(inline.Holding);
+            inline.EndHold();
+            t += 1f;
+            Assert.IsTrue(panel.TickLive(t));
+        }
+
         [Test]
         public void ArmingAnotherRow_DisarmsThePreviousOne()
         {

@@ -42,6 +42,9 @@ namespace Hlight.Debug.Hub
 
         internal bool Pinned { get; private set; }
 
+        /// Lệnh đã ghim với đối số khác đối số đang gõ ở row (biểu tượng rỗng, màu accent).
+        internal bool PinnedOther { get; private set; }
+
         internal void Attach(DebugHubPanel owner, PinTarget target, bool compactDensity)
         {
             Detach();
@@ -49,7 +52,8 @@ namespace Hlight.Debug.Hub
             Target = target;
             compact = compactDensity;
             Pinned = target.Pinned;
-            if (compact || Pinned)
+            PinnedOther = target.PinnedOtherArguments;
+            if (compact || Pinned || PinnedOther)
             {
                 ReserveColumn();
                 EnsureIcon();
@@ -82,6 +86,17 @@ namespace Hlight.Debug.Hub
             panel = null;
             hovered = false;
             Pinned = false;
+            PinnedOther = false;
+        }
+
+        /// Đối số trên row vừa đổi (gõ, ↑/↓ trong ô): vẽ lại biểu tượng theo đối số mới, để biểu tượng đặc luôn nghĩa là "bấm = bỏ ghim
+        /// đúng cái này". Cột chưa chừa (Thoáng, lúc dựng chưa ghim gì) thì không chèn biểu tượng giữa lúc gõ.
+        internal void Repaint()
+        {
+            if (Target == null) return;
+            Pinned = Target.Pinned;
+            PinnedOther = Target.PinnedOtherArguments;
+            Paint();
         }
 
         /// RowHover báo rê chuột vào / ra row.
@@ -166,11 +181,11 @@ namespace Hlight.Debug.Hub
         private void Paint()
         {
             if (!icon) return;
-            var show = Target != null && (Pinned || (compact && hovered));
+            var show = Target != null && (Pinned || PinnedOther || (compact && hovered));
             icon.gameObject.SetActive(show);
             if (!show) return;
             glyph.symbol = Pinned ? DebugHubIcon.Symbol.PinFilled : DebugHubIcon.Symbol.Pin;
-            glyph.color = Pinned ? DebugHubPanel.Accent : Palette.ToColor(Palette.MUTED);
+            glyph.color = Pinned || PinnedOther ? DebugHubPanel.Accent : Palette.ToColor(Palette.MUTED);
         }
     }
 }

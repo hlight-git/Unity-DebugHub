@@ -69,7 +69,7 @@ namespace Hlight.Debug.Hub
         private static void Save(List<string> list)
         {
             PlayerPrefs.SetString(KEY, string.Join("\n", list));
-            PlayerPrefs.Save();
+            HubPrefs.Save();
         }
     }
 }

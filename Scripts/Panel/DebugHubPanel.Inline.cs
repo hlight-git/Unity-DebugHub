@@ -452,6 +452,8 @@ namespace Hlight.Debug.Hub
                     DebugRegistry.StoreArgs(node, values);
                     input.textComponent.color = DebugValues.TryParse(value, type, out _, out _, allowVars: true)
                         ? validColor : InvalidColor;
+                    // Biểu tượng ghim theo đối số đang gõ (đặc = đúng bộ này đã ghim).
+                    if (row.TryGetComponent<RowPin>(out var pin)) pin.Repaint();
                 });
                 input.onSubmit.AddListener(_ => RunNow());
             }

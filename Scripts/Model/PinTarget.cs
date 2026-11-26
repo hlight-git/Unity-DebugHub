@@ -13,7 +13,7 @@ namespace Hlight.Debug.Hub
         /// Đối số cố định của dòng (Gần đây, preset); null = đối số của chính row (rỗng, hoặc ô đối số đang gõ).
         internal readonly string Fixed;
 
-        /// Số tham số của lệnh: row có ô đối số coi là "đã ghim" khi có ghim bất kỳ của path với chừng này đối số.
+        /// Số tham số của lệnh (row có ô đối số); 0 với mọi dòng khác.
         internal readonly int Arity;
 
         /// Row có ô đối số: mã hoá đối số đang gõ; null khi chưa hợp lệ.
@@ -60,10 +60,20 @@ namespace Hlight.Debug.Hub
             return current == null ? string.Empty : current();
         }
 
-        /// Biểu tượng ghim đặc hay rỗng.
-        internal bool Pinned => Fixed != null ? Pins.Contains(Path, Fixed)
-            : Arity > 0 ? Pins.ContainsPath(Path, Arity)
-            : Pins.Contains(Path, string.Empty);
+        /// Biểu tượng ghim đặc: **đúng** đối số của dòng lúc này đã ghim — bấm là bỏ ghim đúng cái đó (TogglePin dùng cùng đối số).
+        /// Row có ô đối số: theo chữ đang có trong ô; chữ chưa hợp lệ thì không.
+        internal bool Pinned
+        {
+            get
+            {
+                if (Fixed != null || Arity == 0) return Pins.Contains(Path, Fixed ?? string.Empty);
+                var arguments = current?.Invoke();
+                return arguments != null && Pins.Contains(Path, arguments);
+            }
+        }
+
+        /// Row có ô đối số mà lệnh đã ghim với đối số **khác** (biểu tượng rỗng màu accent: bấm là ghim thêm đối số đang gõ).
+        internal bool PinnedOtherArguments => Arity > 0 && Fixed == null && !Pinned && Pins.ContainsPath(Path, Arity);
 
         /// Dòng lệnh của dòng này (Copy dòng lệnh).
         internal string Line(string arguments) => string.IsNullOrEmpty(arguments) ? Path : $"{Path} {arguments}";

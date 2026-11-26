@@ -107,7 +107,7 @@ namespace Hlight.Debug.Hub
             {
                 savedEnabled = value;
                 PlayerPrefs.SetInt(ENABLED_KEY, value ? 1 : 0);
-                PlayerPrefs.Save();
+                HubPrefs.Save();
             }
         }
 
@@ -120,7 +120,7 @@ namespace Hlight.Debug.Hub
                 if (Collapsed == value) return;
                 savedCollapsed = value;
                 PlayerPrefs.SetInt(COLLAPSED_KEY, value ? 1 : 0);
-                PlayerPrefs.Save();
+                HubPrefs.Save();
             }
         }
 
@@ -245,6 +245,12 @@ namespace Hlight.Debug.Hub
         /// Chip đang lên cò (`.Confirms()`), null khi không có.
         internal PinChip ArmedChip => arming?.Armed as PinChip;
 
+        /// Bề rộng cột chip (đo ở Layout). Test so với nhãn đang lên cò.
+        internal float ListWidth => listElement ? listElement.preferredWidth : 0f;
+
+        /// CanvasScaler của hub mà dock chép thước (null = dựng thiếu, test bắt lỗi dock dựng trước khi hub chuẩn bị UI).
+        internal CanvasScaler HubScaler => hubScaler;
+
         /// <paramref name="bubble"/>: bong bóng của hub (dock bám theo). <paramref name="hubScaler"/>: CanvasScaler của hub — dock
         /// chép thước của nó (cả mật độ). <paramref name="hubVisible"/>, <paramref name="bubbleDragging"/>: hai luật ẩn hỏi mỗi frame.
         internal static PinDock Create(DebugHubPanel panel, RectTransform bubble, CanvasScaler hubScaler, Func<bool> hubVisible,
@@ -321,9 +327,10 @@ namespace Hlight.Debug.Hub
                     steps.Flush();
                 }
             }
+            // Cò hết hạn cả khi dock ẩn: Alt+N lên cò lúc panel mở / hub ẩn mà không bấm lần hai thì vẫn gỡ sau 2,5 s.
+            arming.Tick(now);
             if (!shown) return;
 
-            arming.Tick(now);
             steps.Tick(now);
             FadeTick(now);
             if (CopyScaler()) dirty = true;
@@ -455,9 +462,11 @@ namespace Hlight.Debug.Hub
             dock.gameObject.SetActive(false);
         }
 
-        /// Chép thước của canvas hub (cả mật độ Gọn). true khi vừa đổi.
+        /// Chép thước của canvas hub (cả mật độ Gọn). true khi vừa đổi. Dựng mà chưa có scaler (dock tạo trước khi hub chuẩn bị UI)
+        /// thì tự tìm CanvasScaler của canvas chứa panel: dock không kẹt mãi ở thước mặc định.
         private bool CopyScaler()
         {
+            if (!hubScaler && panel) hubScaler = panel.GetComponentInParent<CanvasScaler>(true);
             if (!hubScaler) return false;
             if (scaler.uiScaleMode == hubScaler.uiScaleMode && scaler.referenceResolution == hubScaler.referenceResolution &&
                 Mathf.Approximately(scaler.matchWidthOrHeight, hubScaler.matchWidthOrHeight)) return false;
@@ -784,8 +793,8 @@ namespace Hlight.Debug.Hub
         {
             if (!arming.Press(chip, chip.Entry.Node.Confirm, DebugHubPanel.Clock()))
             {
-                // Dock thu gọn (chạy bằng phím): không có chip để tô đỏ, nói bằng dòng kết quả.
-                if (!chip.Rect) panel.ShowResult(Arming.PREFIX + Pins.LabelOf(chip.Name, chip.Pin.Arguments, chip.IsValue), true);
+                // Không thấy chip để tô đỏ (dock thu gọn, hoặc đang ẩn — Alt+N lúc panel mở / hub ẩn): nói bằng dòng kết quả.
+                if (!chip.Rect || !shown) panel.ShowReport(Arming.PREFIX + Pins.LabelOf(chip.Name, chip.Pin.Arguments, chip.IsValue), true);
                 return;
             }
             if (chip.Rect) FlashOverlay.Play(chip.Rect);
@@ -822,8 +831,15 @@ namespace Hlight.Debug.Hub
             chip.Armed = armed;
             chip.Button.image.color = armed ? ChipArmedColor : ChipColor;
             PaintLabel(chip);
-            FitLabel(chip);
-            LayoutRebuilder.ForceRebuildLayoutImmediate(content);
+            // Nhãn dài / ngắn thêm "Bấm lần nữa: ": bề rộng cột chỉ đo ở Layout, không đo lại thì nhãn lên cò bị cắt.
+            if (!shown)
+            {
+                relayout = true;
+                return;
+            }
+            var position = scroll.verticalNormalizedPosition;
+            Layout();
+            scroll.verticalNormalizedPosition = position;
         }
 
         /// Số 1–9 (Gọn) + "Bấm lần nữa: " khi lên cò + tên (preset kèm đối số); chết thì gạch ngang.

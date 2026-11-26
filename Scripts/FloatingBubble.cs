@@ -308,7 +308,7 @@ namespace Hlight.Debug.Hub
         {
             PlayerPrefs.SetInt(EdgeKey, (int)dockedEdge);
             PlayerPrefs.SetFloat(AlongKey, Along(target));
-            PlayerPrefs.Save();
+            HubPrefs.Save();
         }
 
         private Rect Bounds()

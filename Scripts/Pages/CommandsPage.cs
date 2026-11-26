@@ -377,8 +377,9 @@ namespace Hlight.Debug.Hub
 
             switch (entry.Node.Dismiss)
             {
+                // Giữ mở: người dùng muốn panel nằm đó trong lúc chơi — lệnh đóng panel coi như `.Stays()` (HidesHub thì vẫn ẩn).
                 case DismissMode.ClosePanel:
-                    panel.Close();
+                    if (!panel.KeepActive) panel.Close();
                     break;
 
                 case DismissMode.HideHub:

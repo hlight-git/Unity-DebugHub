@@ -136,7 +136,7 @@ namespace Hlight.Debug.Hub
         internal static void RememberEntry(bool visible)
         {
             PlayerPrefs.SetInt(ENTRY_VISIBLE_KEY, visible ? 1 : 0);
-            PlayerPrefs.Save();
+            HubPrefs.Save();
         }
 
         private bool Unlocked => unlocked;
@@ -420,11 +420,15 @@ namespace Hlight.Debug.Hub
         }
 
         /// Dock chỉ dựng khi có ít nhất một ghim (EditMode test không dựng UI thật); đã có thì dựng lại chip ở nhịp kế.
+        ///
+        /// Dựng lúc nào cũng chuẩn bị UI trước (font, mật độ, CanvasScaler — <see cref="PrepareUi"/>): Alt+N trước khi hub hiện lần
+        /// nào đi thẳng tới đây, chưa có scaler thì dock chép thước sai mãi, chip nhân bản trước khi có font.
         private void RefreshDock()
         {
             if (!dock)
             {
                 if (!Application.isPlaying || Pins.Count == 0) return;
+                PrepareUi();
                 var bubble = entry.Bubble;
                 dock = PinDock.Create(panel, bubble ? (RectTransform)bubble.transform : null, scaler,
                     () => entry.Activating, () => bubble && bubble.IsDragging);

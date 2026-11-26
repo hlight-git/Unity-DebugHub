@@ -21,6 +21,8 @@ namespace Hlight.Debug.Hub.Tests
             var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(PREFAB_PATH);
             Assert.IsNotNull(prefab, "DebugHub prefab not found");
             var instance = Object.Instantiate(prefab);
+            // Font test cho mọi chữ (xem TestFont): không đụng asset font của game.
+            TestFont.Apply(instance);
             var panel = instance.GetComponentInChildren<DebugHubPanel>(true);
             Assert.IsNotNull(panel, "DebugHubPanel component missing on prefab");
             roots[panel] = instance;
@@ -237,6 +239,7 @@ namespace Hlight.Debug.Hub.Tests
             HubDensity.Unload();
             ResultLine.Unload();
             HubKeepOpen.Unload();
+            CollapsedSections.Unload();
         }
 
         /// Các khoá trang Lệnh ghi: Gần đây (và khoá cũ của nút repeat), mục thu gọn, nhóm yêu thích, đối số lần chạy trước của row

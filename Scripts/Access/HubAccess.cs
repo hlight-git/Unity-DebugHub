@@ -18,7 +18,7 @@ namespace Hlight.Debug.Hub
         internal static void SaveUnlocked()
         {
             PlayerPrefs.SetInt(UNLOCK_KEY, UNLOCKED);
-            PlayerPrefs.Save();
+            HubPrefs.Save();
         }
     }
 }

@@ -192,18 +192,28 @@ namespace Hlight.Debug.Hub
                 if (Time.unscaledTime >= searchDue) Query = pendingQuery;
                 return;
             }
-            if (!stack.Peek().Page.Live && !refreshLater) return;
-            if (Time.unscaledTime < nextRefresh) return;
-            nextRefresh = Time.unscaledTime + 0.25f;
+            TickLive(Time.unscaledTime);
+        }
+
+        /// Nhịp dựng lại của trang Live (4 lần/giây) và của RefreshLater. true khi vừa dựng lại. Update gọi với giờ thật; test gọi tay.
+        internal bool TickLive(float now)
+        {
+            if (stack.Count == 0 || !IsOpen) return false;
+            if (!stack.Peek().Page.Live && !refreshLater) return false;
+            if (now < nextRefresh) return false;
+            nextRefresh = now + 0.25f;
 
             // Chỉ bỏ nhịp khi người dùng đang **gõ**. currentSelectedGameObject != null là sai:
             // Button/Toggle cũng giữ selection sau khi bấm nên panel sẽ đứng hình vĩnh viễn.
+            // Cũng bỏ nhịp khi một row đang lên cò (`.Confirms()`, chờ bấm lần hai) hoặc đang giữ −/+: dựng lại là trả row về pool —
+            // mất cò (bấm lần hai thành lần đầu) và nhả nút đang giữ.
+            if (RowArming.Armed != null) return false;
             foreach (var row in spawnedRows)
             {
                 if (!row) continue;
-                if (row.input && row.input.isFocused) return;
+                if (row.input && row.input.isFocused) return false;
                 var inline = row.Inline;
-                if (inline && inline.IsFocused) return;
+                if (inline && (inline.IsFocused || inline.Holding)) return false;
             }
             // KHÔNG chặn theo searchInput: nó nằm trong Header, **ngoài** `content`, nên Rebuild() không
             // đụng tới nó và focus không mất. Chặn ở đây là trang bộ chọn không bao giờ hiện được kết quả
@@ -211,6 +221,7 @@ namespace Hlight.Debug.Hub
 
             refreshLater = false;
             Refresh();
+            return true;
         }
 
         /// Xin **một** nhịp dựng lại ở lượt refresh kế tiếp, cho trang không Live. Trang bộ chọn gọi cái
@@ -284,6 +295,8 @@ namespace Hlight.Debug.Hub
             if (stack.Count > 0) stack.Pop();
             if (stack.Count == 0)
             {
+                // Lùi khỏi trang cuối = đóng: quên dòng chọn và trả bàn phím như Close.
+                ForgetFocus();
                 Clear();
                 gameObject.SetActive(false);
                 return;
@@ -383,7 +396,12 @@ namespace Hlight.Debug.Hub
             FitWindowToContent();
             UpdateRailHighlight(true);
             ReapplyFocus();
+            builtKeep = KeepActive;
+            Builds++;
         }
+
+        /// Số lần dựng trang (test đếm: đổi giữ mở chỉ dựng lại một lần).
+        internal int Builds { get; private set; }
 
     }
 }

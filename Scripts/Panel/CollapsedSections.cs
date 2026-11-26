@@ -6,37 +6,52 @@ namespace Hlight.Debug.Hub
 {
     /// Mục nào của trang Lệnh đang thu gọn, nhớ theo máy (PlayerPrefs `DebugHub.CollapsedSections`, mỗi dòng một id).
     /// Mặc định mọi mục mở. Id không phân biệt hoa thường, như cây lệnh gộp thư mục.
+    ///
+    /// Đọc PlayerPrefs một lần rồi giữ bộ id trong RAM (trang Lệnh hỏi mỗi mục mỗi lần dựng, trang Live 4 lần/giây); ghi thì cập
+    /// nhật cả hai.
     internal static class CollapsedSections
     {
         internal const string KEY = "DebugHub.CollapsedSections";
 
+        private static List<string> saved;
+        private static HashSet<string> lookup;
+
         internal static bool Contains(string id)
         {
-            foreach (var saved in Read())
-            {
-                if (string.Equals(saved, id, StringComparison.OrdinalIgnoreCase)) return true;
-            }
-            return false;
+            Load();
+            return id != null && lookup.Contains(id);
         }
 
         internal static void Set(string id, bool collapsed)
         {
-            var items = Read();
-            var removed = items.RemoveAll(saved => string.Equals(saved, id, StringComparison.OrdinalIgnoreCase)) > 0;
-            if (collapsed) items.Add(id);
+            Load();
+            var removed = saved.RemoveAll(item => string.Equals(item, id, StringComparison.OrdinalIgnoreCase)) > 0;
+            if (collapsed) saved.Add(id);
             else if (!removed) return;
-            PlayerPrefs.SetString(KEY, string.Join("\n", items));
-            PlayerPrefs.Save();
+            lookup = new HashSet<string>(saved, StringComparer.OrdinalIgnoreCase);
+            PlayerPrefs.SetString(KEY, string.Join("\n", saved));
+            HubPrefs.Save();
         }
 
         internal static void Toggle(string id) => Set(id, !Contains(id));
 
-        private static List<string> Read()
+        /// Quên bản trong RAM: lần hỏi sau đọc lại PlayerPrefs. Cho test.
+        internal static void Unload()
         {
-            var result = new List<string>();
-            foreach (var id in PlayerPrefs.GetString(KEY, string.Empty).Split('\n'))
-                if (!string.IsNullOrWhiteSpace(id)) result.Add(id);
-            return result;
+            saved = null;
+            lookup = null;
         }
+
+        private static void Load()
+        {
+            if (saved != null) return;
+            saved = new List<string>();
+            foreach (var id in PlayerPrefs.GetString(KEY, string.Empty).Split('\n'))
+                if (!string.IsNullOrWhiteSpace(id)) saved.Add(id);
+            lookup = new HashSet<string>(saved, StringComparer.OrdinalIgnoreCase);
+        }
+
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        private static void ResetStatics() => Unload();
     }
 }
