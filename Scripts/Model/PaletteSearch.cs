@@ -345,7 +345,7 @@ namespace Hlight.Debug.Hub
             {
                 Group = group,
                 Entry = entry,
-                Name = CommandsPage.LastSegment(entry),
+                Name = CommandsPage.DisplayName(entry),
                 Category = CategoryOf(entry.Path),
                 Values = values,
                 Arguments = arguments,
@@ -390,7 +390,17 @@ namespace Hlight.Debug.Hub
         /// Cách tách tốt nhất của một lệnh: thử tên = k từ đầu (k từ nhiều tới ít), phần còn lại phải là đối số hợp của node.
         private static PaletteItem Match(DebugRegistry.Entry entry, List<string> tokens, IReadOnlyList<Recents.Item> recents)
         {
-            var name = CommandsPage.LastSegment(entry);
+            // Tên hiện (Label, vd. "Tốc độ game") rồi segment cuối của path (`scale`): gõ kiểu nào cũng ra; hiện tên đã khớp.
+            var shown = CommandsPage.DisplayName(entry);
+            var leaf = CommandsPage.LastSegment(entry);
+            var best = Match(entry, tokens, recents, shown);
+            if (string.Equals(shown, leaf, StringComparison.OrdinalIgnoreCase)) return best;
+            var byLeaf = Match(entry, tokens, recents, leaf);
+            return byLeaf != null && (best == null || byLeaf.Score > best.Score) ? byLeaf : best;
+        }
+
+        private static PaletteItem Match(DebugRegistry.Entry entry, List<string> tokens, IReadOnlyList<Recents.Item> recents, string name)
+        {
             var category = CategoryOf(entry.Path);
             var categoryWords = category == null ? null : category.Replace(" › ", " ");
             PaletteItem best = null;
@@ -453,7 +463,8 @@ namespace Hlight.Debug.Hub
             {
                 if (other == item.Entry || !Pins.CanPin(other.Node)) continue;
                 if (string.Equals(other.Path, item.Entry.Path, StringComparison.OrdinalIgnoreCase)) continue;
-                if (!string.Equals(CommandsPage.LastSegment(other), item.Name, StringComparison.OrdinalIgnoreCase)) continue;
+                if (!string.Equals(CommandsPage.LastSegment(other), item.Name, StringComparison.OrdinalIgnoreCase) &&
+                    !string.Equals(CommandsPage.DisplayName(other), item.Name, StringComparison.OrdinalIgnoreCase)) continue;
                 return string.Join(" ", item.Entry.Path.Split(new[] { '.' }, StringSplitOptions.RemoveEmptyEntries));
             }
             return item.Name;

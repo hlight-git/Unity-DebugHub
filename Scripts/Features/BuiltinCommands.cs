@@ -14,23 +14,31 @@ namespace Hlight.Debug.Hub
         /// DebugHub gọi sau khi chắc mình là bản duy nhất — xem DebugHub.Awake.
         internal void Initialize()
         {
+            // Mọi lệnh không phải `hub.*` vào nhóm Hệ thống cuối trang chủ (System). Path giữ nguyên để dòng lệnh, ghim, Gần đây
+            // cũ vẫn chạy; tên hiện là Label tiếng Việt.
+            //
+            // Tốc độ game: chọn nhanh ×0.5 ×1 ×2 ×5 ngay trên dòng (Node.Choice). Dòng lệnh vẫn nhận số bất kỳ: `time.scale 0.25`.
+            Builtin(DebugRegistry.Register(this, "time.scale", Node.Choice("Tốc độ game", ScaleText, SetTimeScale,
+                () => SCALE_OPTIONS, "Time.timeScale. Số khác: gõ time.scale 0.25")));
+
+            // Tua nhanh: hai nút +1 phút / +10 phút trên tham số giây; tốc độ mặc định 10 (1 phút game ≈ 6 giây thật).
+            Builtin(DebugHub.Add<float, float>(this, "time.skip", "Cho game chạy nhanh qua một khoảng (giây, tốc độ).",
+                    FastForward, "giây", "tốc độ")
+                .Defaults("60", "10").Preset(60, "+1 phút").Preset(600, "+10 phút")).Label = "Tua nhanh";
+
+            Builtin(DebugHub.AddValue(this, "view.fps", "FPS trung bình và khung chậm nhất, góc trên trái.",
+                () => FpsOverlay.Enabled, v => FpsOverlay.Enabled = v)).Label = "Ô FPS";
+
             // Đọc/ghi dữ liệu thì Stays() + Reports(): người ta còn tra tiếp, và kết quả chính là thứ muốn đọc — hiện ở dòng kết quả
-            // dù để chế độ "Lỗi".
-            DebugHub.Add<string>(this, "prefs.get", "Log giá trị đang lưu trong PlayerPrefs.", GetPlayerPrefsValue)
-                .Stays().Reports();
-            DebugHub.Add<string, string>(this, "prefs.set.str", "Ghi PlayerPrefs dạng string.", SetPlayerPrefsValue)
-                .Stays().Reports();
-            DebugHub.Add<string, int>(this, "prefs.set.int", "Ghi PlayerPrefs dạng int.", SetPlayerPrefsValue)
-                .Stays().Reports();
-            DebugHub.Add<string, float>(this, "prefs.set.float", "Ghi PlayerPrefs dạng float.", SetPlayerPrefsValue)
-                .Stays().Reports();
-
-            DebugHub.AddValue(this, "time.scale", "Time scale hiện tại.", () => Time.timeScale, SetTimeScale);
-
-            // Các overload cũ chỉ tồn tại để đặt sẵn một tham số (speed = 100, assembly =
-            // Assembly-CSharp). Page nhập liệu prefill được nên gộp về một command, đỡ hai row trùng tên.
-            DebugHub.Add<float, float>(this, "time.skip", "Tua nhanh sec giây với time scale speed.", FastForward)
-                .Defaults("1", "100");
+            // dù để chế độ "Lỗi". Hiếm dùng: Nâng cao.
+            Builtin(DebugHub.Add<string>(this, "prefs.get", "Log giá trị của một key.", GetPlayerPrefsValue)
+                .Stays().Reports().Advanced()).Label = "Đọc PlayerPrefs";
+            Builtin(DebugHub.Add<string, string>(this, "prefs.set.str", "Ghi một key dạng chuỗi.", SetPlayerPrefsValue)
+                .Stays().Reports().Advanced()).Label = "Ghi PlayerPrefs (chuỗi)";
+            Builtin(DebugHub.Add<string, int>(this, "prefs.set.int", "Ghi một key dạng số nguyên.", SetPlayerPrefsValue)
+                .Stays().Reports().Advanced()).Label = "Ghi PlayerPrefs (số nguyên)";
+            Builtin(DebugHub.Add<string, float>(this, "prefs.set.float", "Ghi một key dạng số thực.", SetPlayerPrefsValue)
+                .Stays().Reports().Advanced()).Label = "Ghi PlayerPrefs (số thực)";
 
             // Debugger của SDK là UI riêng: hub còn hiện thì che mất, phải bấm được vào nó. Tra bằng tên nên
             // package không tham chiếu SDK nào — project không cài SDK đó thì không có row. FlattenHierarchy vì
@@ -39,25 +47,22 @@ namespace Hlight.Debug.Hub
             var maxDebugger = Type.GetType("MaxSdk, MaxSdk.Scripts")
                 ?.GetMethod("ShowMediationDebugger", STATIC, null, Type.EmptyTypes, null);
             if (maxDebugger != null)
-                DebugHub.Add(this, "sdk.max", "Mở mediation debugger của MAX.", () => maxDebugger.Invoke(null, null))
-                    .HidesHub();
+                Builtin(DebugHub.Add(this, "sdk.max", "Mở mediation debugger của MAX.", () => maxDebugger.Invoke(null, null))
+                    .HidesHub().Advanced()).Label = "MAX debugger";
 
             var adInspector = Array.Find(
                 Type.GetType("GoogleMobileAds.Api.MobileAds, GoogleMobileAds")?.GetMethods(STATIC) ?? Array.Empty<MethodInfo>(),
                 method => method.Name == "OpenAdInspector" && method.GetParameters().Length == 1);
             if (adInspector != null)
-                DebugHub.Add(this, "sdk.admob", "Mở ad inspector của AdMob.",
-                    () => adInspector.Invoke(null, new object[] { AdInspectorClosed })).HidesHub();
+                Builtin(DebugHub.Add(this, "sdk.admob", "Mở ad inspector của AdMob.",
+                    () => adInspector.Invoke(null, new object[] { AdInspectorClosed })).HidesHub().Advanced()).Label = "AdMob inspector";
 
             if (ProximaFeature.Supported)
             {
                 var proxima = new ProximaFeature();
-                DebugHub.AddValue(this, "console.proxima", $"Bật Proxima Inspector. PIN kết nối: {proxima.Pin}",
-                    () => proxima.Enabled, v => proxima.Enabled = v);
+                Builtin(DebugHub.AddValue(this, "console.proxima", $"Proxima Inspector. PIN kết nối: {proxima.Pin}",
+                    () => proxima.Enabled, v => proxima.Enabled = v).Advanced()).Label = "Proxima";
             }
-
-            DebugHub.AddValue(this, "view.fps", "Ô FPS ở góc trên trái: FPS trung bình và khung chậm nhất (ms) mỗi 0,5 s. Nhớ qua phiên.",
-                () => FpsOverlay.Enabled, v => FpsOverlay.Enabled = v);
 
             // Cài đặt của hub: OffPage — không chiếm đầu trang Lệnh, chỗ của chúng là `⋯` (HubMenu); bảng lệnh, ghim,
             // Execute vẫn thấy. Mô tả ngắn vì `⋯` hiện mô tả dưới tên. Mọi cài đặt đều nhớ qua phiên.
@@ -77,7 +82,7 @@ namespace Hlight.Debug.Hub
             DebugHub.AddValue(this, "hub.flip", "Màn dọc: neo trên thay vì dưới. Màn ngang: trái thay vì phải.",
                 () => DebugHub.SheetFlipped, v => DebugHub.SheetFlipped = v).OffPage();
             // Chọn một chuỗi (Node.Choice) chứ không enum: tên lựa chọn là tiếng Việt có dấu cách.
-            DebugRegistry.Register(this, "hub.results", Node.Choice("hub.results", () => ResultLine.Mode, v => ResultLine.Mode = v,
+            DebugRegistry.Register(this, "hub.results", Node.Choice("results", () => ResultLine.Mode, v => ResultLine.Mode = v,
                 () => ResultLine.Options, "Dòng kết quả: chỉ lỗi, hay mọi lệnh có in gì.").OffPage());
             DebugHub.Add(this, "hub.hide", "Gọi lại bằng lắc hoặc gõ 4 góc.", () => { }).HidesHub().OffPage();
 
@@ -91,6 +96,28 @@ namespace Hlight.Debug.Hub
         }
 
         #region Commands
+
+        /// Đánh dấu lệnh của nhóm Hệ thống (xem DebugNode.system).
+        private static T Builtin<T>(T node) where T : DebugNode
+        {
+            node.system = true;
+            return node;
+        }
+
+        /// Lựa chọn của Tốc độ game. Chữ `×` để đọc ra ngay là hệ số; setter nhận cả số trơn (`2`, `0.25`).
+        internal static readonly string[] SCALE_OPTIONS = { "×0.5", "×1", "×2", "×5" };
+
+        internal static string ScaleText() => "×" + Time.timeScale.ToString("0.###", System.Globalization.CultureInfo.InvariantCulture);
+
+        /// `×2`, `x2`, `2` → 2. Không đọc được hoặc âm: báo lỗi ở dòng kết quả, không đổi gì.
+        internal static void SetTimeScale(string text)
+        {
+            var trimmed = (text ?? string.Empty).Trim().TrimStart('×', 'x', 'X').Trim();
+            if (!float.TryParse(trimmed, System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture,
+                    out var speed) || speed < 0f || float.IsNaN(speed) || float.IsInfinity(speed))
+                throw new ArgumentException($"\"{text}\" không phải tốc độ (số ≥ 0, vd. ×2 hoặc 0.25).");
+            SetTimeScale(speed);
+        }
 
         void GetPlayerPrefsValue(string key)
         {
@@ -124,7 +151,7 @@ namespace Hlight.Debug.Hub
             UnityEngine.Debug.Log($"PlayerPrefs float \"{key}\": {value}");
         }
 
-        void SetTimeScale(float speed)
+        private static void SetTimeScale(float speed)
         {
             Time.timeScale = speed;
             UnityEngine.Debug.Log("Time scale: " + Time.timeScale);

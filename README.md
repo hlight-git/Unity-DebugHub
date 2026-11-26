@@ -67,7 +67,7 @@ DebugHub.Execute("level.goto 5", out var message);
 ```csharp
 DebugHub.Add(this, "save.wipe", "Xoá toàn bộ save.", Wipe).Confirms();
 DebugHub.AddValue(this, "view.ui", "...", get, set).HidesHub();
-DebugHub.Add<float, float>(this, "time.skip", "...", FastForward).Defaults("1", "100");
+DebugHub.Add<float, float>(this, "time.skip", "...", FastForward).Defaults("60", "10");
 DebugHub.AddValue(this, "player.level", "...", get, set).Range(1, 60).Step(1);
 
 // Một dòng thay bốn: ô số + nút đặt sẵn + trạng thái tại dòng
@@ -200,6 +200,7 @@ Trang chủ ngắn: nhiều lệnh mấy cũng chỉ là một danh sách tên n
 2. **Đã ghim** (xem **Ghim**).
 3. **Gần đây** (xem dưới): chỉ khi đã chạy gì, tối đa 3 dòng (`CommandsPage.RECENT_ON_PAGE`).
 4. **Nhóm**, thu gọn sẵn, **mỗi lúc một nhóm mở** (mở nhóm này là thu nhóm kia). Nhóm = thư mục gốc; gốc có thư mục con (vd. `Cheat` chứa mọi cheat của game) thì **mỗi thư mục con là một nhóm** (`Level`, `Coin`…, id `Cheat/Level`) và lá trực tiếp của gốc là nhóm mang tên gốc. Hai nhóm trùng tên thì ghi kèm gốc (`Cheat › Time`). Node không có dấu `.` gom vào nhóm **Khác**. Nhóm có sao lên đầu.
+5. **Hệ thống**, luôn cuối trang, tên mờ (của hub, không phải của game), không sao: mọi lệnh có sẵn không phải `hub.*` — **Tốc độ game** (`time.scale`, chọn ×0.5 ×1 ×2 ×5 ngay trên dòng; dòng lệnh nhận số bất kỳ: `time.scale 0.25`), **Tua nhanh** (`time.skip`, nút **+1 phút** / **+10 phút**, tốc độ mặc định 10), **Ô FPS** (`view.fps`); trong **Nâng cao**: Đọc / Ghi PlayerPrefs (`prefs.*`), MAX debugger, AdMob inspector (`sdk.*`), Proxima (`console.proxima`). Tên hiện là `Label` tiếng Việt, path giữ nguyên (dòng lệnh, ghim, Gần đây cũ vẫn chạy). Tóm tắt sau tên nhóm: tốc độ khác ×1, `FPS` khi ô FPS bật.
 
 - Dòng nhóm: nền như một row, tên đậm, tóm tắt của game nếu có (`DebugHub.GroupSummary`, chữ mờ sau tên), số lệnh, chevron (`›` thu / `⌄` mở), sao khi có từ 3 nhóm (`CommandsPage.STAR_MIN_GROUPS`). Nhóm đang mở nhớ theo máy (PlayerPrefs `DebugHub.OpenGroup`). Sao đặc = yêu thích, lưu `DebugHub.CommandCategoryFavorites` (id nhóm).
 - Đã ghim / Gần đây là tiêu đề mờ, thu gọn được, nhớ riêng (PlayerPrefs `DebugHub.CollapsedSections`).

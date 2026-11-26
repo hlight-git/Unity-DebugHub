@@ -59,6 +59,10 @@ namespace Hlight.Debug.Hub
         /// Vào khối "Nâng cao (n)" thu gọn cuối nhóm (xem DebugNodeExtensions.Advanced); tìm, bảng lệnh, ghim, Execute vẫn thấy.
         internal bool advanced;
 
+        /// Lệnh có sẵn của hub (BuiltinCommands, trừ `hub.*`): trang chủ gom vào nhóm **Hệ thống** cuối trang, tên nhóm mờ — không lẫn
+        /// với cheat của game. Path giữ nguyên (Execute, ghim, Gần đây).
+        internal bool system;
+
         /// Nút đặt sẵn trên row (xem DebugNodeExtensions.Presets): giá trị và nhãn (null = tự định dạng). null = không có.
         internal List<NodePreset> presets;
 

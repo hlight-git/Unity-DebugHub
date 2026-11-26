@@ -541,7 +541,7 @@ namespace Hlight.Debug.Hub
             if (Pins.TryResolve(pin, out var entry) && Pins.CanPin(entry.Node))
             {
                 chip.Entry = entry;
-                chip.Name = CommandsPage.LastSegment(entry);
+                chip.Name = CommandsPage.DisplayName(entry);
                 chip.Kind = Pins.KindOf(entry.Node, pin.HasArguments);
             }
             else chip.Kind = pin.HasArguments ? PinKind.Preset : PinKind.Run;

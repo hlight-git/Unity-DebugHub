@@ -288,12 +288,15 @@ namespace Hlight.Debug.Hub
         /// Hai kiểu: mục cố định (Đã ghim, Gần đây) — tiêu đề mờ không nền, thu gọn nhớ theo máy (CollapsedSections); **nhóm lệnh**
         /// (<paramref name="group"/>) — dòng có nền như một row, mỗi lúc một nhóm mở (OpenGroup), <paramref name="summary"/> là
         /// trạng thái ngắn sau tên (vd. "Lv 12").
+        ///
+        /// <paramref name="muted"/>: tên nhóm mờ, không đậm (nhóm Hệ thống — của hub, không phải của game).
         internal bool AddSection(string id, string title, int count, bool? favorite = null, Action toggleFavorite = null,
-            bool group = false, string summary = null)
+            bool group = false, string summary = null, bool muted = false)
         {
             var collapsed = group ? !OpenGroup.Is(id) : CollapsedSections.Contains(id);
+            var name = muted ? $"<color={Palette.MUTED}>{title}</color>" : $"<b>{title}</b>";
             var text = group
-                ? $"<b>{title}</b>" + (string.IsNullOrEmpty(summary)
+                ? name + (string.IsNullOrEmpty(summary)
                     ? string.Empty
                     : $"  <size=85%><color={Palette.MUTED}>{LogText.Escape(summary)}</color></size>")
                 : $"<color={Palette.MUTED}><b>{title}</b></color>";

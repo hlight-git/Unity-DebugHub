@@ -19,6 +19,10 @@ namespace Hlight.Debug.Hub
         internal const string RECENT_SECTION = "#recent";
         internal const string LOOSE_SECTION = "#loose";
 
+        /// Id và tên của nhóm Hệ thống: lệnh có sẵn của hub (BuiltinCommands, trừ `hub.*`), luôn cuối trang, tên mờ.
+        internal const string SYSTEM_SECTION = "#system";
+        internal const string SYSTEM_TITLE = "Hệ thống";
+
         public static DebugPage Root()
         {
             return new DebugPage("Lệnh", BuildRoot, (panel, query) => SearchFolder(panel, query, Array.Empty<string>()),
@@ -53,9 +57,13 @@ namespace Hlight.Debug.Hub
             /// Trạng thái ngắn sau tên nhóm (`DebugHub.GroupSummary`); null = không có.
             public readonly string Summary;
 
+            /// Tên nhóm mờ (nhóm Hệ thống: của hub, không phải của game).
+            public readonly bool Muted;
+
             public Section(string id, string title, int count, bool? favorite, Action<DebugHubPanel> build, bool group = false,
-                string summary = null)
+                string summary = null, bool muted = false)
             {
+                Muted = muted;
                 Id = id;
                 Title = title;
                 Count = count;
@@ -93,14 +101,16 @@ namespace Hlight.Debug.Hub
 
         /// Thứ tự một tầng, như MenuItem của Unity: priority nhỏ lên trước; thư mục lấy priority nhỏ nhất bên trong nó
         /// (submenu theo item đầu). Trùng priority thì giữ đúng thứ tự cũ — không ai gắn priority là cây y như trước.
-        internal static List<Row> Rows(IReadOnlyList<DebugRegistry.Entry> entries, string[] prefix)
+        ///
+        /// <paramref name="game"/>: bỏ lệnh của nhóm Hệ thống (trang chủ và trang thư mục dựng chúng riêng); trang Trợ giúp thì không.
+        internal static List<Row> Rows(IReadOnlyList<DebugRegistry.Entry> entries, string[] prefix, bool game = false)
         {
             var folders = new SortedDictionary<string, (int Count, int Priority, bool Advanced)>(StringComparer.OrdinalIgnoreCase);
             var leaves = new List<DebugRegistry.Entry>();
 
             foreach (var entry in entries)
             {
-                if (entry.Node.offPage) continue;
+                if (entry.Node.offPage || (game && entry.Node.system)) continue;
                 var segments = Segments(entry);
                 if (!Contains(segments, prefix)) continue;
                 if (segments.Length == prefix.Length + 1) { leaves.Add(entry); continue; }
@@ -154,7 +164,7 @@ namespace Hlight.Debug.Hub
         internal static List<Group> Groups()
         {
             var all = DebugRegistry.All;
-            var rootRows = Rows(all, Array.Empty<string>());
+            var rootRows = Rows(all, Array.Empty<string>(), true);
             var groups = new List<Group>();
             var loose = LeavesOf(rootRows);
             var looseAdded = false;
@@ -171,7 +181,7 @@ namespace Hlight.Debug.Hub
 
                 var category = row.Folder;
                 var prefix = new[] { category };
-                var inner = Rows(all, prefix);
+                var inner = Rows(all, prefix, true);
                 var leaves = LeavesOf(inner);
                 if (!inner.Exists(r => r.Folder != null))
                 {
@@ -187,7 +197,7 @@ namespace Hlight.Debug.Hub
                     var path = Concat(prefix, sub.Folder);
                     var id = SubSectionId(category, sub.Folder);
                     groups.Add(new Group(id, category, sub.Folder, sub.Count,
-                        panel => AddRows(panel, Rows(DebugRegistry.All, path), path, id), category + "." + sub.Folder));
+                        panel => AddRows(panel, Rows(DebugRegistry.All, path, true), path, id), category + "." + sub.Folder));
                 }
             }
 
@@ -215,7 +225,35 @@ namespace Hlight.Debug.Hub
                 if (favorites.Contains(group.Id)) sections.Add(GroupSection(group, stars ? true : null));
             foreach (var group in groups)
                 if (!favorites.Contains(group.Id)) sections.Add(GroupSection(group, stars ? false : null));
+            var system = SystemSection();
+            if (system != null) sections.Add(system);
             return sections;
+        }
+
+        /// Nhóm Hệ thống: mọi lệnh có sẵn của hub không phải `hub.*` (tốc độ game, tua nhanh, ô FPS; PlayerPrefs, SDK ở Nâng cao),
+        /// phẳng theo tên tiếng Việt (Label), luôn cuối trang, tên mờ, không sao. null khi hub chưa đăng ký gì (panel dựng riêng, test).
+        private static Section SystemSection()
+        {
+            var entries = new List<DebugRegistry.Entry>();
+            foreach (var entry in DebugRegistry.All)
+                if (entry.Node.system && !entry.Node.offPage) entries.Add(entry);
+            if (entries.Count == 0) return null;
+            var order = new Dictionary<DebugRegistry.Entry, int>();
+            for (var i = 0; i < entries.Count; i++) order[entries[i]] = i;
+            entries.Sort((a, b) => a.Node.priority != b.Node.priority
+                ? a.Node.priority.CompareTo(b.Node.priority)
+                : order[a].CompareTo(order[b]));
+            return new Section(SYSTEM_SECTION, SYSTEM_TITLE, entries.Count, null, panel => AddLeaves(panel, entries, SYSTEM_SECTION),
+                true, SystemSummary(), true);
+        }
+
+        /// Tóm tắt của nhóm Hệ thống: tốc độ game khác 1, ô FPS đang bật ("×2 · FPS").
+        private static string SystemSummary()
+        {
+            var parts = new List<string>(2);
+            if (!UnityEngine.Mathf.Approximately(UnityEngine.Time.timeScale, 1f)) parts.Add(BuiltinCommands.ScaleText());
+            if (FpsOverlay.Enabled) parts.Add("FPS");
+            return parts.Count == 0 ? null : string.Join(" · ", parts);
         }
 
         private static Section GroupSection(Group group, bool? favorite) =>
@@ -241,7 +279,7 @@ namespace Hlight.Debug.Hub
                 };
             }
             if (panel.AddSection(section.Id, section.Title, section.Count, section.Favorite, toggleFavorite, section.Group,
-                    section.Summary))
+                    section.Summary, section.Muted))
                 section.Build(panel);
         }
 
@@ -297,7 +335,7 @@ namespace Hlight.Debug.Hub
                 return;
             }
 
-            var name = LastSegment(entry);
+            var name = DisplayName(entry);
             if (pin.HasArguments)
             {
                 var values = pin.Values();
@@ -326,7 +364,7 @@ namespace Hlight.Debug.Hub
         /// trang Lệnh: trang xác nhận, dòng kết quả, Dismiss — và lại lên đầu Gần đây.
         private static void AddRecent(DebugHubPanel panel, Recents.Item item, DebugRegistry.Entry entry)
         {
-            var name = LastSegment(entry);
+            var name = DisplayName(entry);
             var label = Pins.LabelOf(name, item.Arguments, entry.Node is ValueNode);
             // `.Confirms()`: bấm lần đầu lên cò dòng này, lần hai chạy (không qua trang xác nhận).
             panel.AddRecent(label, () => Run(panel, entry, item.Values()), GroupOf(entry), entry.Node.Confirm);
@@ -347,7 +385,7 @@ namespace Hlight.Debug.Hub
 
         private static void BuildFolder(DebugHubPanel panel, string[] prefix)
         {
-            var rows = Rows(DebugRegistry.All, prefix);
+            var rows = Rows(DebugRegistry.All, prefix, true);
             if (rows.Count == 0)
             {
                 panel.AddText("Chưa có command nào.");
@@ -405,7 +443,7 @@ namespace Hlight.Debug.Hub
         {
             NodeRenderer.Render(panel, entry.Node, (node, values) => Dispatch(panel, entry, node, values), label);
             // Lệnh và giá trị (một row mỗi node) ghim được; thư mục, chữ thì không.
-            if (Pins.CanPin(entry.Node)) panel.AttachPin(PinTarget.Live(entry, LastSegment(entry)));
+            if (Pins.CanPin(entry.Node)) panel.AttachPin(PinTarget.Live(entry, DisplayName(entry)));
         }
 
         /// Chỉ tìm trong nhánh đang mở (ở trang Lệnh là cả registry). Không gọi Children của folder động khi tìm.
@@ -502,7 +540,7 @@ namespace Hlight.Debug.Hub
         /// row dài thì tự wrap (GrowRowsToLabel lo phần cao).
         internal static string LabelOf(DebugRegistry.Entry entry, IReadOnlyList<DebugRegistry.Entry> siblings)
         {
-            var name = LastSegment(entry);
+            var name = DisplayName(entry);
             return Duplicated(entry, siblings) ? $"{name}  ({ArgCount(entry)} args)" : name;
         }
 
@@ -519,6 +557,11 @@ namespace Hlight.Debug.Hub
             }
             return false;
         }
+
+        /// Tên hiện của một lệnh: Label của node (Register đặt mặc định là segment cuối; game / hub đặt tên riêng như "Tốc độ game"
+        /// cho `time.scale`), không có thì segment cuối.
+        internal static string DisplayName(DebugRegistry.Entry entry) =>
+            string.IsNullOrEmpty(entry.Node.Label) ? LastSegment(entry) : entry.Node.Label;
 
         internal static string LastSegment(DebugRegistry.Entry entry)
         {
