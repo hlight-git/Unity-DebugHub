@@ -154,10 +154,10 @@ namespace Hlight.Debug.Hub.Tests
         /// Bug đã sửa (bản nút Adv): ở Objects/Duyệt/trang member, header không được cho mở thêm một Công cụ nữa lên
         /// stack. Giờ tab chỉ hiện ở gốc: mở sâu dưới Công cụ thì header là ‹ + tiêu đề.
         [Test]
-        public void Tabs_StayHidden_AnywhereUnderTheToolsRoot()
+        public void Tabs_StayHidden_AnywhereUnderTheToolsPage()
         {
             panel.ShowFromRoot(AdvancedPage.Root());
-            Assert.IsTrue(TestPanel.TabStripOf(panel).activeSelf);
+            Assert.IsFalse(TestPanel.TabStripOf(panel).activeSelf, "Công cụ dev không còn là tab");
             panel.Push(BrowsePage.At("Hlight.Debug.Hub.Tests.AddressFixture.Instance", "fixture"));
             TestPanel.ClickRowContaining(panel, "Box");
 

@@ -13,8 +13,6 @@ namespace Hlight.Debug.Hub
     /// nút đang tắt). Dựng một lần ở lần dựng trang đầu tiên chứ không ở Awake: Awake của panel không chạy ở EditMode.
     public partial class DebugHubPanel
     {
-        /// Dải chip dưới ô tìm, trên canvas tham chiếu 1080 như mọi hằng layout khác.
-        private const float RAIL_HEIGHT = 112f;
         private const float CHIP_PADDING = 30f;
 
         /// Chữ phụ (tab, chip, nút chọn trong row) không dưới ~0,8 lần nhãn row (54): nhỏ hơn thì trên khung điện thoại của Game
@@ -22,8 +20,6 @@ namespace Hlight.Debug.Hub
         private const float TAB_FONT = 46f;
         private const float CHIP_FONT = 44f;
 
-        /// Chip "đang đọc" = mục cuối cùng có tiêu đề đã lên tới mép trên vùng cuộn, chừa chừng này đơn vị.
-        private const float RAIL_SPY_SLACK = 12f;
 
         /// Tên con của row mang icon đầu dòng (Gần đây). Reset tắt nó khi row về pool.
         internal const string LEAD_ICON = "Lead";
@@ -37,15 +33,9 @@ namespace Hlight.Debug.Hub
         private readonly Button[] tabs = new Button[HubTabs.Names.Length];
         private Button searchBar;
         private TMP_Text searchKeyHint;
-        private ScrollRect rail;
-        private RectTransform railContent;
-        private readonly List<Button> chips = new();
 
-        /// Tiêu đề các mục của trang đang dựng, theo thứ tự: chip nhảy tới, chip sáng theo mục đang đọc.
+        /// Tiêu đề các mục của trang đang dựng, theo thứ tự.
         private readonly List<SectionMark> sectionMarks = new();
-        private readonly Vector3[] corners = new Vector3[4];
-        private string activeChip;
-        private float railSpyAt = float.NaN;
         private long badgeShown = -1;
 
         /// Vị trí cuộn của từng tab lúc rời nó: quay lại tab Lệnh là về đúng chỗ đang đọc.
@@ -55,19 +45,15 @@ namespace Hlight.Debug.Hub
         {
             public readonly string Id;
             public readonly string Title;
-            public readonly bool Favorite;
             public readonly RectTransform Header;
+            public readonly bool Group;
 
-            /// Tiêu đề phụ trong một mục (thư mục tầng hai): chip đứng sau chip của mục cha.
-            public readonly bool Sub;
-
-            public SectionMark(string id, string title, bool favorite, RectTransform header, bool sub = false)
+            public SectionMark(string id, string title, RectTransform header, bool group = false)
             {
                 Id = id;
                 Title = title;
-                Favorite = favorite;
                 Header = header;
-                Sub = sub;
+                Group = group;
             }
         }
 
@@ -77,25 +63,39 @@ namespace Hlight.Debug.Hub
         /// Tab đang mở; null khi đang ở trang sâu hơn gốc (header có ‹ và tiêu đề) hoặc gốc không phải tab.
         internal HubTab? CurrentTab => TabsShown ? stack.Peek().Page.Tab : null;
 
-        /// Id các mục của trang vừa dựng, theo thứ tự (cũng là thứ tự chip).
+        /// Id các mục của trang vừa dựng, theo thứ tự.
         internal List<string> SectionIds => sectionMarks.ConvertAll(mark => mark.Id);
 
-        /// Chữ các chip đang hiện trên dải, theo thứ tự (chip của tiêu đề phụ có `› ` đầu). Test đọc.
-        internal List<string> ChipLabels
+        /// Row tiêu đề của mục có id hoặc tên này; null khi trang không có mục đó.
+        internal DebugHubRow SectionHeaderRow(string key)
         {
-            get
+            foreach (var mark in sectionMarks)
             {
-                var labels = new List<string>();
-                foreach (var chip in chips)
-                {
-                    if (chip.gameObject.activeSelf) labels.Add(chip.GetComponentInChildren<TMP_Text>(true).text);
-                }
-                return labels;
+                if (!string.Equals(mark.Id, key, StringComparison.OrdinalIgnoreCase) &&
+                    !string.Equals(mark.Title, key, StringComparison.OrdinalIgnoreCase)) continue;
+                return mark.Header ? mark.Header.GetComponent<DebugHubRow>() : null;
             }
+            return null;
         }
 
-        /// Mục có chip đang sáng; null khi trang không có dải chip.
-        internal string ActiveSection => rail && rail.gameObject.activeSelf ? activeChip : null;
+        /// Row này là tiêu đề một mục của trang vừa dựng.
+        internal bool IsSectionHeader(DebugHubRow row) => row && sectionMarks.Exists(mark => mark.Header == row.transform);
+
+        /// Mở nhóm có id hoặc tên này nếu nó đang thu gọn (mỗi lúc một nhóm). false khi không phải nhóm hoặc không có.
+        internal bool OpenSection(string key)
+        {
+            foreach (var mark in sectionMarks)
+            {
+                if (!string.Equals(mark.Id, key, StringComparison.OrdinalIgnoreCase) &&
+                    !string.Equals(mark.Title, key, StringComparison.OrdinalIgnoreCase)) continue;
+                if (!mark.Group) return false;
+                if (OpenGroup.Is(mark.Id)) return true;
+                OpenGroup.Open(mark.Id);
+                Refresh();
+                return true;
+            }
+            return false;
+        }
 
         #region Header
 
@@ -118,7 +118,6 @@ namespace Hlight.Debug.Hub
             PaintKeep(tabbed);
             searchBar.gameObject.SetActive(page.CommandBar && !searching);
             searchKeyHint.gameObject.SetActive(density == DebugHubDensity.Compact);
-            rail.gameObject.SetActive(page.CommandBar && !searching);
             RefreshLogBadge(true);
             ShowSubtitle(page.Subtitle);
             LayoutHeader(page);
@@ -177,7 +176,6 @@ namespace Hlight.Debug.Hub
             searchKeyHint.rectTransform.offsetMin = new Vector2(INSET, 0f);
             searchKeyHint.rectTransform.offsetMax = new Vector2(-INSET * 1.5f, 0f);
 
-            rail = BuildRail(header);
             EnsureKeepButton();
         }
 
@@ -271,137 +269,9 @@ namespace Hlight.Debug.Hub
 
         #endregion
 
-        #region Rail
+        #region Content
 
-        /// Dải chip cuộn ngang: viewport là chính nó (RectMask2D), nền trong suốt để kéo được ở khe giữa hai chip.
-        private ScrollRect BuildRail(RectTransform header)
-        {
-            var viewport = NewRect("Rail", header);
-            viewport.gameObject.AddComponent<RectMask2D>();
-            viewport.gameObject.AddComponent<Image>().color = Color.clear;
-            var scroll = viewport.gameObject.AddComponent<ScrollRect>();
-            scroll.horizontal = true;
-            scroll.vertical = false;
-            scroll.movementType = ScrollRect.MovementType.Clamped;
-            scroll.scrollSensitivity = 40f;
-
-            railContent = NewRect("Chips", viewport);
-            railContent.anchorMin = Vector2.zero;
-            railContent.anchorMax = new Vector2(0f, 1f);
-            railContent.pivot = new Vector2(0f, 0.5f);
-            railContent.offsetMin = Vector2.zero;
-            railContent.offsetMax = Vector2.zero;
-            var group = railContent.gameObject.AddComponent<HorizontalLayoutGroup>();
-            group.spacing = 12f;
-            group.padding = new RectOffset(0, 0, 8, 8);
-            group.childControlWidth = true;
-            group.childControlHeight = true;
-            group.childForceExpandWidth = false;
-            group.childForceExpandHeight = true;
-            railContent.gameObject.AddComponent<ContentSizeFitter>().horizontalFit = ContentSizeFitter.FitMode.PreferredSize;
-
-            scroll.viewport = viewport;
-            scroll.content = railContent;
-            return scroll;
-        }
-
-        /// Một chip cho mỗi mục vừa dựng. Gọi sau khi trang dựng xong; chip tái dùng theo thứ tự, thừa thì tắt.
-        private void SyncRail()
-        {
-            if (!rail || !rail.gameObject.activeSelf) return;
-            for (var i = 0; i < sectionMarks.Count; i++)
-            {
-                if (i == chips.Count)
-                {
-                    var created = CloneBack("Chip", railContent, string.Empty, CHIP_FONT);
-                    created.gameObject.AddComponent<LayoutElement>();
-                    chips.Add(created);
-                }
-                var chip = chips[i];
-                chip.gameObject.SetActive(true);
-                var label = chip.GetComponentInChildren<TMP_Text>(true);
-                label.text = sectionMarks[i].Sub ? "› " + sectionMarks[i].Title : sectionMarks[i].Title;
-                chip.GetComponent<LayoutElement>().preferredWidth = label.preferredWidth + CHIP_PADDING * 2f;
-                chip.onClick.RemoveAllListeners();
-                var id = sectionMarks[i].Id;
-                chip.onClick.AddListener(() => ScrollToSection(id));
-            }
-            for (var i = sectionMarks.Count; i < chips.Count; i++) chips[i].gameObject.SetActive(false);
-            LayoutRebuilder.ForceRebuildLayoutImmediate(railContent);
-            activeChip = null;
-        }
-
-        /// Bấm chip: mục đang thu gọn thì mở ra, rồi cuộn cho tiêu đề mục lên mép trên. Mục cuối không lên tới mép trên
-        /// (hết chỗ cuộn) thì chip vẫn sáng theo cú bấm, không theo vị trí.
-        internal void ScrollToSection(string id)
-        {
-            if (CollapsedSections.Contains(id))
-            {
-                CollapsedSections.Set(id, false);
-                Rebuild();
-            }
-            var index = sectionMarks.FindIndex(mark => mark.Id == id);
-            if (index < 0) return;
-            Highlight(index);
-            var viewport = scrollRect.viewport ? scrollRect.viewport : (RectTransform)scrollRect.transform;
-            var scrollable = content.rect.height - viewport.rect.height;
-            if (scrollable > 0f)
-            {
-                var offset = content.rect.yMax - LocalTop(sectionMarks[index].Header);
-                RestoreScroll(1f - Mathf.Clamp01(offset / scrollable));
-            }
-            railSpyAt = content.anchoredPosition.y;
-        }
-
-        /// Chip sáng theo mục đang đọc. Chỉ tính lại khi vị trí cuộn đổi (hoặc vừa dựng trang).
-        private void UpdateRailHighlight(bool force)
-        {
-            if (!rail || !rail.gameObject.activeSelf || sectionMarks.Count == 0) return;
-            var y = content.anchoredPosition.y;
-            if (!force && Mathf.Approximately(y, railSpyAt)) return;
-            railSpyAt = y;
-
-            var viewport = scrollRect.viewport ? scrollRect.viewport : (RectTransform)scrollRect.transform;
-            var top = LocalTop(viewport);
-            var current = 0;
-            for (var i = 0; i < sectionMarks.Count; i++)
-            {
-                if (!sectionMarks[i].Header || LocalTop(sectionMarks[i].Header) < top - RAIL_SPY_SLACK) break;
-                current = i;
-            }
-            if (!force && sectionMarks[current].Id == activeChip) return;
-            Highlight(current);
-        }
-
-        private void Highlight(int index)
-        {
-            activeChip = sectionMarks[index].Id;
-            for (var i = 0; i < sectionMarks.Count && i < chips.Count; i++)
-            {
-                var on = i == index;
-                chips[i].image.color = on ? ChipOn : TabOff;
-                chips[i].GetComponentInChildren<TMP_Text>(true).color = on
-                    ? AccentColor
-                    : Palette.ToColor(sectionMarks[i].Favorite ? Palette.FAVORITE : Palette.MUTED);
-            }
-            RevealChip(index);
-        }
-
-        /// Dải chip tự cuộn cho chip đang sáng nằm trong khung.
-        private void RevealChip(int index)
-        {
-            if (index >= chips.Count) return;
-            var chip = (RectTransform)chips[index].transform;
-            var width = ((RectTransform)rail.transform).rect.width;
-            var left = chip.anchoredPosition.x - chip.rect.width * chip.pivot.x;
-            var right = left + chip.rect.width;
-            var scrolled = -railContent.anchoredPosition.x;
-            if (left < scrolled) scrolled = left;
-            else if (right > scrolled + width) scrolled = right - width;
-            else return;
-            rail.StopMovement();
-            railContent.anchoredPosition = new Vector2(-Mathf.Max(0f, scrolled), railContent.anchoredPosition.y);
-        }
+        private readonly Vector3[] corners = new Vector3[4];
 
         /// Mép trên của một rect trong toạ độ của Content: đo vị trí mà không phụ thuộc pivot/anchor của row hay của hàng
         /// hai cột.
@@ -411,17 +281,23 @@ namespace Hlight.Debug.Hub
             return content.InverseTransformPoint(corners[1]).y;
         }
 
-        #endregion
-
-        #region Content
-
-        /// Tiêu đề một mục của trang lệnh: tên mờ, số mục, chevron (xuống = đang mở), sao nếu có. Bấm là thu gọn / mở,
-        /// nhớ theo máy (CollapsedSections). Trả true khi mục đang mở — người gọi dựng row bên trong ngay sau đó, nên
-        /// row hẹp của hai mục không bao giờ ghép chung một hàng (tiêu đề là row rộng, cắt mạch ghép).
-        internal bool AddSection(string id, string title, int count, bool? favorite = null, Action toggleFavorite = null)
+        /// Tiêu đề một mục của trang lệnh: tên, số mục, chevron (xuống = đang mở), sao nếu có. Trả true khi mục đang mở — người
+        /// gọi dựng row bên trong ngay sau đó, nên row hẹp của hai mục không bao giờ ghép chung một hàng (tiêu đề là row rộng, cắt
+        /// mạch ghép).
+        ///
+        /// Hai kiểu: mục cố định (Đã ghim, Gần đây) — tiêu đề mờ không nền, thu gọn nhớ theo máy (CollapsedSections); **nhóm lệnh**
+        /// (<paramref name="group"/>) — dòng có nền như một row, mỗi lúc một nhóm mở (OpenGroup), <paramref name="summary"/> là
+        /// trạng thái ngắn sau tên (vd. "Lv 12").
+        internal bool AddSection(string id, string title, int count, bool? favorite = null, Action toggleFavorite = null,
+            bool group = false, string summary = null)
         {
-            var collapsed = CollapsedSections.Contains(id);
-            var row = Spawn(navTemplate, $"<color={Palette.MUTED}><b>{title}</b></color>");
+            var collapsed = group ? !OpenGroup.Is(id) : CollapsedSections.Contains(id);
+            var text = group
+                ? $"<b>{title}</b>" + (string.IsNullOrEmpty(summary)
+                    ? string.Empty
+                    : $"  <size=85%><color={Palette.MUTED}>{LogText.Escape(summary)}</color></size>")
+                : $"<color={Palette.MUTED}><b>{title}</b></color>";
+            var row = Spawn(navTemplate, text);
             row.label.textWrappingMode = TextWrappingModes.NoWrap;
             row.label.overflowMode = TextOverflowModes.Ellipsis;
             if (row.detail)
@@ -429,8 +305,9 @@ namespace Hlight.Debug.Hub
                 row.detail.text = count.ToString();
                 row.detail.color = Palette.ToColor(Palette.MUTED);
             }
-            // Tiêu đề, không phải một dòng lệnh: không nền. Image vẫn nhận chạm (alpha 0 vẫn raycast).
-            if (row.TryGetComponent<Image>(out var background)) background.color = Color.clear;
+            // Mục cố định là tiêu đề, không phải một dòng: không nền (Image alpha 0 vẫn nhận chạm). Nhóm giữ nền của row: danh sách
+            // nhóm thu gọn đọc như một danh sách bấm được.
+            if (!group && row.TryGetComponent<Image>(out var background)) background.color = Color.clear;
             var chevron = row.transform.Find("Chevron");
             if (chevron)
             {
@@ -440,7 +317,8 @@ namespace Hlight.Debug.Hub
             FitRowColumns(row, true, true);
             row.button.onClick.AddListener(() =>
             {
-                CollapsedSections.Toggle(id);
+                if (group) OpenGroup.Toggle(id);
+                else CollapsedSections.Toggle(id);
                 Refresh();
             });
             if (favorite != null)
@@ -449,19 +327,10 @@ namespace Hlight.Debug.Hub
                 AttachTrailingAction(favorite.Value ? DebugHubIcon.Symbol.StarFilled : DebugHubIcon.Symbol.Star,
                     Palette.ToColor(favorite.Value ? Palette.FAVORITE : Palette.MUTED), toggleFavorite);
             }
-            sectionMarks.Add(new SectionMark(id, title, favorite == true, (RectTransform)row.transform));
+            sectionMarks.Add(new SectionMark(id, title, (RectTransform)row.transform, group));
             return !collapsed;
         }
 
-        /// Tiêu đề phụ trong một mục: thư mục tầng hai dựng tại chỗ (`Cheat › Coin`). Row chữ nên cũng cắt mạch ghép cặp.
-        /// Có <paramref name="id"/> thì nó là một chip trên dải (sau chip của mục cha), bấm là cuộn tới đây và chip sáng theo vị
-        /// trí cuộn như tiêu đề mục — gốc như `Cheat` chứa mọi lệnh của game thì dải chỉ có chip của chính thư mục con.
-        internal void AddSubheader(string title, int count, string id = null)
-        {
-            AddText($"<color={Palette.MUTED}><b>{title}</b>  <size=85%>{count}</size></color>");
-            if (id == null || spawnedRows.Count == 0) return;
-            sectionMarks.Add(new SectionMark(id, title, false, (RectTransform)spawnedRows[spawnedRows.Count - 1].transform, true));
-        }
 
         /// Dòng Gần đây: icon chạy lại ở đầu, tên màu accent như row chạy ngay. Luôn rộng cả hàng (nhãn kèm đối số).
         /// <paramref name="confirm"/> (lệnh `.Confirms()`): lần bấm đầu lên cò row, lần hai chạy lại.

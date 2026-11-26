@@ -651,58 +651,6 @@ namespace Hlight.Debug.Hub.Tests
 
         #region Rail
 
-        /// Gốc chứa mọi lệnh của game (Bus Go: Cheat): thư mục con có chip riêng, sau chip của mục cha; nhóm phẳng thì không.
-        [Test]
-        public void Rail_HasChipsForSubheaders_AfterTheirParent()
-        {
-            Track(DebugHub.Add(null, "railroot.Coin.add", "d", () => { }));
-            Track(DebugHub.Add(null, "railroot.Level.go", "d", () => { }));
-            Track(DebugHub.Add(null, "railroot.loose", "d", () => { }));
-            Track(DebugHub.Add(null, "railflat.one", "d", () => { }));
-
-            panel.ShowFromRoot(CommandsPage.Root());
-
-            var ids = panel.SectionIds;
-            Assert.AreEqual(ids.IndexOf("railroot") + 1, ids.IndexOf(CommandsPage.SubSectionId("railroot", "Coin")),
-                "chip thư mục con đứng ngay sau chip mục cha");
-            Assert.AreEqual(ids.IndexOf("railroot") + 2, ids.IndexOf(CommandsPage.SubSectionId("railroot", "Level")));
-            Assert.IsFalse(ids.Exists(id => id.StartsWith("railflat/")), "nhóm phẳng không có chip phụ");
-
-            var labels = panel.ChipLabels;
-            Assert.AreEqual(ids.Count, labels.Count, "một chip mỗi mục / tiêu đề phụ");
-            Assert.AreEqual("railroot", labels[ids.IndexOf("railroot")]);
-            Assert.AreEqual("› Coin", labels[ids.IndexOf(CommandsPage.SubSectionId("railroot", "Coin"))]);
-        }
-
-        [Test]
-        public void Rail_SubChip_ScrollsToItsHeader_AndHighlights()
-        {
-            for (var i = 0; i < 40; i++) Track(DebugHub.Add(null, $"railbig.Coin.cmd{i:00}", "d", () => { }));
-            Track(DebugHub.Add(null, "railbig.Level.go", "d", () => { }));
-            panel.ShowFromRoot(CommandsPage.Root());
-            var chips = ((List<Button>)TestPanel.Field(panel, "chips")).Where(chip => chip.gameObject.activeSelf).ToList();
-            var ids = panel.SectionIds;
-            var level = CommandsPage.SubSectionId("railbig", "Level");
-
-            chips[ids.IndexOf(level)].onClick.Invoke();
-
-            Assert.AreEqual(level, panel.ActiveSection);
-            Assert.Less(TestPanel.ScrollOf(panel).verticalNormalizedPosition, 1f, "đã cuộn xuống tiêu đề phụ");
-        }
-
-        /// Mục thu gọn thì tiêu đề phụ trong nó không dựng, chip phụ cũng không có.
-        [Test]
-        public void Rail_CollapsedSection_HasNoSubChips()
-        {
-            Track(DebugHub.Add(null, "railcol.Coin.add", "d", () => { }));
-            CollapsedSections.Set("railcol", true);
-
-            panel.ShowFromRoot(CommandsPage.Root());
-
-            Assert.IsTrue(panel.SectionIds.Contains("railcol"));
-            Assert.IsFalse(panel.SectionIds.Contains(CommandsPage.SubSectionId("railcol", "Coin")));
-        }
-
         #endregion
     }
 }

@@ -204,16 +204,13 @@ namespace Hlight.Debug.Hub.Tests
         }
 
         [Test]
-        public void EmptyRecents_ShowAHint()
+        public void EmptyRecents_HaveNoSection()
         {
-            // Có ít nhất một lệnh: registry rỗng thì trang thêm dòng "Chưa có command nào." ngay sau Gần đây.
             Track(DebugHub.Add(null, "recent.next", "d", () => { }));
             panel = TestPanel.Build();
             panel.Show(CommandsPage.Root());
 
-            var labels = TestPanel.SectionLabels(panel, "Gần đây");
-            Assert.AreEqual(1, labels.Count);
-            StringAssert.Contains("Lệnh đã chạy sẽ hiện ở đây.", labels[0]);
+            Assert.IsFalse(panel.SectionIds.Contains(CommandsPage.RECENT_SECTION), "chưa chạy gì: không tốn tiêu đề cho chỗ trống");
         }
 
         /// Bấm một dòng Gần đây: chạy lại đúng đối số, qua luồng của trang Lệnh — `.Confirms()` thì bấm hai lần ngay trên dòng

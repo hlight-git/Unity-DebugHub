@@ -107,8 +107,8 @@ namespace Hlight.Debug.Hub.Tests
 
             var row = TestPanel.SectionHeaderRow(panel, "flowtest");
 
-            // So nguyên nhãn, không tìm chữ "4": màu của tiêu đề (#91A4BC) có sẵn chữ số 4.
-            Assert.AreEqual(TestPanel.SectionHeader("flowtest"), row.label.text, "tên nhóm không được kèm số");
+            // So nguyên nhãn: nhóm không có trạng thái thì nhãn chỉ là tên đậm.
+            Assert.AreEqual("<b>flowtest</b>", row.label.text, "tên nhóm không được kèm số");
             Assert.IsNotNull(row.detail, "row nav phải có cột chữ phụ");
             Assert.AreEqual("4", row.detail.text);
             Assert.AreEqual(TextAlignmentOptions.MidlineRight, row.detail.alignment);
@@ -120,11 +120,12 @@ namespace Hlight.Debug.Hub.Tests
             Assert.LessOrEqual(labelCorners[2].x, detailCorners[0].x);
         }
 
-        /// Sao trên tiêu đề mục: bấm được (vùng bấm riêng, không thu gọn mục), và đưa nhóm lên đầu trang (sau Gần đây).
+        /// Sao trên tiêu đề nhóm (từ 3 nhóm): bấm được (vùng bấm riêng, không mở / thu nhóm), và đưa nhóm lên đầu trang.
         [Test]
         public void SectionStar_IsRaycastable_AndMovesCategoryToTheTop()
         {
             Track(DebugHub.Add(null, "aaflow.one", "d", NoArg));
+            Track(DebugHub.Add(null, "abflow.one", "d", NoArg));
             panel.Show(CommandsPage.Root());
             var ids = panel.SectionIds;
             Assert.Less(ids.IndexOf("aaflow"), ids.IndexOf("flowtest"), "chưa sao: theo tên");
@@ -136,11 +137,10 @@ namespace Hlight.Debug.Hub.Tests
             row.more.onClick.Invoke();
 
             Assert.IsTrue(CommandCategoryFavorites.Contains("flowtest"));
-            Assert.IsFalse(CollapsedSections.Contains("flowtest"), "bấm sao không thu gọn mục");
+            Assert.IsFalse(OpenGroup.Is("flowtest"), "bấm sao không mở / thu nhóm");
             ids = panel.SectionIds;
             Assert.AreEqual(CommandsPage.PINS_SECTION, ids[0]);
-            Assert.AreEqual(CommandsPage.RECENT_SECTION, ids[1]);
-            Assert.AreEqual("flowtest", ids[2], "nhóm có sao lên ngay sau Đã ghim và Gần đây");
+            Assert.AreEqual("flowtest", ids[1], "nhóm có sao lên ngay sau Đã ghim (chưa chạy gì: không có Gần đây)");
         }
 
         /// Switch tắt mà không có núm thì chỉ là một thanh trống, nhìn không ra là switch.

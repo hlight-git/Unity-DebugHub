@@ -64,10 +64,10 @@ namespace Hlight.Debug.Hub.Tests
             Assert.AreEqual(1, ran);
         }
 
-        /// Đã ghim đầu tiên, rồi Gần đây; nhóm có sao ngay sau; còn lại theo luật thứ tự của cây (priority, thư mục theo tên);
-        /// node không có nhóm gom một mục Khác.
+        /// Đã ghim đầu tiên; Gần đây chỉ khi đã chạy gì; nhóm có sao ngay sau; còn lại theo luật thứ tự của cây (priority, thư
+        /// mục theo tên); node không có nhóm gom một nhóm Khác.
         [Test]
-        public void Sections_PinsThenRecentFirst_ThenFavorites_ThenTreeOrder_LooseCommandsInOther()
+        public void Sections_PinsFirst_RecentOnlyWhenUsed_ThenFavorites_ThenTreeOrder_LooseCommandsInOther()
         {
             Add("seca.one");
             Add("secm.one", -5);
@@ -79,18 +79,48 @@ namespace Hlight.Debug.Hub.Tests
 
             var ids = panel.SectionIds;
             Assert.AreEqual(CommandsPage.PINS_SECTION, ids[0]);
-            Assert.AreEqual(CommandsPage.RECENT_SECTION, ids[1]);
-            Assert.AreEqual("secz", ids[2], "nhóm có sao lên đầu");
+            Assert.IsFalse(ids.Contains(CommandsPage.RECENT_SECTION), "chưa chạy gì: không có mục Gần đây");
+            Assert.AreEqual("secz", ids[1], "nhóm có sao lên đầu");
             Assert.Less(ids.IndexOf("secm"), ids.IndexOf("seca"), "priority nhỏ lên trước");
             Assert.Greater(ids.IndexOf(CommandsPage.LOOSE_SECTION), ids.IndexOf("seca"),
                 "cùng priority: thư mục trước lệnh, Khác đứng ở chỗ lệnh lẻ đầu tiên");
             Assert.IsTrue(TestPanel.SectionLabels(panel, "Khác").Exists(l => l.StartsWith("secloose")));
             Assert.AreEqual("1", TestPanel.SectionHeaderRow(panel, "seca").detail.text);
+
+            DebugHub.Execute("seca.one");
+            panel.ShowFromRoot(CommandsPage.Root());
+            Assert.AreEqual(CommandsPage.RECENT_SECTION, panel.SectionIds[1], "đã chạy: Gần đây ngay sau Đã ghim");
         }
 
-        /// Mọi nhóm mở sẵn: lệnh của các nhóm cùng nằm trên trang gốc, không phải vào thư mục.
+        /// Sao chỉ khi có từ STAR_MIN_GROUPS nhóm: hai nhóm thì thứ tự chẳng cần đổi.
         [Test]
-        public void EveryCategory_IsExpandedInline()
+        public void Stars_OnlyWithEnoughGroups()
+        {
+            Add("secs1.one");
+            Add("secs2.one");
+            panel.ShowFromRoot(CommandsPage.Root());
+            Assert.IsFalse(TestPanel.SectionHeaderRow(panel, "secs1").more.gameObject.activeSelf, "2 nhóm: không sao");
+
+            Add("secs3.one");
+            panel.ShowFromRoot(CommandsPage.Root());
+            Assert.IsTrue(TestPanel.SectionHeaderRow(panel, "secs1").more.gameObject.activeSelf);
+        }
+
+        /// Gần đây trên trang chủ: tối đa RECENT_ON_PAGE dòng.
+        [Test]
+        public void Recent_ShowsAtMostAFewLines()
+        {
+            for (var i = 0; i < 5; i++) Add($"secr.cmd{i}");
+            for (var i = 0; i < 5; i++) DebugHub.Execute($"secr.cmd{i}");
+
+            panel.ShowFromRoot(CommandsPage.Root());
+
+            Assert.AreEqual(CommandsPage.RECENT_ON_PAGE, TestPanel.SectionRows(panel, "Gần đây").Count);
+        }
+
+        /// Nhóm thu gọn sẵn: trang chủ chỉ là danh sách nhóm. Mở một nhóm thì nhóm đang mở thu lại.
+        [Test]
+        public void Groups_StartCollapsed_OneOpenAtATime()
         {
             Add("secx.first");
             Add("secy.second");
@@ -98,14 +128,21 @@ namespace Hlight.Debug.Hub.Tests
             panel.ShowFromRoot(CommandsPage.Root());
 
             Assert.AreEqual(1, panel.StackDepth);
-            Assert.IsTrue(TestPanel.SectionLabels(panel, "secx").Exists(l => l.StartsWith("first")));
-            Assert.IsTrue(TestPanel.SectionLabels(panel, "secy").Exists(l => l.StartsWith("second")));
+            Assert.AreEqual(0, TestPanel.SectionRows(panel, "secx", false).Count, "thu gọn sẵn");
+            Assert.AreEqual(0, TestPanel.SectionRows(panel, "secy", false).Count);
+
+            TestPanel.SectionHeaderRow(panel, "secx").button.onClick.Invoke();
+            Assert.IsTrue(TestPanel.SectionLabels(panel, "secx", false).Exists(l => l.StartsWith("first")));
+
+            TestPanel.SectionHeaderRow(panel, "secy").button.onClick.Invoke();
+            Assert.IsTrue(TestPanel.SectionLabels(panel, "secy", false).Exists(l => l.StartsWith("second")));
+            Assert.AreEqual(0, TestPanel.SectionRows(panel, "secx", false).Count, "mở nhóm này là thu nhóm kia");
         }
 
-        /// `Cheat/Coin`: thư mục tầng hai là tiêu đề phụ + con của nó ngay trong mục; sâu hơn nữa (và FolderNode động)
-        /// vẫn là row mở trang như cây cũ, không gọi Children.
+        /// Gốc có thư mục con (`Cheat/Coin`): mỗi thư mục con là một nhóm riêng, lá trực tiếp của gốc là nhóm mang tên gốc; sâu
+        /// hơn nữa (và FolderNode động) vẫn là row mở trang, không gọi Children.
         [Test]
-        public void NestedFolder_RendersAsAnInlineSubheader_DeeperLevelsStayNavigation()
+        public void SubfolderOfARoot_IsItsOwnGroup_DeeperLevelsStayNavigation()
         {
             Add("secn.Coin.add");
             Add("secn.Coin.reset");
@@ -116,51 +153,69 @@ namespace Hlight.Debug.Hub.Tests
 
             panel.ShowFromRoot(CommandsPage.Root());
 
-            var labels = TestPanel.SectionLabels(panel, "secn");
-            var coin = labels.FindIndex(l => l.Contains("<b>Coin</b>"));
-            Assert.GreaterOrEqual(coin, 0, "thư mục tầng hai là tiêu đề phụ: " + string.Join(" | ", labels));
-            StringAssert.Contains("3", labels[coin], "tiêu đề phụ kèm số lệnh");
-            Assert.Greater(labels.FindIndex(l => l.StartsWith("add")), coin);
-            Assert.Greater(labels.FindIndex(l => l.StartsWith("reset")), coin);
+            var coinId = CommandsPage.SubSectionId("secn", "Coin");
+            Assert.IsTrue(panel.SectionIds.Contains("secn"), "lá trực tiếp của gốc: nhóm mang tên gốc");
+            Assert.IsTrue(panel.SectionIds.Contains(coinId), "thư mục con: nhóm riêng");
+            Assert.AreEqual("3", TestPanel.SectionHeaderRow(panel, coinId).detail.text, "số lệnh của nhóm");
+
+            var labels = TestPanel.SectionLabels(panel, coinId);
+            Assert.IsTrue(labels.Exists(l => l.StartsWith("add")));
+            Assert.IsTrue(labels.Exists(l => l.StartsWith("reset")));
             Assert.IsFalse(labels.Exists(l => l.StartsWith("x")), "tầng ba không dựng tại chỗ");
+            Assert.IsTrue(TestPanel.SectionLabels(panel, "secn").Exists(l => l.StartsWith("top")));
             Assert.AreEqual(0, calls, "FolderNode động không bị gọi Children");
 
-            TestPanel.ClickRowInSection(panel, "secn", "Deep");
+            TestPanel.ClickRowInSection(panel, coinId, "Deep");
             Assert.AreEqual(2, panel.StackDepth);
             StringAssert.Contains("secn › Coin › Deep", TestPanel.SubtitleOf(panel));
             Assert.IsTrue(TestPanel.LabelsOf(panel).Exists(l => l.StartsWith("x")));
         }
 
-        /// Bấm tiêu đề: thu gọn (row bên trong biến mất, chevron quay ngang), nhớ theo máy — panel khác, lần mở sau vẫn
-        /// thu gọn. Bấm lại là mở.
+        /// Hai gốc cùng có thư mục con trùng tên: tên nhóm ghi kèm gốc cho khỏi lẫn.
         [Test]
-        public void Collapse_HidesTheRows_AndIsRemembered()
+        public void SameSubfolderNameUnderTwoRoots_GetsTheRootInItsTitle()
+        {
+            Add("secq1.Coin.add");
+            Add("secq2.Coin.add");
+
+            var titles = CommandsPage.Groups().ConvertAll(group => group.Title);
+
+            CollectionAssert.Contains(titles, "secq1 › Coin");
+            CollectionAssert.Contains(titles, "secq2 › Coin");
+        }
+
+        /// Nhóm đang mở nhớ theo máy: panel khác, lần mở sau vẫn mở đúng nhóm đó. Bấm lại là thu. Mục cố định (Đã ghim) thu gọn
+        /// nhớ riêng, không đụng nhóm đang mở.
+        [Test]
+        public void OpenGroup_IsRemembered_FixedSectionsCollapseOnTheirOwn()
         {
             Add("secc.one");
             Add("secc.two");
             panel.ShowFromRoot(CommandsPage.Root());
-            Assert.AreEqual(2, TestPanel.SectionRows(panel, "secc").Count(r => r.label.text.StartsWith("one") ||
-                                                                             r.label.text.StartsWith("two")));
 
             TestPanel.SectionHeaderRow(panel, "secc").button.onClick.Invoke();
-
-            Assert.IsTrue(CollapsedSections.Contains("secc"));
-            Assert.IsFalse(TestPanel.SectionLabels(panel, "secc").Exists(l => l.StartsWith("one")));
-            Assert.AreEqual("2", TestPanel.SectionHeaderRow(panel, "secc").detail.text, "thu gọn vẫn hiện số lệnh");
+            Assert.IsTrue(OpenGroup.Is("secc"));
+            Assert.AreEqual(2, TestPanel.SectionRows(panel, "secc", false).Count(r => r.label.text.StartsWith("one") ||
+                                                                                    r.label.text.StartsWith("two")));
             var chevron = TestPanel.SectionHeaderRow(panel, "secc").transform.Find("Chevron");
-            Assert.AreEqual(0f, Mathf.DeltaAngle(0f, chevron.localEulerAngles.z), 0.5f, "thu gọn: chevron chỉ ngang");
+            Assert.AreEqual(-90f, Mathf.DeltaAngle(0f, chevron.localEulerAngles.z), 0.5f, "mở: chevron chỉ xuống");
 
             var other = TestPanel.Build();
             try
             {
                 other.ShowFromRoot(CommandsPage.Root());
-                Assert.IsFalse(TestPanel.SectionLabels(other, "secc").Exists(l => l.StartsWith("one")), "nhớ qua lần mở");
+                Assert.IsTrue(TestPanel.SectionLabels(other, "secc", false).Exists(l => l.StartsWith("one")), "nhớ qua lần mở");
             }
             finally { TestPanel.Destroy(other); }
 
             TestPanel.SectionHeaderRow(panel, "secc").button.onClick.Invoke();
-            Assert.IsFalse(CollapsedSections.Contains("secc"));
-            Assert.IsTrue(TestPanel.SectionLabels(panel, "secc").Exists(l => l.StartsWith("one")));
+            Assert.IsFalse(OpenGroup.Is("secc"));
+            Assert.AreEqual(0, TestPanel.SectionRows(panel, "secc", false).Count);
+            Assert.AreEqual("2", TestPanel.SectionHeaderRow(panel, "secc").detail.text, "thu gọn vẫn hiện số lệnh");
+
+            TestPanel.SectionHeaderRow(panel, "Đã ghim").button.onClick.Invoke();
+            Assert.IsTrue(CollapsedSections.Contains(CommandsPage.PINS_SECTION));
+            Assert.IsFalse(OpenGroup.Is(CommandsPage.PINS_SECTION));
         }
 
         /// Tiêu đề mục tái dùng row nav: về pool rồi thành row thường thì không mang theo nền trong suốt, chevron xoay.
@@ -181,29 +236,6 @@ namespace Hlight.Debug.Hub.Tests
                 Assert.AreEqual(template.GetComponent<Image>().color, row.GetComponent<Image>().color);
                 Assert.AreEqual(template.transform.Find("Chevron").localRotation, row.transform.Find("Chevron").localRotation);
             }
-        }
-
-        /// Một chip mỗi mục. Bấm chip: mục đang thu gọn thì mở ra, cuộn tới mục, chip sáng.
-        [Test]
-        public void RailChip_ExpandsAndScrollsToItsSection()
-        {
-            for (var i = 0; i < 40; i++) Add($"secbig.cmd{i:00}");
-            Add("seczz.last");
-            CollapsedSections.Set("seczz", true);
-            panel.ShowFromRoot(CommandsPage.Root());
-
-            var chips = ((List<Button>)TestPanel.Field(panel, "chips")).Where(chip => chip.gameObject.activeSelf).ToList();
-            var ids = panel.SectionIds;
-            Assert.AreEqual(ids.Count, chips.Count, "một chip mỗi mục");
-            Assert.AreEqual(CommandsPage.PINS_SECTION, panel.ActiveSection, "mở trang: chip đầu sáng");
-            Assert.AreEqual(1f, TestPanel.ScrollOf(panel).verticalNormalizedPosition, 0.001f);
-
-            chips[ids.IndexOf("seczz")].onClick.Invoke();
-
-            Assert.IsFalse(CollapsedSections.Contains("seczz"), "bấm chip mở mục đang thu gọn");
-            Assert.IsTrue(TestPanel.SectionLabels(panel, "seczz").Exists(l => l.StartsWith("last")));
-            Assert.AreEqual("seczz", panel.ActiveSection);
-            Assert.Less(TestPanel.ScrollOf(panel).verticalNormalizedPosition, 1f, "đã cuộn xuống mục");
         }
 
         /// Gọn: row hẹp liền nhau trong một mục chung một hàng; tiêu đề mục cắt mạch — không ghép lệnh của hai nhóm.

@@ -66,7 +66,7 @@ namespace Hlight.Debug.Hub.Tests
 
         #region Section
 
-        /// Đã ghim là mục đầu, trước Gần đây; chưa ghim gì thì có lời nhắc theo cách ghim của mật độ.
+        /// Đã ghim là mục đầu; chưa ghim gì thì có lời nhắc theo cách ghim của mật độ.
         [Test]
         public void PinsSection_IsFirst_WithAHintThatFollowsDensity()
         {
@@ -74,7 +74,6 @@ namespace Hlight.Debug.Hub.Tests
             panel.ShowFromRoot(CommandsPage.Root());
 
             Assert.AreEqual(CommandsPage.PINS_SECTION, panel.SectionIds[0]);
-            Assert.AreEqual(CommandsPage.RECENT_SECTION, panel.SectionIds[1]);
             StringAssert.Contains(CommandsPage.EmptyPinsHint(DebugHubDensity.Comfy), TestPanel.SectionLabels(panel, "Đã ghim")[0]);
 
             panel.Density = DebugHubDensity.Compact;

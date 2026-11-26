@@ -568,7 +568,7 @@ namespace Hlight.Debug.Hub.Tests
             Assert.IsFalse(input.gameObject.activeSelf);
         }
 
-        /// Trang Lệnh: ô tìm (nút) dưới tab, dải chip dưới nữa. Bấm ô tìm mở bảng lệnh (trên canvas của hub, không trong panel);
+        /// Trang Lệnh: ô tìm (nút) dưới tab, không còn dải chip. Bấm ô tìm mở bảng lệnh (trên canvas của hub, không trong panel);
         /// header giữ nguyên. Ô tìm trong header vẫn mở được bằng code (trang sâu hơn dùng kính lúp).
         [Test]
         public void CommandPage_SearchBarOpensPalette_UnderTheTabs()
@@ -576,26 +576,22 @@ namespace Hlight.Debug.Hub.Tests
             panel.ShowFromRoot(CommandsPage.Root());
             var input = (TMP_InputField)TestPanel.Field(panel, "searchInput");
             var bar = (Button)TestPanel.Field(panel, "searchBar");
-            var rail = (ScrollRect)TestPanel.Field(panel, "rail");
+            Assert.IsNull(typeof(DebugHubPanel).GetField("rail", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic),
+                "dải chip đã bỏ: nhóm thu gọn làm việc đó");
             Assert.IsTrue(bar.gameObject.activeSelf);
-            Assert.IsTrue(rail.gameObject.activeSelf);
             Assert.IsFalse(input.gameObject.activeSelf);
             Assert.IsFalse(TestPanel.SearchButtonOf(panel).gameObject.activeSelf, "trang Lệnh: ô tìm thay kính lúp");
             var tabCorners = new Vector3[4];
             var barCorners = new Vector3[4];
-            var railCorners = new Vector3[4];
             ((RectTransform)TestPanel.TabStripOf(panel).transform).GetWorldCorners(tabCorners);
             ((RectTransform)bar.transform).GetWorldCorners(barCorners);
-            ((RectTransform)rail.transform).GetWorldCorners(railCorners);
             Assert.LessOrEqual(barCorners[1].y, tabCorners[0].y, "ô tìm dưới tab");
-            Assert.LessOrEqual(railCorners[1].y, barCorners[0].y, "chip dưới ô tìm");
 
             bar.onClick.Invoke();
 
             Assert.IsTrue(panel.PaletteOpen, "ô tìm mở bảng lệnh");
             Assert.AreEqual(panel.transform.parent, panel.PaletteBox.transform.parent, "bảng lệnh nằm cạnh panel, trên canvas của hub");
             Assert.IsTrue(bar.gameObject.activeSelf, "header giữ nguyên");
-            Assert.IsTrue(rail.gameObject.activeSelf);
             Assert.IsFalse(input.gameObject.activeSelf);
 
             panel.ClosePalette();
@@ -604,14 +600,12 @@ namespace Hlight.Debug.Hub.Tests
             panel.OpenSearch();
             Assert.IsTrue(input.gameObject.activeSelf);
             Assert.IsFalse(bar.gameObject.activeSelf);
-            Assert.IsFalse(rail.gameObject.activeSelf);
             Assert.IsTrue(TestPanel.TabStripOf(panel).activeSelf, "tìm không che tab");
             Assert.IsTrue(TestPanel.SearchButtonOf(panel).gameObject.activeSelf, "kính lúp để đóng ô tìm");
 
             panel.CloseSearch();
             Assert.IsFalse(input.gameObject.activeSelf);
             Assert.IsTrue(bar.gameObject.activeSelf);
-            Assert.IsTrue(rail.gameObject.activeSelf);
         }
 
         [Test]

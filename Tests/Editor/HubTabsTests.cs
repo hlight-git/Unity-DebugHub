@@ -162,6 +162,7 @@ namespace Hlight.Debug.Hub.Tests
             for (var i = 0; i < 40; i++) nodes.Add(DebugHub.Add(null, $"tabscroll.cmd{i:00}", "d", () => { }));
             try
             {
+                OpenGroup.Open("tabscroll");
                 panel.Show(CommandsPage.Root());
                 var scroll = TestPanel.ScrollOf(panel);
                 scroll.verticalNormalizedPosition = 0.4f;

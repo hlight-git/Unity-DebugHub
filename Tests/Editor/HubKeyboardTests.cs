@@ -76,6 +76,8 @@ namespace Hlight.Debug.Hub.Tests
             now = 0f;
             DebugHubPanel.Clock = () => now;
             panel = TestPanel.Build();
+            // Mọi lệnh của test ở nhóm "kb": mở sẵn để phím đi được tới các dòng (nhóm thu gọn sẵn trên trang chủ).
+            OpenGroup.Open("kb");
             keys = new FakeKeys();
             focused = null;
             unlocked = true;

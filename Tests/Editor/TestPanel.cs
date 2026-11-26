@@ -118,40 +118,37 @@ namespace Hlight.Debug.Hub.Tests
         /// Chấm đếm lỗi + cảnh báo trên tab Log.
         public static GameObject LogBadgeOf(DebugHubPanel panel) => ((TMPro.TMP_Text)Field("logBadge").GetValue(panel)).transform.parent.gameObject;
 
-        /// Nhãn tiêu đề một mục của trang Lệnh, đúng như DebugHubPanel.AddSection dựng.
-        public static string SectionHeader(string title) => $"<color={Palette.MUTED}><b>{title}</b></color>";
-
-        /// Row tiêu đề của mục mang tên này.
+        /// Row tiêu đề của mục có id hoặc tên này.
         public static DebugHubRow SectionHeaderRow(DebugHubPanel panel, string title)
         {
-            var header = SectionHeader(title);
-            foreach (var row in Rows(panel))
-                if (row && row.label && row.label.text == header) return row;
-            Assert.Fail($"không có mục \"{title}\"");
-            return null;
+            var row = panel.SectionHeaderRow(title);
+            if (!row) Assert.Fail($"không có mục \"{title}\"");
+            return row;
         }
 
-        /// Row nằm trong một mục: sau tiêu đề của nó, trước tiêu đề mục kế tiếp. Trang Lệnh phẳng có lệnh của mọi nhóm
-        /// (kể cả của test khác còn đăng ký): tìm trong đúng mục thì không bấm nhầm.
-        public static List<DebugHubRow> SectionRows(DebugHubPanel panel, string title)
+        /// Row nằm trong một mục: sau tiêu đề của nó, trước tiêu đề mục kế tiếp. Trang Lệnh có lệnh của mọi nhóm (kể cả của
+        /// test khác còn đăng ký): tìm trong đúng mục thì không bấm nhầm. Nhóm lệnh thu gọn sẵn (mỗi lúc một nhóm mở): mặc định
+        /// mở nhóm đó trước, như người dùng bấm vào tên nhóm; <paramref name="open"/> = false để xem đúng trạng thái đang có.
+        public static List<DebugHubRow> SectionRows(DebugHubPanel panel, string title, bool open = true)
         {
-            var header = SectionHeader(title);
+            if (open) panel.OpenSection(title);
+            var header = panel.SectionHeaderRow(title);
             var rows = new List<DebugHubRow>();
+            if (!header) return rows;
             var inside = false;
             foreach (var row in Rows(panel))
             {
                 if (!row || !row.label) continue;
-                var label = row.label.text;
-                if (label == header) { inside = true; continue; }
+                if (row == header) { inside = true; continue; }
                 if (!inside) continue;
-                if (IsSectionHeader(label)) break;
+                if (panel.IsSectionHeader(row)) break;
                 rows.Add(row);
             }
             return rows;
         }
 
-        public static List<string> SectionLabels(DebugHubPanel panel, string title) =>
-            SectionRows(panel, title).ConvertAll(row => row.label.text);
+        public static List<string> SectionLabels(DebugHubPanel panel, string title, bool open = true) =>
+            SectionRows(panel, title, open).ConvertAll(row => row.label.text);
 
         public static void ClickRowInSection(DebugHubPanel panel, string title, string fragment)
         {
@@ -166,9 +163,6 @@ namespace Hlight.Debug.Hub.Tests
 
         /// Nhãn bỏ vỏ `<noparse>` của dữ liệu đã Escape (đối số ở dòng Gần đây): so trên chữ nhìn thấy.
         public static string Plain(string label) => label.Replace("<noparse>", string.Empty).Replace("</noparse>", string.Empty);
-
-        private static bool IsSectionHeader(string label) =>
-            label.StartsWith($"<color={Palette.MUTED}><b>") && label.EndsWith("</b></color>") && !label.Contains("<size");
 
         private static FieldInfo Field(string name)
         {
@@ -243,12 +237,13 @@ namespace Hlight.Debug.Hub.Tests
             // Panel dựng cho test chạy theo luật Toàn màn (lệnh đóng panel, phím dòng); test của ngăn kéo tự Unload để lấy mặc định.
             HubSheet.Assume(DebugHubSheet.Full);
             CollapsedSections.Unload();
+            OpenGroup.Unload();
         }
 
         /// Các khoá trang Lệnh ghi: Gần đây (và khoá cũ của nút repeat), mục thu gọn, nhóm yêu thích, đối số lần chạy trước của row
         /// inline, bộ ghim, hai cờ của dock ghim, chế độ dòng kết quả, nấc và phía của ngăn kéo.
         public static PrefsSnapshot CommandPage() => new PrefsSnapshot(Recents.KEY, Recents.LEGACY_KEY,
             CollapsedSections.KEY, "DebugHub.CommandCategoryFavorites", LastArgs.KEY, Pins.KEY, PinDock.ENABLED_KEY,
-            PinDock.COLLAPSED_KEY, ResultLine.KEY, HubSheet.KEY, HubSheet.FLIP_PORTRAIT_KEY, HubSheet.FLIP_LANDSCAPE_KEY).Clear();
+            PinDock.COLLAPSED_KEY, ResultLine.KEY, OpenGroup.KEY, HubSheet.KEY, HubSheet.FLIP_PORTRAIT_KEY, HubSheet.FLIP_LANDSCAPE_KEY).Clear();
     }
 }

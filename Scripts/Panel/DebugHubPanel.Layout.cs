@@ -20,15 +20,14 @@ namespace Hlight.Debug.Hub
         private const float INSET = 28f;
 
         /// Từ trên xuống: hàng tiêu đề (hoặc hai tab ở gốc) + nút; dòng address; ô tìm (trang Lệnh: luôn có, là nút mở tìm
-        /// khi chưa tìm); dải chip (trang Lệnh, khi không tìm).
+        /// khi chưa tìm).
         private void LayoutHeader(DebugPage page)
         {
             var header = (RectTransform)title.transform.parent;
             var hasSubtitle = !string.IsNullOrEmpty(page.Subtitle);
             var searching = page.Searchable && stack.Peek().SearchOpen;
             var searchRow = searching || page.CommandBar;
-            var railHeight = page.CommandBar && !searching ? RAIL_HEIGHT : 0f;
-            var height = HEADER_HEIGHT + (hasSubtitle ? SUBTITLE_HEIGHT : 0f) + (searchRow ? SEARCH_HEIGHT : 0f) + railHeight;
+            var height = HEADER_HEIGHT + (hasSubtitle ? SUBTITLE_HEIGHT : 0f) + (searchRow ? SEARCH_HEIGHT : 0f);
             header.SetSizeWithCurrentAnchors(RectTransform.Axis.Vertical, height);
             header.anchoredPosition = new Vector2(0f, -height * 0.5f);
 
@@ -65,17 +64,8 @@ namespace Hlight.Debug.Hub
             sub.offsetMax = new Vector2(-INSET, -144f);
 
             // Ô tìm thật và nút mở tìm (trang Lệnh) cùng một chỗ: bấm nút là ô hiện ngay tại đó.
-            PlaceAboveRail((RectTransform)searchInput.transform, railHeight);
-            if (searchBar) PlaceAboveRail((RectTransform)searchBar.transform, railHeight);
-            if (rail)
-            {
-                var strip = (RectTransform)rail.transform;
-                strip.anchorMin = Vector2.zero;
-                strip.anchorMax = new Vector2(1f, 0f);
-                strip.pivot = new Vector2(0.5f, 0f);
-                strip.offsetMin = new Vector2(INSET, 8f);
-                strip.offsetMax = new Vector2(-INSET, Mathf.Max(8f, railHeight - 4f));
-            }
+            PlaceSearchRow((RectTransform)searchInput.transform);
+            if (searchBar) PlaceSearchRow((RectTransform)searchBar.transform);
             if (searchInput.placeholder is TMP_Text hint)
                 hint.text = page.CommandBar ? "Tìm tất cả lệnh…" : $"Tìm trong {page.Title}…";
             searchButton.GetComponentInChildren<DebugHubIcon>(true).color =
@@ -86,12 +76,12 @@ namespace Hlight.Debug.Hub
             logView.PlaceBar(height);
         }
 
-        private static void PlaceAboveRail(RectTransform field, float railHeight)
+        private static void PlaceSearchRow(RectTransform field)
         {
             field.anchorMin = Vector2.zero;
             field.anchorMax = new Vector2(1f, 0f);
-            field.offsetMin = new Vector2(INSET, 8f + railHeight);
-            field.offsetMax = new Vector2(-INSET, 140f + railHeight);
+            field.offsetMin = new Vector2(INSET, 8f);
+            field.offsetMax = new Vector2(-INSET, 140f);
         }
 
         private void ShowSubtitle(string address)

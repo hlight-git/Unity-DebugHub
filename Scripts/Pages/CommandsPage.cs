@@ -3,16 +3,15 @@ using System.Collections.Generic;
 
 namespace Hlight.Debug.Hub
 {
-    /// Trang Lệnh (gốc tab Lệnh): mọi lệnh trên một trang phẳng, không đi sâu từng tầng. Từ trên xuống: Đã ghim, Gần đây, rồi
-    /// mỗi nhóm gốc là một mục mở sẵn (nhóm có sao lên đầu). Path tách theo '.' thành cây (prefs.set.int ->
-    /// prefs › set › int): nhóm gốc là mục, thư mục tầng hai là tiêu đề phụ dựng tại chỗ, sâu hơn nữa vẫn là row mở trang
-    /// (<see cref="Folder"/>) như trước. Node không có dấu '.' gom vào mục Khác.
+    /// Trang Lệnh (gốc tab Lệnh) — trang chủ ngắn: Đã ghim, Gần đây (khi có, ≤ 3 dòng), rồi **danh sách nhóm thu gọn**, mỗi lúc một
+    /// nhóm mở (<see cref="Groups"/>; nhóm có sao lên đầu). Path tách theo '.' thành cây (prefs.set.int -> prefs › set › int);
+    /// thư mục sâu hơn nhóm là row mở trang (<see cref="Folder"/>). Node không có dấu '.' gom vào nhóm Khác.
     ///
     /// Page dựng từ **prefix**, không giữ sẵn danh sách: panel giữ stack khi đóng nên page sống rất
     /// lâu, giữ danh sách thì mở lại có thể dựng row cho node đã rụng (owner bị Destroy).
     ///
-    /// Không chia trang 40 mục ở đây: mục thu gọn được và chip nhảy tới mục, mà chia trang thì chip không tới được mục
-    /// nằm ở trang sau. Trang dựng một lần mỗi lần mở / làm mới (không Live). Kết quả tìm vẫn chia trang 40.
+    /// Không chia trang ở đây: chỉ một nhóm mở một lúc. Trang dựng một lần mỗi lần mở / làm mới (không Live). Kết quả tìm vẫn
+    /// chia trang 40.
     internal static class CommandsPage
     {
         /// Id của mục Đã ghim, Gần đây và mục gom node không có nhóm. Bắt đầu bằng `#` để không trùng tên một nhóm lệnh.
@@ -38,7 +37,7 @@ namespace Hlight.Debug.Hub
         /// danh sách các mục này (<see cref="Sections"/>): thêm một loại mục (vd. Đã ghim) = chèn một Section vào đó.
         internal sealed class Section
         {
-            /// Khoá nhớ trạng thái thu gọn và chip trên dải nhảy. Nhóm lệnh: tên nhóm.
+            /// Khoá nhớ trạng thái thu gọn / nhóm đang mở. Nhóm lệnh: id của nhóm.
             public readonly string Id;
             public readonly string Title;
             public readonly int Count;
@@ -48,13 +47,17 @@ namespace Hlight.Debug.Hub
 
             public readonly Action<DebugHubPanel> Build;
 
-            public Section(string id, string title, int count, bool? favorite, Action<DebugHubPanel> build)
+            /// Nhóm lệnh (mỗi lúc một nhóm mở, OpenGroup); false = mục cố định (Đã ghim, Gần đây; thu gọn nhớ riêng).
+            public readonly bool Group;
+
+            public Section(string id, string title, int count, bool? favorite, Action<DebugHubPanel> build, bool group = false)
             {
                 Id = id;
                 Title = title;
                 Count = count;
                 Favorite = favorite;
                 Build = build;
+                Group = group;
             }
         }
 
@@ -106,44 +109,114 @@ namespace Hlight.Debug.Hub
             return rows;
         }
 
-        /// Các mục luôn có ở đầu trang (Đã ghim, Gần đây), trước các nhóm lệnh.
-        private const int FIXED_SECTIONS = 2;
+        /// Gần đây trên trang chủ: chừng này dòng (Recents giữ 6; bảng lệnh có đủ).
+        internal const int RECENT_ON_PAGE = 3;
 
-        /// Các mục của trang Lệnh, đúng thứ tự hiện: Đã ghim, Gần đây, nhóm có sao, rồi phần còn lại theo luật của
-        /// <see cref="Rows"/>; node không có nhóm gom một mục Khác, đứng ở chỗ của node đầu tiên trong số đó.
-        internal static List<Section> Sections()
+        /// Sao (nhóm yêu thích lên đầu) chỉ hiện khi có từ chừng này nhóm: ít hơn thì thứ tự chẳng cần đổi.
+        internal const int STAR_MIN_GROUPS = 3;
+
+        /// Một nhóm lệnh của trang chủ: mục thu gọn, mỗi lúc một nhóm mở. Nhóm = thư mục gốc; thư mục gốc có thư mục con (vd.
+        /// mọi cheat của game nằm trong `Cheat`) thì **mỗi thư mục con là một nhóm** (`Level`, `Coin`…), lá trực tiếp của gốc là
+        /// nhóm mang tên gốc. Node không có nhóm gom vào nhóm Khác.
+        internal sealed class Group
         {
-            var rows = Rows(DebugRegistry.All, Array.Empty<string>());
-            var sections = new List<Section> { PinsSection(), RecentSection() };
+            public readonly string Id;
+            public readonly string Folder;
+            public string Title;
+            public readonly int Count;
+            public readonly Action<DebugHubPanel> Build;
 
-            var favorites = new HashSet<string>(CommandCategoryFavorites.All, StringComparer.OrdinalIgnoreCase);
-            foreach (var row in rows)
-                if (row.Folder != null && favorites.Contains(row.Folder)) sections.Add(CategorySection(row, true));
-
-            var loose = LeavesOf(rows);
-            var looseAdded = false;
-            foreach (var row in rows)
+            public Group(string id, string folder, string title, int count, Action<DebugHubPanel> build)
             {
-                if (row.Folder != null)
+                Id = id;
+                Folder = folder;
+                Title = title;
+                Count = count;
+                Build = build;
+            }
+        }
+
+        /// Các nhóm theo thứ tự của cây (<see cref="Rows"/>). Tên trùng nhau (hai gốc cùng có thư mục `Coin`) thì ghi kèm gốc.
+        internal static List<Group> Groups()
+        {
+            var all = DebugRegistry.All;
+            var rootRows = Rows(all, Array.Empty<string>());
+            var groups = new List<Group>();
+            var loose = LeavesOf(rootRows);
+            var looseAdded = false;
+            foreach (var row in rootRows)
+            {
+                if (row.Folder == null)
                 {
-                    if (!favorites.Contains(row.Folder)) sections.Add(CategorySection(row, false));
+                    if (looseAdded) continue;
+                    looseAdded = true;
+                    groups.Add(new Group(LOOSE_SECTION, null, "Khác", loose.Count, panel =>
+                    {
+                        foreach (var entry in loose) Render(panel, entry, LabelOf(entry, loose));
+                    }));
                     continue;
                 }
-                if (looseAdded) continue;
-                looseAdded = true;
-                sections.Add(new Section(LOOSE_SECTION, "Khác", loose.Count, null, panel =>
+
+                var category = row.Folder;
+                var prefix = new[] { category };
+                var inner = Rows(all, prefix);
+                var leaves = LeavesOf(inner);
+                if (!inner.Exists(r => r.Folder != null))
                 {
-                    foreach (var entry in loose) Render(panel, entry, LabelOf(entry, loose));
-                }));
+                    groups.Add(new Group(category, category, category, row.Count, panel => AddRows(panel, inner, prefix)));
+                    continue;
+                }
+                if (leaves.Count > 0)
+                {
+                    groups.Add(new Group(category, category, category, leaves.Count, panel =>
+                    {
+                        foreach (var entry in leaves) Render(panel, entry, LabelOf(entry, leaves));
+                    }));
+                }
+                foreach (var sub in inner)
+                {
+                    if (sub.Folder == null) continue;
+                    var path = Concat(prefix, sub.Folder);
+                    groups.Add(new Group(SubSectionId(category, sub.Folder), category, sub.Folder, sub.Count,
+                        panel => AddRows(panel, Rows(DebugRegistry.All, path), path)));
+                }
             }
+
+            var titles = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
+            foreach (var group in groups) titles[group.Title] = titles.TryGetValue(group.Title, out var n) ? n + 1 : 1;
+            foreach (var group in groups)
+            {
+                if (titles[group.Title] > 1 && group.Folder != null && group.Id != group.Folder)
+                    group.Title = group.Folder + " › " + group.Title;
+            }
+            return groups;
+        }
+
+        /// Các mục của trang Lệnh, đúng thứ tự hiện: Đã ghim, Gần đây (khi có), rồi các nhóm — nhóm có sao lên đầu.
+        internal static List<Section> Sections()
+        {
+            var sections = new List<Section> { PinsSection() };
+            var recent = RecentSection();
+            if (recent != null) sections.Add(recent);
+
+            var groups = Groups();
+            var stars = groups.Count >= STAR_MIN_GROUPS;
+            var favorites = new HashSet<string>(CommandCategoryFavorites.All, StringComparer.OrdinalIgnoreCase);
+            foreach (var group in groups)
+                if (favorites.Contains(group.Id)) sections.Add(GroupSection(group, stars ? true : null));
+            foreach (var group in groups)
+                if (!favorites.Contains(group.Id)) sections.Add(GroupSection(group, stars ? false : null));
             return sections;
         }
+
+        private static Section GroupSection(Group group, bool? favorite) =>
+            new(group.Id, group.Title, group.Count, favorite, group.Build, true);
 
         private static void BuildRoot(DebugHubPanel panel)
         {
             var sections = Sections();
             foreach (var section in sections) AddSection(panel, section);
-            if (sections.Count == FIXED_SECTIONS) panel.AddText("Chưa có command nào.");
+            if (!sections.Exists(section => section.Group)) panel.AddText("Chưa có command nào.");
         }
 
         /// Tiêu đề của mục rồi, nếu mục đang mở, các row của nó. Sao đổi nhóm yêu thích rồi dựng lại trang.
@@ -158,7 +231,7 @@ namespace Hlight.Debug.Hub
                     panel.Refresh();
                 };
             }
-            if (panel.AddSection(section.Id, section.Title, section.Count, section.Favorite, toggleFavorite))
+            if (panel.AddSection(section.Id, section.Title, section.Count, section.Favorite, toggleFavorite, section.Group))
                 section.Build(panel);
         }
 
@@ -209,17 +282,15 @@ namespace Hlight.Debug.Hub
             panel.AttachPinOrder(index);
         }
 
-        /// Gần đây: chỉ mục mà lệnh đang đăng ký (mục còn lại ẩn, không xoá — vào lại scene là có lại).
+        /// Gần đây: chỉ mục mà lệnh đang đăng ký (mục còn lại ẩn, không xoá — vào lại scene là có lại), tối đa
+        /// <see cref="RECENT_ON_PAGE"/> dòng. Chưa chạy gì thì không có mục (null): trang chủ không tốn một tiêu đề cho chỗ trống.
         private static Section RecentSection()
         {
             var recents = Recents.Available();
+            if (recents.Count == 0) return null;
+            if (recents.Count > RECENT_ON_PAGE) recents = recents.GetRange(0, RECENT_ON_PAGE);
             return new Section(RECENT_SECTION, "Gần đây", recents.Count, null, panel =>
             {
-                if (recents.Count == 0)
-                {
-                    panel.AddText(Palette.Wrap("Lệnh đã chạy sẽ hiện ở đây.", TextStyle.Note));
-                    return;
-                }
                 foreach (var (item, entry) in recents) AddRecent(panel, item, entry);
             });
         }
@@ -243,35 +314,8 @@ namespace Hlight.Debug.Hub
             return segments.Length > 1 ? string.Join(" › ", segments, 0, segments.Length - 1) : null;
         }
 
-        private static Section CategorySection(Row row, bool favorite)
-        {
-            var category = row.Folder;
-            return new Section(category, category, row.Count, favorite, panel => BuildCategory(panel, category));
-        }
-
-        /// Một nhóm gốc dựng tại chỗ: lá là row của nó, thư mục con là tiêu đề phụ + con của nó. Một tầng thôi: thư mục
-        /// sâu hơn là row mở trang như cây cũ.
-        private static void BuildCategory(DebugHubPanel panel, string category)
-        {
-            var all = DebugRegistry.All;
-            var prefix = new[] { category };
-            var rows = Rows(all, prefix);
-            var leaves = LeavesOf(rows);
-            foreach (var row in rows)
-            {
-                if (row.Entry != null)
-                {
-                    Render(panel, row.Entry, LabelOf(row.Entry, leaves));
-                    continue;
-                }
-                var inner = Concat(prefix, row.Folder);
-                panel.AddSubheader(row.Folder, row.Count, SubSectionId(category, row.Folder));
-                AddRows(panel, Rows(all, inner), inner);
-            }
-        }
-
-        /// Id chip của tiêu đề phụ: `nhóm/thư mục`. Không trùng id của mục (tên nhóm gốc không chứa '.', còn path tách theo
-        /// '.' thì segment không chứa '/' trừ khi game tự đặt — khi đó chỉ thành hai chip cùng id, bấm vẫn tới tiêu đề đầu).
+        /// Id của nhóm là thư mục con: `gốc/thư mục`. Không trùng id của nhóm gốc (tên thư mục không chứa '.', còn path tách theo
+        /// '.' thì segment không chứa '/' trừ khi game tự đặt).
         internal static string SubSectionId(string category, string folder) => category + "/" + folder;
 
         private static void BuildFolder(DebugHubPanel panel, string[] prefix)

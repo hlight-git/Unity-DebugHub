@@ -174,19 +174,19 @@ Panel là một **ngăn kéo neo vào một cạnh** của vùng an toàn, rộn
 
 ### Trang Lệnh
 
-Mọi lệnh trên một trang, không đi sâu từng tầng. Path tách theo `.` thành cây (`prefs.set.int` → `prefs › set › int`). Từ trên xuống:
+Trang chủ ngắn: nhiều lệnh mấy cũng chỉ là một danh sách tên nhóm. Path tách theo `.` thành cây (`prefs.set.int` → `prefs › set › int`). Từ trên xuống:
 
 1. **Ô tìm** (dưới tab, ngoài vùng cuộn): bấm là mở **bảng lệnh** (xem dưới). Gọn có gợi ý `Ctrl K` (`Cmd K` trên máy Apple) ở mép phải. Ô tìm trong header (`OpenSearch`: khớp path và mô tả, nhãn là full path, chia trang 40, không quét `FolderNode` động) vẫn là kính lúp của trang sâu hơn.
-2. **Dải chip** (ngoài vùng cuộn): một chip mỗi mục; bấm là mở mục (nếu đang thu gọn) và cuộn tới nó. Chip của mục đang đọc (tiêu đề đã lên tới mép trên) sáng lên khi cuộn. Mục có **tiêu đề phụ** (thư mục tầng hai — gốc chứa mọi lệnh của game, vd. `Cheat`) thì mỗi tiêu đề phụ cũng có chip (`› Coin`) ngay sau chip của mục cha, cuộn tới và sáng theo vị trí như chip mục; mục thu gọn không có chip phụ.
-3. **Đã ghim** (xem **Ghim**).
-4. **Gần đây** (xem dưới).
-5. Mỗi **nhóm gốc** là một mục mở sẵn: nhóm có sao lên đầu, rồi phần còn lại. Node không có dấu `.` gom vào mục **Khác**, đứng ở chỗ của node đầu tiên trong số đó.
+2. **Đã ghim** (xem **Ghim**).
+3. **Gần đây** (xem dưới): chỉ khi đã chạy gì, tối đa 3 dòng (`CommandsPage.RECENT_ON_PAGE`).
+4. **Nhóm**, thu gọn sẵn, **mỗi lúc một nhóm mở** (mở nhóm này là thu nhóm kia). Nhóm = thư mục gốc; gốc có thư mục con (vd. `Cheat` chứa mọi cheat của game) thì **mỗi thư mục con là một nhóm** (`Level`, `Coin`…, id `Cheat/Level`) và lá trực tiếp của gốc là nhóm mang tên gốc. Hai nhóm trùng tên thì ghi kèm gốc (`Cheat › Time`). Node không có dấu `.` gom vào nhóm **Khác**. Nhóm có sao lên đầu.
 
-- Tiêu đề mục: chevron, tên, số lệnh, sao (nhóm gốc). Bấm tiêu đề = thu gọn / mở, nhớ theo máy (PlayerPrefs `DebugHub.CollapsedSections`, mỗi dòng một id). Sao đặc = yêu thích, lưu PlayerPrefs `DebugHub.CommandCategoryFavorites`.
-- Trong một mục: lá là row của nó (qua `NodeRenderer.Render`); thư mục tầng hai (`Cheat/Coin` của iKit.Cheat → `Cheat.Coin.…`) là **tiêu đề phụ** kèm số lệnh, con của nó dựng ngay dưới. Sâu hơn nữa (tầng ba) và `FolderNode` động vẫn là row mở trang như cây cũ; trang thư mục có kính lúp, tìm trong nhánh đó.
-- Thứ tự mỗi tầng, như `MenuItem` của Unity: `.Priority(n)` nhỏ lên trước; thư mục đứng ở priority nhỏ nhất trong nó; thư mục và lệnh xen nhau theo priority. Trùng priority thì thư mục trước, thư mục theo tên, lệnh theo thứ tự đăng ký. Kết quả tìm không theo priority. Không có đường kẻ ngăn nhóm như menu Unity.
-- Mật độ Gọn ghép row hẹp hai cột **trong từng mục**: tiêu đề mục và tiêu đề phụ cắt mạch ghép.
-- Trang dựng một lần mỗi lần mở / làm mới (không Live), không chia trang 40: mục thu gọn được và chip nhảy tới mục, mà chia trang thì chip không tới được mục ở trang sau. Danh sách khác (kết quả tìm, phần tử, method, instance) vẫn chia trang 40.
+- Dòng nhóm: nền như một row, tên đậm, số lệnh, chevron (`›` thu / `⌄` mở), sao khi có từ 3 nhóm (`CommandsPage.STAR_MIN_GROUPS`). Nhóm đang mở nhớ theo máy (PlayerPrefs `DebugHub.OpenGroup`). Sao đặc = yêu thích, lưu `DebugHub.CommandCategoryFavorites` (id nhóm).
+- Đã ghim / Gần đây là tiêu đề mờ, thu gọn được, nhớ riêng (PlayerPrefs `DebugHub.CollapsedSections`).
+- Trong một nhóm: lá là row của nó (qua `NodeRenderer.Render`); thư mục sâu hơn và `FolderNode` động là row mở trang; trang thư mục có kính lúp, tìm trong nhánh đó.
+- Thứ tự mỗi tầng, như `MenuItem` của Unity: `.Priority(n)` nhỏ lên trước; thư mục đứng ở priority nhỏ nhất trong nó; thư mục và lệnh xen nhau theo priority. Trùng priority thì thư mục trước, thư mục theo tên, lệnh theo thứ tự đăng ký. Kết quả tìm không theo priority.
+- Mật độ Gọn ghép row hẹp hai cột **trong từng nhóm** (khi window đủ rộng).
+- Trang dựng một lần mỗi lần mở / làm mới (không Live), không chia trang: chỉ một nhóm mở một lúc. Danh sách khác (kết quả tìm, phần tử, method, instance) vẫn chia trang 40.
 - Trang có list riêng (member, type, instance, Objects) tự lọc list của nó.
 
 ### Gần đây

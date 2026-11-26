@@ -203,7 +203,6 @@ namespace Hlight.Debug.Hub
             }
             // Hai việc rẻ mỗi frame lúc panel mở: so một số nguyên, so vị trí cuộn. Chỉ gán khi đổi.
             if (TabsShown) RefreshLogBadge(false);
-            UpdateRailHighlight(false);
             if (pendingQuery != null)
             {
                 if (Time.unscaledTime >= searchDue) Query = pendingQuery;
@@ -409,10 +408,8 @@ namespace Hlight.Debug.Hub
             }
             if (buildingGrid) PairNarrowRows();
             buildingGrid = false;
-            SyncRail();
 
             FitWindowToContent();
-            UpdateRailHighlight(true);
             ReapplyFocus();
             builtHalf = SheetHalf;
             Builds++;
