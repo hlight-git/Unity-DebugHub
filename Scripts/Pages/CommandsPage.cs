@@ -88,6 +88,7 @@ namespace Hlight.Debug.Hub
 
             foreach (var entry in entries)
             {
+                if (entry.Node.offPage) continue;
                 var segments = Segments(entry);
                 if (!Contains(segments, prefix)) continue;
                 if (segments.Length == prefix.Length + 1) { leaves.Add(entry); continue; }

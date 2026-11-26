@@ -26,6 +26,14 @@ namespace Hlight.Debug.Hub
             return node;
         }
 
+        /// Không hiện ở trang Lệnh (cả thư mục của nó, nếu mọi lệnh trong đó đều OffPage); bảng lệnh, ghim, Gần đây và
+        /// `DebugHub.Execute` vẫn thấy. Cho lệnh cài đặt đã có chỗ khác (lệnh `hub.*` nằm trong `⋯`).
+        public static T OffPage<T>(this T node) where T : DebugNode
+        {
+            node.offPage = true;
+            return node;
+        }
+
         public static T Confirms<T>(this T node) where T : DebugNode
         {
             node.Confirm = true;

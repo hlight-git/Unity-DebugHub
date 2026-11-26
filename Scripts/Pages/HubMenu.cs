@@ -7,7 +7,7 @@ namespace Hlight.Debug.Hub
     internal static class HubMenu
     {
         /// Mục của hub, theo thứ tự hiện. Thêm mục = thêm một hàm dựng row vào đây.
-        private static readonly Action<DebugHubPanel>[] Items = { Scale, Density, Results, Keep, CopyPins, PastePins, Help };
+        private static readonly Action<DebugHubPanel>[] Items = { Scale, Density, Results, Keep, Dock, Entry, Hide, CopyPins, PastePins, Help };
 
         internal static DebugPage Page(DebugPage context, bool hubItems)
         {
@@ -19,10 +19,22 @@ namespace Hlight.Debug.Hub
             }, searchable: false);
         }
 
-        /// Ô số −/+ của `hub.scale` (A−/A+), cùng row như ở trang Lệnh. Game gỡ lệnh dựng sẵn thì không có row.
-        private static void Scale(DebugHubPanel panel)
+        /// Ô số −/+ của `hub.scale` (A−/A+).
+        private static void Scale(DebugHubPanel panel) => Registered(panel, "hub.scale", "Cỡ chữ (%)");
+
+        /// Công tắc `hub.pins`: dock ghim cạnh bong bóng.
+        private static void Dock(DebugHubPanel panel) => Registered(panel, "hub.pins", "Dock ghim");
+
+        /// Công tắc `hub.entry`: bong bóng mở hub.
+        private static void Entry(DebugHubPanel panel) => Registered(panel, "hub.entry", "Bong bóng");
+
+        /// `hub.hide`: ẩn cả hub để nhìn game.
+        private static void Hide(DebugHubPanel panel) => Registered(panel, "hub.hide", "Ẩn hub");
+
+        /// Row của một lệnh dựng sẵn (OffPage: chỗ của nó là đây), cùng row như ở trang Lệnh nên ghim được. Game gỡ lệnh thì không có row.
+        private static void Registered(DebugHubPanel panel, string path, string label)
         {
-            if (DebugRegistry.Find("hub.scale", 0, out var entry)) CommandsPage.Render(panel, entry, "Cỡ chữ (%)");
+            if (DebugRegistry.Find(path, 0, out var entry)) CommandsPage.Render(panel, entry, label);
         }
 
         /// Một công tắc thay vì trang chọn: chỉ có hai mật độ. Đổi xong panel dựng lại trang này theo mật độ mới.
@@ -30,7 +42,7 @@ namespace Hlight.Debug.Hub
         {
             panel.AddToggle("Mật độ Gọn", DebugHub.Density == DebugHubDensity.Compact,
                 on => DebugHub.Density = on ? DebugHubDensity.Compact : DebugHubDensity.Comfy,
-                "Bật: nhỏ, lệnh và công tắc xếp 2 cột — cho chuột. Tắt: Thoáng, to, 1 cột — cho ngón tay.");
+                "Bật: cho chuột. Tắt: cho ngón tay.");
         }
 
         /// Công tắc cho `hub.results` (Lỗi / Tất cả): bật = lệnh thành công có in gì cũng hiện ở dòng kết quả. Tắt (mặc định) = chỉ lỗi,
@@ -38,14 +50,14 @@ namespace Hlight.Debug.Hub
         private static void Results(DebugHubPanel panel)
         {
             panel.AddToggle("Hiện mọi kết quả", ResultLine.All, on => ResultLine.All = on,
-                "Bật: lệnh chạy được mà có in gì cũng hiện thành dòng nhỏ cạnh bong bóng. Tắt: chỉ hiện lỗi (và lệnh đòi báo kết quả).");
+                "Tắt: chỉ hiện lỗi.");
         }
 
         /// Công tắc "Giữ mở khi chơi" (cũng là nút ở header và `hub.keep`): bật = panel hạ xuống đáy, nền không tối, chạm ra ngoài không đóng.
         private static void Keep(DebugHubPanel panel)
         {
             panel.AddToggle("Giữ mở khi chơi", HubKeepOpen.On, panel.SetKeepOpen,
-                "Bật: panel hạ xuống đáy (~52% màn hình), không nền tối, chạm ra ngoài không đóng — nửa trên vẫn chơi được. × / Esc / ` vẫn đóng.");
+                "Panel ở nửa dưới, nửa trên vẫn chơi được.");
         }
 
         /// Cả bộ ghim vào clipboard, mỗi ghim một dòng — dán sang máy khác bằng mục kế bên.

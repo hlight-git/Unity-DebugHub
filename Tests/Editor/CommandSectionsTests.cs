@@ -40,6 +40,30 @@ namespace Hlight.Debug.Hub.Tests
             return node;
         }
 
+        /// OffPage: không có mục / row ở trang Lệnh (nhóm chỉ có lệnh OffPage thì không có mục), vẫn tìm và Execute được.
+        [Test]
+        public void OffPage_HiddenFromSections_StillSearchableAndRunnable()
+        {
+            var ran = 0;
+            var hidden = DebugHub.Add(null, "secoff.quiet", "d", () => ran++).OffPage();
+            registered.Add(hidden);
+            Add("secmix.shown");
+            var mixedHidden = DebugHub.Add(null, "secmix.hidden", "d", () => { }).OffPage();
+            registered.Add(mixedHidden);
+
+            panel.ShowFromRoot(CommandsPage.Root());
+
+            Assert.IsFalse(panel.SectionIds.Contains("secoff"), "nhóm toàn lệnh OffPage không có mục");
+            Assert.IsTrue(panel.SectionIds.Contains("secmix"));
+            Assert.AreEqual(1, TestPanel.SectionRows(panel, "secmix").Count(r => r.label), "chỉ lệnh không OffPage");
+
+            panel.Query = "quiet";
+            Assert.IsTrue(TestPanel.LabelsOf(panel).Any(l => l.Contains("quiet")), "tìm trong panel vẫn thấy");
+
+            Assert.IsTrue(DebugHub.Execute("secoff.quiet"));
+            Assert.AreEqual(1, ran);
+        }
+
         /// Đã ghim đầu tiên, rồi Gần đây; nhóm có sao ngay sau; còn lại theo luật thứ tự của cây (priority, thư mục theo tên);
         /// node không có nhóm gom một mục Khác.
         [Test]

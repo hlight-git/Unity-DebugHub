@@ -59,35 +59,32 @@ namespace Hlight.Debug.Hub
             DebugHub.AddValue(this, "view.fps", "Ô FPS ở góc trên trái: FPS trung bình và khung chậm nhất (ms) mỗi 0,5 s. Nhớ qua phiên.",
                 () => FpsOverlay.Enabled, v => FpsOverlay.Enabled = v);
 
-            // Enum có setter → row chọn giá trị (trang chọn có sẵn). Getter chỉ chạy khi row được dựng: máy chưa mở hub
-            // không đọc PlayerPrefs/SystemInfo.
-            DebugHub.AddValue(this, "hub.density",
-                "Mật độ: Compact = gọn cho chuột (nhỏ, lưới 2 cột), Comfy = thoáng cho ngón tay. Nhớ qua phiên.",
-                () => DebugHub.Density, v => DebugHub.Density = v);
+            // Cài đặt của hub: OffPage — không chiếm đầu trang Lệnh, chỗ của chúng là `⋯` (HubMenu); bảng lệnh, ghim,
+            // Execute vẫn thấy. Mô tả ngắn vì `⋯` hiện mô tả dưới tên. Mọi cài đặt đều nhớ qua phiên.
+            //
+            // Enum có setter → row chọn giá trị. Getter chỉ chạy khi row được dựng: máy chưa mở hub không đọc PlayerPrefs/SystemInfo.
+            DebugHub.AddValue(this, "hub.density", "Gọn: nhỏ, 2 cột, cho chuột. Thoáng: cho ngón tay.",
+                () => DebugHub.Density, v => DebugHub.Density = v).OffPage();
             // Phần trăm nguyên cho dễ đọc và gõ; HubScale giữ hệ số. Hub tự giữ chữ đọc được, số này để chỉnh thêm.
-            DebugHub.AddValue(this, "hub.scale",
-                "Cỡ chữ của hub, %. Hub tự giữ chữ đọc được theo màn hình; chỉnh thêm khi cửa sổ giả lập / Game view vẫn bé. Nhớ qua phiên.",
-                () => Mathf.RoundToInt(HubScale.User * 100f), v => HubScale.User = v / 100f)
-                .Range(HubScale.MIN_USER * 100f, HubScale.MAX_USER * 100f).Step(HubScale.USER_STEP * 100f);
-            // Getter chỉ chạy khi row được dựng (hub đã mở): máy chưa mở hub không đọc PlayerPrefs của dock.
-            DebugHub.AddValue(this, "hub.pins", "Hiện/ẩn dock ghim cạnh bong bóng (lệnh đã ghim). Nhớ qua phiên.",
-                () => PinDock.Enabled, v => PinDock.Enabled = v);
-            DebugHub.AddValue(this, "hub.keep",
-                "Giữ mở khi chơi: panel hạ xuống đáy (~52% màn hình), không nền tối, chạm ra ngoài không đóng — nửa trên vẫn chơi được. × / Esc / ` vẫn đóng. Nhớ qua phiên.",
-                () => DebugHub.KeepOpen, v => DebugHub.KeepOpen = v);
+            DebugHub.AddValue(this, "hub.scale", "Cỡ chữ của hub, %.",
+                    () => Mathf.RoundToInt(HubScale.User * 100f), v => HubScale.User = v / 100f)
+                .Range(HubScale.MIN_USER * 100f, HubScale.MAX_USER * 100f).Step(HubScale.USER_STEP * 100f).OffPage();
+            DebugHub.AddValue(this, "hub.pins", "Dock ghim cạnh bong bóng.",
+                () => PinDock.Enabled, v => PinDock.Enabled = v).OffPage();
+            DebugHub.AddValue(this, "hub.keep", "Panel ở nửa dưới, nửa trên vẫn chơi được.",
+                () => DebugHub.KeepOpen, v => DebugHub.KeepOpen = v).OffPage();
             // Chọn một chuỗi (Node.Choice) chứ không enum: tên lựa chọn là tiếng Việt có dấu cách.
             DebugRegistry.Register(this, "hub.results", Node.Choice("hub.results", () => ResultLine.Mode, v => ResultLine.Mode = v,
-                () => ResultLine.Options,
-                "Dòng kết quả cạnh bong bóng: Lỗi = chỉ khi lệnh lỗi (mặc định; lệnh .Reports() vẫn hiện), Tất cả = cả lệnh thành công có in gì. Nhớ qua phiên."));
-            DebugHub.Add(this, "hub.hide", "Ẩn hub để nhìn game — gọi lại bằng lắc / gõ 4 góc.", () => { }).HidesHub();
+                () => ResultLine.Options, "Dòng kết quả: chỉ lỗi, hay mọi lệnh có in gì.").OffPage());
+            DebugHub.Add(this, "hub.hide", "Gọi lại bằng lắc hoặc gõ 4 góc.", () => { }).HidesHub().OffPage();
 
             // Root page cũ có toggle "Show entry button" — không qua Visible vì đó có side effect
-            // đóng panel, chỉ set thẳng entry. Bật/tắt cố ý nên nhớ qua phiên.
-            DebugHub.AddValue(this, "hub.entry", "Hiện/ẩn nút bấm mở hub.", () => entry.Activating, value =>
+            // đóng panel, chỉ set thẳng entry.
+            DebugHub.AddValue(this, "hub.entry", "Bong bóng mở hub.", () => entry.Activating, value =>
             {
                 entry.Activating = value;
                 DebugHub.RememberEntry(value);
-            });
+            }).OffPage();
         }
 
         #region Commands

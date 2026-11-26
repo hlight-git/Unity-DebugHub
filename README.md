@@ -81,6 +81,7 @@ DebugHub.AddValue(this, "player.level", "...", get, set).Range(1, 60).Step(1);
 | `.Range(min, max)` | `ValueNode` số: nút −/+, cuộn chuột và kéo ngang kẹp vào `[min, max]`. Không chặn ô gõ tay, không thay setter của game |
 | `.Step(x)` | bước một lần bấm −/+ (mặc định 1 cho số nguyên — làm tròn, tối thiểu 1 — và 0,1 cho số thực) |
 | `.Priority(int)` | thứ tự trên trang Lệnh như `MenuItem`: số nhỏ lên trước (mặc định 0, âm để lên đầu) |
+| `.OffPage()` | không hiện ở trang Lệnh (nhóm chỉ có lệnh `OffPage` thì không có mục); ô tìm, bảng lệnh, ghim, Gần đây, `Execute` vẫn thấy. Cài đặt của hub (`hub.*`) dùng cờ này: chỗ của chúng là `…` (Cỡ chữ, Mật độ Gọn, Hiện mọi kết quả, Giữ mở khi chơi, Dock ghim, Bong bóng, Ẩn hub); `hub.report` / `hub.message` ở tab Công cụ |
 
 Mặc định: `ActionNode` → đóng panel; `ValueNode` → ở lại; node do reflection sinh → ở lại.
 
