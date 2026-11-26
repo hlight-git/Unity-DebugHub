@@ -9,6 +9,12 @@ namespace Hlight.Debug.Hub
         internal DebugHubPanel Panel;
         private bool dragging;
 
+        /// Bị tắt giữa lúc kéo thì không nhận OnEndDrag: quên cú kéo, không thì bấm tay nắm bị bỏ qua tới cú kéo kế tiếp.
+        private void OnDisable() => Forget();
+
+        /// Quên cú kéo dở. Panel gọi lúc đóng (EditMode không gọi OnDisable).
+        internal void Forget() => dragging = false;
+
         public void OnPointerClick(PointerEventData eventData)
         {
             // Một cú kéo cũng kết thúc bằng click nếu thả trên tay nắm: đã kéo thì không tính.

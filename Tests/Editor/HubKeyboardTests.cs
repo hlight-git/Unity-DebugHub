@@ -239,7 +239,7 @@ namespace Hlight.Debug.Hub.Tests
             Assert.IsTrue(panel.IsOpen);
             Press(HubKey.Escape);
             Assert.IsTrue(panel.IsOpen, "gốc tab ở Toàn màn: hạ xuống Nửa màn");
-            Assert.AreEqual(DebugHubSheet.Half, HubSheet.Detent);
+            Assert.IsTrue(panel.SheetHalf);
             Press(HubKey.Escape);
             Assert.IsFalse(panel.IsOpen);
         }

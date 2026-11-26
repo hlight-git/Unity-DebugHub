@@ -283,10 +283,11 @@ namespace Hlight.Debug.Hub
             if (row) row.Tooltip = description;
         }
 
-        /// Gọn: `…` của row chỉ hiện khi rê chuột lên row hoặc row được chọn bằng phím. Gọi sau khi cột của `…` đã chừa chỗ.
+        /// Gọn, có chuột thật: `…` của row chỉ hiện khi rê chuột lên row hoặc row được chọn bằng phím. Gọi sau khi cột của `…` đã
+        /// chừa chỗ. Không rê được (giả lập đổi chuột thành chạm) thì `…` luôn hiện.
         private void HideMoreUntilHover(DebugHubRow row)
         {
-            if (density != DebugHubDensity.Compact) return;
+            if (density != DebugHubDensity.Compact || !HubDensity.HoverAvailable) return;
             row.MoreOnHover = true;
             RefreshMore(row);
         }

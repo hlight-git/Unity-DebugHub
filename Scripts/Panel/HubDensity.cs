@@ -74,6 +74,7 @@ namespace Hlight.Debug.Hub
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         private static void ResetStatics()
         {
+            hover = null;
             loaded = false;
             Changed = null;
         }
@@ -141,6 +142,17 @@ namespace Hlight.Debug.Hub
 #else
             return Input.mousePresent;
 #endif
+        }
+
+        private static bool? hover;
+
+        /// Có con trỏ rê được (chuột thật): `…` chỉ hiện khi rê và tooltip dựa vào nó. Giả lập Android dùng Gọn nhưng đổi chuột
+        /// thành chạm — không rê được, nên `…` luôn hiện. Đọc một lần (máy chưa mở hub không hỏi). Test gán thẳng.
+        internal static bool HoverAvailable
+        {
+            get => hover ??= !Application.isMobilePlatform ||
+                             (MousePresent() && !LooksLikeEmulator(SystemInfo.deviceModel, SystemInfo.graphicsDeviceName));
+            set => hover = value;
         }
 
         /// Hệ số cỡ: canvas tham chiếu của hub chia cho số này.

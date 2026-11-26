@@ -34,8 +34,19 @@ namespace Hlight.Debug.Hub
         /// Nấc mà trang đang hiện được dựng theo; null = chưa dựng. ApplySheet chỉ dựng lại khi khác.
         private bool? builtHalf;
 
-        /// Đang ở Nửa màn (cờ lưu theo máy).
-        internal bool SheetHalf => HubSheet.Half;
+        /// Đang ở Nửa màn: cờ lưu theo máy, hoặc Esc vừa hạ Toàn → Nửa cho lần mở này (không ghi đè lựa chọn đã lưu; đóng là quên).
+        internal bool SheetHalf => loweredByBack || HubSheet.Half;
+
+        /// Esc / Back ở gốc tab đã hạ Toàn màn xuống Nửa màn trong lần mở này.
+        private bool loweredByBack;
+
+        /// Hạ Toàn → Nửa cho lần mở này, không lưu (Esc / Back ở gốc tab).
+        internal void LowerForNow()
+        {
+            if (SheetHalf) return;
+            loweredByBack = true;
+            ApplySheet();
+        }
 
         /// Cạnh đang neo (tính lại mỗi lần xếp chỗ, theo hướng của vùng an toàn).
         internal SheetEdge DockedEdge { get; private set; }
@@ -47,6 +58,7 @@ namespace Hlight.Debug.Hub
         /// <see cref="ApplySheet"/> — lần gọi sau thấy trang đã dựng theo nấc mới thì chỉ xếp lại chỗ.
         internal void SetDetent(DebugHubSheet value)
         {
+            loweredByBack = false;
             HubSheet.Detent = value;
             ApplySheet();
         }
@@ -227,7 +239,10 @@ namespace Hlight.Debug.Hub
                 SheetEdge.Right => -delta.x,
                 _ => delta.x,
             };
-            dragExtent += grow;
+            // Kẹp ngay ở đây (không chỉ lúc vẽ): kéo quá Toàn màn rồi kéo ngược thì ngăn đi theo tay ngay.
+            var area = DockArea();
+            var full = HubSheet.Spans(DockedEdge) ? area.height : area.width;
+            dragExtent = Mathf.Clamp(dragExtent.Value + grow, HANDLE_THICKNESS + 1f, full);
             DockSheet();
         }
 
@@ -253,6 +268,9 @@ namespace Hlight.Debug.Hub
 
         /// Bấm tay nắm: Nửa ↔ Toàn.
         internal void ToggleDetent() => SetDetent(SheetHalf ? DebugHubSheet.Full : DebugHubSheet.Half);
+
+        /// Panel tắt giữa lúc đang kéo (×, Back bằng ngón khác, HidesHub): EventSystem không gửi OnEndDrag cho object đã tắt.
+        private void OnDisable() => dragExtent = null;
 
         #endregion
 

@@ -74,7 +74,7 @@ namespace Hlight.Debug.Hub
                 {
                     "` hoặc F1: mở / đóng panel (hub đang ẩn thì hiện lại).",
                     "Ctrl K / Cmd K, /: bảng lệnh. Alt 1–9: chạy ghim thứ N, panel mở hay đóng.",
-                    "Esc: đóng bảng lệnh, rồi lùi trang (menu …), rồi đóng panel.",
+                    "Esc: đóng bảng lệnh, rồi lùi trang (menu …), rồi hạ một nấc: Toàn màn → Nửa màn → đóng.",
                     "Trong panel: Lên / Xuống chọn dòng (viền xanh ngọc); Enter / Space chạy, bật/tắt, vào ô số, chạy ô tham số, đổi lựa chọn; Trái / Phải bước số (Shift ×10), đổi lựa chọn; P ghim / bỏ ghim; Alt+Lên / Xuống ở Đã ghim đổi chỗ ghim.",
                     "Trong ô số / ô tham số của hub: Lên / Xuống tăng giảm, Enter chốt (ô tham số: chạy), Esc huỷ chữ đang gõ và rời ô (không gán).",
                     "Nửa màn: phím dòng (Lên / Xuống, Enter, Trái / Phải, P) chỉ ăn sau khi bấm vào panel, mở panel bằng phím, hoặc Lên / Xuống lúc chuột nằm trên panel; bấm vào game là trả phím cho game.",

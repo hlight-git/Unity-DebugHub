@@ -119,6 +119,7 @@ namespace Hlight.Debug.Hub
         private void FitWindowToContent()
         {
             fittedCanvasSize = ((RectTransform)transform).rect.size;
+            fittedSafeArea = HubScreen.SafeArea;
             DockSheet();
 
             // Hai lần: pass đầu áp chiều rộng cho row, pass sau mới đo được chiều cao của row mà

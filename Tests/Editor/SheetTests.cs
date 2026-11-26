@@ -246,10 +246,50 @@ namespace Hlight.Debug.Hub.Tests
 
             panel.Back();
             Assert.IsTrue(panel.IsOpen);
-            Assert.AreEqual(DebugHubSheet.Half, HubSheet.Detent);
+            Assert.IsTrue(panel.SheetHalf);
+            AssertSheet(NaturalEdge, true);
+            Assert.AreEqual(DebugHubSheet.Full, HubSheet.Detent, "hạ tạm cho lần mở này, không đổi lựa chọn đã lưu");
 
             panel.Back();
             Assert.IsFalse(panel.IsOpen);
+
+            panel.Show(CommandsPage.Root());
+            Assert.IsFalse(panel.SheetHalf, "mở lại: về nấc đã lưu");
+        }
+
+        /// Panel đóng giữa lúc kéo (không có OnEndDrag): lần mở sau về đúng nấc, bấm tay nắm vẫn đổi nấc.
+        [Test]
+        public void Close_DuringADrag_ForgetsTheDrag()
+        {
+            panel.Show(CommandsPage.Root());
+            var handle = panel.Handle.GetComponent<SheetHandle>();
+            handle.OnBeginDrag(new PointerEventData(null));
+            panel.DragSheet(Inward(panel.DockedEdge) * 300f);
+
+            panel.Close();
+            panel.Show(CommandsPage.Root());
+
+            AssertSheet(NaturalEdge, true);
+            handle.OnPointerClick(new PointerEventData(null));
+            Assert.AreEqual(DebugHubSheet.Full, HubSheet.Detent, "bấm tay nắm không bị nuốt");
+        }
+
+        /// Kéo quá Toàn màn rồi kéo ngược: ngăn đi theo tay ngay (độ sâu bị kẹp lúc kéo).
+        [Test]
+        public void Drag_PastFull_ThenBack_FollowsTheFingerAtOnce()
+        {
+            panel.Show(CommandsPage.Root());
+            var edge = panel.DockedEdge;
+            var area = panel.DockArea();
+            var span = HubSheet.Spans(edge) ? area.height : area.width;
+
+            panel.BeginSheetDrag();
+            panel.DragSheet(Inward(edge) * span * 3f);
+            var full = WindowRect().size;
+            panel.DragSheet(-Inward(edge) * 100f);
+
+            Assert.AreNotEqual(full, WindowRect().size);
+            panel.EndSheetDrag();
         }
 
         /// Nửa màn: lệnh mặc định (đóng panel sau khi chạy) coi như `.Stays()` — panel nằm đó trong lúc chơi. Toàn màn đóng như cũ.

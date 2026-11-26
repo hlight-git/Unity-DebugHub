@@ -68,6 +68,7 @@ namespace Hlight.Debug.Hub
         private string pendingQuery;
         private float searchDue;
         private Vector2 fittedCanvasSize;
+        private Rect fittedSafeArea;
         private string lastBuildError;
         private DebugHubDensity density = DebugHubDensity.Comfy;
 
@@ -189,7 +190,8 @@ namespace Hlight.Debug.Hub
         {
             if (!IsOpen || stack.Count == 0) return;
             TickTimers();
-            if (((RectTransform)transform).rect.size != fittedCanvasSize)
+            // Cỡ canvas hoặc vùng an toàn đổi (xoay máy, kể cả xoay 180° chỉ đổi bên tai thỏ; ẩn/hiện status bar): xếp lại ngăn.
+            if (((RectTransform)transform).rect.size != fittedCanvasSize || HubScreen.SafeArea != fittedSafeArea)
             {
                 // Qua ngưỡng lưới hai cột (xoay máy, đổi cỡ chữ, đổi cỡ Game view): dựng lại trang, giữ stack.
                 if (WideEnoughForGrid() != wideAtBuild)
@@ -342,6 +344,9 @@ namespace Hlight.Debug.Hub
         /// DismissMode.HideHub (ẩn hub để xem game rồi gọi lại tiếp tục làm việc đang làm).
         public void Close()
         {
+            dragExtent = null;
+            loweredByBack = false;
+            if (handle && handle.TryGetComponent<SheetHandle>(out var grip)) grip.Forget();
             if (IsOpen) SavePageState();
             ForgetFocus();
             Clear();

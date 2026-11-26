@@ -89,8 +89,8 @@ namespace Hlight.Debug.Hub
         /// Ngang khi vùng an toàn rộng hơn cao.
         internal static bool IsLandscape(Rect area) => area.width > area.height;
 
-        /// Hướng của màn hình lúc này (cho lệnh và menu, khi chưa có panel để đo vùng an toàn).
-        internal static bool ScreenIsLandscape => Screen.width > Screen.height;
+        /// Hướng của màn hình lúc này (cho lệnh và menu, khi chưa có panel để đo), cùng cách panel tính: theo vùng an toàn.
+        internal static bool ScreenIsLandscape => IsLandscape(HubScreen.SafeArea);
 
         internal static SheetEdge EdgeOf(Rect area)
         {

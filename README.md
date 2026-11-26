@@ -196,7 +196,7 @@ Panel là một **ngăn kéo neo vào một cạnh** của vùng an toàn, rộn
 - **Cạnh**: màn dọc neo **Dưới** (ngón cái với tới, HUD của game ở trên vẫn thấy), màn ngang neo **Phải**. **Đổi phía** (`…` › Đổi phía, lệnh `hub.flip`, bảng lệnh **Đổi phía ngăn kéo**, code `DebugHub.SheetFlipped`): dọc lên **Trên** (khi cần thấy UI ở đáy game), ngang sang **Trái**. Nhớ **riêng cho từng hướng** (PlayerPrefs `DebugHub.SheetFlipPortrait` / `DebugHub.SheetFlipLandscape`): xoay máy là về đúng cạnh đã chọn cho hướng đó. Không có cạnh bên ở màn dọc (nửa bề ngang điện thoại không đủ một row) và không có Trên / Dưới ở màn ngang (nửa chiều cao chỉ vài row).
 - **Tay nắm**: dải ở phía game của ngăn (cùng nền, có viên ở giữa). **Kéo** để đổi nấc: thả về nấc gần nhất; kéo về sát cạnh (nông hơn 60% Nửa màn) là đóng. **Bấm** để đổi Nửa ↔ Toàn. Nút cửa sổ-nửa-dưới ở header cạnh `…` (gốc tab, sáng ngọc khi Nửa màn) cũng đổi Nửa ↔ Toàn.
 - Nấc khác: `…` › **Nửa màn** (công tắc), lệnh `hub.half` (bool), bảng lệnh **Nửa màn** / **Toàn màn** (mở panel ở tab Lệnh nếu đang đóng), code `DebugHub.Sheet = DebugHubSheet.Full`. Lưu PlayerPrefs `DebugHub.Sheet` (`Half` / `Full`); đổi nấc lúc panel mở thì dựng lại trang đang xem (giữ stack, vị trí cuộn), chỉ đổi phía thì xếp lại chỗ.
-- `Esc` ở gốc tab (không tìm): Toàn → Nửa → đóng. `×`, `` ` `` / `F1` đóng ngay.
+- `Esc` ở gốc tab (không tìm): Toàn → Nửa → đóng. Hạ Toàn → Nửa bằng `Esc` chỉ cho lần mở này (không ghi `DebugHub.Sheet`). `×`, `` ` `` / `F1` đóng ngay.
 - Cỡ ngăn không co theo nội dung: đổi trang không làm panel nhảy.
 - **Phím dòng ở Nửa màn chờ người dùng**: panel nằm đó trong lúc chơi, game có thể dùng chính `↑` `↓` `←` `→` `Enter` `Space` `P`. Nên phím dòng (xem **Bàn phím**: `↑/↓`, `Enter/Space`, `←/→`, `P`, `Alt+↑/↓`) chỉ ăn khi bàn phím **thuộc panel** (`DebugHubPanel.Engaged`): mở panel bằng phím (`` ` `` / `F1`, `Enter` ở bảng lệnh), mở bảng lệnh bằng phím lúc panel mở, bấm / chạm **trong window**, hoặc `↑/↓` lúc con trỏ nằm trên window. Bấm / chạm **ra ngoài window** (vào game) hoặc đóng panel là trả bàn phím cho game. Phím toàn cục (`` ` ``, `F1`, `Ctrl/Cmd+K`, `/`, `Alt+1–9`, `Esc`) và phím trong ô nhập của hub không đổi.
 - Dock ghim ẩn khi panel mở. Dòng kết quả đứng **trên mép** ngăn Nửa màn neo Dưới; bảng lệnh vẫn là lớp phủ ở đỉnh màn hình.
@@ -318,7 +318,7 @@ Chỉ khi máy **đã mở khoá**: `HubKeyboard` tạo lúc mở khoá, `DebugH
 | `` ` `` / `F1` | mọi lúc | mở / đóng panel; hub đang ẩn (`hub.hide`, kéo vào X) thì hiện lại (nhớ qua phiên) |
 | `Ctrl+K` / `Cmd+K`, `/` | mọi lúc | bảng lệnh (Ctrl/Cmd+K lần nữa: đóng) |
 | `Alt+1–9` | panel mở hay đóng | chạy ghim N (`DebugHub.RunPin`) như bấm chip của dock |
-| `Esc` | | đóng bảng lệnh → lùi trang (menu `⋯`, menu ghim, trang sâu hơn) / đóng ô tìm → đóng panel |
+| `Esc` | | đóng bảng lệnh → lùi trang (menu `⋯`, menu ghim, trang sâu hơn) / đóng ô tìm → hạ nấc: Toàn → Nửa (chỉ lần mở này, không đổi nấc đã lưu) → đóng panel |
 | `↑` `↓` | panel mở | chọn dòng kế / trước trong các dòng bấm được (cả tiêu đề mục), cuộn cho dòng vào khung; giữ để lặp |
 | `Enter` / `Space` | dòng chọn | chạy (`.Confirms()`: hai lần), bật/tắt công tắc, vào ô số, chạy ô tham số (▶), lựa chọn kế của nút chọn, mở trang / thu gọn mục |
 | `←` `→` | dòng chọn | số: bước (Shift ×10); nút chọn: sang trái / phải (kẹp hai đầu); công tắc: tắt / bật |

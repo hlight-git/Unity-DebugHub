@@ -363,7 +363,7 @@ namespace Hlight.Debug.Hub
             }
             if (!SheetHalf)
             {
-                SetDetent(DebugHubSheet.Half);
+                LowerForNow();
                 return;
             }
             Close();
