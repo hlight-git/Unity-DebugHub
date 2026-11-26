@@ -8,7 +8,8 @@ namespace Hlight.Debug.Hub
 {
     /// Panel duy nhất của debug hub. Nội dung do page dựng ra qua các hàm Add*; điều hướng bằng stack.
     /// Đáy stack là gốc một tab (Lệnh / Log / Công cụ): header hiện ba tab; đổi tab = thay đáy stack. Mở sâu hơn thì
-    /// header là ‹ + tiêu đề; ‹ lùi từng bước; bấm ra vùng tối bên ngoài hoặc × đóng panel (stack giữ nguyên).
+    /// header là ‹ + tiêu đề; ‹ lùi từng bước; × đóng panel (stack giữ nguyên). Window là một ngăn kéo neo cạnh màn hình
+    /// (DebugHubPanel.Sheet).
     ///
     /// Ngôn ngữ hình ảnh: row tối + chevron = đi sang page khác, row tối + tên accent = chạy ngay,
     /// row nền accent = hành động chính của page (một cái mỗi page), row tối + switch = bật/tắt.
@@ -25,9 +26,6 @@ namespace Hlight.Debug.Hub
         [SerializeField] private ScrollRect scrollRect;
         [SerializeField] private RectTransform content;
         [SerializeField] private RectTransform window;
-        [Tooltip("Phần chiều cao màn hình tối đa mà panel được chiếm; quá thì scroll.")]
-        [SerializeField, Range(0.5f, 1f)] private float maxScreenHeight = 0.85f;
-        [SerializeField, Min(320f)] private float maxWindowWidth = 1080f;
         [Tooltip("Dòng kết quả nổi cạnh bong bóng (giữa đáy khi bong bóng ẩn). Nằm ngoài panel nên vẫn thấy sau khi panel đóng.")]
         [SerializeField] private DebugHubToast toast;
 
@@ -81,9 +79,6 @@ namespace Hlight.Debug.Hub
 
         public bool IsOpen => gameObject.activeSelf;
 
-        /// Mật độ của panel. Mặc định Thoáng = đúng hình của prefab, nên panel dựng riêng (test) không đổi gì; DebugHub gán
-        /// giá trị thật (<see cref="HubDensity"/>) lúc hub hiện và mỗi lần nó đổi. Đổi lúc panel mở thì dựng lại trang đang
-        /// xem, giữ nguyên stack, từ khoá và vị trí cuộn. Cỡ chữ/dòng không đổi ở đây: DebugHub đổi CanvasScaler.
         /// Hệ số cỡ mà DebugHub đang áp cho CanvasScaler (HubScale.Effective). Chưa gán (panel dựng riêng, test) thì theo mật độ.
         /// Hằng tính theo pixel thật (bề rộng tối đa của window, bảng lệnh) chia cho số này.
         internal float UiScale
@@ -94,6 +89,9 @@ namespace Hlight.Debug.Hub
 
         private float uiScale;
 
+        /// Mật độ của panel. Mặc định Thoáng = đúng hình của prefab, nên panel dựng riêng (test) không đổi gì; DebugHub gán
+        /// giá trị thật (<see cref="HubDensity"/>) lúc hub hiện và mỗi lần nó đổi. Đổi lúc panel mở thì dựng lại trang đang
+        /// xem, giữ nguyên stack, từ khoá và vị trí cuộn. Cỡ chữ/dòng không đổi ở đây: DebugHub đổi CanvasScaler.
         internal DebugHubDensity Density
         {
             get => density;
@@ -416,11 +414,11 @@ namespace Hlight.Debug.Hub
             FitWindowToContent();
             UpdateRailHighlight(true);
             ReapplyFocus();
-            builtKeep = KeepActive;
+            builtHalf = SheetHalf;
             Builds++;
         }
 
-        /// Số lần dựng trang (test đếm: đổi giữ mở chỉ dựng lại một lần).
+        /// Số lần dựng trang (test đếm: đổi nấc chỉ dựng lại một lần).
         internal int Builds { get; private set; }
 
     }

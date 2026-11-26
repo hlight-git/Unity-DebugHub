@@ -7,7 +7,7 @@ namespace Hlight.Debug.Hub
     internal static class HubMenu
     {
         /// Mục của hub, theo thứ tự hiện. Thêm mục = thêm một hàm dựng row vào đây.
-        private static readonly Action<DebugHubPanel>[] Items = { Scale, Density, Results, Keep, Dock, Entry, Hide, CopyPins, PastePins, Help };
+        private static readonly Action<DebugHubPanel>[] Items = { Scale, Density, Results, Half, Flip, Dock, Entry, Hide, CopyPins, PastePins, Help };
 
         internal static DebugPage Page(DebugPage context, bool hubItems)
         {
@@ -53,12 +53,16 @@ namespace Hlight.Debug.Hub
                 "Tắt: chỉ hiện lỗi.");
         }
 
-        /// Công tắc "Giữ mở khi chơi" (cũng là nút ở header và `hub.keep`): bật = panel hạ xuống đáy, nền không tối, chạm ra ngoài không đóng.
-        private static void Keep(DebugHubPanel panel)
+        /// Công tắc nấc của ngăn kéo (cũng là nút ở header, bấm tay nắm, `hub.half`): bật = Nửa màn, tắt = Toàn màn.
+        private static void Half(DebugHubPanel panel)
         {
-            panel.AddToggle("Giữ mở khi chơi", HubKeepOpen.On, panel.SetKeepOpen,
-                "Panel ở nửa dưới, nửa trên vẫn chơi được.");
+            panel.AddToggle("Nửa màn", HubSheet.Half,
+                on => panel.SetDetent(on ? DebugHubSheet.Half : DebugHubSheet.Full),
+                "Vẫn chơi được. Tắt: toàn màn.");
         }
+
+        /// `hub.flip`: phía phụ của hướng màn hình đang dùng.
+        private static void Flip(DebugHubPanel panel) => Registered(panel, "hub.flip", "Đổi phía");
 
         /// Cả bộ ghim vào clipboard, mỗi ghim một dòng — dán sang máy khác bằng mục kế bên.
         private static void CopyPins(DebugHubPanel panel) =>

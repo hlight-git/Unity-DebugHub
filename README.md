@@ -81,7 +81,7 @@ DebugHub.AddValue(this, "player.level", "...", get, set).Range(1, 60).Step(1);
 | `.Range(min, max)` | `ValueNode` số: nút −/+, cuộn chuột và kéo ngang kẹp vào `[min, max]`. Không chặn ô gõ tay, không thay setter của game |
 | `.Step(x)` | bước một lần bấm −/+ (mặc định 1 cho số nguyên — làm tròn, tối thiểu 1 — và 0,1 cho số thực) |
 | `.Priority(int)` | thứ tự trên trang Lệnh như `MenuItem`: số nhỏ lên trước (mặc định 0, âm để lên đầu) |
-| `.OffPage()` | không hiện ở trang Lệnh (nhóm chỉ có lệnh `OffPage` thì không có mục); ô tìm, bảng lệnh, ghim, Gần đây, `Execute` vẫn thấy. Cài đặt của hub (`hub.*`) dùng cờ này: chỗ của chúng là `…` (Cỡ chữ, Mật độ Gọn, Hiện mọi kết quả, Giữ mở khi chơi, Dock ghim, Bong bóng, Ẩn hub); `hub.report` / `hub.message` ở tab Công cụ |
+| `.OffPage()` | không hiện ở trang Lệnh (nhóm chỉ có lệnh `OffPage` thì không có mục); ô tìm, bảng lệnh, ghim, Gần đây, `Execute` vẫn thấy. Cài đặt của hub (`hub.*`) dùng cờ này: chỗ của chúng là `…` (Cỡ chữ, Mật độ Gọn, Hiện mọi kết quả, Nửa màn, Đổi phía, Dock ghim, Bong bóng, Ẩn hub); `hub.report` / `hub.message` ở tab Công cụ |
 
 Mặc định: `ActionNode` → đóng panel; `ValueNode` → ở lại; node do reflection sinh → ở lại.
 
@@ -142,25 +142,34 @@ DebugHub.Visible = true;    // hiện entry lại (chỉ ăn khi đã mở khoá
 
 ## Panel
 
-Một panel duy nhất điều hướng theo stack. Bấm nền ngoài (trừ khi **Giữ mở khi chơi**) hoặc `×` = đóng (giữ stack, mở lại về đúng trang); `‹` = lùi một tầng.
+Một panel duy nhất điều hướng theo stack, dạng ngăn kéo neo cạnh (xem **Ngăn kéo**). `×` = đóng (giữ stack, mở lại về đúng trang và đúng nấc); `‹` = lùi một tầng.
 
 - Entry bubble (như chat head Messenger): thả tay là bubble trôi theo đà rồi dính mép trái/phải gần điểm dừng — điểm dừng = chỗ nhấc tay + vận tốc × `momentum` (mặc định 0.18s, chỉnh ở Inspector). Thả nhẹ về mép gần, hất mạnh sang mép kia; dừng tay rồi mới nhấc thì không trôi. Kéo vào nút X ở đáy là bị hút vào, thả ra để ẩn hub. Bấm bubble mở panel (tab Lệnh, hoặc trang đang xem lúc đóng).
 - Header ở gốc: ba tab **Lệnh / Log / Công cụ**, rồi `…` và `×`. Đổi tab = thay gốc stack; tab Lệnh nhớ chỗ đang cuộn. Mở sâu hơn gốc (trang thư mục, nhập tham số, member…) thì header là `‹` + tiêu đề như cũ, kính lúp khi trang tìm được. Tiêu đề tự co tới 80% cỡ chữ khi hẹp chỗ.
 - Tab **Log**: trang log (xem **Trang Log**), trên tab là số lỗi + cảnh báo Unity chưa xem.
 - Tab **Công cụ**: Objects, Duyệt (xem **Advanced**), Báo lỗi / Gửi message (khi có kênh, xem **Báo lỗi và message**), Trợ giúp.
-- `…` ở gốc tab: thao tác của trang đang xem (Log: Copy tất cả, Gửi qua message, Xoá), rồi mục của hub, theo thứ tự: công tắc **Mật độ Gọn**, **Hiện mọi kết quả**, **Giữ mở khi chơi**, **Copy bộ ghim (N)**, **Dán bộ ghim**, Trợ giúp. Trang sâu hơn chỉ có `…` khi trang có thao tác riêng. Thêm mục: thêm một hàm vào `HubMenu.Items`.
+- `…` ở gốc tab: thao tác của trang đang xem (Log: Copy tất cả, Gửi qua message, Xoá), rồi mục của hub, theo thứ tự: **Cỡ chữ (%)**, công tắc **Mật độ Gọn**, **Hiện mọi kết quả**, **Nửa màn**, **Đổi phía**, **Dock ghim**, **Bong bóng**, **Ẩn hub**, **Copy bộ ghim (N)**, **Dán bộ ghim**, Trợ giúp. Trang sâu hơn chỉ có `…` khi trang có thao tác riêng. Thêm mục: thêm một hàm vào `HubMenu.Items`.
 - Trợ giúp: ghi chú của game (`DebugHub.Notes.Add(...)`, chỉ hiện khi có), hai trang tra **Tất cả lệnh** (cùng thứ tự cây lệnh, kèm kiểu tham số và mô tả; không gọi getter) và **Cú pháp address** (bấm một dòng là copy ví dụ), rồi cách mở / ẩn hub, cách đọc một dòng, tab và header, bảng lệnh, bàn phím. Cách mở hub đọc từ chính các trigger đang gắn: trigger tự viết override `Hint` để có dòng của mình (null = không nhắc).
 - Giá trị hiển thị là dữ liệu của game nên được bọc `<noparse>`; description do code viết thì vẫn dùng rich text của TMP (`<size=80%>`…).
 
-### Giữ mở khi chơi
+### Ngăn kéo
 
-Chỉnh lệnh mà vẫn chơi được. Bật: panel **hạ xuống đáy vùng an toàn, cao 52%** vùng đó (Thoáng và Gọn; cố định, không co theo nội dung nên không nhảy khi đổi trang), **bỏ nền tối** và **chạm ra ngoài window xuyên xuống game, không đóng panel**. `×` và `` ` `` / `F1` vẫn đóng; `Esc` như khi không giữ mở: đóng bảng lệnh → lùi trang / đóng ô tìm → tới gốc tab mới đóng panel. Tắt: như cũ (giữa màn hình, nền tối, bấm nền đóng).
+Panel là một **ngăn kéo neo vào một cạnh** của vùng an toàn, rộng hết cạnh đó, sâu theo nấc. Không còn popup giữa màn hình và nền tối.
 
-- Bật / tắt: nút cửa sổ-nửa-dưới ở header cạnh `…` (chỉ ở gốc tab; sáng ngọc khi bật), `…` › **Giữ mở khi chơi**, lệnh `hub.keep` (bool), bảng lệnh **Giữ mở khi chơi** (mở panel ở tab Lệnh nếu đang đóng), code `DebugHub.KeepOpen`. Lưu PlayerPrefs `DebugHub.KeepOpen` (1 / 0), mặc định tắt; đổi lúc panel mở thì dựng lại trang đang xem, giữ stack và vị trí cuộn.
-- Lệnh chạy xong **không đóng panel**: `DismissMode.ClosePanel` (mặc định của `DebugHub.Add`) coi như `.Stays()` (`CommandsPage.RunNow`, node reflection ở trang member). `.HidesHub()` vẫn ẩn hub.
-- **Phím dòng chờ người dùng**: panel nằm đó trong lúc chơi, game có thể dùng chính `↑` `↓` `←` `→` `Enter` `Space` `P`. Nên phím dòng (xem **Bàn phím**: `↑/↓`, `Enter/Space`, `←/→`, `P`, `Alt+↑/↓`) chỉ ăn khi bàn phím **thuộc panel** (`DebugHubPanel.Engaged`): mở panel bằng phím (`` ` `` / `F1`, `Enter` ở bảng lệnh), mở bảng lệnh bằng phím lúc panel mở, bấm / chạm **trong window**, hoặc `↑/↓` lúc con trỏ nằm trên window (cú đó vừa nhận bàn phím vừa chọn dòng). Bấm / chạm **ra ngoài window** (vào game) hoặc đóng panel là trả bàn phím cho game (viền chọn tắt). Phím toàn cục (`` ` ``, `F1`, `Ctrl/Cmd+K`, `/`, `Alt+1–9`, `Esc`) và phím trong ô nhập của hub không đổi. Không giữ mở thì như cũ: panel che game, phím dòng ăn ngay.
-- Dock ghim vẫn ẩn khi panel mở (không đổi). Dòng kết quả đứng **trên đỉnh window** (không nằm dưới nó); bảng lệnh vẫn là lớp phủ ở đỉnh màn hình, có nền tối riêng.
-- Chưa mở khoá: không đọc `DebugHub.KeepOpen`, không dựng gì thêm.
+| Nấc | Khi nào | Luật |
+|---|---|---|
+| **Dock** | panel đóng: bong bóng + dock ghim cạnh nó (xem **Ghim**) | chạm game bình thường |
+| **Nửa màn** (mặc định) | vừa chỉnh vừa chơi | dọc: 52% chiều cao; ngang: 46% bề ngang (không hẹp hơn 1000 đơn vị canvas). Chạm ra ngoài xuyên xuống game, **lệnh chạy xong không đóng panel**, phím dòng chờ người dùng (dưới đây) |
+| **Toàn màn** | duyệt nhiều lệnh, đọc log | hết vùng an toàn; lệnh `DismissMode.ClosePanel` đóng panel như mặc định; phím dòng ăn ngay |
+
+- **Cạnh**: màn dọc neo **Dưới** (ngón cái với tới, HUD của game ở trên vẫn thấy), màn ngang neo **Phải**. **Đổi phía** (`…` › Đổi phía, lệnh `hub.flip`, bảng lệnh **Đổi phía ngăn kéo**, code `DebugHub.SheetFlipped`): dọc lên **Trên** (khi cần thấy UI ở đáy game), ngang sang **Trái**. Nhớ **riêng cho từng hướng** (PlayerPrefs `DebugHub.SheetFlipPortrait` / `DebugHub.SheetFlipLandscape`): xoay máy là về đúng cạnh đã chọn cho hướng đó. Không có cạnh bên ở màn dọc (nửa bề ngang điện thoại không đủ một row) và không có Trên / Dưới ở màn ngang (nửa chiều cao chỉ vài row).
+- **Tay nắm**: dải ở phía game của ngăn (cùng nền, có viên ở giữa). **Kéo** để đổi nấc: thả về nấc gần nhất; kéo về sát cạnh (nông hơn 60% Nửa màn) là đóng. **Bấm** để đổi Nửa ↔ Toàn. Nút cửa sổ-nửa-dưới ở header cạnh `…` (gốc tab, sáng ngọc khi Nửa màn) cũng đổi Nửa ↔ Toàn.
+- Nấc khác: `…` › **Nửa màn** (công tắc), lệnh `hub.half` (bool), bảng lệnh **Nửa màn** / **Toàn màn** (mở panel ở tab Lệnh nếu đang đóng), code `DebugHub.Sheet = DebugHubSheet.Full`. Lưu PlayerPrefs `DebugHub.Sheet` (`Half` / `Full`); đổi nấc lúc panel mở thì dựng lại trang đang xem (giữ stack, vị trí cuộn), chỉ đổi phía thì xếp lại chỗ.
+- `Esc` ở gốc tab (không tìm): Toàn → Nửa → đóng. `×`, `` ` `` / `F1` đóng ngay.
+- Cỡ ngăn không co theo nội dung: đổi trang không làm panel nhảy.
+- **Phím dòng ở Nửa màn chờ người dùng**: panel nằm đó trong lúc chơi, game có thể dùng chính `↑` `↓` `←` `→` `Enter` `Space` `P`. Nên phím dòng (xem **Bàn phím**: `↑/↓`, `Enter/Space`, `←/→`, `P`, `Alt+↑/↓`) chỉ ăn khi bàn phím **thuộc panel** (`DebugHubPanel.Engaged`): mở panel bằng phím (`` ` `` / `F1`, `Enter` ở bảng lệnh), mở bảng lệnh bằng phím lúc panel mở, bấm / chạm **trong window**, hoặc `↑/↓` lúc con trỏ nằm trên window. Bấm / chạm **ra ngoài window** (vào game) hoặc đóng panel là trả bàn phím cho game. Phím toàn cục (`` ` ``, `F1`, `Ctrl/Cmd+K`, `/`, `Alt+1–9`, `Esc`) và phím trong ô nhập của hub không đổi.
+- Dock ghim ẩn khi panel mở. Dòng kết quả đứng **trên mép** ngăn Nửa màn neo Dưới; bảng lệnh vẫn là lớp phủ ở đỉnh màn hình.
+- Chưa mở khoá: không đọc gì của ngăn kéo.
 
 ### Trang Lệnh
 
@@ -244,7 +253,7 @@ Gõ tên, gõ luôn tham số, Enter. Hộp nổi gần đỉnh màn hình, trê
   - giá trị ghi được: một đối số — số (`coin 50000`, `1,5` = `1.5`), bool `on/off/bật/tắt/1/0/true/false/yes/no` (`fps off`), enum / `Node.Choice` theo chữ đầu, khớp đủ được ưu tiên (`quality lo` → `Low`), chuỗi;
   - không nhận: object Unity, list (tìm theo tên trong scene ở mỗi phím gõ thì đắt), giá trị chỉ đọc.
 - Tối đa 30 dòng, thấy 9, còn lại cuộn. Dòng: tên (+ đối số đậm, giá trị là `= v`), nhóm mờ, `– đã ghim`; bên phải: tham số còn thiếu `‹level›`, giá trị hiện tại, hoặc `đang dùng` của lệnh hub.
-- **Lệnh của hub** (điểm −1): Mở Log, Mở Công cụ, Mật độ Gọn (chuột) / Thoáng (chạm), Dòng kết quả: chỉ lỗi / tất cả, Giữ mở khi chơi (bật / tắt, mở panel nếu đang đóng), Copy bộ ghim (`Pins.Export()` vào clipboard), Dán bộ ghim (`Pins.Import`, thêm vào cuối), Trợ giúp. Mở Log / Công cụ / Trợ giúp mở panel nếu đang đóng.
+- **Lệnh của hub** (điểm −1): Mở Log, Mở Công cụ, Mật độ Gọn (chuột) / Thoáng (chạm), Chữ to hơn / nhỏ hơn, Dòng kết quả: chỉ lỗi / tất cả, Nửa màn / Toàn màn (mở panel nếu đang đóng), Đổi phía ngăn kéo, Copy bộ ghim (`Pins.Export()` vào clipboard), Dán bộ ghim (`Pins.Import`, thêm vào cuối), Trợ giúp. Mở Log / Công cụ / Trợ giúp mở panel nếu đang đóng.
 
 | Phím | Dòng đang chọn | Làm gì |
 |---|---|---|
@@ -287,7 +296,7 @@ Chỉ khi máy **đã mở khoá**: `HubKeyboard` tạo lúc mở khoá, `DebugH
 
 - Dòng chọn có **viền xanh ngọc** (cả hai mật độ), cùng tồn tại với hover của Gọn. Chưa bấm phím thì không có viền; đóng panel là quên. Trang dựng lại (bật/tắt, ghim, Live) vẫn giữ đúng dòng (theo path + đối số, không theo object của pool).
 - Đang gõ ở **ô nhập của game** (uGUI `InputField`, `TMP_InputField`, hoặc ô chữ sửa được của UI Toolkit đang giữ focus trong một `UIDocument` — khi project có module UI Toolkit, define `DEBUG_HUB_UITK` tự bật qua `versionDefines`): hub bỏ qua mọi phím (kể cả `Esc`). Ở ô nhập của hub: chỉ `Esc`, `Enter`, mũi tên như bảng trên.
-- **Giữ mở khi chơi**: phím dòng (`↑/↓`, `Enter/Space`, `←/→`, `P`, `Alt+↑/↓`) chỉ ăn khi bàn phím thuộc panel — xem **Panel › Giữ mở khi chơi**.
+- **Nửa màn**: phím dòng (`↑/↓`, `Enter/Space`, `←/→`, `P`, `Alt+↑/↓`) chỉ ăn khi bàn phím thuộc panel — xem **Panel › Ngăn kéo**. `Esc` ở gốc tab hạ một nấc (Toàn → Nửa → đóng).
 - Nút của hub đang giữ selection của EventSystem (vừa bấm chuột) thì được nhả khi bấm `Enter` / mũi tên: phím không bấm hộ nút đó.
 - Gợi ý phím chỉ ở Gọn: `Ctrl K` trên ô tìm, chân bảng lệnh; số 1–9 trên ghim (Đã ghim, dock).
 

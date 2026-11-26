@@ -53,7 +53,7 @@ namespace Hlight.Debug.Hub
         /// Bong bóng để dòng bám theo (hỏi mỗi lần hiện). null / bong bóng ẩn = vị trí cũ ở giữa đáy.
         internal void SetBubble(Func<RectTransform> source) => bubble = source;
 
-        /// Mép dưới tối thiểu của dòng (toạ độ local của cha), hỏi mỗi lần hiện: window giữ mở đáy màn hình thì dòng đứng trên nó.
+        /// Mép dưới tối thiểu của dòng (toạ độ local của cha), hỏi mỗi lần hiện: ngăn kéo Nửa màn neo đáy thì dòng đứng trên nó.
         /// Hàm trả null = không có giới hạn.
         internal void SetFloor(Func<RectTransform, float?> source) => floor = source;
 

@@ -71,8 +71,11 @@ namespace Hlight.Debug.Hub
                 .Range(HubScale.MIN_USER * 100f, HubScale.MAX_USER * 100f).Step(HubScale.USER_STEP * 100f).OffPage();
             DebugHub.AddValue(this, "hub.pins", "Dock ghim cạnh bong bóng.",
                 () => PinDock.Enabled, v => PinDock.Enabled = v).OffPage();
-            DebugHub.AddValue(this, "hub.keep", "Panel ở nửa dưới, nửa trên vẫn chơi được.",
-                () => DebugHub.KeepOpen, v => DebugHub.KeepOpen = v).OffPage();
+            DebugHub.AddValue(this, "hub.half", "Bật: nửa màn, vẫn chơi được. Tắt: toàn màn.",
+                () => DebugHub.Sheet == DebugHubSheet.Half,
+                v => DebugHub.Sheet = v ? DebugHubSheet.Half : DebugHubSheet.Full).OffPage();
+            DebugHub.AddValue(this, "hub.flip", "Màn dọc: neo trên thay vì dưới. Màn ngang: trái thay vì phải.",
+                () => DebugHub.SheetFlipped, v => DebugHub.SheetFlipped = v).OffPage();
             // Chọn một chuỗi (Node.Choice) chứ không enum: tên lựa chọn là tiếng Việt có dấu cách.
             DebugRegistry.Register(this, "hub.results", Node.Choice("hub.results", () => ResultLine.Mode, v => ResultLine.Mode = v,
                 () => ResultLine.Options, "Dòng kết quả: chỉ lỗi, hay mọi lệnh có in gì.").OffPage());

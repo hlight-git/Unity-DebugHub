@@ -55,7 +55,7 @@ namespace Hlight.Debug.Hub
         /// Cmd trên máy Apple (Windows key nơi khác).
         bool Command { get; }
 
-        /// Nút trái chuột / ngón tay vừa nhấn frame này. Giữ mở: bấm trong window là làm việc với panel, ngoài window là chơi game.
+        /// Nút trái chuột / ngón tay vừa nhấn frame này. Nửa màn: bấm trong window là làm việc với panel, ngoài window là chơi game.
         bool PointerPressed { get; }
 
         /// Vị trí con trỏ / ngón tay, toạ độ màn hình; null khi không có thiết bị trỏ.
@@ -163,7 +163,7 @@ namespace Hlight.Debug.Hub
     /// gán gì); ô số: ↑/↓ bước, Enter chốt; ô đối số: ↑/↓ bước (tham số số), Enter chạy. Bảng lệnh mở thì nó nhận ↑/↓/Enter/Tab/Esc;
     /// chữ do ô nhập của nó tự nhận.
     ///
-    /// Giữ mở: phím dòng chỉ ăn khi bàn phím thuộc panel (<see cref="DebugHubPanel.Engaged"/>), không thì để cho game.
+    /// Nửa màn: phím dòng chỉ ăn khi bàn phím thuộc panel (<see cref="DebugHubPanel.Engaged"/>), không thì để cho game.
     internal sealed class HubKeyboard
     {
         /// Giữ ↑/↓/←/→ chừng này giây thì bắt đầu lặp, mỗi lần cách <see cref="REPEAT_INTERVAL"/>.
@@ -247,9 +247,9 @@ namespace Hlight.Debug.Hub
         {
             if (!Unlocked()) return;
             var keys = Keys;
-            // Giữ mở: bấm / chạm quyết định bàn phím thuộc ai — trong window là panel, ngoài (vào game) là game. Bảng lệnh mở thì
+            // Nửa màn: bấm / chạm quyết định bàn phím thuộc ai — trong window là panel, ngoài (vào game) là game. Bảng lệnh mở thì
             // cú bấm thuộc bảng lệnh, không tính.
-            if (panel.IsOpen && panel.KeepActive && !panel.PaletteOpen && keys.PointerPressed)
+            if (panel.IsOpen && panel.SheetHalf && !panel.PaletteOpen && keys.PointerPressed)
             {
                 if (OverWindow(keys.PointerPosition)) panel.Engage();
                 else panel.Disengage();
@@ -313,7 +313,7 @@ namespace Hlight.Debug.Hub
             if (!panel.IsOpen || command) return;
             if (!panel.RowKeysActive)
             {
-                // Giữ mở, bàn phím đang của game: chỉ ↑/↓ lúc con trỏ nằm trên window là cố ý dùng panel.
+                // Nửa màn, bàn phím đang của game: chỉ ↑/↓ lúc con trỏ nằm trên window là cố ý dùng panel.
                 if (!(keys.Pressed(HubKey.Up) || keys.Pressed(HubKey.Down)) || !OverWindow(keys.PointerPosition)) return;
                 panel.Engage();
             }

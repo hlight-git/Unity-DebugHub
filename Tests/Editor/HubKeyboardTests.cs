@@ -222,7 +222,7 @@ namespace Hlight.Debug.Hub.Tests
 
         /// Esc: đóng bảng lệnh → lùi trang (menu `⋯`) → đóng panel.
         [Test]
-        public void Escape_ClosesPaletteThenPageThenPanel()
+        public void Escape_ClosesPaletteThenPage_ThenLowersTheSheet_ThenCloses()
         {
             panel.ShowFromRoot(CommandsPage.Root());
             panel.OpenMenu();
@@ -235,6 +235,9 @@ namespace Hlight.Debug.Hub.Tests
             Press(HubKey.Escape);
             Assert.AreEqual(1, panel.StackDepth);
             Assert.IsTrue(panel.IsOpen);
+            Press(HubKey.Escape);
+            Assert.IsTrue(panel.IsOpen, "gốc tab ở Toàn màn: hạ xuống Nửa màn");
+            Assert.AreEqual(DebugHubSheet.Half, HubSheet.Detent);
             Press(HubKey.Escape);
             Assert.IsFalse(panel.IsOpen);
         }
@@ -547,7 +550,7 @@ namespace Hlight.Debug.Hub.Tests
         {
             var runs = 0;
             Track(DebugHub.Add(null, "kb.alpha", "d", () => runs++).Stays());
-            HubKeepOpen.On = true;
+            HubSheet.Assume(DebugHubSheet.Half);
             panel.ShowFromRoot(CommandsPage.Root());
 
             Press(HubKey.Down);

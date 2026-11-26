@@ -144,12 +144,12 @@ namespace Hlight.Debug.Hub.Tests
             var window = (RectTransform)TestPanel.Field(panel, "window");
             Assert.IsFalse(footer.IsChildOf(TestPanel.ScrollOf(panel).content), "footer nằm trong vùng cuộn");
             var anchored = footer.anchoredPosition;
-            Assert.AreEqual(panel.MaxWindowHeight, window.sizeDelta.y, 0.01f);
+            Assert.AreEqual(panel.PlannedWindowSize().y, window.sizeDelta.y, 0.01f);
 
             Bar().transform.Find("Next").GetComponent<Button>().onClick.Invoke();
             Assert.IsTrue(TestPanel.LabelsOf(panel).Any(l => l.Contains("short")));
             Assert.AreEqual(anchored, ((RectTransform)Bar().transform).anchoredPosition);
-            Assert.AreEqual(panel.MaxWindowHeight, window.sizeDelta.y, 0.01f);
+            Assert.AreEqual(panel.PlannedWindowSize().y, window.sizeDelta.y, 0.01f);
         }
 
         /// Log native: dòng tiếp theo là chữ thường, hiện nguyên văn — qua bộ đọc frame C# thì `v12.3.0` thành `3.0`.

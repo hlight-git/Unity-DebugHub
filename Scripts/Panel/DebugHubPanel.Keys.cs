@@ -215,14 +215,14 @@ namespace Hlight.Debug.Hub
 
         #region Engagement
 
-        /// Giữ mở: bàn phím đang thuộc panel (người dùng vừa làm việc với panel). Chưa thì phím dòng (↑/↓, Enter/Space, ←/→, P,
+        /// Nửa màn: bàn phím đang thuộc panel (người dùng vừa làm việc với panel). Chưa thì phím dòng (↑/↓, Enter/Space, ←/→, P,
         /// Alt+↑/↓) để cho game — panel nằm đó trong lúc chơi, game có thể dùng chính các phím ấy. Bật khi: mở panel bằng phím
         /// (backquote, F1, Enter ở bảng lệnh), mở bảng lệnh bằng phím lúc panel đang mở, bấm / chạm trong window, hoặc ↑/↓ lúc con trỏ
-        /// nằm trên window. Tắt khi: bấm / chạm ra ngoài window (vào game), đóng panel. Không giữ mở thì không cần (panel che game).
+        /// nằm trên window. Tắt khi: bấm / chạm ra ngoài window (vào game), đóng panel. Toàn màn thì không cần (panel che game).
         internal bool Engaged { get; private set; }
 
-        /// Phím dòng có tác dụng không: panel giữa màn hình (không giữ mở) thì luôn có, giữ mở thì chỉ khi <see cref="Engaged"/>.
-        internal bool RowKeysActive => !KeepActive || Engaged;
+        /// Phím dòng có tác dụng không: Toàn màn thì luôn có, Nửa màn thì chỉ khi <see cref="Engaged"/>.
+        internal bool RowKeysActive => !SheetHalf || Engaged;
 
         internal void Engage()
         {
@@ -345,7 +345,8 @@ namespace Hlight.Debug.Hub
             return true;
         }
 
-        /// Esc trong panel: lùi một trang (menu `⋯`, menu ghim, trang sâu hơn), đóng ô tìm, rồi đóng panel.
+        /// Esc trong panel: lùi một trang (menu `⋯`, menu ghim, trang sâu hơn), đóng ô tìm, rồi hạ một nấc: Toàn màn → Nửa màn → đóng
+        /// (còn dock ghim cạnh bong bóng).
         internal void Back()
         {
             if (stack.Count > 1)
@@ -356,6 +357,11 @@ namespace Hlight.Debug.Hub
             if (stack.Count == 1 && stack.Peek().SearchOpen)
             {
                 CloseSearch();
+                return;
+            }
+            if (!SheetHalf)
+            {
+                SetDetent(DebugHubSheet.Half);
                 return;
             }
             Close();

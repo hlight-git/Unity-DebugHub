@@ -324,7 +324,7 @@ namespace Hlight.Debug.Hub.Tests
             CollectionAssert.IsSubsetOf(new[]
             {
                 "Mở Log", "Mở Công cụ", "Mật độ Gọn (chuột)", "Mật độ Thoáng (chạm)", "Dòng kết quả: chỉ lỗi",
-                "Dòng kết quả: tất cả", "Giữ mở khi chơi", "Copy bộ ghim", "Dán bộ ghim", "Trợ giúp",
+                "Dòng kết quả: tất cả", "Nửa màn", "Toàn màn", "Đổi phía ngăn kéo", "Copy bộ ghim", "Dán bộ ghim", "Trợ giúp",
             }, names);
 
             panel.OpenPalette();

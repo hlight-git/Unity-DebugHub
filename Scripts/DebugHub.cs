@@ -250,7 +250,7 @@ namespace Hlight.Debug.Hub
             if (densityWired)
             {
                 HubDensity.Changed -= OnDensityChanged;
-                HubKeepOpen.Changed -= OnKeepOpenChanged;
+                HubSheet.Changed -= OnSheetChanged;
                 HubScale.Changed -= OnScaleChanged;
             }
             if (pinsWired) Pins.Changed -= RefreshDock;
@@ -397,7 +397,7 @@ namespace Hlight.Debug.Hub
             {
                 densityWired = true;
                 HubDensity.Changed += OnDensityChanged;
-                HubKeepOpen.Changed += OnKeepOpenChanged;
+                HubSheet.Changed += OnSheetChanged;
                 HubScale.Changed += OnScaleChanged;
                 if (TryGetComponent(out scaler)) comfyReference = scaler.referenceResolution;
             }
@@ -418,8 +418,8 @@ namespace Hlight.Debug.Hub
 
         private void OnScaleChanged() => OnDensityChanged(HubDensity.Current);
 
-        /// Giữ mở đổi (công tắc, `hub.keep`, code game): panel đang mở về chỗ mới.
-        private void OnKeepOpenChanged() => panel.ApplyKeepOpen();
+        /// Nấc hoặc phía của ngăn kéo đổi (tay nắm, `hub.half`, `hub.flip`, code game): panel đang mở về chỗ mới.
+        private void OnSheetChanged() => panel.ApplySheet();
 
         /// Lần đầu hub hiện (đã mở khoá): đọc bộ ghim, nghe nó đổi, dựng dock nếu có ghim. Trước đó không đụng gì của ghim.
         private void WirePins()
@@ -582,12 +582,20 @@ namespace Hlight.Debug.Hub
             remove => HubDensity.Changed -= value;
         }
 
-        /// "Giữ mở khi chơi": panel hạ xuống đáy vùng an toàn (~52%), không nền tối, chạm ra ngoài không đóng — nửa trên của game vẫn
-        /// chơi được. Gán = lưu PlayerPrefs `DebugHub.KeepOpen` và áp ngay lên panel đang mở. Lệnh `hub.keep` gán qua đây.
-        public static bool KeepOpen
+        /// Nấc của ngăn kéo khi panel mở: <see cref="DebugHubSheet.Half"/> (nửa màn, vẫn chơi được — mặc định) hoặc
+        /// <see cref="DebugHubSheet.Full"/>. Gán = lưu PlayerPrefs `DebugHub.Sheet` và áp ngay lên panel đang mở. Lệnh `hub.half` gán qua đây.
+        public static DebugHubSheet Sheet
         {
-            get => HubKeepOpen.On;
-            set => HubKeepOpen.On = value;
+            get => HubSheet.Detent;
+            set => HubSheet.Detent = value;
+        }
+
+        /// Ngăn kéo ở phía phụ của hướng màn hình **lúc này**: dọc thì neo Trên (thay vì Dưới), ngang thì neo Trái (thay vì Phải). Nhớ
+        /// riêng cho từng hướng (PlayerPrefs `DebugHub.SheetFlipPortrait` / `DebugHub.SheetFlipLandscape`). Lệnh `hub.flip` gán qua đây.
+        public static bool SheetFlipped
+        {
+            get => HubSheet.Flipped(HubSheet.ScreenIsLandscape);
+            set => HubSheet.SetFlipped(HubSheet.ScreenIsLandscape, value);
         }
 
         /// Chạy coroutine chờ một awaitable. Ở trên DebugHub vì nó là MonoBehaviour sống suốt phiên —

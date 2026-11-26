@@ -146,18 +146,21 @@ namespace Hlight.Debug.Hub
                 new("Chữ nhỏ hơn (A−)", () => HubScale.Step(-1), () => $"{Mathf.RoundToInt(HubScale.User * 100f)}%"),
                 new("Dòng kết quả: chỉ lỗi", () => ResultLine.All = false, () => Using(!ResultLine.All)),
                 new("Dòng kết quả: tất cả", () => ResultLine.All = true, () => Using(ResultLine.All)),
-                new("Giữ mở khi chơi", ToggleKeepOpen, () => Using(HubKeepOpen.On)),
+                new("Nửa màn", () => ShowSheet(DebugHubSheet.Half), () => Using(HubSheet.Half)),
+                new("Toàn màn", () => ShowSheet(DebugHubSheet.Full), () => Using(!HubSheet.Half)),
+                new("Đổi phía ngăn kéo", () => DebugHub.SheetFlipped = !DebugHub.SheetFlipped,
+                    () => DebugHub.SheetFlipped ? "đang ở phía phụ" : null),
                 new("Copy bộ ghim", panel.CopyPinSet, () => $"{Pins.Count} ghim"),
                 new("Dán bộ ghim", panel.PastePinSet),
                 new("Trợ giúp", () => panel.OpenPage(HelpPage.Build())),
             };
         }
 
-        /// Bật/tắt giữ mở; panel đang đóng thì mở ở tab Lệnh trước để thấy ngay kết quả (như bản mẫu).
-        private void ToggleKeepOpen()
+        /// Đổi nấc; panel đang đóng thì mở ở tab Lệnh để thấy ngay kết quả.
+        private void ShowSheet(DebugHubSheet detent)
         {
             if (!panel.IsOpen) panel.OpenTab(HubTab.Commands);
-            panel.SetKeepOpen(!HubKeepOpen.On);
+            panel.SetDetent(detent);
         }
 
         #endregion

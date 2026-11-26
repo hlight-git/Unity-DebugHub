@@ -26,6 +26,7 @@ namespace Hlight.Debug.Hub.Tests
             var panel = instance.GetComponentInChildren<DebugHubPanel>(true);
             Assert.IsNotNull(panel, "DebugHubPanel component missing on prefab");
             roots[panel] = instance;
+            HubSheet.Assume(DebugHubSheet.Full);
             return panel;
         }
 
@@ -99,7 +100,7 @@ namespace Hlight.Debug.Hub.Tests
         /// Nút "Giữ mở khi chơi" ở header (dựng bằng code cùng lúc với ba tab).
         public static Button KeepButtonOf(DebugHubPanel panel) => (Button)Field("keepButton").GetValue(panel);
 
-        /// Nền tối quanh window (chặn chạm khi không giữ mở).
+        /// Nền tối cũ quanh window (ngăn kéo luôn tắt nó).
         public static Button BackgroundOf(DebugHubPanel panel) => (Button)Field("backgroundButton").GetValue(panel);
 
         /// Khung window của panel.
@@ -238,14 +239,16 @@ namespace Hlight.Debug.Hub.Tests
             PinDock.Unload();
             HubDensity.Unload();
             ResultLine.Unload();
-            HubKeepOpen.Unload();
+            HubSheet.Unload();
+            // Panel dựng cho test chạy theo luật Toàn màn (lệnh đóng panel, phím dòng); test của ngăn kéo tự Unload để lấy mặc định.
+            HubSheet.Assume(DebugHubSheet.Full);
             CollapsedSections.Unload();
         }
 
         /// Các khoá trang Lệnh ghi: Gần đây (và khoá cũ của nút repeat), mục thu gọn, nhóm yêu thích, đối số lần chạy trước của row
-        /// inline, bộ ghim, hai cờ của dock ghim, chế độ dòng kết quả và cờ giữ mở.
+        /// inline, bộ ghim, hai cờ của dock ghim, chế độ dòng kết quả, nấc và phía của ngăn kéo.
         public static PrefsSnapshot CommandPage() => new PrefsSnapshot(Recents.KEY, Recents.LEGACY_KEY,
             CollapsedSections.KEY, "DebugHub.CommandCategoryFavorites", LastArgs.KEY, Pins.KEY, PinDock.ENABLED_KEY,
-            PinDock.COLLAPSED_KEY, ResultLine.KEY, HubKeepOpen.KEY).Clear();
+            PinDock.COLLAPSED_KEY, ResultLine.KEY, HubSheet.KEY, HubSheet.FLIP_PORTRAIT_KEY, HubSheet.FLIP_LANDSCAPE_KEY).Clear();
     }
 }

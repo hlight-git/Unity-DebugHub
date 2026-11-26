@@ -71,7 +71,7 @@ namespace Hlight.Debug.Hub.Tests
         {
             Open();
             var window = (RectTransform)TestPanel.Field(panel, "window");
-            Assert.AreEqual(panel.MaxWindowHeight, window.rect.height, 1f);
+            Assert.AreEqual(panel.PlannedWindowSize().y, window.rect.height, 1f);
         }
 
         /// Gốc: tab Log và `⋯` (mục của hub). Trang log chồng lên stack (mở từ dòng kết quả lúc đang ở sâu): không có

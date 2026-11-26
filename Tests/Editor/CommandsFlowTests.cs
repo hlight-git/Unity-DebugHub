@@ -385,10 +385,10 @@ namespace Hlight.Debug.Hub.Tests
         }
 
         [Test]
-        public void Background_ClosesPanel_RegardlessOfStackDepth()
+        public void CloseButton_ClosesPanel_RegardlessOfStackDepth_AndThereIsNoBackdrop()
         {
             // EditMode không gọi Awake khi Instantiate prefab (có lần gọi, có lần không, tuỳ domain
-            // reload) nên gọi tay để listener của background chắc chắn được gắn. Gọi hai lần cũng
+            // reload) nên gọi tay để listener của × chắc chắn được gắn. Gọi hai lần cũng
             // không sao vì Close() không phải thao tác cộng dồn — khác Pop(), nên test nút back
             // không dùng cách này.
             typeof(DebugHubPanel).GetMethod("Awake", BindingFlags.NonPublic | BindingFlags.Instance)
@@ -398,10 +398,11 @@ namespace Hlight.Debug.Hub.Tests
             panel.Show(CommandsPage.Root());
             TestPanel.ClickRowInSection(panel, "flowtest", "takemany");
             Assert.AreEqual(3, content.GetComponentsInChildren<TMP_InputField>(false).Length, "should be on the params page");
+            Assert.IsFalse(panel.transform.Find("BG").gameObject.activeSelf, "ngăn kéo: không nền tối");
 
-            panel.transform.Find("BG").GetComponent<Button>().onClick.Invoke();
+            ((Button)TestPanel.Field(panel, "closeButton")).onClick.Invoke();
 
-            Assert.IsFalse(panel.IsOpen, "background must close the panel even from a deep page");
+            Assert.IsFalse(panel.IsOpen, "× must close the panel even from a deep page");
         }
 
         [Test]

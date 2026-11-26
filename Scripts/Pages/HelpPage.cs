@@ -29,7 +29,7 @@ namespace Hlight.Debug.Hub
                 Section(panel, "Mở / ẩn hub", openHints.Concat(new[]
                 {
                     "Kéo bong bóng vào nút X ở đáy để ẩn; gọi lại bằng các cách trên.",
-                    "Bấm nền tối ngoài panel hoặc × để đóng (mở lại về đúng trang đang xem); ‹ để lùi một trang. Đang giữ mở khi chơi thì chạm ngoài không đóng: × hoặc ` đóng; Esc lùi trang / đóng ô tìm trước rồi mới đóng.",
+                    "× để đóng (mở lại về đúng trang và nấc đang xem); ‹ để lùi một trang. Esc lùi trang / đóng ô tìm trước, ở gốc thì hạ một nấc.",
                 }));
 
                 Section(panel, "Đọc một dòng", new[]
@@ -52,8 +52,8 @@ namespace Hlight.Debug.Hub
                     "Gần đây: 6 lệnh vừa chạy (kèm tham số), bấm là chạy lại. Công tắc bật/tắt không vào đây.",
                     "Log: log của phiên (kèm logcat Android, log hệ thống iOS); số đỏ là lỗi + cảnh báo chưa xem.",
                     "Công cụ: Objects (mục đang theo dõi, biến $), Duyệt (tìm type / instance rồi mở ra), báo lỗi, gửi message.",
-                    "Nút cửa sổ cạnh …: Giữ mở khi chơi — panel hạ xuống đáy (~52% màn hình), không nền tối, chạm ra ngoài vẫn chơi được game; × hoặc ` đóng, Esc lùi trang rồi mới đóng. Lệnh chạy xong không đóng panel. Cũng ở … và hub.keep.",
-                    "… ở header: thao tác của trang đang xem, mật độ Gọn / Thoáng, hiện mọi kết quả, giữ mở khi chơi, Copy / Dán bộ ghim, Trợ giúp.",
+                    "Ngăn kéo: panel neo cạnh màn hình (dọc: dưới, ngang: phải; … › Đổi phía). Nửa màn: vẫn chơi được game, lệnh chạy xong không đóng panel. Toàn màn: đọc nhiều. Kéo tay nắm để đổi nấc (kéo về sát cạnh là đóng), bấm tay nắm hoặc nút cửa sổ cạnh … để đổi Nửa ↔ Toàn; Esc hạ một nấc; × hoặc ` đóng.",
+                    "… ở header: thao tác của trang đang xem, rồi cài đặt của hub (cỡ chữ, mật độ, kết quả, nửa màn, đổi phía, dock ghim, bong bóng, ẩn hub), Copy / Dán bộ ghim, Trợ giúp.",
                     "Kính lúp (trang sâu hơn): tìm trong trang đang mở.",
                     "view.fps: ô FPS ở góc trên trái (FPS trung bình, khung chậm nhất ms), vẫn hiện khi hub ẩn.",
                     "hub.results: Lỗi (mặc định, chỉ báo lỗi) hoặc Tất cả (cả lệnh chạy được mà có in gì).",
@@ -67,7 +67,7 @@ namespace Hlight.Debug.Hub
                     "Gõ tham số sau tên: goto 30, coin 50000, fps off (on/off/bật/tắt/1/0), quality lo (enum, lựa chọn theo chữ đầu).",
                     "Enter: chạy; lệnh cần tham số mà chưa gõ thì điền tên rồi chờ; giá trị bool thì bật/tắt; số thì điền tên; chỉ đọc thì copy. Lệnh cần xác nhận: Enter hai lần.",
                     "Shift+Enter: ghim / bỏ ghim đúng dòng đó. Tab: điền tên. Lên / Xuống: chọn dòng. Esc: đóng.",
-                    "Có cả lệnh của hub: Mở Log, Mở Công cụ, mật độ Gọn / Thoáng, dòng kết quả, Giữ mở khi chơi, Copy / Dán bộ ghim, Trợ giúp.",
+                    "Có cả lệnh của hub: Mở Log, Mở Công cụ, mật độ Gọn / Thoáng, cỡ chữ, dòng kết quả, Nửa / Toàn màn, đổi phía, Copy / Dán bộ ghim, Trợ giúp.",
                 });
 
                 Section(panel, "Bàn phím (máy đã mở khoá)", new[]
@@ -77,7 +77,7 @@ namespace Hlight.Debug.Hub
                     "Esc: đóng bảng lệnh, rồi lùi trang (menu …), rồi đóng panel.",
                     "Trong panel: Lên / Xuống chọn dòng (viền xanh ngọc); Enter / Space chạy, bật/tắt, vào ô số, chạy ô tham số, đổi lựa chọn; Trái / Phải bước số (Shift ×10), đổi lựa chọn; P ghim / bỏ ghim; Alt+Lên / Xuống ở Đã ghim đổi chỗ ghim.",
                     "Trong ô số / ô tham số của hub: Lên / Xuống tăng giảm, Enter chốt (ô tham số: chạy), Esc huỷ chữ đang gõ và rời ô (không gán).",
-                    "Giữ mở khi chơi: phím dòng (Lên / Xuống, Enter, Trái / Phải, P) chỉ ăn sau khi bấm vào panel, mở panel bằng phím, hoặc Lên / Xuống lúc chuột nằm trên panel; bấm vào game là trả phím cho game.",
+                    "Nửa màn: phím dòng (Lên / Xuống, Enter, Trái / Phải, P) chỉ ăn sau khi bấm vào panel, mở panel bằng phím, hoặc Lên / Xuống lúc chuột nằm trên panel; bấm vào game là trả phím cho game.",
                     "Đang gõ ở ô nhập của game thì hub không nghe phím nào.",
                 });
             }, searchable: false);

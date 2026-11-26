@@ -19,20 +19,6 @@ namespace Hlight.Debug.Hub
         /// Lề ngang chung của chữ trong header và trong row.
         private const float INSET = 28f;
 
-        /// Trần theo **tỉ lệ màn hình**, không phải một con số cố định: 1500 px cứng làm panel chỉ dùng
-        /// 62% chiều cao trên máy 1080×2400 và chừa 900 px đen, trong khi danh sách member phải cuộn 5 lần.
-        internal float MaxWindowHeight
-        {
-            get
-            {
-                var available = ((RectTransform)transform).rect.height;
-                if (available > 0f) return available * maxScreenHeight;
-                var canvas = window.GetComponentInParent<Canvas>();
-                var scale = canvas ? canvas.scaleFactor : 1f;
-                return Screen.height / Mathf.Max(scale, 0.0001f) * maxScreenHeight;
-            }
-        }
-
         /// Từ trên xuống: hàng tiêu đề (hoặc ba tab ở gốc) + nút; dòng address; ô tìm (trang Lệnh: luôn có, là nút mở tìm
         /// khi chưa tìm); dải chip (trang Lệnh, khi không tìm).
         private void LayoutHeader(DebugPage page)
@@ -131,29 +117,19 @@ namespace Hlight.Debug.Hub
         /// Ngưỡng đang dùng; test đặt 0 (lưới luôn bật) hoặc rất lớn (luôn một cột) vì canvas EditMode theo cỡ Game view.
         internal float GridMinWindowWidth { get; set; } = GRID_MIN_WINDOW_WIDTH;
 
-        /// Bề rộng window sắp có (như FitWindowToContent tính), đủ cho hai cột không. Canvas chưa có cỡ (chưa layout) thì coi là đủ.
+        /// Bề rộng window sắp có (theo nấc và cạnh của ngăn kéo), đủ cho hai cột không. Canvas chưa có cỡ (chưa layout) thì coi là đủ.
         private bool WideEnoughForGrid()
         {
-            var canvas = ((RectTransform)transform).rect.width;
-            if (canvas <= 0f) return true;
-            return Mathf.Min(maxWindowWidth / UiScale, canvas - 64f) >= GridMinWindowWidth;
+            if (((RectTransform)transform).rect.width <= 0f) return true;
+            return PlannedWindowSize().x >= GridMinWindowWidth;
         }
 
-        /// Window cao đúng bằng nội dung, chặn trên bởi MaxWindowHeight (quá thì scroll).
+        /// Xếp ngăn kéo (window neo cạnh, cỡ theo nấc — không co theo nội dung, để panel không nhảy khi đổi trang) rồi dựng layout
+        /// của nội dung theo bề ngang mới.
         private void FitWindowToContent()
         {
-            var keep = KeepActive;
-            // Giữ mở: không nền tối nên chạm ra ngoài window xuyên xuống game (và không đóng panel).
-            if (backgroundButton.gameObject.activeSelf == keep) backgroundButton.gameObject.SetActive(!keep);
             fittedCanvasSize = ((RectTransform)transform).rect.size;
-            window.anchorMin = new Vector2(0.5f, window.anchorMin.y);
-            window.anchorMax = new Vector2(0.5f, window.anchorMax.y);
-            // maxWindowWidth là đơn vị canvas ở hệ số 1: canvas rộng hơn 1/scale lần thì chia theo để window vẫn rộng
-            // bấy nhiêu pixel — không thì Gọn chỉ chiếm 60% màn hình điện thoại.
-            var maxWidth = maxWindowWidth / UiScale;
-            window.SetSizeWithCurrentAnchors(RectTransform.Axis.Horizontal,
-                Mathf.Max(1f, Mathf.Min(maxWidth, fittedCanvasSize.x - 64f)));
-            window.anchoredPosition = new Vector2(0f, window.anchoredPosition.y);
+            DockSheet();
 
             // Hai lần: pass đầu áp chiều rộng cho row, pass sau mới đo được chiều cao của row mà
             // chiều cao phụ thuộc chiều rộng (text wrap). Đo một lần thì page Help co lại còn vài dòng
@@ -163,28 +139,6 @@ namespace Hlight.Debug.Hub
             // Hàng hai cột cao theo row cao hơn trong nó — sau khi row đã cao theo label.
             FitPairHeights();
             LayoutRebuilder.ForceRebuildLayoutImmediate(content);
-
-            if (keep)
-            {
-                DockWindow();
-                SyncScrollbar();
-                return;
-            }
-
-            var viewport = (RectTransform)scrollRect.transform;
-            // Scroll view neo stretch trong window nên khoảng chừa cho header + padding = offset trên/dưới.
-            var chrome = viewport.offsetMin.y - viewport.offsetMax.y;
-            // Trang log cao tối đa cố định: co theo số log thì panel nhảy mỗi lần có log mới. Trang có footer
-            // ghim đáy cũng vậy: footer mà co theo nội dung thì nhảy chỗ mỗi lần Trước/Sau.
-            var desired = TopIsFixedHeight ? MaxWindowHeight : LayoutUtility.GetPreferredHeight(content) + chrome;
-
-            // Ép anchor dọc về giữa: nếu window còn neo stretch (prefab/scene cũ) thì sizeDelta.y
-            // chỉ là phần cộng thêm vào khoảng anchor, panel sẽ cao hơn max mà không hiểu vì sao.
-            window.anchorMin = new Vector2(window.anchorMin.x, 0.5f);
-            window.anchorMax = new Vector2(window.anchorMax.x, 0.5f);
-            window.pivot = new Vector2(window.pivot.x, 0.5f);
-            window.sizeDelta = new Vector2(window.sizeDelta.x, Mathf.Min(desired, MaxWindowHeight));
-            window.anchoredPosition = new Vector2(window.anchoredPosition.x, 0f);
             SyncScrollbar();
         }
 

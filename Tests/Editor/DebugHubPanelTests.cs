@@ -86,30 +86,28 @@ namespace Hlight.Debug.Hub.Tests
             Assert.AreEqual(1, RowCount());
         }
 
-        /// Panel phải cao theo nội dung, không phải luôn cao gần full màn hình.
+        /// Ngăn kéo: window cỡ theo nấc, không theo nội dung — đổi trang không làm panel nhảy.
         [Test]
-        public void Window_GrowsWithContent_AndClampsAtMax()
+        public void Window_IsTheSheet_WhateverTheContent()
         {
             var window = (RectTransform)panel.transform.Find("Window");
 
             panel.Show(new DebugPage("Short", p => p.AddButton("a", () => { })));
-            var shortHeight = window.rect.height;
+            var shortSize = window.rect.size;
 
             panel.ShowFromRoot(new DebugPage("Long", p =>
             {
                 for (var i = 0; i < 30; i++) p.AddButton("row " + i, () => { });
             }));
-            var longHeight = window.rect.height;
 
-            Assert.Less(shortHeight, 500f, $"one row should not give a {shortHeight} tall window");
-            Assert.Less(shortHeight, longHeight, "window must grow with content");
-            Assert.LessOrEqual(longHeight, panel.MaxWindowHeight + 0.5f, $"window must stay within MaxWindowHeight, got {longHeight}");
+            Assert.AreEqual(shortSize, window.rect.size);
+            Assert.AreEqual(panel.PlannedWindowSize().y, window.rect.height, 0.5f);
         }
 
         /// Panel phải co lại, không chỉ nở ra: row của page cũ không được tính vào chiều cao
         /// (trong Play Mode Destroy() bị hoãn tới cuối frame nên chúng phải bị tắt trước khi đo).
         [Test]
-        public void Window_ShrinksWhenNextPageHasFewerRows()
+        public void NextPage_DropsTheRowsOfThePreviousOne()
         {
             var window = (RectTransform)panel.transform.Find("Window");
 
@@ -117,13 +115,8 @@ namespace Hlight.Debug.Hub.Tests
             {
                 for (var i = 0; i < 20; i++) p.AddButton("row " + i, () => { });
             }));
-            var tall = window.rect.height;
-
             panel.Push(new DebugPage("Short", p => p.AddButton("only one", () => { })));
-            var shrunk = window.rect.height;
 
-            Assert.Less(shrunk, tall, $"window must shrink back: {tall} -> {shrunk}");
-            Assert.Less(shrunk, 500f, $"one row page should be short, got {shrunk}");
             Assert.AreEqual(1, RowCount(), "stale rows from the previous page must be gone");
         }
 
@@ -341,7 +334,7 @@ namespace Hlight.Debug.Hub.Tests
             }));
 
             var window = (RectTransform)TestPanel.Field(panel, "window");
-            Assert.AreEqual(panel.MaxWindowHeight, window.sizeDelta.y, 0.5f);
+            Assert.AreEqual(panel.PlannedWindowSize().y, window.sizeDelta.y, 0.5f);
             Assert.IsNull(typeof(DebugHubPanel).GetField("maxWindowHeight",
                 System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic),
                 "hai trần cùng tồn tại thì không ai biết cái nào đang thắng");
