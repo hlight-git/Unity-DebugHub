@@ -211,6 +211,19 @@ namespace Hlight.Debug.Hub
             return groups;
         }
 
+        /// Số dòng một nhóm hiện khi mở, không tính khối Nâng cao (RegistryLint soát nhóm quá dài).
+        internal static int VisibleRows(Group group)
+        {
+            var all = DebugRegistry.All;
+            if (group.Path == null)
+                return LeavesOf(Rows(all, Array.Empty<string>(), true)).FindAll(entry => !entry.Node.advanced).Count;
+            var prefix = group.Path.Split(new[] { '.' }, StringSplitOptions.RemoveEmptyEntries);
+            var rows = Rows(all, prefix, true);
+            // Gốc có thư mục con: nhóm mang tên gốc chỉ gồm lá trực tiếp (mỗi thư mục con là nhóm riêng).
+            var leavesOnly = prefix.Length == 1 && rows.Exists(row => row.Folder != null);
+            return rows.FindAll(row => !row.Advanced && (!leavesOnly || row.Entry != null)).Count;
+        }
+
         /// Các mục của trang Lệnh, đúng thứ tự hiện: Đã ghim, Gần đây (khi có), rồi các nhóm — nhóm có sao lên đầu.
         internal static List<Section> Sections()
         {
@@ -261,6 +274,8 @@ namespace Hlight.Debug.Hub
 
         private static void BuildRoot(DebugHubPanel panel)
         {
+            // Editor: nhắc người viết cheat (nhóm quá dài, nhãn dài, lệnh chỉ khác số), một lần mỗi phiên bản registry.
+            RegistryLint.Check();
             var sections = Sections();
             foreach (var section in sections) AddSection(panel, section);
             if (!sections.Exists(section => section.Group)) panel.AddText("Chưa có command nào.");

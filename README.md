@@ -105,6 +105,16 @@ Ngoài node:
 | `DebugHub.GroupSummary(path, Func<string>)` (+ overload có `owner`) | chữ ngắn sau tên nhóm ở trang chủ ("Lv 12", "2.450 coin"): đọc tên nhóm là đủ, khỏi mở. `path` là path của nhóm (`Cheat.Level`, hoặc `Coin` cho nhóm gốc). Đọc mỗi lần trang chủ dựng; ném thì không hiện (cảnh báo một lần). Gọi lại cùng path là thay, `null` là gỡ; có owner thì owner huỷ là rụng như lệnh |
 | `DebugHub.PinSet(name, params string[] lines)` | bộ ghim đặt sẵn theo việc test, mỗi dòng như `Execute` (xem **Ghim › Bộ ghim**). Gọi lại cùng tên là thay, không dòng nào là gỡ |
 
+### Nhắc trong Editor
+
+Chỉ trong Editor (`Application.isEditor`), lúc trang Lệnh dựng, hub soát registry **một lần mỗi phiên bản** (`DebugRegistry.Version`, không gì mỗi frame) và `LogWarning` `[DebugHub] …` **một lần cho mỗi chỗ** (không `LogError`: test không đỏ):
+
+- nhóm có hơn **12** dòng không Nâng cao → dồn cheat hiếm dùng vào `.Advanced()` hoặc chia thư mục con;
+- nhãn (`Label` / segment cuối) dài hơn **28** ký tự → nhãn ngắn, chi tiết để ở mô tả;
+- từ **3** lệnh cùng thư mục mà nhãn chỉ khác số (`+100 Coin`, `+1000 Coin`, `+10000 Coin`) → một lệnh có tham số + `.Presets()`.
+
+Ngưỡng: `RegistryLint.MAX_GROUP_ROWS`, `MAX_LABEL`, `MIN_NUMBERED`. Build thật không chạy gì.
+
 ### Row suy từ node — `NodeRenderer`
 
 `NodeRenderer.Render` là nơi duy nhất biết node nào ra row nào. Xét từ trên xuống:
