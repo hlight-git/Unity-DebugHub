@@ -516,6 +516,8 @@ namespace Hlight.Debug.Hub
             if (grip) grip.gameObject.SetActive(false);
             var drop = row.transform.Find(DROP_OVERLAY);
             if (drop) drop.gameObject.SetActive(false);
+            var ring = row.transform.Find(FOCUS_RING);
+            if (ring) ring.gameObject.SetActive(false);
             FlashOverlay.Stop(row.transform);
             // Row inline tắt hiệu ứng nhấn (SpawnInline); lớp đỏ của lên cò cũng tắt.
             if (row.button && template.button) row.button.transition = template.button.transition;

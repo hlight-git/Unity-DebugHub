@@ -148,14 +148,14 @@ Một panel duy nhất điều hướng theo stack. Bấm nền ngoài hoặc `�
 - Tab **Log**: trang log (xem **Trang Log**), trên tab là số lỗi + cảnh báo Unity chưa xem.
 - Tab **Công cụ**: Objects, Duyệt (xem **Advanced**), Báo lỗi / Gửi message (khi có kênh, xem **Báo lỗi và message**), Trợ giúp.
 - `…` ở gốc tab: thao tác của trang đang xem (Log: Copy tất cả, Gửi qua message, Xoá), công tắc **Mật độ Gọn**, Trợ giúp. Trang sâu hơn chỉ có `…` khi trang có thao tác riêng. Thêm mục: thêm một hàm vào `HubMenu.Items`.
-- Trợ giúp: ghi chú của game (`DebugHub.Notes.Add(...)`, chỉ hiện khi có), hai trang tra **Tất cả lệnh** (cùng thứ tự cây lệnh, kèm kiểu tham số và mô tả; không gọi getter) và **Cú pháp address** (bấm một dòng là copy ví dụ), rồi cách mở / ẩn hub, cách đọc một dòng, tab và header. Cách mở hub đọc từ chính các trigger đang gắn: trigger tự viết override `Hint` để có dòng của mình (null = không nhắc).
+- Trợ giúp: ghi chú của game (`DebugHub.Notes.Add(...)`, chỉ hiện khi có), hai trang tra **Tất cả lệnh** (cùng thứ tự cây lệnh, kèm kiểu tham số và mô tả; không gọi getter) và **Cú pháp address** (bấm một dòng là copy ví dụ), rồi cách mở / ẩn hub, cách đọc một dòng, tab và header, bảng lệnh, bàn phím. Cách mở hub đọc từ chính các trigger đang gắn: trigger tự viết override `Hint` để có dòng của mình (null = không nhắc).
 - Giá trị hiển thị là dữ liệu của game nên được bọc `<noparse>`; description do code viết thì vẫn dùng rich text của TMP (`<size=80%>`…).
 
 ### Trang Lệnh
 
 Mọi lệnh trên một trang, không đi sâu từng tầng. Path tách theo `.` thành cây (`prefs.set.int` → `prefs › set › int`). Từ trên xuống:
 
-1. **Ô tìm** (dưới tab, ngoài vùng cuộn): bấm là mở ô tìm ngay tại đó, tìm cả registry (khớp path và mô tả, nhãn là full path, chia trang 40). Không quét vào `FolderNode` động. Kính lúp ở header đóng ô tìm.
+1. **Ô tìm** (dưới tab, ngoài vùng cuộn): bấm là mở **bảng lệnh** (xem dưới). Gọn có gợi ý `Ctrl K` (`Cmd K` trên máy Apple) ở mép phải. Ô tìm trong header (`OpenSearch`: khớp path và mô tả, nhãn là full path, chia trang 40, không quét `FolderNode` động) vẫn là kính lúp của trang sâu hơn.
 2. **Dải chip** (ngoài vùng cuộn): một chip mỗi mục; bấm là mở mục (nếu đang thu gọn) và cuộn tới nó. Chip của mục đang đọc (tiêu đề đã lên tới mép trên) sáng lên khi cuộn. Mục có **tiêu đề phụ** (thư mục tầng hai — gốc chứa mọi lệnh của game, vd. `Cheat`) thì mỗi tiêu đề phụ cũng có chip (`› Coin`) ngay sau chip của mục cha, cuộn tới và sáng theo vị trí như chip mục; mục thu gọn không có chip phụ.
 3. **Đã ghim** (xem **Ghim**).
 4. **Gần đây** (xem dưới).
@@ -196,7 +196,8 @@ Biến bất kỳ dòng lệnh nào thành nút trên màn game (dock cạnh bon
 - **Giữ row 0,45 s** (Thoáng; trượt quá 8 px là đang cuộn, thôi) hoặc **chuột phải** (Gọn, Thoáng cũng ăn): menu **Ghim ra màn hình** / **Bỏ ghim**, **Ghim preset "tên = giá trị"** (giá trị ghi được), **Copy dòng lệnh**, **Copy giá trị**. Menu là một trang như `…`, chọn xong tự lùi.
 - Row lệnh có tham số ghim đúng đối số đang gõ (`Ghim "goto 25"`); biểu tượng đặc khi đã ghim một bộ đối số bất kỳ của lệnh đó.
 - Dòng **Gần đây** ghim được: ghim đúng dòng lệnh đó.
-- Code (bước bàn phím / bảng lệnh dùng): `Pins.Toggle(path, args)`, `Pins.Move(from, to)`, `DebugHub.RunPin(i)`, `Pins.Export()` / `Pins.Import(text, replace, out skipped)`.
+- **Bảng lệnh**: Shift+Enter ghim / bỏ ghim đúng dòng đang chọn. **Bàn phím**: `P` trên dòng chọn, `Alt+↑/↓` trên một dòng của Đã ghim đổi chỗ, `Alt+1–9` chạy ghim N.
+- Code: `Pins.Toggle(path, args)`, `Pins.Move(from, to)`, `DebugHub.RunPin(i)`, `Pins.Export()` / `Pins.Import(text, replace, out skipped)`.
 
 **Mục Đã ghim** (đầu trang Lệnh, trước Gần đây): ghim theo thứ tự; ghim sống dựng như row thường (qua `NodeRenderer`), ghim có đối số là row chạy preset. Tay nắm bên trái: kéo lên / xuống để xếp (thứ tự này là số 1–9). Gọn có số 1–9 trước nhãn. Một cột cả ở Gọn. Thu gọn như mọi mục (id `#pins`). Chưa ghim gì: lời nhắc theo cách ghim của mật độ.
 
@@ -221,6 +222,63 @@ Biến bất kỳ dòng lệnh nào thành nút trên màn game (dock cạnh bon
 - Chưa mở khoá: không dựng dock, không đọc `DebugHub.Pins`, không nghe sự kiện nào. Dock dựng lúc hub hiện mà đã có ghim, hoặc lúc ghim cái đầu tiên.
 - "Ghim" chỉ còn nghĩa **ghim ra màn hình**. Đưa address vào Objects là **Theo dõi** (nút `…`).
 
+### Bảng lệnh
+
+Gõ tên, gõ luôn tham số, Enter. Hộp nổi gần đỉnh màn hình, trên canvas của hub (cạnh panel, không trong panel) nên **mở được khi panel đóng** — chạy lệnh ngay trên màn game. Mở bằng ô tìm của trang Lệnh, `Ctrl+K` / `Cmd+K`, `/` (xem **Bàn phím**). Bấm ra ngoài hộp hoặc `Esc` là đóng.
+
+- **Ô trống**: nhóm **Gần đây** (đúng dòng đã chạy, kèm đối số) rồi **Đã ghim**; lệnh chưa đăng ký bỏ qua.
+- **Tìm mờ** trên tên lá (`PaletteSearch.Fuzzy`): mọi chữ gõ (bỏ khoảng trắng) có mặt theo thứ tự, không phân biệt hoa thường, **bỏ dấu tiếng Việt** (tách dấu, `đ` → `d`): `gtl` ra `GoToLevel`, `bat` ra `Bật`. Điểm: chữ ở đầu từ (sau dấu cách / `.` / `_` / `-`…, chữ hoa giữa camelCase, số đầu tiên) 8, chữ thường 1, liền chữ trước +4, trừ 0,05 mỗi ký tự trải. Không khớp tên thì thử `nhóm tên` (`coin add`), trừ 3. Lệnh vừa chạy cộng tới 3 (giảm 0,3 theo vị trí trong Gần đây). Chữ khớp tô xanh ngọc; tên, nhóm, đối số là dữ liệu nên qua `LogText.Escape`.
+- **Tham số sau tên**: thử tách dòng ở mọi chỗ giữa hai từ (tách bằng `DebugValues.SplitArguments` như ô nhập: nháy, ngoặc giữ một đối số), phần sau phải hợp với node (`PaletteSearch.ParseArgs`), hợp thì +6:
+  - lệnh: đúng số tham số, mỗi cái parse được theo kiểu (`goto 30`, `warp 3 4`; thiếu / thừa thì cách tách đó không khớp);
+  - giá trị ghi được: một đối số — số (`coin 50000`, `1,5` = `1.5`), bool `on/off/bật/tắt/1/0/true/false/yes/no` (`fps off`), enum / `Node.Choice` theo chữ đầu, khớp đủ được ưu tiên (`quality lo` → `Low`), chuỗi;
+  - không nhận: object Unity, list (tìm theo tên trong scene ở mỗi phím gõ thì đắt), giá trị chỉ đọc.
+- Tối đa 30 dòng, thấy 9, còn lại cuộn. Dòng: tên (+ đối số đậm, giá trị là `= v`), nhóm mờ, `– đã ghim`; bên phải: tham số còn thiếu `‹level›`, giá trị hiện tại, hoặc `đang dùng` của lệnh hub.
+- **Lệnh của hub** (điểm −1): Mở Log, Mở Công cụ, Mật độ Gọn (chuột) / Thoáng (chạm), Dòng kết quả: chỉ lỗi / tất cả, Copy bộ ghim (`Pins.Export()` vào clipboard), Trợ giúp. Mở Log / Công cụ / Trợ giúp mở panel nếu đang đóng.
+
+| Phím | Dòng đang chọn | Làm gì |
+|---|---|---|
+| `Enter` | lệnh không tham số / có đối số đã gõ | chạy, đóng bảng. Đối số đã gõ nhớ cho row (`LastArgs`, `ArgsFor`) |
+| | lệnh có tham số, chưa gõ | điền `tên ` rồi chờ đối số (tên lá trùng lệnh khác thì điền cả nhóm `cheat coin add `) |
+| | giá trị + đối số | gán |
+| | bool không đối số | bật / tắt |
+| | số, enum, chuỗi không đối số | điền `tên ` |
+| | chỉ đọc (hoặc kiểu không gõ được) | copy giá trị |
+| | lệnh hub | chạy |
+| `Enter` (`.Confirms()`) | | lần đầu lên cò dòng (đỏ, `Enter lần nữa: …`, 2,5 s, cùng `Arming` với row), lần hai chạy; gõ tiếp là gỡ |
+| `Shift+Enter` | | ghim / bỏ ghim đúng dòng: có đối số → preset; lệnh có tham số chưa gõ → đối số lần trước / `.Defaults()`; giá trị → ghim sống. Bảng vẫn mở |
+| `Tab` | | điền `tên ` |
+| `↑` `↓` | | chọn dòng (giữ để lặp) |
+| `Esc` | | đóng |
+
+- Chạy đi đúng luồng của row (`CommandsPage.RunNow`): dòng kết quả theo `ResultLine`, Gần đây, `Dismiss` (mặc định đóng panel nếu đang mở) / `HidesHub`. Panel còn mở sau khi chạy thì dựng lại (giá trị, Gần đây).
+- Chạm vào một dòng = `Enter` trên dòng đó. Chân bảng `Enter chạy – Shift+Enter ghim – Tab điền tên – Esc đóng` chỉ ở Gọn.
+- Bàn phím ảo (Thoáng): nút Done của bàn phím = `Enter`. Gọn luôn giữ con trỏ trong ô; Thoáng chỉ lấy lại sau khi bảng tự điền chữ.
+- Dựng bằng code lần đầu mở (`DebugHubPanel.PaletteBox`), máy chưa mở khoá không có object nào.
+
+### Bàn phím
+
+Chỉ khi máy **đã mở khoá**: `HubKeyboard` tạo lúc mở khoá, `DebugHub.Update` gọi nó mỗi frame (thứ tự −100, trước EventSystem); trước đó không đọc phím nào. Đọc phím như `KeyPressDebuggerAuthenticationTrigger` (chỉ Input System → `Keyboard.current`, còn lại `Input`); test thay nguồn phím qua `IHubKeyReader`.
+
+| Phím | Ở đâu | Làm gì |
+|---|---|---|
+| `` ` `` / `F1` | mọi lúc | mở / đóng panel; hub đang ẩn (`hub.hide`, kéo vào X) thì hiện lại (nhớ qua phiên) |
+| `Ctrl+K` / `Cmd+K`, `/` | mọi lúc | bảng lệnh (Ctrl/Cmd+K lần nữa: đóng) |
+| `Alt+1–9` | panel mở hay đóng | chạy ghim N (`DebugHub.RunPin`) như bấm chip của dock |
+| `Esc` | | đóng bảng lệnh → lùi trang (menu `⋯`, menu ghim, trang sâu hơn) / đóng ô tìm → đóng panel |
+| `↑` `↓` | panel mở | chọn dòng kế / trước trong các dòng bấm được (cả tiêu đề mục), cuộn cho dòng vào khung; giữ để lặp |
+| `Enter` / `Space` | dòng chọn | chạy (`.Confirms()`: hai lần), bật/tắt công tắc, vào ô số, chạy ô tham số (▶), lựa chọn kế của nút chọn, mở trang / thu gọn mục |
+| `←` `→` | dòng chọn | số: bước (Shift ×10); nút chọn: sang trái / phải (kẹp hai đầu); công tắc: tắt / bật |
+| `P` | dòng chọn | ghim / bỏ ghim (như biểu tượng ghim) |
+| `Alt+↑` / `Alt+↓` | dòng của Đã ghim | đổi chỗ với ghim kề bên (`panel.MovePin`); dòng chọn đi theo |
+| `↑` `↓` | ô số / ô tham số của hub | tăng / giảm (Shift ×10; ô tham số chỉ khi tham số là số) |
+| `Enter` | ô số / ô tham số của hub | chốt (ô tham số: chạy), về dòng |
+| `Esc` | ô nhập của hub | rời ô, dòng chứa ô thành dòng chọn |
+
+- Dòng chọn có **viền xanh ngọc** (cả hai mật độ), cùng tồn tại với hover của Gọn. Chưa bấm phím thì không có viền; đóng panel là quên. Trang dựng lại (bật/tắt, ghim, Live) vẫn giữ đúng dòng (theo path + đối số, không theo object của pool).
+- Đang gõ ở **ô nhập của game**: hub bỏ qua mọi phím (kể cả `Esc`). Ở ô nhập của hub: chỉ `Esc`, `Enter`, mũi tên như bảng trên.
+- Nút của hub đang giữ selection của EventSystem (vừa bấm chuột) thì được nhả khi bấm `Enter` / mũi tên: phím không bấm hộ nút đó.
+- Gợi ý phím chỉ ở Gọn: `Ctrl K` trên ô tìm, chân bảng lệnh; số 1–9 trên ghim (Đã ghim, dock).
+
 ### Mật độ
 
 Hai mật độ, chọn theo cách trỏ chứ không theo kích thước màn (giả lập Android trên PC có màn như điện thoại mà tester dùng chuột):
@@ -231,6 +289,7 @@ Hai mật độ, chọn theo cách trỏ chứ không theo kích thước màn (
 | Trang lệnh | row hẹp liền nhau xếp 2 cột | một cột |
 | Rê chuột | row sáng lên | không (màn chạm sẽ sáng kẹt) |
 | Ghim | biểu tượng ghim hiện khi rê chuột; chuột phải mở menu ghim; số 1–9 ở Đã ghim và dock | giữ row 0,45 s mở menu ghim; biểu tượng chỉ ở row đã ghim |
+| Gợi ý phím | `Ctrl K` trên ô tìm, chân bảng lệnh | không |
 | Vùng bắt thanh cuộn | ≥ 24 px thật | ≥ 44 px thật |
 
 - Một chỗ đổi cỡ: canvas tham chiếu của CanvasScaler hub (prefab 1080×1920) chia cho hệ số (`HubDensity.COMPACT_SCALE`); mọi hằng layout tính theo đơn vị canvas nên nhỏ theo. Trần chiều rộng window chia theo cùng hệ số: window vẫn rộng bấy nhiêu pixel.

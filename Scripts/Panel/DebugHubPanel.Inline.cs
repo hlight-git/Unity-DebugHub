@@ -353,9 +353,11 @@ namespace Hlight.Debug.Hub
                 Place(button, width, size.Height, ref x);
             }
             controls.Width = x - CONTROL_GAP;
+            controls.SegmentCount = buttons.Length;
 
             void Paint(string now)
             {
+                controls.Selected = values.IndexOf(now);
                 for (var i = 0; i < buttons.Length; i++)
                 {
                     var on = values[i] == now;
@@ -410,6 +412,7 @@ namespace Hlight.Debug.Hub
             Place(controls.Run, size.Button, size.Height, ref x);
             for (var i = count - 1; i >= 0; i--) Place(controls.Args[i], size.Value, size.Height, ref x);
             controls.Width = x - CONTROL_GAP;
+            controls.ArgTypes = Array.ConvertAll(node.Parameters, parameter => parameter.Type);
 
             void RunNow()
             {

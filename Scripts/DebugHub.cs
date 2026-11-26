@@ -62,6 +62,9 @@ namespace Hlight.Debug.Hub
         private PinDock dock;
         private bool pinsWired;
 
+        /// Bàn phím của hub (`, F1, Ctrl+K, Alt+1–9…): tạo lúc máy mở khoá, trước đó không đọc phím nào.
+        private HubKeyboard keyboard;
+
         /// Ghi chú của game, hiện ở mục "Ghi chú của game" của trang Trợ giúp.
         public static List<string> Notes { get; } = new();
 
@@ -113,6 +116,7 @@ namespace Hlight.Debug.Hub
                 // chừa lại một dòng chữ nổi ở đáy thì vẫn dính vào ảnh.
                 instance.entry.Activating = false;
                 instance.panel.HideResult();
+                instance.panel.ClosePalette();
                 instance.panel.Close();
             }
         }
@@ -167,6 +171,9 @@ namespace Hlight.Debug.Hub
             // Dòng kết quả đứng cạnh bong bóng; kết quả dài bị cắt, toàn văn kèm stack nằm ở trang log (dòng không bấm được).
             panel.SetResultAnchor(() => entry.Bubble ? (RectTransform)entry.Bubble.transform : null);
             authenticationInputField.onEndEdit.AddListener(OnAuthenticationInputFieldSubmitted);
+            // Mở panel / bảng lệnh mở trang bằng phím khi hub đang ẩn (`hub.hide`): hiện lại như cử chỉ gọi lại.
+            panel.Revealing = Reveal;
+            panel.Preparing = PrepareUi;
             // Tạo một lần: lambda tạo trong Update là một lần cấp phát mỗi frame trên máy mọi người chơi.
             triggerPerformed = () => AnyTriggerPerformed(triggers, Unlocked);
             unlocked = HubAccess.ReadUnlocked();
@@ -176,6 +183,7 @@ namespace Hlight.Debug.Hub
 
             // Mở khoá rồi và lần trước để bong bóng hiện thì hiện lại, khỏi làm cử chỉ mỗi phiên.
             if (unlocked && PlayerPrefs.GetInt(ENTRY_VISIBLE_KEY) == 1) Visible = true;
+            if (unlocked) EnsureKeyboard();
             // Ô FPS lần trước bật thì hiện lại, kể cả khi bong bóng ẩn. Chỉ máy đã mở khoá: lệnh chỉ chạy được từ hub.
             if (unlocked) FpsOverlay.Refresh();
 
@@ -245,6 +253,9 @@ namespace Hlight.Debug.Hub
 
         private void Update()
         {
+            // Trước EventSystem (thứ tự -100): nhả nút đang giữ selection kịp trước khi Enter / mũi tên tới nó.
+            keyboard?.Tick(Time.unscaledTime);
+
             // Ô đếm trên entry = log Unity mới chưa xem theo loại. So số nguyên mỗi frame, chỉ gán chữ khi đổi. Máy không
             // ghi (người chơi) thì không có gì để đếm: khỏi khoá Gate mỗi frame, cả ba 0.
             var recording = LogRecorder.Recording;
@@ -342,6 +353,29 @@ namespace Hlight.Debug.Hub
             unlocked = true;
             HubAccess.SaveUnlocked();
             LogRecorder.Start();
+            EnsureKeyboard();
+        }
+
+        /// Bàn phím chỉ có từ lúc mở khoá. ` / F1 mở panel: hub đang ẩn thì hiện lại trước.
+        private void EnsureKeyboard()
+        {
+            if (keyboard != null) return;
+            keyboard = new HubKeyboard(panel) { Unlocked = () => Unlocked };
+        }
+
+        /// Bảng lệnh mở khi bong bóng chưa hiện lần nào trong phiên: font và mật độ phải áp trước, như lúc hub hiện.
+        private void PrepareUi()
+        {
+            if (Application.isPlaying) HubFont.Apply(gameObject);
+            ApplyDensity();
+        }
+
+        /// Hiện lại hub đang ẩn (`hub.hide`, kéo vào X) vì người dùng vừa mở panel bằng phím / bảng lệnh: cố ý, nên nhớ qua phiên.
+        private void Reveal()
+        {
+            if (!Unlocked || Visible) return;
+            Visible = true;
+            RememberEntry(true);
         }
 
         /// Gọi lúc hub sắp hiện (bong bóng, ô password): lần đầu mới đọc mật độ (PlayerPrefs, SystemInfo) và nghe đổi —

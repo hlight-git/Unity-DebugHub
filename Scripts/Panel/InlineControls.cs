@@ -40,6 +40,30 @@ namespace Hlight.Debug.Hub
         /// Panel gắn: áp <c>units</c> bước (âm = giảm) lên node của row này.
         internal Action<int> OnStep { get; set; }
 
+        /// Số nút chọn đang bật và nút đang sáng (-1 = không nút nào): phím ←/→, Enter trên row đổi lựa chọn.
+        internal int SegmentCount { get; set; }
+        internal int Selected { get; set; } = -1;
+
+        /// Kiểu của từng ô đối số đang bật (↑/↓ trong ô số tăng/giảm). null khi row không có ô đối số.
+        internal Type[] ArgTypes { get; set; }
+
+        /// Row có ô đối số (lệnh 1–2 tham số).
+        internal bool HasArgs => ArgTypes != null && ArgTypes.Length > 0;
+
+        /// Row số có −/+.
+        internal bool HasStepper => OnStep != null;
+
+        /// Chỉ số ô đối số của <paramref name="field"/>; -1 khi không phải.
+        internal int ArgIndexOf(TMP_InputField field)
+        {
+            if (Args == null || ArgTypes == null || !field) return -1;
+            for (var i = 0; i < Args.Length && i < ArgTypes.Length; i++)
+            {
+                if (Args[i] == field) return i;
+            }
+            return -1;
+        }
+
         internal bool IsFocused
         {
             get
@@ -100,6 +124,9 @@ namespace Hlight.Debug.Hub
             if (Gestures) Gestures.enabled = false;
             Width = 0f;
             Shown = null;
+            SegmentCount = 0;
+            Selected = -1;
+            ArgTypes = null;
         }
 
         /// Row về pool: không giữ closure của trang cũ (node, run) và không giữ nút −/+ đang bị giữ.

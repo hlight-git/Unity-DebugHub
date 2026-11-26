@@ -46,7 +46,7 @@ namespace Hlight.Debug.Hub
 
                 Section(panel, "Tab và header", new[]
                 {
-                    "Lệnh: mọi lệnh trên một trang, mỗi nhóm một mục. Ô tìm ở đầu tìm mọi lệnh; dải chip nhảy tới từng mục.",
+                    "Lệnh: mọi lệnh trên một trang, mỗi nhóm một mục. Ô tìm ở đầu mở bảng lệnh; dải chip nhảy tới từng mục.",
                     "Đã ghim: lệnh đã ghim, đầu trang Lệnh; kéo tay nắm bên trái để xếp. Ghim của cảnh khác mờ, gạch ngang, tự sáng lại khi lệnh có lại.",
                     "Dock ghim: các ghim thành nút cạnh bong bóng trên màn game (bật/tắt, −/+, bấm để đổi lựa chọn, bấm để copy giá trị). Nút \"Ghim ⌄\" ở đầu dock thu gọn / mở; dock tự mờ sau vài giây không chạm, chạm hay rê chuột vào là rõ lại. Ẩn khi panel mở, kéo bong bóng, hub ẩn; tắt hẳn bằng hub.pins.",
                     "Gần đây: 6 lệnh vừa chạy (kèm tham số), bấm là chạy lại. Công tắc bật/tắt không vào đây.",
@@ -57,6 +57,26 @@ namespace Hlight.Debug.Hub
                     "view.fps: ô FPS ở góc trên trái (FPS trung bình, khung chậm nhất ms), vẫn hiện khi hub ẩn.",
                     "hub.results: Lỗi (mặc định, chỉ báo lỗi) hoặc Tất cả (cả lệnh chạy được mà có in gì).",
                     "hub.density: Compact (chuột: nhỏ, lệnh và công tắc xếp 2 cột) hoặc Comfy (ngón tay: to, 1 cột).",
+                });
+
+                Section(panel, "Bảng lệnh", new[]
+                {
+                    "Mở bằng ô tìm của trang Lệnh, Ctrl K (Cmd K) hoặc /, cả khi panel đóng. Ô trống: Gần đây và Đã ghim.",
+                    "Gõ vài chữ của tên, không cần dấu, không cần liền: gtl ra goto level. Gõ cả nhóm cũng được: coin add.",
+                    "Gõ tham số sau tên: goto 30, coin 50000, fps off (on/off/bật/tắt/1/0), quality lo (enum, lựa chọn theo chữ đầu).",
+                    "Enter: chạy; lệnh cần tham số mà chưa gõ thì điền tên rồi chờ; giá trị bool thì bật/tắt; số thì điền tên; chỉ đọc thì copy. Lệnh cần xác nhận: Enter hai lần.",
+                    "Shift+Enter: ghim / bỏ ghim đúng dòng đó. Tab: điền tên. Lên / Xuống: chọn dòng. Esc: đóng.",
+                    "Có cả lệnh của hub: Mở Log, Mở Công cụ, mật độ Gọn / Thoáng, dòng kết quả, Copy bộ ghim, Trợ giúp.",
+                });
+
+                Section(panel, "Bàn phím (máy đã mở khoá)", new[]
+                {
+                    "` hoặc F1: mở / đóng panel (hub đang ẩn thì hiện lại).",
+                    "Ctrl K / Cmd K, /: bảng lệnh. Alt 1–9: chạy ghim thứ N, panel mở hay đóng.",
+                    "Esc: đóng bảng lệnh, rồi lùi trang (menu …), rồi đóng panel.",
+                    "Trong panel: Lên / Xuống chọn dòng (viền xanh ngọc); Enter / Space chạy, bật/tắt, vào ô số, chạy ô tham số, đổi lựa chọn; Trái / Phải bước số (Shift ×10), đổi lựa chọn; P ghim / bỏ ghim; Alt+Lên / Xuống ở Đã ghim đổi chỗ ghim.",
+                    "Trong ô số / ô tham số của hub: Lên / Xuống tăng giảm, Enter chốt (ô tham số: chạy), Esc rời ô.",
+                    "Đang gõ ở ô nhập của game thì hub không nghe phím nào.",
                 });
             }, searchable: false);
         }

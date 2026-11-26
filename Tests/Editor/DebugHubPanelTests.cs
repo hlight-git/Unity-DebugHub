@@ -575,10 +575,10 @@ namespace Hlight.Debug.Hub.Tests
             Assert.IsFalse(input.gameObject.activeSelf);
         }
 
-        /// Trang Lệnh: ô tìm (nút) dưới tab, dải chip dưới nữa. Bấm ô tìm thì ô nhập thật hiện đúng chỗ đó, chip ẩn
-        /// (kết quả tìm không có mục); đóng tìm thì về như cũ.
+        /// Trang Lệnh: ô tìm (nút) dưới tab, dải chip dưới nữa. Bấm ô tìm mở bảng lệnh (trên canvas của hub, không trong panel);
+        /// header giữ nguyên. Ô tìm trong header vẫn mở được bằng code (trang sâu hơn dùng kính lúp).
         [Test]
-        public void CommandPage_SearchBarOpensSearch_InPlace_UnderTheTabs()
+        public void CommandPage_SearchBarOpensPalette_UnderTheTabs()
         {
             panel.ShowFromRoot(CommandsPage.Root());
             var input = (TMP_InputField)TestPanel.Field(panel, "searchInput");
@@ -599,6 +599,16 @@ namespace Hlight.Debug.Hub.Tests
 
             bar.onClick.Invoke();
 
+            Assert.IsTrue(panel.PaletteOpen, "ô tìm mở bảng lệnh");
+            Assert.AreEqual(panel.transform.parent, panel.PaletteBox.transform.parent, "bảng lệnh nằm cạnh panel, trên canvas của hub");
+            Assert.IsTrue(bar.gameObject.activeSelf, "header giữ nguyên");
+            Assert.IsTrue(rail.gameObject.activeSelf);
+            Assert.IsFalse(input.gameObject.activeSelf);
+
+            panel.ClosePalette();
+            Assert.IsFalse(panel.PaletteOpen);
+
+            panel.OpenSearch();
             Assert.IsTrue(input.gameObject.activeSelf);
             Assert.IsFalse(bar.gameObject.activeSelf);
             Assert.IsFalse(rail.gameObject.activeSelf);

@@ -33,6 +33,7 @@ namespace Hlight.Debug.Hub
         private RectTransform tabStrip;
         private readonly Button[] tabs = new Button[HubTabs.Names.Length];
         private Button searchBar;
+        private TMP_Text searchKeyHint;
         private ScrollRect rail;
         private RectTransform railContent;
         private readonly List<Button> chips = new();
@@ -112,6 +113,7 @@ namespace Hlight.Debug.Hub
             searchButton.gameObject.SetActive(page.Searchable && (!page.CommandBar || searching));
             moreButton.gameObject.SetActive(tabbed || page.Menu != null);
             searchBar.gameObject.SetActive(page.CommandBar && !searching);
+            searchKeyHint.gameObject.SetActive(density == DebugHubDensity.Compact);
             rail.gameObject.SetActive(page.CommandBar && !searching);
             RefreshLogBadge(true);
             ShowSubtitle(page.Subtitle);
@@ -159,10 +161,29 @@ namespace Hlight.Debug.Hub
             lensRect.pivot = new Vector2(0.5f, 0.5f);
             lensRect.anchoredPosition = new Vector2(56f, 0f);
             lensRect.sizeDelta = new Vector2(64f, 64f);
-            searchBar.onClick.AddListener(OpenSearch);
+            // Ô tìm của trang Lệnh mở bảng lệnh (tìm mờ, gõ luôn tham số); ô tìm trong header vẫn còn cho trang sâu hơn (kính lúp).
+            searchBar.onClick.AddListener(() => OpenPalette());
+
+            // Gợi ý phím ở mép phải ô tìm, chỉ ở Gọn (chuột, bàn phím).
+            searchKeyHint = Instantiate(hint, searchBar.transform, false);
+            searchKeyHint.name = "KeyHint";
+            searchKeyHint.text = PaletteKeyHint;
+            searchKeyHint.fontSize = CHIP_FONT * 0.8f;
+            searchKeyHint.alignment = TextAlignmentOptions.MidlineRight;
+            searchKeyHint.rectTransform.offsetMin = new Vector2(INSET, 0f);
+            searchKeyHint.rectTransform.offsetMax = new Vector2(-INSET * 1.5f, 0f);
 
             rail = BuildRail(header);
         }
+
+        /// Phím mở bảng lệnh như hiện ở ô tìm: Cmd trên máy Apple, Ctrl nơi khác.
+        internal static string PaletteKeyHint =>
+            Application.platform is RuntimePlatform.OSXPlayer or RuntimePlatform.OSXEditor or RuntimePlatform.IPhonePlayer
+                ? "Cmd K"
+                : "Ctrl K";
+
+        /// Gợi ý phím trên ô tìm của trang Lệnh; null trước khi header dựng.
+        internal TMP_Text SearchKeyHint => searchKeyHint;
 
         /// Nút nhân bản từ ‹: Image + Button + một chữ phủ kín nút. Listener lúc chạy không đi theo bản sao.
         private Button CloneBack(string name, Transform parent, string text, float fontSize)

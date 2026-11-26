@@ -313,6 +313,7 @@ namespace Hlight.Debug.Hub
         public void Close()
         {
             if (IsOpen) SavePageState();
+            ForgetFocus();
             Clear();
             gameObject.SetActive(false);
         }
@@ -380,6 +381,7 @@ namespace Hlight.Debug.Hub
 
             FitWindowToContent();
             UpdateRailHighlight(true);
+            ReapplyFocus();
         }
 
     }

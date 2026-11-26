@@ -22,7 +22,7 @@ namespace Hlight.Debug.Hub
         private static readonly HashSet<string> Fixed = new()
         {
             ICON, DebugHubPanel.ARM_OVERLAY, DebugHubPanel.DROP_OVERLAY, FlashOverlay.NAME, DebugHubPanel.LEAD_ICON,
-            DebugHubPanel.GRIP,
+            DebugHubPanel.GRIP, DebugHubPanel.FOCUS_RING,
         };
 
         private readonly List<(RectTransform Rect, Vector2 Min, Vector2 Max)> shifted = new();
