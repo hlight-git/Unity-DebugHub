@@ -39,6 +39,7 @@ Ghim ra màn hình (mục Đã ghim, dock ghim), bảng lệnh (`Ctrl/Cmd+K`, `/
 - **Dock ghim bớt vướng**: mờ còn 35% sau 3 s không chạm (rê chuột / bấm lại là rõ ngay, chip vẫn ăn lần bấm đầu); đầu dock là nút bật/tắt có icon ghim + mũi tên (thu gọn: thêm "N ghim"), nhớ qua phiên; chip nhạt hơn, Gọn thu chip nhỏ 10% (Thoáng giữ cỡ ngón tay). `DebugHubIcon.Symbol.ChevronUp` / `ChevronDown`.
 - `hub.results` và `⋯` › **Hiện mọi kết quả**: chọn `Lỗi` / `Tất cả` cho dòng kết quả.
 - **Sàn cỡ chữ** (`HubScale`): nhãn row lệnh ≥ 15 px thật trên màn người xem, cả khi khung game bị thu nhỏ (Game view, Device Simulator — đo qua `GameViewDisplay` của assembly Editor; giả lập Android — đoán cửa sổ 900 px). Gọn trên khung điện thoại ~400 px của Game view không còn chữ 13 px / chip 9 px. Áp lại khi đổi cỡ màn / cửa sổ. **Cỡ chữ** A−/A+: `hub.scale` (70–160 %), `…` › Cỡ chữ (%), bảng lệnh Chữ to hơn / nhỏ hơn; lưu `DebugHub.Scale`. `DebugHubPanel.UiScale` thay `HubDensity.ScaleOf` cho các trần tính theo pixel thật.
+- Chữ phụ to lên, gần 0,8 lần nhãn row: tab 46, chip / nút chọn trong row / chip dock 44, đầu dock 38, gợi ý `Ctrl K` 0,9 chip, bảng lệnh 46 / 40 / 38; prefab: meta dòng log 38, nhãn vạch lệnh 40, chip thanh log 42, dòng kết quả 44, số đếm trên tab Log 30.
 - `view.fps`: ô FPS ở góc trên trái (trong safe area) — FPS trung bình và khung chậm nhất (ms) mỗi 0,5 s, tô xanh/vàng/đỏ theo FPS game nhắm tới. Vẫn hiện khi panel đóng hay bong bóng ẩn, không chặn chạm, nhớ qua phiên.
 
 ### Sửa

@@ -74,9 +74,9 @@ namespace Hlight.Debug.Hub
         internal const float EDGE = 8f;
         private const float SPACING = 12f;
         private const float HEADER_HEIGHT = 76f;
-        private const float HEADER_FONT = 32f;
+        private const float HEADER_FONT = 38f;
         private const float CHIP_HEIGHT = 112f;
-        private const float CHIP_FONT = 38f;
+        private const float CHIP_FONT = 44f;
         private const float CHIP_PADDING = 30f;
         private const float STEP_BUTTON = 88f;
         private const float MAX_LABEL = 520f;

@@ -9,9 +9,9 @@ namespace Hlight.Debug.Hub
     /// (font của hub đi theo). Nằm trên canvas của hub, cạnh panel chứ không trong panel: mở được khi panel đóng.
     public partial class DebugHubPanel
     {
-        private const float PALETTE_NAME_FONT = 40f;
-        private const float PALETTE_DETAIL_FONT = 34f;
-        private const float PALETTE_SMALL_FONT = 30f;
+        private const float PALETTE_NAME_FONT = 46f;
+        private const float PALETTE_DETAIL_FONT = 40f;
+        private const float PALETTE_SMALL_FONT = 38f;
         private const float PALETTE_DETAIL_WIDTH = 300f;
 
         private CommandPalette palette;

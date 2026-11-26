@@ -16,8 +16,11 @@ namespace Hlight.Debug.Hub
         /// Dải chip dưới ô tìm, trên canvas tham chiếu 1080 như mọi hằng layout khác.
         private const float RAIL_HEIGHT = 112f;
         private const float CHIP_PADDING = 30f;
-        private const float TAB_FONT = 40f;
-        private const float CHIP_FONT = 38f;
+
+        /// Chữ phụ (tab, chip, nút chọn trong row) không dưới ~0,8 lần nhãn row (54): nhỏ hơn thì trên khung điện thoại của Game
+        /// view / giả lập chỉ còn 9–10 px.
+        private const float TAB_FONT = 46f;
+        private const float CHIP_FONT = 44f;
 
         /// Chip "đang đọc" = mục cuối cùng có tiêu đề đã lên tới mép trên vùng cuộn, chừa chừng này đơn vị.
         private const float RAIL_SPY_SLACK = 12f;
@@ -169,7 +172,7 @@ namespace Hlight.Debug.Hub
             searchKeyHint = Instantiate(hint, searchBar.transform, false);
             searchKeyHint.name = "KeyHint";
             searchKeyHint.text = PaletteKeyHint;
-            searchKeyHint.fontSize = CHIP_FONT * 0.8f;
+            searchKeyHint.fontSize = CHIP_FONT * 0.9f;
             searchKeyHint.alignment = TextAlignmentOptions.MidlineRight;
             searchKeyHint.rectTransform.offsetMin = new Vector2(INSET, 0f);
             searchKeyHint.rectTransform.offsetMax = new Vector2(-INSET * 1.5f, 0f);
