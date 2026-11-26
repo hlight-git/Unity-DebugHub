@@ -56,6 +56,18 @@ namespace Hlight.Debug.Hub
         /// Không hiện ở trang Lệnh (xem DebugNodeExtensions.OffPage); vẫn tìm, ghim, Execute được.
         internal bool offPage;
 
+        /// Vào khối "Nâng cao (n)" thu gọn cuối nhóm (xem DebugNodeExtensions.Advanced); tìm, bảng lệnh, ghim, Execute vẫn thấy.
+        internal bool advanced;
+
+        /// Nút đặt sẵn trên row (xem DebugNodeExtensions.Presets): giá trị và nhãn (null = tự định dạng). null = không có.
+        internal List<NodePreset> presets;
+
+        /// Trạng thái ngắn hiện ở dòng phụ của row (xem DebugNodeExtensions.Shows). null = không có.
+        internal Func<string> shows;
+
+        /// Getter của <see cref="shows"/> đã ném và đã log một lần: không log lại mỗi lần dựng.
+        internal bool showsFailed;
+
         /// Lệnh chạy **thành công** có hiện dòng kết quả không (lỗi thì luôn hiện). `.Reports()` = luôn, `.Silent()` = không bao giờ;
         /// không gọi thì theo cài đặt "Tất cả" của người dùng (`hub.results`) — mặc định chỉ lỗi — và giá trị gán từ row không bao giờ in.
         public bool ShowsResult => showsResult ?? (this is not ValueNode && ResultLine.All);
@@ -105,6 +117,21 @@ namespace Hlight.Debug.Hub
 
         /// Trang tự dựng lại 4 lần/giây.
         public bool Live;
+    }
+
+    /// Một nút đặt sẵn của row (`.Presets()` / `.Preset()`): bấm là chạy row với giá trị này.
+    internal readonly struct NodePreset
+    {
+        public readonly double Value;
+
+        /// Nhãn do game đặt (`+1 phút`); null = tự định dạng (`+1k`, `= 100`).
+        public readonly string Label;
+
+        public NodePreset(double value, string label)
+        {
+            Value = value;
+            Label = label;
+        }
     }
 
     /// Chữ: mô tả, ghi chú, bảng đã format.

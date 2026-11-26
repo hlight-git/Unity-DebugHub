@@ -43,6 +43,8 @@ namespace Hlight.Debug.Hub
         private static void RenderValue(DebugHubPanel panel, ValueNode node, Action<DebugNode, string[]> run,
             string label)
         {
+            // Dòng phụ: trạng thái `.Shows()` nếu có, không thì mô tả.
+            var secondary = NodeExtras.SecondaryOf(node);
             object current;
             try
             {
@@ -71,8 +73,8 @@ namespace Hlight.Debug.Hub
                 void Pick(string value) => run(node, new[] { DebugValues.Literal(value) });
                 // Vài lựa chọn thì hiện cả ra trong row; nhiều thì trang chọn như trước.
                 if (DebugHubPanel.CanSegment(options))
-                    panel.AddSegments(label, options, selected, Pick, () => ReadText(node, selected), node.Description);
-                else panel.AddChoice(label, options, selected, Pick, node.Description);
+                    panel.AddSegments(label, options, selected, Pick, () => ReadText(node, selected), secondary);
+                else panel.AddChoice(label, options, selected, Pick, secondary);
                 return;
             }
 
@@ -83,7 +85,7 @@ namespace Hlight.Debug.Hub
             {
                 // Vẫn dựng row có nút … : một field object đang null chính là chỗ hay cần `Gán`
                 // nhất, và địa chỉ của nó watch được như thường.
-                panel.AddCopyRow(label, "null", node.Description);
+                panel.AddCopyRow(label, "null", secondary);
                 panel.AttachActions(node, null, run);
                 return;
             }
@@ -93,32 +95,34 @@ namespace Hlight.Debug.Hub
                 if (node.Set == null)
                 {
                     var text = DebugValues.ToText(current);
-                    panel.AddCopyRow(label, text, node.Description);
+                    panel.AddCopyRow(label, text, secondary);
                 }
                 else if (IsSegmentEnum(node.Declared, out var names))
                 {
                     // enum không Flags ít giá trị: nút chọn ngay trong row (nhiều giá trị: trang chọn qua AddField).
                     var shown = DebugValues.ToText(current);
                     panel.AddSegments(label, names, shown, value => run(node, new[] { DebugValues.Literal(value) }),
-                        () => ReadText(node, shown), node.Description);
+                        () => ReadText(node, shown), secondary);
                 }
                 else if (NumberStep.CanStep(node))
                 {
                     panel.AddStepper(label, node, DebugValues.ToText(current),
-                        value => run(node, new[] { DebugValues.Literal(value) }), node.Description);
+                        value => run(node, new[] { DebugValues.Literal(value) }), secondary);
+                    panel.AttachValuePresets(node, value => run(node, new[] { DebugValues.Literal(value) }));
                 }
                 else
                 {
                     panel.AddField(label, node.Declared, DebugValues.ToText(current), null,
-                        value => run(node, new[] { DebugValues.Literal(value) }), node.Description,
+                        value => run(node, new[] { DebugValues.Literal(value) }), secondary,
                         narrow: IsNarrow(node));
+                    panel.AttachValuePresets(node, value => run(node, new[] { DebugValues.Literal(value) }));
                 }
                 panel.AttachActions(node, current, run);
                 return;
             }
 
             // Có parser (GameObject/Component/List) nhưng vẫn phải mở ra xem được.
-            panel.AddNavigation(label, MembersPage(node), node.Description, Summary(current));
+            panel.AddNavigation(label, MembersPage(node), secondary, Summary(current));
             panel.AttachActions(node, current, run);
         }
 
@@ -141,31 +145,33 @@ namespace Hlight.Debug.Hub
         private static void RenderAction(DebugHubPanel panel, ActionNode node, Action<DebugNode, string[]> run,
             string label)
         {
+            var secondary = NodeExtras.SecondaryOf(node);
             // Awaitable 0 tham số vẫn mở ParamsPage: không thì switch `Chờ kết quả` không tới được.
             if (IsNarrow(node))
             {
                 // `.Confirms()`: bấm hai lần ngay trên row, không qua trang xác nhận.
-                panel.AddAction(label, () => run(node, Array.Empty<string>()), node.Description, narrow: true,
+                panel.AddAction(label, () => run(node, Array.Empty<string>()), secondary, narrow: true,
                     confirm: node.Confirm);
                 return;
             }
             // 1–2 tham số đơn giản: ô nhập + ▶ ngay trong row. Còn lại (nhiều tham số, object Unity, awaitable) mở trang nhập.
             if (InlineArgs.Eligible(node))
             {
-                panel.AddArgsAction(label, node, run, node.Description);
+                panel.AddArgsAction(label, node, run, secondary);
                 return;
             }
-            panel.AddNavigation(label, ParamsPage.For(node, run), node.Description);
+            panel.AddNavigation(label, ParamsPage.For(node, run), secondary);
         }
 
         private static void RenderFolder(DebugHubPanel panel, FolderNode node, Action<DebugNode, string[]> run,
             string label)
         {
+            var secondary = NodeExtras.SecondaryOf(node);
             if (!node.Inline)
             {
                 // Không gọi Children ở đây: đếm con của một folder động = gọi side effect của game
                 // ở thời điểm không ai yêu cầu.
-                panel.AddNavigation(label, FolderPage(node, run), node.Description);
+                panel.AddNavigation(label, FolderPage(node, run), secondary);
                 return;
             }
 

@@ -5,7 +5,11 @@ using UnityEngine;
 namespace Hlight.Debug.Hub
 {
     /// Mục nào của trang Lệnh đang thu gọn, nhớ theo máy (PlayerPrefs `DebugHub.CollapsedSections`, mỗi dòng một id).
-    /// Mặc định mọi mục mở. Id không phân biệt hoa thường, như cây lệnh gộp thư mục.
+    /// Id không phân biệt hoa thường, như cây lệnh gộp thư mục.
+    ///
+    /// Id có trong danh sách = mục **khác trạng thái mặc định** của nó. Mục mặc định mở (Đã ghim, Gần đây) thì có = thu gọn, như
+    /// trước giờ; khối Nâng cao của một nhóm (`&lt;id nhóm&gt;#advanced`) mặc định thu gọn nên có = đang mở
+    /// (<see cref="Collapsed(string, bool)"/>).
     ///
     /// Đọc PlayerPrefs một lần rồi giữ bộ id trong RAM (trang Lệnh hỏi mỗi mục mỗi lần dựng, trang Live 4 lần/giây); ghi thì cập
     /// nhật cả hai.
@@ -21,6 +25,9 @@ namespace Hlight.Debug.Hub
             Load();
             return id != null && lookup.Contains(id);
         }
+
+        /// Mục đang thu gọn, theo mặc định của nó: <paramref name="collapsedByDefault"/> = mục thu gọn khi chưa ai bấm.
+        internal static bool Collapsed(string id, bool collapsedByDefault) => Contains(id) != collapsedByDefault;
 
         internal static void Set(string id, bool collapsed)
         {

@@ -125,6 +125,8 @@ namespace Hlight.Debug.Hub
             // chiều cao phụ thuộc chiều rộng (text wrap). Đo một lần thì page Help co lại còn vài dòng
             // vì text được đo ở width của template. Row cao theo label cũng phải nằm giữa hai pass đó.
             LayoutRebuilder.ForceRebuildLayoutImmediate(content);
+            // Dải chip xếp theo bề ngang row vừa có, trước khi đo nhãn: nhãn đo trong phần row còn lại phía trên dải.
+            FlowStrips();
             GrowRowsToLabel();
             // Hàng hai cột cao theo row cao hơn trong nó — sau khi row đã cao theo label.
             FitPairHeights();

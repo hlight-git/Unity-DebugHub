@@ -67,6 +67,12 @@ namespace Hlight.Debug.Hub
             if (spawnedRows.Count == 0) return;
             var row = spawnedRows[spawnedRows.Count - 1];
             pinRows.Add(row);
+            // Bộ ghim đặt sẵn chỉ đọc: không có tay nắm để xếp.
+            if (Pins.ReadOnly)
+            {
+                if (row.label && density == DebugHubDensity.Compact && index < 9) row.label.text = PinBadge(index) + row.label.text;
+                return;
+            }
             var grip = EnsureGrip(row);
             grip.Panel = this;
             grip.Index = index;

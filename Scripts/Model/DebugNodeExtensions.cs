@@ -34,6 +34,51 @@ namespace Hlight.Debug.Hub
             return node;
         }
 
+        /// Cheat hiếm dùng hoặc phá dữ liệu: vào khối **Nâng cao (n)** thu gọn ở cuối nhóm (trang chủ và trang thư mục). Ô tìm, bảng
+        /// lệnh, ghim, Gần đây và `DebugHub.Execute` vẫn thấy như thường.
+        public static T Advanced<T>(this T node) where T : DebugNode
+        {
+            node.advanced = true;
+            return node;
+        }
+
+        /// Nút đặt sẵn trên row: một dòng "Thêm coin" + `+100 +1k +10k` thay cho bốn dòng. `ActionNode` nhập ngay trên row có tham số
+        /// đầu là số: nút chạy lệnh với tham số đầu = giá trị đó (tham số sau giữ chữ đang có trên row), nhãn `+100`, `+1k`, `-5`.
+        /// `ValueNode` số ghi được: nút gán, nhãn `= 100`. Bấm nút đi đúng đường của nút chạy / ô giá trị của row (Gần đây, dòng
+        /// kết quả, `.Confirms()` bấm hai lần, đối số lần trước). Node khác: báo lỗi, bỏ qua.
+        public static T Presets<T>(this T node, params double[] values) where T : DebugNode
+        {
+            if (values == null) return node;
+            foreach (var value in values) node.Preset(value);
+            return node;
+        }
+
+        /// Một nút đặt sẵn với nhãn tự đặt (`.Preset(60, "+1 phút")`); <paramref name="label"/> null = nhãn tự định dạng như Presets.
+        public static T Preset<T>(this T node, double value, string label = null) where T : DebugNode
+        {
+            if (node is not ActionNode && node is not ValueNode)
+            {
+                UnityEngine.Debug.LogError($"[DebugHub] Presets chỉ dùng cho lệnh hoặc giá trị số ('{node.Label}'). Bỏ qua.");
+                return node;
+            }
+            if (double.IsNaN(value) || double.IsInfinity(value))
+            {
+                UnityEngine.Debug.LogError($"[DebugHub] Preset({value}) của '{node.Label}' không phải số hữu hạn. Bỏ qua.");
+                return node;
+            }
+            (node.presets ??= new System.Collections.Generic.List<NodePreset>()).Add(new NodePreset(value, label));
+            return node;
+        }
+
+        /// Trạng thái ngắn của node ("đang ở 12", "2.450 coin") ở dòng phụ của row, thay cho mô tả (mô tả vẫn đọc được ở tooltip /
+        /// menu giữ dòng). Đọc lúc dựng row (trang Live: mỗi lần làm mới). Getter ném thì không hiện gì thêm, log một lần.
+        public static T Shows<T>(this T node, System.Func<string> state) where T : DebugNode
+        {
+            node.shows = state;
+            node.showsFailed = false;
+            return node;
+        }
+
         public static T Confirms<T>(this T node) where T : DebugNode
         {
             node.Confirm = true;

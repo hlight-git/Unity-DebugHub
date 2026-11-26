@@ -50,7 +50,11 @@ namespace Hlight.Debug.Hub
             /// Nhóm lệnh (mỗi lúc một nhóm mở, OpenGroup); false = mục cố định (Đã ghim, Gần đây; thu gọn nhớ riêng).
             public readonly bool Group;
 
-            public Section(string id, string title, int count, bool? favorite, Action<DebugHubPanel> build, bool group = false)
+            /// Trạng thái ngắn sau tên nhóm (`DebugHub.GroupSummary`); null = không có.
+            public readonly string Summary;
+
+            public Section(string id, string title, int count, bool? favorite, Action<DebugHubPanel> build, bool group = false,
+                string summary = null)
             {
                 Id = id;
                 Title = title;
@@ -58,6 +62,7 @@ namespace Hlight.Debug.Hub
                 Favorite = favorite;
                 Build = build;
                 Group = group;
+                Summary = summary;
             }
         }
 
@@ -72,13 +77,17 @@ namespace Hlight.Debug.Hub
             /// Thứ tự lúc chưa xét priority: thư mục theo tên rồi tới lá theo thứ tự đăng ký.
             public readonly int Index;
 
-            public Row(string folder, int count, DebugRegistry.Entry entry, int priority, int index)
+            /// Vào khối Nâng cao: lá `.Advanced()`, thư mục mà mọi lệnh bên trong đều `.Advanced()`.
+            public readonly bool Advanced;
+
+            public Row(string folder, int count, DebugRegistry.Entry entry, int priority, int index, bool advanced = false)
             {
                 Folder = folder;
                 Count = count;
                 Entry = entry;
                 Priority = priority;
                 Index = index;
+                Advanced = advanced;
             }
         }
 
@@ -86,7 +95,7 @@ namespace Hlight.Debug.Hub
         /// (submenu theo item đầu). Trùng priority thì giữ đúng thứ tự cũ — không ai gắn priority là cây y như trước.
         internal static List<Row> Rows(IReadOnlyList<DebugRegistry.Entry> entries, string[] prefix)
         {
-            var folders = new SortedDictionary<string, (int Count, int Priority)>(StringComparer.OrdinalIgnoreCase);
+            var folders = new SortedDictionary<string, (int Count, int Priority, bool Advanced)>(StringComparer.OrdinalIgnoreCase);
             var leaves = new List<DebugRegistry.Entry>();
 
             foreach (var entry in entries)
@@ -98,13 +107,14 @@ namespace Hlight.Debug.Hub
 
                 var folder = segments[prefix.Length];
                 folders[folder] = folders.TryGetValue(folder, out var seen)
-                    ? (seen.Count + 1, Math.Min(seen.Priority, entry.Node.priority))
-                    : (1, entry.Node.priority);
+                    ? (seen.Count + 1, Math.Min(seen.Priority, entry.Node.priority), seen.Advanced && entry.Node.advanced)
+                    : (1, entry.Node.priority, entry.Node.advanced);
             }
 
             var rows = new List<Row>(folders.Count + leaves.Count);
-            foreach (var folder in folders) rows.Add(new Row(folder.Key, folder.Value.Count, null, folder.Value.Priority, rows.Count));
-            foreach (var leaf in leaves) rows.Add(new Row(null, 0, leaf, leaf.Node.priority, rows.Count));
+            foreach (var folder in folders)
+                rows.Add(new Row(folder.Key, folder.Value.Count, null, folder.Value.Priority, rows.Count, folder.Value.Advanced));
+            foreach (var leaf in leaves) rows.Add(new Row(null, 0, leaf, leaf.Node.priority, rows.Count, leaf.Node.advanced));
             rows.Sort((a, b) => a.Priority != b.Priority ? a.Priority.CompareTo(b.Priority) : a.Index.CompareTo(b.Index));
             return rows;
         }
@@ -126,13 +136,17 @@ namespace Hlight.Debug.Hub
             public readonly int Count;
             public readonly Action<DebugHubPanel> Build;
 
-            public Group(string id, string folder, string title, int count, Action<DebugHubPanel> build)
+            /// Path của nhóm như `DebugHub.GroupSummary` nhận (`Cheat.Level`, `Coin`); null với nhóm Khác.
+            public readonly string Path;
+
+            public Group(string id, string folder, string title, int count, Action<DebugHubPanel> build, string path)
             {
                 Id = id;
                 Folder = folder;
                 Title = title;
                 Count = count;
                 Build = build;
+                Path = path;
             }
         }
 
@@ -150,10 +164,8 @@ namespace Hlight.Debug.Hub
                 {
                     if (looseAdded) continue;
                     looseAdded = true;
-                    groups.Add(new Group(LOOSE_SECTION, null, "Khác", loose.Count, panel =>
-                    {
-                        foreach (var entry in loose) Render(panel, entry, LabelOf(entry, loose));
-                    }));
+                    groups.Add(new Group(LOOSE_SECTION, null, "Khác", loose.Count,
+                        panel => AddLeaves(panel, loose, LOOSE_SECTION), null));
                     continue;
                 }
 
@@ -163,22 +175,19 @@ namespace Hlight.Debug.Hub
                 var leaves = LeavesOf(inner);
                 if (!inner.Exists(r => r.Folder != null))
                 {
-                    groups.Add(new Group(category, category, category, row.Count, panel => AddRows(panel, inner, prefix)));
+                    groups.Add(new Group(category, category, category, row.Count, panel => AddRows(panel, inner, prefix, category),
+                        category));
                     continue;
                 }
                 if (leaves.Count > 0)
-                {
-                    groups.Add(new Group(category, category, category, leaves.Count, panel =>
-                    {
-                        foreach (var entry in leaves) Render(panel, entry, LabelOf(entry, leaves));
-                    }));
-                }
+                    groups.Add(new Group(category, category, category, leaves.Count, panel => AddLeaves(panel, leaves, category), category));
                 foreach (var sub in inner)
                 {
                     if (sub.Folder == null) continue;
                     var path = Concat(prefix, sub.Folder);
-                    groups.Add(new Group(SubSectionId(category, sub.Folder), category, sub.Folder, sub.Count,
-                        panel => AddRows(panel, Rows(DebugRegistry.All, path), path)));
+                    var id = SubSectionId(category, sub.Folder);
+                    groups.Add(new Group(id, category, sub.Folder, sub.Count,
+                        panel => AddRows(panel, Rows(DebugRegistry.All, path), path, id), category + "." + sub.Folder));
                 }
             }
 
@@ -210,7 +219,7 @@ namespace Hlight.Debug.Hub
         }
 
         private static Section GroupSection(Group group, bool? favorite) =>
-            new(group.Id, group.Title, group.Count, favorite, group.Build, true);
+            new(group.Id, group.Title, group.Count, favorite, group.Build, true, DebugRegistry.SummaryOf(group.Path));
 
         private static void BuildRoot(DebugHubPanel panel)
         {
@@ -231,7 +240,8 @@ namespace Hlight.Debug.Hub
                     panel.Refresh();
                 };
             }
-            if (panel.AddSection(section.Id, section.Title, section.Count, section.Favorite, toggleFavorite, section.Group))
+            if (panel.AddSection(section.Id, section.Title, section.Count, section.Favorite, toggleFavorite, section.Group,
+                    section.Summary))
                 section.Build(panel);
         }
 
@@ -242,6 +252,7 @@ namespace Hlight.Debug.Hub
             var pins = new List<Pins.Pin>(Pins.All);
             return new Section(PINS_SECTION, "Đã ghim", pins.Count, null, panel =>
             {
+                AddPinSets(panel);
                 if (pins.Count == 0)
                 {
                     panel.AddText(Palette.Wrap(EmptyPinsHint(panel.Density), TextStyle.Note));
@@ -251,6 +262,22 @@ namespace Hlight.Debug.Hub
                 {
                     for (var i = 0; i < pins.Count; i++) AddPinRow(panel, pins[i], i);
                 });
+            });
+        }
+
+        /// Hàng chip chọn bộ ghim: "Của tôi" + mỗi bộ game đặt sẵn (`DebugHub.PinSet`). Game không đặt bộ nào thì không có hàng.
+        private static void AddPinSets(DebugHubPanel panel)
+        {
+            var names = Pins.SetNames;
+            if (names.Count == 0) return;
+            var active = Pins.ActiveSet;
+            var labels = new List<string>(names.Count + 1) { Pins.MINE };
+            labels.AddRange(names);
+            var selected = active == null ? 0 : names.FindIndex(name => string.Equals(name, active, StringComparison.OrdinalIgnoreCase)) + 1;
+            panel.AddChipRow(labels, selected, index =>
+            {
+                Pins.SelectSet(index == 0 ? null : labels[index]);
+                panel.Refresh();
             });
         }
 
@@ -326,19 +353,49 @@ namespace Hlight.Debug.Hub
                 panel.AddText("Chưa có command nào.");
                 return;
             }
-            AddRows(panel, rows, prefix);
+            AddRows(panel, rows, prefix, FolderId(prefix));
         }
 
-        /// Một tầng của cây kiểu trang thư mục: lá là row của nó, thư mục là row mở trang.
-        private static void AddRows(DebugHubPanel panel, List<Row> rows, string[] prefix)
+        /// Một tầng của cây kiểu trang thư mục: lá là row của nó, thư mục là row mở trang. Row Nâng cao (`.Advanced()`) dồn vào khối
+        /// **Nâng cao (n)** thu gọn ở cuối (id `<paramref name="id"/>#advanced`).
+        private static void AddRows(DebugHubPanel panel, List<Row> rows, string[] prefix, string id)
         {
             var leaves = LeavesOf(rows);
-            foreach (var row in rows)
+            void Add(Row row)
             {
                 if (row.Entry != null) Render(panel, row.Entry, LabelOf(row.Entry, leaves));
                 else panel.AddNavigation(row.Folder, Folder(Concat(prefix, row.Folder), row.Folder), null, row.Count.ToString());
             }
+            var advanced = 0;
+            foreach (var row in rows)
+            {
+                if (row.Advanced) advanced++;
+                else Add(row);
+            }
+            if (advanced == 0 || !panel.AddAdvanced(AdvancedId(id), advanced)) return;
+            foreach (var row in rows)
+                if (row.Advanced) Add(row);
         }
+
+        /// Lá của một nhóm (nhóm Khác, lá trực tiếp của một gốc có thư mục con), lá `.Advanced()` vào khối Nâng cao cuối nhóm.
+        private static void AddLeaves(DebugHubPanel panel, List<DebugRegistry.Entry> leaves, string id)
+        {
+            var advanced = 0;
+            foreach (var entry in leaves)
+            {
+                if (entry.Node.advanced) advanced++;
+                else Render(panel, entry, LabelOf(entry, leaves));
+            }
+            if (advanced == 0 || !panel.AddAdvanced(AdvancedId(id), advanced)) return;
+            foreach (var entry in leaves)
+                if (entry.Node.advanced) Render(panel, entry, LabelOf(entry, leaves));
+        }
+
+        /// Id nhớ khối Nâng cao của một nhóm / trang thư mục (CollapsedSections, mặc định thu gọn).
+        internal static string AdvancedId(string groupId) => groupId + "#advanced";
+
+        /// Id của trang thư mục <paramref name="prefix"/> (cùng dạng id nhóm: `gốc/thư mục/…`).
+        internal static string FolderId(string[] prefix) => string.Join("/", prefix);
 
         private static List<DebugRegistry.Entry> LeavesOf(List<Row> rows) =>
             rows.FindAll(row => row.Entry != null).ConvertAll(row => row.Entry);

@@ -35,9 +35,20 @@ namespace Hlight.Debug.Hub
     /// đăng ký lại (<see cref="TryResolve"/>). Không trùng: cùng path (không phân biệt hoa thường) và cùng đối số là một ghim.
     ///
     /// Chưa ai hỏi thì không đọc PlayerPrefs: hub chỉ chạm tới đây sau khi đã mở khoá (bong bóng hiện, trang Lệnh dựng).
+    ///
+    /// **Bộ ghim**: ngoài bộ của người dùng ("Của tôi", <see cref="KEY"/>) game đặt sẵn vài bộ theo việc test
+    /// (`DebugHub.PinSet`, <see cref="DefineSet"/>). Một lúc một bộ đang xem (<see cref="ActiveSet"/>, nhớ ở <see cref="SET_KEY"/>):
+    /// <see cref="All"/> là bộ đó, nên mục Đã ghim, dock và Alt+1–9 đổi theo. Bộ đặt sẵn chỉ đọc: thêm / bỏ / dán là sửa "Của tôi" và
+    /// chuyển sang nó; xếp lại thì không làm gì.
     internal static class Pins
     {
         internal const string KEY = "DebugHub.Pins";
+
+        /// Bộ đang xem; không có khoá / rỗng = "Của tôi".
+        internal const string SET_KEY = "DebugHub.PinSet";
+
+        /// Tên hiện của bộ người dùng.
+        internal const string MINE = "Của tôi";
 
         internal readonly struct Pin
         {
@@ -84,6 +95,12 @@ namespace Hlight.Debug.Hub
         private static readonly List<Pin> items = new();
         private static bool loaded;
 
+        /// Bộ đặt sẵn của game theo thứ tự đặt. Code đặt nên không lưu, không Unload.
+        private static readonly List<(string Name, List<Pin> Pins)> sets = new();
+
+        /// Tên bộ đang xem như đã lưu (có thể là bộ game chưa đặt ở cảnh này); null = chưa đọc PlayerPrefs.
+        private static string activeSaved;
+
         /// Bắn sau mỗi lần bộ ghim đổi (thêm, bỏ, xếp lại, dán). Dock và DebugHub nghe.
         internal static event Action Changed;
 
@@ -91,18 +108,103 @@ namespace Hlight.Debug.Hub
         private static void ResetStatics()
         {
             Unload();
+            sets.Clear();
             Changed = null;
         }
 
-        /// Mọi ghim theo thứ tự (thứ tự này là số 1–9 trên dock), kể cả ghim mà lệnh của nó đang không đăng ký.
+        /// Mọi ghim **của bộ đang xem** theo thứ tự (thứ tự này là số 1–9 trên dock), kể cả ghim mà lệnh của nó đang không đăng ký.
         internal static IReadOnlyList<Pin> All
         {
             get
             {
+                var set = ActiveIndex();
+                if (set >= 0) return sets[set].Pins;
                 Load();
                 return items;
             }
         }
+
+        #region Bộ ghim
+
+        /// Tên các bộ đặt sẵn của game, theo thứ tự đặt (không gồm "Của tôi").
+        internal static List<string> SetNames => sets.ConvertAll(set => set.Name);
+
+        /// Bộ đặt sẵn đang xem; null = "Của tôi" (kể cả khi bộ đã nhớ chưa được game đặt ở cảnh này — đặt rồi là tự về bộ đó).
+        internal static string ActiveSet
+        {
+            get
+            {
+                var index = ActiveIndex();
+                return index >= 0 ? sets[index].Name : null;
+            }
+        }
+
+        /// Đang xem một bộ đặt sẵn (chỉ đọc).
+        internal static bool ReadOnly => ActiveIndex() >= 0;
+
+        private static int ActiveIndex()
+        {
+            if (sets.Count == 0) return -1;
+            activeSaved ??= PlayerPrefs.GetString(SET_KEY, string.Empty);
+            if (activeSaved.Length == 0) return -1;
+            return sets.FindIndex(set => string.Equals(set.Name, activeSaved, StringComparison.OrdinalIgnoreCase));
+        }
+
+        /// Chọn bộ để xem: tên một bộ đặt sẵn, hoặc null / rỗng / "Của tôi" = bộ của người dùng. Nhớ qua phiên.
+        internal static void SelectSet(string name)
+        {
+            if (string.Equals(name, MINE, StringComparison.Ordinal)) name = null;
+            name ??= string.Empty;
+            activeSaved ??= PlayerPrefs.GetString(SET_KEY, string.Empty);
+            if (string.Equals(activeSaved, name, StringComparison.OrdinalIgnoreCase)) return;
+            activeSaved = name;
+            PlayerPrefs.SetString(SET_KEY, name);
+            HubPrefs.Save();
+            Changed?.Invoke();
+        }
+
+        /// Đặt (thay) bộ ghim <paramref name="name"/> của game; không có dòng hợp lệ nào thì gỡ bộ. Dòng như `Execute`; dòng không đọc
+        /// được bỏ qua.
+        internal static void DefineSet(string name, IEnumerable<string> lines)
+        {
+            if (string.IsNullOrWhiteSpace(name) || string.Equals(name, MINE, StringComparison.OrdinalIgnoreCase))
+            {
+                UnityEngine.Debug.LogError($"[DebugHub] PinSet: tên bộ \"{name}\" không dùng được. Bỏ qua.");
+                return;
+            }
+            var pins = new List<Pin>();
+            foreach (var line in lines ?? Array.Empty<string>())
+            {
+                if (!TryParse(line, out var pin)) continue;
+                if (!pins.Exists(other => other.Same(pin.Path, pin.Arguments))) pins.Add(pin);
+            }
+            var index = sets.FindIndex(set => string.Equals(set.Name, name, StringComparison.OrdinalIgnoreCase));
+            if (pins.Count == 0)
+            {
+                if (index >= 0) sets.RemoveAt(index);
+            }
+            else if (index >= 0) sets[index] = (name, pins);
+            else sets.Add((name, pins));
+            Changed?.Invoke();
+        }
+
+        /// Gỡ mọi bộ đặt sẵn. Cho test.
+        internal static void ClearSets()
+        {
+            sets.Clear();
+            activeSaved = null;
+        }
+
+        /// Sửa bộ ghim khi đang xem bộ đặt sẵn: về "Của tôi" trước. true khi vừa chuyển.
+        private static bool LeavePreset()
+        {
+            if (ActiveIndex() < 0) return false;
+            activeSaved = string.Empty;
+            PlayerPrefs.SetString(SET_KEY, string.Empty);
+            return true;
+        }
+
+        #endregion
 
         internal static int Count => All.Count;
 
@@ -111,6 +213,7 @@ namespace Hlight.Debug.Hub
         {
             loaded = false;
             items.Clear();
+            activeSaved = null;
         }
 
         internal static int IndexOf(string path, string arguments)
@@ -137,35 +240,52 @@ namespace Hlight.Debug.Hub
             return false;
         }
 
-        /// Thêm vào cuối. false khi đã có (không trùng) hoặc dòng không hợp lệ (path rỗng, có xuống dòng).
+        /// Thêm vào cuối bộ "Của tôi" (đang xem bộ đặt sẵn thì chuyển sang "Của tôi"). false khi không đổi gì: dòng không hợp lệ
+        /// (path rỗng, có xuống dòng), hoặc đã có mà không phải chuyển bộ.
         internal static bool Add(string path, string arguments)
         {
             var pin = new Pin(path, arguments);
-            if (!Valid(pin) || Contains(pin.Path, pin.Arguments)) return false;
+            if (!Valid(pin)) return false;
+            var switched = LeavePreset();
+            if (Contains(pin.Path, pin.Arguments))
+            {
+                if (switched) Save();
+                return switched;
+            }
             items.Add(pin);
             Save();
             return true;
         }
 
+        /// Bỏ khỏi bộ "Của tôi" (đang xem bộ đặt sẵn thì chuyển sang "Của tôi"). false khi không đổi gì.
         internal static bool Remove(string path, string arguments)
         {
+            var switched = LeavePreset();
             var index = IndexOf(path, arguments);
-            if (index < 0) return false;
+            if (index < 0)
+            {
+                if (switched) Save();
+                return switched;
+            }
             items.RemoveAt(index);
             Save();
             return true;
         }
 
-        /// Ghim nếu chưa có, bỏ ghim nếu đã có. Trả trạng thái sau khi đổi (true = đang ghim).
+        /// Ghim nếu bộ đang xem chưa có, bỏ ghim nếu đã có — luôn sửa bộ "Của tôi" (xem Add / Remove). Trả trạng thái sau khi đổi
+        /// (true = đang ghim).
         internal static bool Toggle(string path, string arguments)
         {
-            if (Remove(path, arguments)) return false;
-            return Add(path, arguments);
+            if (Contains(path, arguments)) Remove(path, arguments);
+            else Add(path, arguments);
+            return Contains(path, arguments);
         }
 
-        /// Dời ghim ở <paramref name="from"/> tới chỗ <paramref name="to"/> (kéo trong mục Đã ghim, Alt+↑/↓ ở bước sau).
+        /// Dời ghim ở <paramref name="from"/> tới chỗ <paramref name="to"/> (kéo trong mục Đã ghim, Alt+↑/↓ ở bước sau). Bộ đặt sẵn
+        /// chỉ đọc: false.
         internal static bool Move(int from, int to)
         {
+            if (ReadOnly) return false;
             var all = All;
             if (from < 0 || from >= all.Count) return false;
             to = Mathf.Clamp(to, 0, all.Count - 1);
@@ -177,11 +297,23 @@ namespace Hlight.Debug.Hub
             return true;
         }
 
-        /// Cả bộ ghim thành chữ, mỗi ghim một dòng lệnh — để copy sang máy khác.
-        internal static string Export()
+        /// Cả bộ ghim **đang xem** thành chữ, mỗi ghim một dòng lệnh — để copy sang máy khác.
+        internal static string Export() => TextOf(All);
+
+        /// Bộ "Của tôi", bất kể bộ đang xem.
+        private static List<Pin> Mine
+        {
+            get
+            {
+                Load();
+                return items;
+            }
+        }
+
+        private static string TextOf(IReadOnlyList<Pin> pins)
         {
             var text = new StringBuilder();
-            foreach (var pin in All)
+            foreach (var pin in pins)
             {
                 if (text.Length > 0) text.Append('\n');
                 text.Append(pin.Line);
@@ -203,6 +335,7 @@ namespace Hlight.Debug.Hub
                 else skipped++;
             }
 
+            var switched = LeavePreset();
             Load();
             if (replace) items.Clear();
             var added = 0;
@@ -212,7 +345,7 @@ namespace Hlight.Debug.Hub
                 items.Add(pin);
                 added++;
             }
-            if (added > 0 || replace) Save();
+            if (added > 0 || replace || switched) Save();
             return added;
         }
 
@@ -301,7 +434,7 @@ namespace Hlight.Debug.Hub
         /// Lưu ngay như các cờ khác của hub: vuốt tắt app trên Android không có OnApplicationQuit.
         private static void Save()
         {
-            PlayerPrefs.SetString(KEY, Export());
+            PlayerPrefs.SetString(KEY, TextOf(Mine));
             HubPrefs.Save();
             Changed?.Invoke();
         }

@@ -478,7 +478,8 @@ namespace Hlight.Debug.Hub
         /// "thỉnh thoảng row cao bất thường / bấm ra hành động của page khác".
         private static void Reset(DebugHubRow row, DebugHubRow template)
         {
-            // Ghim trước: trả các con đã lùi cho cột ghim về chỗ cũ, rồi mới trả phần còn lại theo template.
+            // Dải chip trước (trả phần dọc đã lùi), rồi ghim (trả cột ghim), rồi mới trả phần còn lại theo template.
+            if (row.TryGetComponent<ChipStrip>(out var strip)) strip.Release();
             if (row.TryGetComponent<RowPin>(out var pin)) pin.Detach();
             var rect = (RectTransform)row.transform;
             var source = (RectTransform)template.transform;
@@ -550,7 +551,8 @@ namespace Hlight.Debug.Hub
 
         private static void ReleaseListeners(DebugHubRow row)
         {
-            // Không giữ closure (node, panel) trên row nằm trong pool.
+            // Không giữ closure (node, panel) trên row nằm trong pool. Dải chip trả chỗ trước khi ghim trả cột (xem ChipStrip).
+            if (row.TryGetComponent<ChipStrip>(out var strip)) strip.Release();
             if (row.TryGetComponent<RowPin>(out var pin)) pin.Detach();
             if (row.button) row.button.onClick.RemoveAllListeners();
             if (row.toggle) row.toggle.onValueChanged.RemoveAllListeners();

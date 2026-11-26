@@ -565,6 +565,20 @@ namespace Hlight.Debug.Hub
 
         public static void Remove(DebugNode node) => DebugRegistry.Remove(node);
 
+        /// Trạng thái ngắn sau tên một nhóm ở trang chủ ("Lv 12", "2.450 coin"): nhiều khi đọc tên nhóm là đủ, khỏi mở. <paramref name="path"/>
+        /// là path của nhóm (`Cheat.Level`, hay `Coin` với nhóm gốc). Đọc mỗi lần trang chủ dựng; ném thì không hiện gì (log một lần).
+        /// Gọi lại cùng path là thay; <paramref name="summary"/> null là gỡ.
+        public static void GroupSummary(string path, Func<string> summary) => GroupSummary(null, path, summary);
+
+        /// Như trên, sống theo <paramref name="owner"/> như lệnh đăng ký: owner bị huỷ (đổi scene) thì tóm tắt rụng.
+        public static void GroupSummary(Object owner, string path, Func<string> summary) =>
+            DebugRegistry.SetSummary(owner, path, summary);
+
+        /// Bộ ghim đặt sẵn theo việc test ("Test IAP", "Test level"): tester chọn ở hàng chip của mục Đã ghim, dock đổi theo. Mỗi dòng
+        /// một ghim, đúng cú pháp `DebugHub.Execute` (`coin.add 1000`, `level.go`). Bộ đặt sẵn chỉ đọc: ghim / bỏ ghim lúc đang xem nó
+        /// là sửa bộ "Của tôi" và chuyển sang bộ đó. Gọi lại cùng tên là thay; không có dòng nào là gỡ bộ.
+        public static void PinSet(string name, params string[] lines) => Pins.DefineSet(name, lines);
+
         /// Mật độ của hub: <see cref="DebugHubDensity.Compact"/> (chuột — nhỏ, lưới 2 cột, hover) hoặc
         /// <see cref="DebugHubDensity.Comfy"/> (ngón tay — cỡ như cũ). Đọc lần đầu mới tự chọn (Editor/PC → Compact;
         /// Android/iOS → Compact khi có chuột hoặc là máy ảo, còn lại Comfy). Gán = chọn tay: lưu PlayerPrefs

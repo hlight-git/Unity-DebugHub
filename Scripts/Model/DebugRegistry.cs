@@ -25,6 +25,19 @@ namespace Hlight.Debug.Hub
         }
 
         private static readonly List<Entry> entries = new();
+
+        /// Tóm tắt của một nhóm (`DebugHub.GroupSummary`): chữ ngắn sau tên nhóm trên trang chủ. Cùng luật owner như entry.
+        private sealed class Summary
+        {
+            public string Lookup;
+            public Func<string> Get;
+            public Object Owner;
+            public bool Owned;
+            public bool Failed;
+            public bool Alive => !Owned || Owner;
+        }
+
+        private static readonly List<Summary> summaries = new();
         private static readonly Dictionary<string, string[]> argsByKey = new();
         private static readonly List<string> arguments = new();
 
@@ -47,6 +60,7 @@ namespace Hlight.Debug.Hub
         private static void ResetStatics()
         {
             entries.Clear();
+            summaries.Clear();
             argsByKey.Clear();
             noAwait.Clear();
             Added = null;
@@ -131,6 +145,44 @@ namespace Hlight.Debug.Hub
             Version++;
             Added?.Invoke(added);
             return node;
+        }
+
+        /// Đặt (hoặc gỡ, <paramref name="get"/> null) tóm tắt của nhóm ở <paramref name="path"/> (`Cheat.Level`, không phân biệt hoa
+        /// thường). Đặt lại cùng path là thay. Owner đã huỷ thì tóm tắt rụng như entry.
+        internal static void SetSummary(Object owner, string path, Func<string> get)
+        {
+            if (string.IsNullOrEmpty(path)) return;
+            var lookup = path.Trim('.').ToLowerInvariant();
+            summaries.RemoveAll(item => item.Lookup == lookup || !item.Alive);
+            if (get == null) return;
+            summaries.Add(new Summary { Lookup = lookup, Get = get, Owner = owner, Owned = !ReferenceEquals(owner, null) });
+        }
+
+        /// Tóm tắt của nhóm ở <paramref name="path"/>: chữ của game (chưa Escape), null khi không có, rỗng, owner đã huỷ, hoặc getter
+        /// ném (log một lần mỗi tóm tắt).
+        internal static string SummaryOf(string path)
+        {
+            if (string.IsNullOrEmpty(path) || summaries.Count == 0) return null;
+            var lookup = path.ToLowerInvariant();
+            foreach (var item in summaries)
+            {
+                if (item.Lookup != lookup || !item.Alive) continue;
+                try
+                {
+                    var text = item.Get();
+                    return string.IsNullOrEmpty(text) ? null : text;
+                }
+                catch (Exception exception)
+                {
+                    if (!item.Failed)
+                    {
+                        item.Failed = true;
+                        UnityEngine.Debug.LogWarning($"[DebugHub] GroupSummary của '{path}' ném: {exception.Unwrap().Message}");
+                    }
+                    return null;
+                }
+            }
+            return null;
         }
 
         /// Gỡ các entry khớp điều kiện, đánh dấu Detached và báo Removed. Không có entry nào khớp thì không cấp phát gì.

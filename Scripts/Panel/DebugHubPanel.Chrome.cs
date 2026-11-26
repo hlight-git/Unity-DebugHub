@@ -331,6 +331,29 @@ namespace Hlight.Debug.Hub
             return !collapsed;
         }
 
+        /// Tiêu đề khối **Nâng cao (n)** cuối một nhóm / trang thư mục (lệnh `.Advanced()`): chữ mờ, không nền, chevron. Mặc định thu
+        /// gọn; mở thì nhớ theo máy (CollapsedSections, id <paramref name="id"/> = `&lt;id nhóm&gt;#advanced`). Không phải tiêu đề
+        /// mục (không vào sectionMarks): row Nâng cao vẫn thuộc nhóm chứa nó. Trả true khi đang mở — người gọi dựng row bên trong.
+        internal bool AddAdvanced(string id, int count)
+        {
+            var open = !CollapsedSections.Collapsed(id, true);
+            var row = Spawn(navTemplate, $"<color={Palette.MUTED}>Nâng cao ({count})</color>");
+            row.label.textWrappingMode = TextWrappingModes.NoWrap;
+            row.label.overflowMode = TextOverflowModes.Ellipsis;
+            if (row.TryGetComponent<Image>(out var background)) background.color = Color.clear;
+            var chevron = row.transform.Find("Chevron");
+            if (chevron)
+            {
+                chevron.localRotation = Quaternion.Euler(0f, 0f, open ? -90f : 0f);
+                if (chevron.TryGetComponent<TMP_Text>(out var arrow)) arrow.color = Palette.ToColor(Palette.MUTED);
+            }
+            row.button.onClick.AddListener(() =>
+            {
+                CollapsedSections.Toggle(id);
+                Refresh();
+            });
+            return open;
+        }
 
         /// Dòng Gần đây: icon chạy lại ở đầu, tên màu accent như row chạy ngay. Luôn rộng cả hàng (nhãn kèm đối số).
         /// <paramref name="confirm"/> (lệnh `.Confirms()`): lần bấm đầu lên cò row, lần hai chạy lại.

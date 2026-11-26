@@ -32,6 +32,10 @@ namespace Hlight.Debug.Hub
         private DebugHubRow inlineTemplate;
         private Arming rowArming;
         private string armedLabel;
+
+        /// Chỗ trong row đang lên cò (null = nút chạy / cả row; `preset:i` = nút đặt sẵn thứ i) và chữ của nó trên nhãn lên cò.
+        private string armedKey;
+        private string armingNote;
         private readonly StepRecord stepRecord = new();
         private bool confirmedRun;
 
@@ -92,9 +96,19 @@ namespace Hlight.Debug.Hub
 
         /// Bấm một row chạy lệnh. Không cần xác nhận thì chạy ngay; cần (`.Confirms()`) thì bấm lần đầu "lên cò" row (nền đỏ, chữ
         /// "Bấm lần nữa: …", <see cref="Arming.SECONDS"/> giây), bấm lần hai trên cùng row mới chạy.
-        internal void ArmOrRun(DebugHubRow row, bool confirm, Action run)
+        ///
+        /// <paramref name="key"/>: chỗ bấm trong row (nút đặt sẵn). Lần hai phải đúng chỗ đã lên cò: bấm `+1k` rồi `+10k` là lên cò
+        /// lại cho `+10k`, không chạy. <paramref name="note"/> đứng sau "Bấm lần nữa:" trên nhãn.
+        internal void ArmOrRun(DebugHubRow row, bool confirm, Action run, string key = null, string note = null)
         {
-            if (!RowArming.Press(row, confirm, Clock())) return;
+            if (confirm && ReferenceEquals(RowArming.Armed, row) && armedKey != key) RowArming.Disarm();
+            armingNote = note;
+            if (!RowArming.Press(row, confirm, Clock()))
+            {
+                armedKey = key;
+                return;
+            }
+            armedKey = null;
             // Loé trước khi chạy: lệnh đóng panel thì row tắt theo, không sao.
             FlashOverlay.Play(row.transform);
             if (confirm) RunConfirmed(run);
@@ -111,7 +125,7 @@ namespace Hlight.Debug.Hub
             if (armed)
             {
                 armedLabel = row.label ? row.label.text : null;
-                if (row.label) row.label.text = Arming.PREFIX + armedLabel;
+                if (row.label) row.label.text = Arming.PREFIX + (string.IsNullOrEmpty(armingNote) ? "" : armingNote + " · ") + armedLabel;
                 ArmOverlayOf(row).gameObject.SetActive(true);
                 return;
             }
@@ -414,7 +428,7 @@ namespace Hlight.Debug.Hub
             controls.Width = x - CONTROL_GAP;
             controls.ArgTypes = Array.ConvertAll(node.Parameters, parameter => parameter.Type);
 
-            void RunNow()
+            void RunNow(string key = null, string note = null)
             {
                 for (var i = 0; i < count; i++)
                 {
@@ -429,7 +443,7 @@ namespace Hlight.Debug.Hub
                 {
                     LastArgs.Set(node, snapshot);
                     run(node, snapshot);
-                });
+                }, key, note);
             }
 
             for (var i = 0; i < count; i++)
@@ -457,8 +471,22 @@ namespace Hlight.Debug.Hub
                 });
                 input.onSubmit.AddListener(_ => RunNow());
             }
-            controls.Run.onClick.AddListener(RunNow);
+            controls.Run.onClick.AddListener(() => RunNow());
             PlaceControls(row, controls);
+
+            // Nút đặt sẵn: tham số đầu = giá trị của nút (ô đầu hiện luôn giá trị đó), rồi chạy như ▶ — đối số lần trước, lên cò.
+            var presets = NodeExtras.PresetsOf(node);
+            if (presets == null) return;
+            AttachPresets(row, presets, false, index =>
+            {
+                var text = NodeExtras.ArgumentOf(presets[index].Value, node.Parameters[0].Type);
+                values[0] = text;
+                var first = controls.Args[0];
+                first.SetTextWithoutNotify(text);
+                first.textComponent.color = InlineTextColor();
+                if (row.TryGetComponent<RowPin>(out var pin)) pin.Repaint();
+                RunNow("preset:" + index, NodeExtras.LabelOf(presets[index], false));
+            });
         }
 
         #endregion

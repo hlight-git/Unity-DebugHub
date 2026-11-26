@@ -69,6 +69,16 @@ DebugHub.Add(this, "save.wipe", "Xoá toàn bộ save.", Wipe).Confirms();
 DebugHub.AddValue(this, "view.ui", "...", get, set).HidesHub();
 DebugHub.Add<float, float>(this, "time.skip", "...", FastForward).Defaults("1", "100");
 DebugHub.AddValue(this, "player.level", "...", get, set).Range(1, 60).Step(1);
+
+// Một dòng thay bốn: ô số + nút đặt sẵn + trạng thái tại dòng
+DebugHub.Add<int>(this, "coin.add", "Thêm coin vào ví", AddCoins)
+    .Presets(100, 1_000, 10_000)
+    .Shows(() => $"đang có {Wallet.Coins:N0}");
+// Cheat hiếm hoặc phá dữ liệu: vào "Nâng cao" của nhóm, bấm 2 lần
+DebugHub.Add(this, "coin.reset", "Đặt coin về 0", ResetCoins).Advanced().Confirms();
+// Trạng thái sau tên nhóm ở trang chủ; bộ ghim theo việc test
+DebugHub.GroupSummary("coin", () => $"{Wallet.Coins:N0} coin");
+DebugHub.PinSet("Test IAP", "iap.result", "iap.restore", "coin.add 1000");
 ```
 
 | Hàm | Làm gì |
@@ -81,9 +91,19 @@ DebugHub.AddValue(this, "player.level", "...", get, set).Range(1, 60).Step(1);
 | `.Range(min, max)` | `ValueNode` số: nút −/+, cuộn chuột và kéo ngang kẹp vào `[min, max]`. Không chặn ô gõ tay, không thay setter của game |
 | `.Step(x)` | bước một lần bấm −/+ (mặc định 1 cho số nguyên — làm tròn, tối thiểu 1 — và 0,1 cho số thực) |
 | `.Priority(int)` | thứ tự trên trang Lệnh như `MenuItem`: số nhỏ lên trước (mặc định 0, âm để lên đầu) |
+| `.Presets(params double[])` / `.Preset(x, "nhãn")` | nút đặt sẵn dưới nhãn row, xuống dòng khi hẹp. `ActionNode` nhập ngay trên row (1–2 tham số) có **tham số đầu là số**: nút chạy lệnh với tham số đầu = giá trị đó, tham số sau giữ chữ đang có trên row; nhãn `+100`, `+1k`, `+2M`, `-5` (số âm giữ dấu). `ValueNode` số ghi được: nút gán, nhãn `= 100`. Bấm nút đi **đúng đường của nút ▶ / ô giá trị**: Gần đây, dòng kết quả, `LastArgs`, `.Confirms()` bấm hai lần trên đúng nút đó (bấm nút khác là lên cò lại cho nút đó). Ghim sống của row cũng có nút. Node khác: báo lỗi, bỏ qua |
+| `.Shows(Func<string>)` | trạng thái ngắn ("đang ở 12") ở dòng phụ của row, **thay** mô tả (mô tả vẫn đọc ở tooltip / menu giữ dòng). Đọc lúc dựng row (trang Live: mỗi lần làm mới). Getter ném: không hiện gì thêm, log cảnh báo một lần |
+| `.Advanced()` | vào khối **Nâng cao (n)** thu gọn ở cuối nhóm (trang chủ và trang thư mục; thư mục mà mọi lệnh đều `.Advanced()` cũng vào đó). Mở thì nhớ theo máy (`DebugHub.CollapsedSections`, id `<id nhóm>#advanced`). Ô tìm, bảng lệnh, ghim, Gần đây, `Execute` vẫn thấy |
 | `.OffPage()` | không hiện ở trang Lệnh (nhóm chỉ có lệnh `OffPage` thì không có mục); ô tìm, bảng lệnh, ghim, Gần đây, `Execute` vẫn thấy. Cài đặt của hub (`hub.*`) dùng cờ này: chỗ của chúng là `…` (Cỡ chữ, Mật độ Gọn, Hiện mọi kết quả, Nửa màn, Đổi phía, Dock ghim, Bong bóng, Ẩn hub); `hub.report` / `hub.message` ở `…` › Công cụ dev (Báo lỗi còn là chip ở tab Log) |
 
 Mặc định: `ActionNode` → đóng panel; `ValueNode` → ở lại; node do reflection sinh → ở lại.
+
+Ngoài node:
+
+| Hàm | Làm gì |
+|---|---|
+| `DebugHub.GroupSummary(path, Func<string>)` (+ overload có `owner`) | chữ ngắn sau tên nhóm ở trang chủ ("Lv 12", "2.450 coin"): đọc tên nhóm là đủ, khỏi mở. `path` là path của nhóm (`Cheat.Level`, hoặc `Coin` cho nhóm gốc). Đọc mỗi lần trang chủ dựng; ném thì không hiện (cảnh báo một lần). Gọi lại cùng path là thay, `null` là gỡ; có owner thì owner huỷ là rụng như lệnh |
+| `DebugHub.PinSet(name, params string[] lines)` | bộ ghim đặt sẵn theo việc test, mỗi dòng như `Execute` (xem **Ghim › Bộ ghim**). Gọi lại cùng tên là thay, không dòng nào là gỡ |
 
 ### Row suy từ node — `NodeRenderer`
 
@@ -181,9 +201,9 @@ Trang chủ ngắn: nhiều lệnh mấy cũng chỉ là một danh sách tên n
 3. **Gần đây** (xem dưới): chỉ khi đã chạy gì, tối đa 3 dòng (`CommandsPage.RECENT_ON_PAGE`).
 4. **Nhóm**, thu gọn sẵn, **mỗi lúc một nhóm mở** (mở nhóm này là thu nhóm kia). Nhóm = thư mục gốc; gốc có thư mục con (vd. `Cheat` chứa mọi cheat của game) thì **mỗi thư mục con là một nhóm** (`Level`, `Coin`…, id `Cheat/Level`) và lá trực tiếp của gốc là nhóm mang tên gốc. Hai nhóm trùng tên thì ghi kèm gốc (`Cheat › Time`). Node không có dấu `.` gom vào nhóm **Khác**. Nhóm có sao lên đầu.
 
-- Dòng nhóm: nền như một row, tên đậm, số lệnh, chevron (`›` thu / `⌄` mở), sao khi có từ 3 nhóm (`CommandsPage.STAR_MIN_GROUPS`). Nhóm đang mở nhớ theo máy (PlayerPrefs `DebugHub.OpenGroup`). Sao đặc = yêu thích, lưu `DebugHub.CommandCategoryFavorites` (id nhóm).
+- Dòng nhóm: nền như một row, tên đậm, tóm tắt của game nếu có (`DebugHub.GroupSummary`, chữ mờ sau tên), số lệnh, chevron (`›` thu / `⌄` mở), sao khi có từ 3 nhóm (`CommandsPage.STAR_MIN_GROUPS`). Nhóm đang mở nhớ theo máy (PlayerPrefs `DebugHub.OpenGroup`). Sao đặc = yêu thích, lưu `DebugHub.CommandCategoryFavorites` (id nhóm).
 - Đã ghim / Gần đây là tiêu đề mờ, thu gọn được, nhớ riêng (PlayerPrefs `DebugHub.CollapsedSections`).
-- Trong một nhóm: lá là row của nó (qua `NodeRenderer.Render`); thư mục sâu hơn và `FolderNode` động là row mở trang; trang thư mục có kính lúp, tìm trong nhánh đó.
+- Trong một nhóm: lá là row của nó (qua `NodeRenderer.Render`); thư mục sâu hơn và `FolderNode` động là row mở trang; trang thư mục có kính lúp, tìm trong nhánh đó. Lệnh `.Advanced()` dồn vào khối **Nâng cao (n)** thu gọn ở cuối nhóm / trang thư mục.
 - Thứ tự mỗi tầng, như `MenuItem` của Unity: `.Priority(n)` nhỏ lên trước; thư mục đứng ở priority nhỏ nhất trong nó; thư mục và lệnh xen nhau theo priority. Trùng priority thì thư mục trước, thư mục theo tên, lệnh theo thứ tự đăng ký. Kết quả tìm không theo priority.
 - Mật độ Gọn ghép row hẹp hai cột **trong từng nhóm** (khi window đủ rộng).
 - Trang dựng một lần mỗi lần mở / làm mới (không Live), không chia trang: chỉ một nhóm mở một lúc. Danh sách khác (kết quả tìm, phần tử, method, instance) vẫn chia trang 40.
@@ -221,6 +241,8 @@ Biến bất kỳ dòng lệnh nào thành nút trên màn game (dock cạnh bon
 - Code: `Pins.Toggle(path, args)`, `Pins.Move(from, to)`, `DebugHub.RunPin(i)`, `Pins.Export()` / `Pins.Import(text, replace, out skipped)`.
 
 **Mục Đã ghim** (đầu trang Lệnh, trước Gần đây): ghim theo thứ tự; ghim sống dựng như row thường (qua `NodeRenderer`), ghim có đối số là row chạy preset. Tay nắm bên trái: kéo lên / xuống để xếp (thứ tự này là số 1–9). Gọn có số 1–9 trước nhãn. Một cột cả ở Gọn. Thu gọn như mọi mục (id `#pins`). Chưa ghim gì: lời nhắc theo cách ghim của mật độ.
+
+**Bộ ghim**: game đặt sẵn vài bộ theo việc test bằng `DebugHub.PinSet("Test IAP", "iap.result", "coin.add 1000")`. Có bộ nào thì đầu mục Đã ghim là hàng chip **Của tôi** + từng bộ (xuống dòng khi hẹp); chọn một bộ là mục Đã ghim, dock và `Alt+1–9` đổi theo, nhớ qua phiên (PlayerPrefs `DebugHub.PinSet`; bộ đã chọn mà cảnh này chưa đặt thì tạm về Của tôi). Bộ đặt sẵn **chỉ đọc**: ghim / bỏ ghim / dán lúc đang xem nó là sửa **Của tôi** và chuyển sang Của tôi; không có tay nắm để xếp. Copy bộ ghim copy bộ đang xem. Game không đặt bộ nào thì không có hàng chip.
 
 **Dock** (màn game):
 
