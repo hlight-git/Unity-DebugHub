@@ -48,10 +48,6 @@ namespace Hlight.Debug.Hub.Tests
             Assert.AreEqual(1, panel.StackDepth);
             Assert.IsTrue(panel.TopIsLog);
 
-            panel.ShowTab(HubTab.Tools);
-            Assert.AreEqual(HubTab.Tools, panel.CurrentTab);
-            Assert.IsTrue(TestPanel.LabelsOf(panel).Exists(l => l.StartsWith("Objects")));
-
             panel.ShowTab(HubTab.Commands);
             Assert.AreEqual(HubTab.Commands, panel.CurrentTab);
             Assert.AreEqual(1, panel.StackDepth);
@@ -62,10 +58,10 @@ namespace Hlight.Debug.Hub.Tests
         {
             panel.Show(CommandsPage.Root());
 
-            TestPanel.TabOf(panel, HubTab.Tools).onClick.Invoke();
+            TestPanel.TabOf(panel, HubTab.Log).onClick.Invoke();
 
-            Assert.AreEqual(HubTab.Tools, panel.CurrentTab);
-            Assert.AreEqual("Công cụ", TestPanel.TabOf(panel, HubTab.Tools).GetComponentInChildren<TMP_Text>().text);
+            Assert.AreEqual(HubTab.Log, panel.CurrentTab);
+            Assert.AreEqual("Log", TestPanel.TabOf(panel, HubTab.Log).GetComponentInChildren<TMP_Text>().text.Split('<')[0].Trim());
         }
 
         /// Mở sâu hơn gốc: header như mọi trang (‹ + tiêu đề), không có tab. Lùi về gốc là có tab lại.
@@ -170,7 +166,7 @@ namespace Hlight.Debug.Hub.Tests
                 var scroll = TestPanel.ScrollOf(panel);
                 scroll.verticalNormalizedPosition = 0.4f;
 
-                panel.ShowTab(HubTab.Tools);
+                panel.ShowTab(HubTab.Log);
                 panel.ShowTab(HubTab.Commands);
 
                 Assert.AreEqual(0.4f, scroll.verticalNormalizedPosition, 0.01f);

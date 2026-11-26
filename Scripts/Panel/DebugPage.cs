@@ -21,7 +21,7 @@ namespace Hlight.Debug.Hub
         /// dòng này nói mình đang ở đâu; bấm vào là copy.
         public readonly string Subtitle;
 
-        /// Trang gốc của một tab (Lệnh / Log / Công cụ). Nằm ở đáy stack thì header hiện ba tab thay cho tiêu đề;
+        /// Trang gốc của một tab (Lệnh / Log). Nằm ở đáy stack thì header hiện hai tab thay cho tiêu đề;
         /// mở sâu hơn (hoặc trang được đẩy lên stack như trang log mở từ dòng kết quả) thì header như mọi trang khác.
         public readonly HubTab? Tab;
 

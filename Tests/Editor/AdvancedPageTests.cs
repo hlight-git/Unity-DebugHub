@@ -27,14 +27,14 @@ namespace Hlight.Debug.Hub.Tests
             TestPanel.Destroy(panel);
         }
 
-        /// Tab Công cụ: Objects, Duyệt, Trợ giúp; không có kênh gửi nào thì không có row báo lỗi / message.
+        /// Công cụ dev (`⋯`): Objects, Duyệt, Trợ giúp; không có kênh gửi nào thì không có row báo lỗi / message. Không phải một tab.
         [Test]
         public void Root_ListsObjectsBrowseAndHelp()
         {
             panel.ShowFromRoot(AdvancedPage.Root());
 
             var labels = TestPanel.LabelsOf(panel);
-            Assert.AreEqual(HubTab.Tools, panel.CurrentTab);
+            Assert.IsNull(panel.CurrentTab, "trang đẩy lên, không phải gốc tab");
             Assert.IsTrue(labels[0].StartsWith("Objects"));
             Assert.IsTrue(labels[1].StartsWith("Duyệt"));
             Assert.IsTrue(labels[labels.Count - 1].StartsWith("Trợ giúp"));

@@ -5,7 +5,7 @@ using System.Text;
 
 namespace Hlight.Debug.Hub
 {
-    /// Trang Trợ giúp (tab Công cụ, và `⋯`): cách dùng hub, ghi chú của game, rồi hai trang tra cứu — cú pháp address
+    /// Trang Trợ giúp (`⋯`, và Công cụ dev): cách dùng hub, ghi chú của game, rồi hai trang tra cứu — cú pháp address
     /// và mọi lệnh. Mỗi mục là một khối chữ: cả trang vài row, không phải một row mỗi dòng (~0,9 ms/row).
     internal static class HelpPage
     {
@@ -51,7 +51,7 @@ namespace Hlight.Debug.Hub
                     "Dock ghim: các ghim thành nút cạnh bong bóng trên màn game (bật/tắt, −/+, bấm để đổi lựa chọn, bấm để copy giá trị). Nút \"Ghim ⌄\" ở đầu dock thu gọn / mở; dock tự mờ sau vài giây không chạm, chạm hay rê chuột vào là rõ lại. Ẩn khi panel mở, kéo bong bóng, hub ẩn; tắt hẳn bằng hub.pins.",
                     "Gần đây: 6 lệnh vừa chạy (kèm tham số), bấm là chạy lại. Công tắc bật/tắt không vào đây.",
                     "Log: log của phiên (kèm logcat Android, log hệ thống iOS); số đỏ là lỗi + cảnh báo chưa xem.",
-                    "Công cụ: Objects (mục đang theo dõi, biến $), Duyệt (tìm type / instance rồi mở ra), báo lỗi, gửi message.",
+                    "… › Công cụ dev: Objects (mục đang theo dõi, biến $), Duyệt (tìm type / instance rồi mở ra), báo lỗi, gửi message. Báo lỗi còn là nút cuối thanh lọc của tab Log.",
                     "Ngăn kéo: panel neo cạnh màn hình (dọc: dưới, ngang: phải; … › Đổi phía). Nửa màn: vẫn chơi được game, lệnh chạy xong không đóng panel. Toàn màn: đọc nhiều. Kéo tay nắm để đổi nấc (kéo về sát cạnh là đóng), bấm tay nắm hoặc nút cửa sổ cạnh … để đổi Nửa ↔ Toàn; Esc hạ một nấc; × hoặc ` đóng.",
                     "… ở header: thao tác của trang đang xem, rồi cài đặt của hub (cỡ chữ, mật độ, kết quả, nửa màn, đổi phía, dock ghim, bong bóng, ẩn hub), Copy / Dán bộ ghim, Trợ giúp.",
                     "Kính lúp (trang sâu hơn): tìm trong trang đang mở.",
@@ -67,7 +67,7 @@ namespace Hlight.Debug.Hub
                     "Gõ tham số sau tên: goto 30, coin 50000, fps off (on/off/bật/tắt/1/0), quality lo (enum, lựa chọn theo chữ đầu).",
                     "Enter: chạy; lệnh cần tham số mà chưa gõ thì điền tên rồi chờ; giá trị bool thì bật/tắt; số thì điền tên; chỉ đọc thì copy. Lệnh cần xác nhận: Enter hai lần.",
                     "Shift+Enter: ghim / bỏ ghim đúng dòng đó. Tab: điền tên. Lên / Xuống: chọn dòng. Esc: đóng.",
-                    "Có cả lệnh của hub: Mở Log, Mở Công cụ, mật độ Gọn / Thoáng, cỡ chữ, dòng kết quả, Nửa / Toàn màn, đổi phía, Copy / Dán bộ ghim, Trợ giúp.",
+                    "Có cả lệnh của hub: Mở Log, Mở Công cụ dev, mật độ Gọn / Thoáng, cỡ chữ, dòng kết quả, Nửa / Toàn màn, đổi phía, Copy / Dán bộ ghim, Trợ giúp.",
                 });
 
                 Section(panel, "Bàn phím (máy đã mở khoá)", new[]

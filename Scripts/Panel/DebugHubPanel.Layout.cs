@@ -19,7 +19,7 @@ namespace Hlight.Debug.Hub
         /// Lề ngang chung của chữ trong header và trong row.
         private const float INSET = 28f;
 
-        /// Từ trên xuống: hàng tiêu đề (hoặc ba tab ở gốc) + nút; dòng address; ô tìm (trang Lệnh: luôn có, là nút mở tìm
+        /// Từ trên xuống: hàng tiêu đề (hoặc hai tab ở gốc) + nút; dòng address; ô tìm (trang Lệnh: luôn có, là nút mở tìm
         /// khi chưa tìm); dải chip (trang Lệnh, khi không tìm).
         private void LayoutHeader(DebugPage page)
         {
@@ -48,7 +48,7 @@ namespace Hlight.Debug.Hub
             rect.offsetMin = new Vector2(left, -140f);
             rect.offsetMax = new Vector2(-172f - toolsWidth, -8f);
 
-            // Ba tab chiếm đúng chỗ của tiêu đề, thấp hơn một chút để không dính mép trên window.
+            // Hai tab chiếm đúng chỗ của tiêu đề, thấp hơn một chút để không dính mép trên window.
             if (tabStrip)
             {
                 tabStrip.anchorMin = new Vector2(0f, 1f);

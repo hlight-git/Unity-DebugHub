@@ -137,7 +137,7 @@ namespace Hlight.Debug.Hub
             return new List<HubCommand>
             {
                 new("Mở Log", () => panel.OpenTab(HubTab.Log)),
-                new("Mở Công cụ", () => panel.OpenTab(HubTab.Tools)),
+                new("Mở Công cụ dev", OpenTools),
                 new("Mật độ Gọn (chuột)", () => DebugHub.Density = DebugHubDensity.Compact,
                     () => Using(DebugHub.Density == DebugHubDensity.Compact)),
                 new("Mật độ Thoáng (chạm)", () => DebugHub.Density = DebugHubDensity.Comfy,
@@ -154,6 +154,13 @@ namespace Hlight.Debug.Hub
                 new("Dán bộ ghim", panel.PastePinSet),
                 new("Trợ giúp", () => panel.OpenPage(HelpPage.Build())),
             };
+        }
+
+        /// Công cụ dev không còn là tab: mở tab Lệnh rồi đẩy trang Công cụ dev lên.
+        private void OpenTools()
+        {
+            panel.OpenTab(HubTab.Commands);
+            panel.Push(AdvancedPage.Root());
         }
 
         /// Đổi nấc; panel đang đóng thì mở ở tab Lệnh để thấy ngay kết quả.

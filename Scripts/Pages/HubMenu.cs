@@ -7,7 +7,7 @@ namespace Hlight.Debug.Hub
     internal static class HubMenu
     {
         /// Mục của hub, theo thứ tự hiện. Thêm mục = thêm một hàm dựng row vào đây.
-        private static readonly Action<DebugHubPanel>[] Items = { Scale, Density, Results, Half, Flip, Dock, Entry, Hide, CopyPins, PastePins, Help };
+        private static readonly Action<DebugHubPanel>[] Items = { Scale, Density, Results, Half, Flip, Dock, Entry, Hide, CopyPins, PastePins, Tools, Help };
 
         internal static DebugPage Page(DebugPage context, bool hubItems)
         {
@@ -71,6 +71,9 @@ namespace Hlight.Debug.Hub
         /// Thêm các ghim trong clipboard vào cuối bộ hiện có; bỏ dòng không đọc được và dòng đã có.
         private static void PastePins(DebugHubPanel panel) =>
             panel.AddAction("Dán bộ ghim", panel.PastePinSet, "Thêm vào bộ hiện có, không thay.");
+
+        private static void Tools(DebugHubPanel panel) =>
+            panel.AddNavigation("Công cụ dev", AdvancedPage.Root(), "Objects, Duyệt, báo lỗi, gửi message.");
 
         private static void Help(DebugHubPanel panel) => panel.AddNavigation("Trợ giúp", HelpPage.Build());
     }

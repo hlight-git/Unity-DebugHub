@@ -6,7 +6,7 @@ using UnityEngine.UI;
 
 namespace Hlight.Debug.Hub
 {
-    /// Phần của panel dựng bằng code, không thêm vào prefab: ba tab ở header (Lệnh / Log / Công cụ, kèm chấm đếm trên
+    /// Phần của panel dựng bằng code, không thêm vào prefab: hai tab ở header (Lệnh / Log, kèm chấm đếm trên
     /// Log), nút `⋯`, ô tìm và dải chip của trang Lệnh; trong nội dung là tiêu đề mục (thu gọn được) và dòng Gần đây.
     ///
     /// Tab, ô tìm và chip nhân bản từ nút ‹ của prefab: cùng nền, bo góc và font (HubFont đã gán cho mọi chữ của hub, kể cả
@@ -71,7 +71,7 @@ namespace Hlight.Debug.Hub
             }
         }
 
-        /// Panel đang ở gốc một tab: header hiện ba tab thay cho tiêu đề.
+        /// Panel đang ở gốc một tab: header hiện hai tab thay cho tiêu đề.
         internal bool TabsShown => stack.Count == 1 && stack.Peek().Page.Tab.HasValue;
 
         /// Tab đang mở; null khi đang ở trang sâu hơn gốc (header có ‹ và tiêu đề) hoặc gốc không phải tab.

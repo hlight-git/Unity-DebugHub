@@ -35,7 +35,7 @@ namespace Hlight.Debug.Hub
             reportFlow = new SendFlow("Đã gửi báo lỗi.", show);
             messageFlow = new SendFlow("Đã gửi.", show);
 
-            // Chỗ của hai lệnh này là tab Công cụ (AdvancedPage), không phải trang Lệnh.
+            // Chỗ của hai lệnh này là Công cụ dev (AdvancedPage) và chip Báo lỗi của tab Log, không phải trang Lệnh.
             if (reporter) DebugHub.AddFolder(reporter, "hub.report", "Báo lỗi lên nền tảng issue của project.", ReportNodes)?.OffPage();
             if (messenger) DebugHub.AddFolder(messenger, "hub.message", "Gửi message qua API của project.", () => MessageNodes(null, 0))?.OffPage();
         }

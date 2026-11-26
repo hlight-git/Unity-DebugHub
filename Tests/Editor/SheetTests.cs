@@ -435,7 +435,7 @@ namespace Hlight.Debug.Hub.Tests
             var labels = MenuLabels();
 
             int At(string start) => labels.FindIndex(l => l.StartsWith(start));
-            var order = new[] { "Mật độ Gọn", "Hiện mọi kết quả", "Nửa màn", "Copy bộ ghim", "Dán bộ ghim", "Trợ giúp" };
+            var order = new[] { "Mật độ Gọn", "Hiện mọi kết quả", "Nửa màn", "Copy bộ ghim", "Dán bộ ghim", "Công cụ dev", "Trợ giúp" };
             var indexes = order.Select(At).ToList();
             CollectionAssert.DoesNotContain(indexes, -1, string.Join(" | ", labels));
             CollectionAssert.AreEqual(indexes.OrderBy(i => i).ToList(), indexes, "đúng thứ tự");

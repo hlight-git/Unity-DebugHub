@@ -7,7 +7,7 @@ using UnityEngine.UI;
 namespace Hlight.Debug.Hub
 {
     /// Panel duy nhất của debug hub. Nội dung do page dựng ra qua các hàm Add*; điều hướng bằng stack.
-    /// Đáy stack là gốc một tab (Lệnh / Log / Công cụ): header hiện ba tab; đổi tab = thay đáy stack. Mở sâu hơn thì
+    /// Đáy stack là gốc một tab (Lệnh / Log): header hiện hai tab; đổi tab = thay đáy stack. Mở sâu hơn thì
     /// header là ‹ + tiêu đề; ‹ lùi từng bước; × đóng panel (stack giữ nguyên). Window là một ngăn kéo neo cạnh màn hình
     /// (DebugHubPanel.Sheet).
     ///

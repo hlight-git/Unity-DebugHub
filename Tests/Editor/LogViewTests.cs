@@ -66,6 +66,30 @@ namespace Hlight.Debug.Hub.Tests
             Assert.LessOrEqual(view.ActiveRowCount, expected);
         }
 
+        /// Chip Báo lỗi cuối thanh lọc: chỉ khi project có kênh báo lỗi; bấm là form `hub.report` chồng lên trang log.
+        [Test]
+        public void ReportChip_ShowsOnlyWithAReportChannel_AndOpensItsForm()
+        {
+            Open();
+            Assert.IsFalse(view.ReportButton.gameObject.activeSelf, "chưa có kênh: không có chip");
+
+            var report = DebugHub.AddFolder(null, LogView.REPORT_PATH, "d", () => new DebugNode[] { Node.Text("form báo lỗi") });
+            try
+            {
+                view.Tick();
+                Assert.IsTrue(view.ReportButton.gameObject.activeSelf);
+
+                var depth = panel.StackDepth;
+                view.ReportButton.onClick.Invoke();
+                Assert.AreEqual(depth + 1, panel.StackDepth);
+                Assert.IsTrue(TestPanel.LabelsOf(panel).Exists(l => l.Contains("form báo lỗi")));
+            }
+            finally
+            {
+                DebugHub.Remove(report);
+            }
+        }
+
         [Test]
         public void LogPage_UsesTheFullPanelHeight_EvenWhenEmpty()
         {

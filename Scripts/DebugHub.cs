@@ -459,7 +459,7 @@ namespace Hlight.Debug.Hub
         }
 
         /// Gốc panel là tab Lệnh — không còn trang menu trung gian "Debug Hub". Các row cũ của trang đó đều đã có
-        /// chỗ riêng: Trợ giúp ở tab Công cụ và `⋯`, Proxima là command console.proxima, "Show entry button" là command
+        /// chỗ riêng: Trợ giúp ở `⋯` và Công cụ dev, Proxima là command console.proxima, "Show entry button" là command
         /// hub.entry (BuiltinCommands.Initialize()). Đóng panel giữ stack: mở lại về đúng trang đang xem.
         private void OpenCommandTree()
         {

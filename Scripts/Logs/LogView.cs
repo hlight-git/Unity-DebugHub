@@ -34,6 +34,12 @@ namespace Hlight.Debug.Hub
         [SerializeField] private Chip chipError;
         [SerializeField] private Chip chipCollapse;
         [SerializeField] private Chip chipUnity;
+
+        /// "Báo lỗi" cuối thanh lọc: nhân bản từ chip Gộp lúc Wire, chỉ hiện khi project có kênh báo lỗi (`hub.report`). Báo lỗi
+        /// là việc chính của tester khi đọc log, nên nằm ngay đây chứ không chìm trong Công cụ dev.
+        private Chip chipReport;
+        private int reportCheckedAt = -1;
+        private static readonly Color ReportOn = new(0.204f, 0.494f, 0.478f);
         [SerializeField] private Button pill;
         [SerializeField] private TMP_Text pillLabel;
         [SerializeField] private GameObject empty;
@@ -157,6 +163,7 @@ namespace Hlight.Debug.Hub
             chipError.button.onClick.AddListener(() => model.Toggle(LogGroup.Error));
             chipCollapse.button.onClick.AddListener(() => model.Collapse = !model.Collapse);
             chipUnity.button.onClick.AddListener(() => model.UnityOnly = !model.UnityOnly);
+            BuildReportChip();
             pill.onClick.AddListener(() =>
             {
                 model.Follow = true;
@@ -257,6 +264,12 @@ namespace Hlight.Debug.Hub
             var chipShown = model.HasNative || model.UnityOnly;
             if (chipUnity.button.gameObject.activeSelf != chipShown) chipUnity.button.gameObject.SetActive(chipShown);
             SetLook(chipUnity, model.UnityOnly, ChipOn);
+            // Tra registry chỉ khi nó đổi (Version), không mỗi frame.
+            if (chipReport.button && reportCheckedAt != DebugRegistry.Version)
+            {
+                reportCheckedAt = DebugRegistry.Version;
+                chipReport.button.gameObject.SetActive(DebugRegistry.Find(REPORT_PATH, 0, out _));
+            }
 
             var showPill = newRows > 0 && !model.Follow;
             if (pill.gameObject.activeSelf != showPill) pill.gameObject.SetActive(showPill);
@@ -274,6 +287,38 @@ namespace Hlight.Debug.Hub
             empty.SetActive(state != 0);
             emptyLabel.text = state == 1 ? "Chưa có log" : state == 3 ? "Đã xoá – chưa có log mới" : "Không có log khớp bộ lọc";
             emptyReset.gameObject.SetActive(state == 2);
+        }
+
+        internal const string REPORT_PATH = "hub.report";
+
+        /// Chip "Báo lỗi" (test).
+        internal Button ReportButton => chipReport.button;
+
+        private void BuildReportChip()
+        {
+            var source = chipCollapse.button.gameObject;
+            var clone = Instantiate(source, source.transform.parent, false);
+            clone.name = "ChipReport";
+            clone.transform.SetSiblingIndex(chipCollapse.button.transform.GetSiblingIndex() + 1);
+            chipReport = new Chip
+            {
+                button = clone.GetComponent<Button>(),
+                background = clone.GetComponent<Image>(),
+                group = clone.GetComponent<CanvasGroup>(),
+                label = clone.GetComponentInChildren<TMP_Text>(true),
+            };
+            chipReport.button.onClick.RemoveAllListeners();
+            chipReport.button.onClick.AddListener(OpenReport);
+            if (chipReport.label) chipReport.label.text = "Báo lỗi";
+            SetLook(chipReport, true, ReportOn);
+            clone.SetActive(false);
+        }
+
+        /// Form báo lỗi (thư mục `hub.report` của project), chồng lên trang log: ‹ là về log.
+        private void OpenReport()
+        {
+            if (!panel || !DebugRegistry.Find(REPORT_PATH, 0, out var entry) || entry.Node is not FolderNode folder) return;
+            panel.Push(NodeRenderer.FolderPage(folder, (node, values) => NodeRenderer.RunInspect(panel, node, values)));
         }
 
         private void SetChip(Chip chip, int slot, bool on, Color onColor, int count)

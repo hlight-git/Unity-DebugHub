@@ -81,7 +81,7 @@ DebugHub.AddValue(this, "player.level", "...", get, set).Range(1, 60).Step(1);
 | `.Range(min, max)` | `ValueNode` số: nút −/+, cuộn chuột và kéo ngang kẹp vào `[min, max]`. Không chặn ô gõ tay, không thay setter của game |
 | `.Step(x)` | bước một lần bấm −/+ (mặc định 1 cho số nguyên — làm tròn, tối thiểu 1 — và 0,1 cho số thực) |
 | `.Priority(int)` | thứ tự trên trang Lệnh như `MenuItem`: số nhỏ lên trước (mặc định 0, âm để lên đầu) |
-| `.OffPage()` | không hiện ở trang Lệnh (nhóm chỉ có lệnh `OffPage` thì không có mục); ô tìm, bảng lệnh, ghim, Gần đây, `Execute` vẫn thấy. Cài đặt của hub (`hub.*`) dùng cờ này: chỗ của chúng là `…` (Cỡ chữ, Mật độ Gọn, Hiện mọi kết quả, Nửa màn, Đổi phía, Dock ghim, Bong bóng, Ẩn hub); `hub.report` / `hub.message` ở tab Công cụ |
+| `.OffPage()` | không hiện ở trang Lệnh (nhóm chỉ có lệnh `OffPage` thì không có mục); ô tìm, bảng lệnh, ghim, Gần đây, `Execute` vẫn thấy. Cài đặt của hub (`hub.*`) dùng cờ này: chỗ của chúng là `…` (Cỡ chữ, Mật độ Gọn, Hiện mọi kết quả, Nửa màn, Đổi phía, Dock ghim, Bong bóng, Ẩn hub); `hub.report` / `hub.message` ở `…` › Công cụ dev (Báo lỗi còn là chip ở tab Log) |
 
 Mặc định: `ActionNode` → đóng panel; `ValueNode` → ở lại; node do reflection sinh → ở lại.
 
@@ -145,10 +145,11 @@ DebugHub.Visible = true;    // hiện entry lại (chỉ ăn khi đã mở khoá
 Một panel duy nhất điều hướng theo stack, dạng ngăn kéo neo cạnh (xem **Ngăn kéo**). `×` = đóng (giữ stack, mở lại về đúng trang và đúng nấc); `‹` = lùi một tầng.
 
 - Entry bubble (như chat head Messenger): thả tay là bubble trôi theo đà rồi dính mép trái/phải gần điểm dừng — điểm dừng = chỗ nhấc tay + vận tốc × `momentum` (mặc định 0.18s, chỉnh ở Inspector). Thả nhẹ về mép gần, hất mạnh sang mép kia; dừng tay rồi mới nhấc thì không trôi. Kéo vào nút X ở đáy là bị hút vào, thả ra để ẩn hub. Bấm bubble mở panel (tab Lệnh, hoặc trang đang xem lúc đóng).
-- Header ở gốc: ba tab **Lệnh / Log / Công cụ**, rồi `…` và `×`. Đổi tab = thay gốc stack; tab Lệnh nhớ chỗ đang cuộn. Mở sâu hơn gốc (trang thư mục, nhập tham số, member…) thì header là `‹` + tiêu đề như cũ, kính lúp khi trang tìm được. Tiêu đề tự co tới 80% cỡ chữ khi hẹp chỗ.
+- Header ở gốc: hai tab **Lệnh / Log**, rồi nút nấc, `…` và `×`. Đổi tab = thay gốc stack; tab Lệnh nhớ chỗ đang cuộn. Mở sâu hơn gốc (trang thư mục, nhập tham số, member…) thì header là `‹` + tiêu đề như cũ, kính lúp khi trang tìm được. Tiêu đề tự co tới 80% cỡ chữ khi hẹp chỗ.
 - Tab **Log**: trang log (xem **Trang Log**), trên tab là số lỗi + cảnh báo Unity chưa xem.
-- Tab **Công cụ**: Objects, Duyệt (xem **Advanced**), Báo lỗi / Gửi message (khi có kênh, xem **Báo lỗi và message**), Trợ giúp.
-- `…` ở gốc tab: thao tác của trang đang xem (Log: Copy tất cả, Gửi qua message, Xoá), rồi mục của hub, theo thứ tự: **Cỡ chữ (%)**, công tắc **Mật độ Gọn**, **Hiện mọi kết quả**, **Nửa màn**, **Đổi phía**, **Dock ghim**, **Bong bóng**, **Ẩn hub**, **Copy bộ ghim (N)**, **Dán bộ ghim**, Trợ giúp. Trang sâu hơn chỉ có `…` khi trang có thao tác riêng. Thêm mục: thêm một hàm vào `HubMenu.Items`.
+- **Công cụ dev** (`…` › Công cụ dev, bảng lệnh **Mở Công cụ dev**; không còn là tab): Objects, Duyệt (xem **Advanced**), Báo lỗi / Gửi message (khi có kênh, xem **Báo lỗi và message**), Trợ giúp.
+- Tab **Log** có chip **Báo lỗi** cuối thanh lọc khi project có kênh báo lỗi: mở form `hub.report` chồng lên trang log.
+- `…` ở gốc tab: thao tác của trang đang xem (Log: Copy tất cả, Gửi qua message, Xoá), rồi mục của hub, theo thứ tự: **Cỡ chữ (%)**, công tắc **Mật độ Gọn**, **Hiện mọi kết quả**, **Nửa màn**, **Đổi phía**, **Dock ghim**, **Bong bóng**, **Ẩn hub**, **Copy bộ ghim (N)**, **Dán bộ ghim**, **Công cụ dev**, Trợ giúp. Trang sâu hơn chỉ có `…` khi trang có thao tác riêng. Thêm mục: thêm một hàm vào `HubMenu.Items`.
 - Trợ giúp: ghi chú của game (`DebugHub.Notes.Add(...)`, chỉ hiện khi có), hai trang tra **Tất cả lệnh** (cùng thứ tự cây lệnh, kèm kiểu tham số và mô tả; không gọi getter) và **Cú pháp address** (bấm một dòng là copy ví dụ), rồi cách mở / ẩn hub, cách đọc một dòng, tab và header, bảng lệnh, bàn phím. Cách mở hub đọc từ chính các trigger đang gắn: trigger tự viết override `Hint` để có dòng của mình (null = không nhắc).
 - Giá trị hiển thị là dữ liệu của game nên được bọc `<noparse>`; description do code viết thì vẫn dùng rich text của TMP (`<size=80%>`…).
 
@@ -253,7 +254,7 @@ Gõ tên, gõ luôn tham số, Enter. Hộp nổi gần đỉnh màn hình, trê
   - giá trị ghi được: một đối số — số (`coin 50000`, `1,5` = `1.5`), bool `on/off/bật/tắt/1/0/true/false/yes/no` (`fps off`), enum / `Node.Choice` theo chữ đầu, khớp đủ được ưu tiên (`quality lo` → `Low`), chuỗi;
   - không nhận: object Unity, list (tìm theo tên trong scene ở mỗi phím gõ thì đắt), giá trị chỉ đọc.
 - Tối đa 30 dòng, thấy 9, còn lại cuộn. Dòng: tên (+ đối số đậm, giá trị là `= v`), nhóm mờ, `– đã ghim`; bên phải: tham số còn thiếu `‹level›`, giá trị hiện tại, hoặc `đang dùng` của lệnh hub.
-- **Lệnh của hub** (điểm −1): Mở Log, Mở Công cụ, Mật độ Gọn (chuột) / Thoáng (chạm), Chữ to hơn / nhỏ hơn, Dòng kết quả: chỉ lỗi / tất cả, Nửa màn / Toàn màn (mở panel nếu đang đóng), Đổi phía ngăn kéo, Copy bộ ghim (`Pins.Export()` vào clipboard), Dán bộ ghim (`Pins.Import`, thêm vào cuối), Trợ giúp. Mở Log / Công cụ / Trợ giúp mở panel nếu đang đóng.
+- **Lệnh của hub** (điểm −1): Mở Log, Mở Công cụ dev, Mật độ Gọn (chuột) / Thoáng (chạm), Chữ to hơn / nhỏ hơn, Dòng kết quả: chỉ lỗi / tất cả, Nửa màn / Toàn màn (mở panel nếu đang đóng), Đổi phía ngăn kéo, Copy bộ ghim (`Pins.Export()` vào clipboard), Dán bộ ghim (`Pins.Import`, thêm vào cuối), Trợ giúp. Mở Log / Công cụ dev / Trợ giúp mở panel nếu đang đóng.
 
 | Phím | Dòng đang chọn | Làm gì |
 |---|---|---|
@@ -411,7 +412,7 @@ Chỗ cho project gửi lên API riêng: **báo lỗi** (tạo issue) và **mess
 
 1. Viết class con của `BugReporter` và/hoặc `MessageSender`.
 2. Thêm component đó vào **chính object DebugHub** (object này `DontDestroyOnLoad`; đặt trên GameObject khác trong scene đầu thì nó bị unload sau boot và row `hub.report` / `hub.message` biến mất theo).
-3. Kéo vào ô **Reporter** / **Messenger** của component DebugHub. Ô trống = không có row. Row có ở nhóm `hub` của trang Lệnh và ở tab Công cụ (**Báo lỗi**, **Gửi message**).
+3. Kéo vào ô **Reporter** / **Messenger** của component DebugHub. Ô trống = không có row. Row có ở `…` › Công cụ dev (**Báo lỗi**, **Gửi message**; lệnh `OffPage`, không ở trang Lệnh); **Báo lỗi** còn là chip ở thanh lọc của tab Log.
 
 ```csharp
 public class ApiBugReporter : BugReporter
@@ -451,7 +452,7 @@ public class ApiBugReporter : BugReporter
 
 ## Advanced
 
-Ở tab Công cụ: **Objects** (address đang theo dõi + biến `$`) và **Duyệt** (Assembly → Type → Instance → member).
+Ở `…` › Công cụ dev: **Objects** (address đang theo dõi + biến `$`) và **Duyệt** (Assembly → Type → Instance → member).
 
 ### Address
 
