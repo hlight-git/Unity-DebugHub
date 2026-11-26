@@ -54,6 +54,24 @@ namespace Hlight.Debug.Hub
             Version = 0;
         }
 
+        /// Cho test: cất mọi entry đang đăng ký để test chỉ thấy node của chính nó. Project tắt domain reload khi vào Play thì
+        /// cheat của game (owner null) còn trong registry sau khi thoát Play; trang Lệnh vẽ mọi mục nên test sẽ gọi getter của
+        /// game ngoài Play mode. Trả lại bằng <see cref="RestoreEntries"/>. Không đụng tham số / cờ await đã nhớ.
+        internal static List<Entry> StashEntries()
+        {
+            var saved = new List<Entry>(entries);
+            entries.Clear();
+            Version++;
+            return saved;
+        }
+
+        internal static void RestoreEntries(List<Entry> saved)
+        {
+            entries.Clear();
+            if (saved != null) entries.AddRange(saved);
+            Version++;
+        }
+
         public static IReadOnlyList<Entry> All
         {
             get
