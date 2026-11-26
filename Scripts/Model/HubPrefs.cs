@@ -11,7 +11,7 @@ namespace Hlight.Debug.Hub
 
         internal static void Save()
         {
-            if (!Deferred) HubPrefs.Save();
+            if (!Deferred) PlayerPrefs.Save();
         }
     }
 }
