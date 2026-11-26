@@ -7,7 +7,7 @@ using UnityEngine.UI;
 namespace Hlight.Debug.Hub
 {
     /// Phần của panel dựng bằng code, không thêm vào prefab: hai tab ở header (Lệnh / Log, kèm chấm đếm trên
-    /// Log), nút `⋯`, ô tìm và dải chip của trang Lệnh; trong nội dung là tiêu đề mục (thu gọn được) và dòng Gần đây.
+    /// Log), nút `⋯`, ô tìm của trang Lệnh; trong nội dung là tiêu đề mục / dòng nhóm (thu gọn được) và dòng Gần đây.
     ///
     /// Tab, ô tìm và chip nhân bản từ nút ‹ của prefab: cùng nền, bo góc và font (HubFont đã gán cho mọi chữ của hub, kể cả
     /// nút đang tắt). Dựng một lần ở lần dựng trang đầu tiên chứ không ở Awake: Awake của panel không chạy ở EditMode.

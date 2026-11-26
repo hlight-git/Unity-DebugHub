@@ -46,7 +46,7 @@ namespace Hlight.Debug.Hub
 
                 Section(panel, "Tab và header", new[]
                 {
-                    "Lệnh: mọi lệnh trên một trang, mỗi nhóm một mục. Ô tìm ở đầu mở bảng lệnh; dải chip nhảy tới từng mục.",
+                    "Lệnh: Đã ghim, Gần đây, rồi danh sách nhóm thu gọn — bấm tên nhóm để mở (mỗi lúc một nhóm). Ô tìm ở đầu mở bảng lệnh.",
                     "Đã ghim: lệnh đã ghim, đầu trang Lệnh; kéo tay nắm bên trái để xếp. Ghim của cảnh khác mờ, gạch ngang, tự sáng lại khi lệnh có lại.",
                     "Dock ghim: các ghim thành nút cạnh bong bóng trên màn game (bật/tắt, −/+, bấm để đổi lựa chọn, bấm để copy giá trị). Nút \"Ghim ⌄\" ở đầu dock thu gọn / mở; dock tự mờ sau vài giây không chạm, chạm hay rê chuột vào là rõ lại. Ẩn khi panel mở, kéo bong bóng, hub ẩn; tắt hẳn bằng hub.pins.",
                     "Gần đây: 6 lệnh vừa chạy (kèm tham số), bấm là chạy lại. Công tắc bật/tắt không vào đây.",

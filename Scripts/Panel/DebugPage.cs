@@ -40,7 +40,7 @@ namespace Hlight.Debug.Hub
         /// xếp hai row một hàng. Thoáng và kết quả tìm (nhãn là full path) vẫn một cột.
         public readonly bool Grid;
 
-        /// Header có ô tìm (bấm là mở tìm) và dải chip nhảy tới từng mục (DebugHubPanel.AddSection) thay cho kính lúp:
+        /// Header có ô tìm (bấm là mở bảng lệnh) thay cho kính lúp:
         /// trang Lệnh. Cả hai nằm ngoài vùng cuộn nên luôn thấy.
         public readonly bool CommandBar;
 
