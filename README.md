@@ -303,12 +303,20 @@ Hai mật độ, chọn theo cách trỏ chứ không theo kích thước màn (
 | Gợi ý phím | `Ctrl K` trên ô tìm, chân bảng lệnh | không |
 | Vùng bắt thanh cuộn | ≥ 24 px thật | ≥ 44 px thật |
 
-- Một chỗ đổi cỡ: canvas tham chiếu của CanvasScaler hub (prefab 1080×1920) chia cho hệ số (`HubDensity.COMPACT_SCALE`); mọi hằng layout tính theo đơn vị canvas nên nhỏ theo. Trần chiều rộng window chia theo cùng hệ số: window vẫn rộng bấy nhiêu pixel.
+- Một chỗ đổi cỡ: canvas tham chiếu của CanvasScaler hub (prefab 1080×1920) chia cho hệ số cỡ (`HubScale.Effective`, xem **Cỡ chữ** dưới đây; mật độ góp `HubDensity.COMPACT_SCALE`); mọi hằng layout tính theo đơn vị canvas nên nhỏ theo. Trần chiều rộng window chia theo cùng hệ số: window vẫn rộng bấy nhiêu pixel.
 - **Row hẹp** (`NodeRenderer.IsNarrow`): `ActionNode` chạy ngay (không tham số, không awaitable) và switch `bool` ghi được. Chỉ trang lệnh (trang Lệnh — trong từng mục, trang thư mục, trang của `FolderNode`) ghép, và không ghép kết quả tìm (nhãn là full path). Hai row hẹp **liền nhau** chung một hàng, chia đôi chiều ngang; row hẹp lẻ giữ cả hàng. Row hẹp ở Gọn là một dòng: description đi sau tên, dài thì cắt `…`, row không cao thêm.
 - Tự chọn lần đầu: Editor, PC, Mac → Compact. Android/iOS → Compact khi có chuột (`Mouse.current` khi chỉ bật Input System, không thì `Input.mousePresent`) hoặc mang dấu hiệu máy ảo: `SystemInfo.deviceModel` chứa `sdk_gphone`, `Android SDK built for`, `google_sdk`, `Emulator`, `Genymotion`, `vbox86`, `BlueStacks`, `LDPlayer`, `MuMu`, hoặc `SystemInfo.graphicsDeviceName` chứa `GeForce`, `Radeon`, `Intel`, `SwiftShader`, `llvmpipe`, `Emulator`, `Translator` (GPU của PC / vẽ bằng phần mềm). Còn lại Comfy. Chỉ là mặc định: giả lập thường đổi chuột thành chạm, đoán sai thì đổi tay.
 - Đổi tay: `…` › **Mật độ Gọn** (công tắc), `hub.density` (trang chọn), hoặc code `DebugHub.Density = DebugHubDensity.Comfy;`. Lưu PlayerPrefs `DebugHub.Density` (tên giá trị); chưa chọn tay thì không lưu gì, mỗi lần mở app đoán lại. Đổi lúc panel mở: dựng lại trang đang xem, giữ stack.
 - `DebugHub.DensityChanged` bắn sau khi đổi (không bắn khi gán lại giá trị đang dùng).
 - Chưa mở hub thì không đọc gì: mật độ được hỏi lần đầu lúc bong bóng / ô password hiện (hoặc ô FPS dựng).
+
+### Cỡ chữ
+
+Hệ số cỡ = max(mật độ, sàn) × hệ số người dùng (`HubScale`):
+
+- **Sàn**: nhãn row lệnh (54 đơn vị canvas) không nhỏ hơn 15 px **thật trên màn người xem**; sàn không đẩy hệ số quá 1,25. Khung game trên PC thường bị thu nhỏ cho vừa cửa sổ: Editor đo vùng vẽ của Game view / Device Simulator (`GameViewDisplay`, assembly Editor; Simulator tính 90% vùng vẽ cho viền máy); giả lập Android (dấu hiệu như mục Mật độ) coi cửa sổ dài 900 px; máy thật và bản PC là 1. Đổi cỡ màn / cửa sổ (Editor hỏi lại mỗi 0,5 s) thì áp lại.
+- **Hệ số người dùng** cho phần không đo được (cửa sổ giả lập, Game view phóng to): `hub.scale` (70–160 %, bước 10), `…` › **Cỡ chữ (%)**, bảng lệnh **Chữ to hơn (A+)** / **Chữ nhỏ hơn (A−)**. Lưu PlayerPrefs `DebugHub.Scale` (hệ số, mặc định 1).
+- Ô FPS và dock ghim theo cùng hệ số.
 
 ### `…` — thao tác trên một `ValueNode`
 

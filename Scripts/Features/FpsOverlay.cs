@@ -24,7 +24,7 @@ namespace Hlight.Debug.Hub
 
         private static FpsOverlay instance;
 
-        /// Canvas tham chiếu của prefab hub (mật độ Thoáng); Gọn chia cho HubDensity.ScaleOf như hub.
+        /// Canvas tham chiếu của prefab hub (hệ số 1); chia cho HubScale.Effective như hub.
         private static readonly Vector2 ComfyReference = new(1080f, 1920f);
 
         private readonly FpsMeter meter = new();
@@ -32,6 +32,7 @@ namespace Hlight.Debug.Hub
         private TMP_Text label;
         private CanvasScaler scaler;
         private Rect appliedSafeArea;
+        private Vector4 scaleSignature;
 
         /// Lưu qua phiên như mật độ, bong bóng: đo hiệu năng thường kéo dài nhiều lần mở app.
         internal static bool Enabled
@@ -105,20 +106,34 @@ namespace Hlight.Debug.Hub
             overlay.scaler = scaler;
             // Nghe ở đây, không nhờ DebugHub: ô có thể đang hiện trong phiên mà hub chưa hiện lần nào.
             HubDensity.Changed += overlay.OnDensityChanged;
+            HubScale.Changed += overlay.OnScaleChanged;
+            overlay.scaleSignature = HubScale.Signature();
             return overlay;
         }
 
-        private static Vector2 ReferenceFor(DebugHubDensity density) => ComfyReference / HubDensity.ScaleOf(density);
+        private static Vector2 ReferenceFor(DebugHubDensity density) => ComfyReference / HubScale.Effective(density);
 
-        private void OnDensityChanged(DebugHubDensity density) => scaler.referenceResolution = ReferenceFor(density);
+        private void OnDensityChanged(DebugHubDensity density)
+        {
+            scaleSignature = HubScale.Signature();
+            scaler.referenceResolution = ReferenceFor(density);
+        }
 
-        private void OnDestroy() => HubDensity.Changed -= OnDensityChanged;
+        private void OnScaleChanged() => OnDensityChanged(HubDensity.Current);
+
+        private void OnDestroy()
+        {
+            HubDensity.Changed -= OnDensityChanged;
+            HubScale.Changed -= OnScaleChanged;
+        }
 
         private void Update()
         {
             // Đổi xoay màn hình / notch thì dời theo; so Rect mỗi frame rẻ hơn dựng lại layout.
             var area = HubScreen.SafeArea;
             if (area != appliedSafeArea) ApplySafeArea(area);
+            // Sàn cỡ chữ theo màn hình (HubScale): đổi cỡ Game view / xoay máy thì áp lại như hub.
+            if (HubScale.Signature() != scaleSignature) OnDensityChanged(HubDensity.Current);
 
             // Giờ thật: time.scale = 0 hay tua nhanh không làm sai số khung hình.
             if (!meter.Add(Time.unscaledDeltaTime)) return;

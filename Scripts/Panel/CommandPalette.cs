@@ -142,6 +142,8 @@ namespace Hlight.Debug.Hub
                     () => Using(DebugHub.Density == DebugHubDensity.Compact)),
                 new("Mật độ Thoáng (chạm)", () => DebugHub.Density = DebugHubDensity.Comfy,
                     () => Using(DebugHub.Density == DebugHubDensity.Comfy)),
+                new("Chữ to hơn (A+)", () => HubScale.Step(1), () => $"{Mathf.RoundToInt(HubScale.User * 100f)}%"),
+                new("Chữ nhỏ hơn (A−)", () => HubScale.Step(-1), () => $"{Mathf.RoundToInt(HubScale.User * 100f)}%"),
                 new("Dòng kết quả: chỉ lỗi", () => ResultLine.All = false, () => Using(!ResultLine.All)),
                 new("Dòng kết quả: tất cả", () => ResultLine.All = true, () => Using(ResultLine.All)),
                 new("Giữ mở khi chơi", ToggleKeepOpen, () => Using(HubKeepOpen.On)),
@@ -617,7 +619,7 @@ namespace Hlight.Debug.Hub
             if (!root || !box) return;
             laidOut = root.rect.size;
             var area = HubScreen.SafeAreaIn(root);
-            var width = Mathf.Min(MAX_WIDTH / HubDensity.ScaleOf(panel.Density), Mathf.Max(1f, root.rect.width - 64f));
+            var width = Mathf.Min(MAX_WIDTH / panel.UiScale, Mathf.Max(1f, root.rect.width - 64f));
             box.sizeDelta = new Vector2(width, box.sizeDelta.y);
             box.anchoredPosition = new Vector2(0f, -(root.rect.yMax - area.yMax) - TOP);
             LayoutRebuilder.ForceRebuildLayoutImmediate(box);

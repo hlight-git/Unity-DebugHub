@@ -81,6 +81,16 @@ namespace Hlight.Debug.Hub
         /// Mật độ của panel. Mặc định Thoáng = đúng hình của prefab, nên panel dựng riêng (test) không đổi gì; DebugHub gán
         /// giá trị thật (<see cref="HubDensity"/>) lúc hub hiện và mỗi lần nó đổi. Đổi lúc panel mở thì dựng lại trang đang
         /// xem, giữ nguyên stack, từ khoá và vị trí cuộn. Cỡ chữ/dòng không đổi ở đây: DebugHub đổi CanvasScaler.
+        /// Hệ số cỡ mà DebugHub đang áp cho CanvasScaler (HubScale.Effective). Chưa gán (panel dựng riêng, test) thì theo mật độ.
+        /// Hằng tính theo pixel thật (bề rộng tối đa của window, bảng lệnh) chia cho số này.
+        internal float UiScale
+        {
+            get => uiScale > 0f ? uiScale : HubDensity.ScaleOf(density);
+            set => uiScale = value;
+        }
+
+        private float uiScale;
+
         internal DebugHubDensity Density
         {
             get => density;

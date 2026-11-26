@@ -58,6 +58,9 @@ namespace Hlight.Debug.Hub
         private Vector2 comfyReference;
         private bool densityWired;
 
+        /// Màn hình / cửa sổ chiếu game lúc áp cỡ lần cuối (HubScale.Signature): khác thì áp lại.
+        private Vector4 scaleSignature;
+
         /// Dock ghim (PinDock): dựng lúc hub hiện lần đầu mà đã có ghim, hoặc lúc ghim cái đầu tiên. pinsWired = đã nghe Pins.Changed.
         private PinDock dock;
         private bool pinsWired;
@@ -248,6 +251,7 @@ namespace Hlight.Debug.Hub
             {
                 HubDensity.Changed -= OnDensityChanged;
                 HubKeepOpen.Changed -= OnKeepOpenChanged;
+                HubScale.Changed -= OnScaleChanged;
             }
             if (pinsWired) Pins.Changed -= RefreshDock;
             if (dock) Destroy(dock.gameObject);
@@ -259,6 +263,9 @@ namespace Hlight.Debug.Hub
         {
             // Trước EventSystem (thứ tự -100): nhả nút đang giữ selection kịp trước khi Enter / mũi tên tới nó.
             keyboard?.Tick(Time.unscaledTime);
+
+            // Xoay màn hình, đổi cỡ Game view / Simulator: sàn cỡ chữ tính theo đó nên áp lại. Chỉ sau khi hub hiện lần đầu.
+            if (densityWired && HubScale.Signature() != scaleSignature) OnDensityChanged(HubDensity.Current);
 
             // Ô đếm trên entry = log Unity mới chưa xem theo loại. So số nguyên mỗi frame, chỉ gán chữ khi đổi. Máy không
             // ghi (người chơi) thì không có gì để đếm: khỏi khoá Gate mỗi frame, cả ba 0.
@@ -391,19 +398,25 @@ namespace Hlight.Debug.Hub
                 densityWired = true;
                 HubDensity.Changed += OnDensityChanged;
                 HubKeepOpen.Changed += OnKeepOpenChanged;
+                HubScale.Changed += OnScaleChanged;
                 if (TryGetComponent(out scaler)) comfyReference = scaler.referenceResolution;
             }
             OnDensityChanged(HubDensity.Current);
         }
 
-        /// Một chỗ đổi cỡ cho cả hub: canvas tham chiếu chia cho hệ số mật độ (xem HubDensity.COMPACT_SCALE) — panel,
-        /// bong bóng, dòng kết quả, ô password cùng nhỏ lại. Bong bóng tự dời về mép khi canvas đổi cỡ; panel
-        /// dựng lại trang đang xem (lưới 2 cột), giữ stack.
+        /// Một chỗ đổi cỡ cho cả hub: canvas tham chiếu chia cho hệ số cỡ (HubScale: mật độ, sàn chữ theo màn hình, A−/A+) —
+        /// panel, bong bóng, dòng kết quả, ô password cùng đổi. Bong bóng tự dời về mép khi canvas đổi cỡ; panel dựng lại trang
+        /// đang xem (lưới 2 cột), giữ stack.
         private void OnDensityChanged(DebugHubDensity density)
         {
-            if (scaler) scaler.referenceResolution = comfyReference / HubDensity.ScaleOf(density);
+            scaleSignature = HubScale.Signature();
+            var scale = HubScale.Effective(density);
+            if (scaler) scaler.referenceResolution = comfyReference / scale;
+            panel.UiScale = scale;
             panel.Density = density;
         }
+
+        private void OnScaleChanged() => OnDensityChanged(HubDensity.Current);
 
         /// Giữ mở đổi (công tắc, `hub.keep`, code game): panel đang mở về chỗ mới.
         private void OnKeepOpenChanged() => panel.ApplyKeepOpen();

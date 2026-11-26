@@ -7,7 +7,7 @@ namespace Hlight.Debug.Hub
     internal static class HubMenu
     {
         /// Mục của hub, theo thứ tự hiện. Thêm mục = thêm một hàm dựng row vào đây.
-        private static readonly Action<DebugHubPanel>[] Items = { Density, Results, Keep, CopyPins, PastePins, Help };
+        private static readonly Action<DebugHubPanel>[] Items = { Scale, Density, Results, Keep, CopyPins, PastePins, Help };
 
         internal static DebugPage Page(DebugPage context, bool hubItems)
         {
@@ -17,6 +17,12 @@ namespace Hlight.Debug.Hub
                 if (!hubItems) return;
                 foreach (var item in Items) item(panel);
             }, searchable: false);
+        }
+
+        /// Ô số −/+ của `hub.scale` (A−/A+), cùng row như ở trang Lệnh. Game gỡ lệnh dựng sẵn thì không có row.
+        private static void Scale(DebugHubPanel panel)
+        {
+            if (DebugRegistry.Find("hub.scale", 0, out var entry)) CommandsPage.Render(panel, entry, "Cỡ chữ (%)");
         }
 
         /// Một công tắc thay vì trang chọn: chỉ có hai mật độ. Đổi xong panel dựng lại trang này theo mật độ mới.

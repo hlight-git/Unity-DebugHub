@@ -64,6 +64,11 @@ namespace Hlight.Debug.Hub
             DebugHub.AddValue(this, "hub.density",
                 "Mật độ: Compact = gọn cho chuột (nhỏ, lưới 2 cột), Comfy = thoáng cho ngón tay. Nhớ qua phiên.",
                 () => DebugHub.Density, v => DebugHub.Density = v);
+            // Phần trăm nguyên cho dễ đọc và gõ; HubScale giữ hệ số. Hub tự giữ chữ đọc được, số này để chỉnh thêm.
+            DebugHub.AddValue(this, "hub.scale",
+                "Cỡ chữ của hub, %. Hub tự giữ chữ đọc được theo màn hình; chỉnh thêm khi cửa sổ giả lập / Game view vẫn bé. Nhớ qua phiên.",
+                () => Mathf.RoundToInt(HubScale.User * 100f), v => HubScale.User = v / 100f)
+                .Range(HubScale.MIN_USER * 100f, HubScale.MAX_USER * 100f).Step(HubScale.USER_STEP * 100f);
             // Getter chỉ chạy khi row được dựng (hub đã mở): máy chưa mở hub không đọc PlayerPrefs của dock.
             DebugHub.AddValue(this, "hub.pins", "Hiện/ẩn dock ghim cạnh bong bóng (lệnh đã ghim). Nhớ qua phiên.",
                 () => PinDock.Enabled, v => PinDock.Enabled = v);

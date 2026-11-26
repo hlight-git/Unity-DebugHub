@@ -132,9 +132,9 @@ namespace Hlight.Debug.Hub
             fittedCanvasSize = ((RectTransform)transform).rect.size;
             window.anchorMin = new Vector2(0.5f, window.anchorMin.y);
             window.anchorMax = new Vector2(0.5f, window.anchorMax.y);
-            // maxWindowWidth là đơn vị canvas Thoáng: Gọn có canvas rộng hơn 1/scale lần, chia theo để window vẫn rộng
+            // maxWindowWidth là đơn vị canvas ở hệ số 1: canvas rộng hơn 1/scale lần thì chia theo để window vẫn rộng
             // bấy nhiêu pixel — không thì Gọn chỉ chiếm 60% màn hình điện thoại.
-            var maxWidth = maxWindowWidth / HubDensity.ScaleOf(density);
+            var maxWidth = maxWindowWidth / UiScale;
             window.SetSizeWithCurrentAnchors(RectTransform.Axis.Horizontal,
                 Mathf.Max(1f, Mathf.Min(maxWidth, fittedCanvasSize.x - 64f)));
             window.anchoredPosition = new Vector2(0f, window.anchoredPosition.y);
