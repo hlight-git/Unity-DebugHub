@@ -279,6 +279,16 @@ Lỗi thấy trên bản uGUI khi chụp mốc P0 (không sửa trên `feat/hub-
 - Gọn trên màn dọc 1080 px bật lưới 2 cột (canvas tham chiếu rộng 1800) — đối chiếu README mục Mật độ ở P3c.
 - Ô password uGUI là `InputField` scale 0 (gõ mù, chỉ gọi bàn phím ảo); bản UITK có ô hiện ra. Giữ ô hiện của UITK.
 
+Tạm của P2 (hành vi UI Toolkit cũ giữ lại tới vùng P3 tương ứng; vùng đó phải gỡ / thay — đối chiếu `DebugHubPanel.Contract.cs`):
+- P3f: dòng kết quả vẫn **bấm được** (mở log tại vạch của lần chạy: `ResultClicked` → `DebugHub.OpenLog`, `LogPage.Build(focusSeq)`,
+  `RunEntry(…, out mark)`) và vẫn hiện **mọi** kết quả (`ShowResult` chưa lọc theo `hub.results`); bus-go: không bấm được, chỉ lỗi
+  trừ khi "Tất cả". Ảnh chụp báo lỗi còn dính hub (`HubCanvases` rỗng).
+- P3d: `SheetHalf` luôn false (cửa sổ giữa màn như Toàn màn — lệnh đóng panel vẫn đóng); header giữ nút Log / Công cụ / `?` của bản
+  UI Toolkit ở gốc trang Lệnh, thêm `⋯` (HubMenu) ở gốc tab; cỡ / mật độ chỉ lưu, chưa áp lên PanelSettings.
+- P3a–c: mục / nhóm của trang Lệnh, Nâng cao, Gần đây, stepper, nút chọn, ô đối số dựng tạm bằng row sẵn có (row bấm được, ô nhập,
+  trang chọn, trang nhập tham số); `.Confirms()` vẫn qua trang xác nhận (chưa lên cò trên row).
+- Nút repeat (`RepeatButton`, `hub.repeat`) đã bỏ ở P2 theo bus-go (thay bằng Gần đây): gỡ cả object trong prefab.
+
 ## 10. Nhật ký thực hiện
 
 - **P0 (2026-12-02):** ảnh mốc uGUI 128 ảnh (`reports/uitk-mainline/before/`, driver `tools/UguiShots/`), `tests.csv`
@@ -288,6 +298,14 @@ Lỗi thấy trên bản uGUI khi chụp mốc P0 (không sửa trên `feat/hub-
   P7 (ffd1de7, font hệ điều hành; bỏ ảnh/plan của redesign); merge `origin/main` (3.1.1 rung khi sai password,
   logcat / nguồn cài trên thread nền) bỏ `HubFont` (TMP) và `FpsOverlay` uGUI (P3f). Cổng: compile sạch cả bus-go,
   531/531 test, Play mode Boostrap mở ô password → mở khoá → bong bóng → panel.
+- **P2 (2026-12-02):** lớp logic của `ugui-final` sang `uitk-mainline`: 52 file lấy nguyên (Access, Model, Logs, Features
+  logic, Report, Inspect, Pages, Panel không vẽ, Editor; `LogPage` giữ thêm `focusSeq` cho P3f), 9 file merge 3 bên (base thật
+  là `c8f6836` = merge-base, tương đương `dc1be1d` cho phần UITK sửa); `DebugHubPanel.Contract.cs` đủ chữ ký panel mà logic gọi
+  (tạm / no-op ghi `P3x`, xem mục 8), vỏ `PinDock`, `FpsOverlay`, `LogOverlay`, `HubKeyboard`, `HubCanvases`, phần logic của
+  `HubScreen`; bỏ `RepeatButton`. Test: 93 test logic mang sang (+ `PrefsSnapshot`, `RegistryIsolation` không phần font), 1 test
+  mới chuyển key 4.0.0 UITK (mọi key UITK đã có trong `HubStore.Legacy`); `tests.csv` chốt status + cột `p2_note`. Cổng: compile
+  sạch (package + bus-go), 628 test: 622 xanh, 6 `[Ignore("P3c/P3d/P3f…")]`, Play mode Boostrap mở khoá → bong bóng → trang
+  Lệnh (nhóm, `⋯`, tab Log) không exception.
 
 ## 9. Cách chạy (đề xuất)
 
