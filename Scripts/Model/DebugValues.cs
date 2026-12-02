@@ -172,7 +172,7 @@ namespace Hlight.Debug.Hub
 
             if (!ParseArgument(text, declared, out value))
             {
-                error = $"'{text}' không phải {ReadableName(declared)}";
+                error = $"'{LogText.Inert(text)}' không phải {ReadableName(declared)}";
                 return false;
             }
 
@@ -180,7 +180,7 @@ namespace Hlight.Debug.Hub
             // Im lặng nhận null ở đây là ghi null vào field mà người dùng tưởng đã tìm thấy object.
             if (value == null && typeof(Object).IsAssignableFrom(declared))
             {
-                error = $"Không tìm thấy object tên '{text}'. Gõ 'null' nếu thật sự muốn xoá tham chiếu.";
+                error = $"Không tìm thấy object tên '{LogText.Inert(text)}'. Gõ 'null' nếu thật sự muốn xoá tham chiếu.";
                 return false;
             }
             return true;

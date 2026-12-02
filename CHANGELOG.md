@@ -11,6 +11,9 @@
 - **Báo lỗi kèm thông tin máy và ảnh chụp**: `BugReport.DeviceInfo` (chữ như trang Thông tin máy) và `BugReport.Screenshot` (`Task<byte[]>`, PNG màn game: mọi canvas của hub tắt đúng một frame lúc bấm Gửi — `HubCanvases`, `HubScreenshot`). `Send` vẫn gọi ngay; `new BugReport(logs)` cũ vẫn còn.
 - Scripting Define **`DEBUG_HUB_DISABLE`** (`HubBuild.Disabled`, tuỳ chọn): build có define thì không có hub — `HubBuildProcessor` gỡ object DebugHub khỏi scene lúc build (password hash, trang tự mở khoá không vào build), không ghi log, không hỏi nguồn cài, không gửi request mạng, không đổi handler os_log của iOS, không thêm `NSLocalNetworkUsageDescription`. API (`DebugHub.Add`, `AddValue`, `GroupSummary`, `PinSet`…) vẫn compile, trả node nhưng không đăng ký; `DebugHub.Execute` trả false.
 
+### Sửa
+- Dòng kết quả không còn đọc tag TMP trong chữ của game: log cheat in ra, exception, giá trị đọc, chữ `Send` trả về, đối số gõ sai. `<size=0>`, `<color>`… hiện nguyên chữ thay vì giấu / đổi màu dòng (`LogText.Inert`: zero-width space sau mỗi `<`). Cheat cố ý in rich text để tô kết quả thì giờ thấy tag dạng chữ. Chữ không có `<` không đổi, kể cả chuỗi `DebugHub.Execute` trả về.
+
 ## 4.0.0
 
 Ghim ra màn hình (mục Đã ghim, dock ghim), bảng lệnh (`Ctrl/Cmd+K`, `/`), bàn phím, row nhập ngay trên dòng, trang Lệnh phẳng có Gần đây, Giữ mở khi chơi, mật độ Gọn / Thoáng. **Breaking**: bỏ `hub.repeat` (thay bằng Gần đây); nút ở header thành ba tab Lệnh / Log / Công cụ; `.Stays()` không còn tự hiện kết quả (thêm `.Reports()`); "Ghim" của Objects đổi thành "Theo dõi"; dòng kết quả không còn mở log.

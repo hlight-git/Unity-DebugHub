@@ -78,7 +78,7 @@ namespace Hlight.Debug.Hub
                         return;
                     }
                     Vars.Bind(variable, current);
-                    panel.ShowResult($"${variable} = {DebugValues.ToText(current)}", false);
+                    panel.ShowResult($"${variable} = {LogText.Inert(DebugValues.ToText(current))}", false);
                     panel.Pop();
                 });
             }, searchable: false);

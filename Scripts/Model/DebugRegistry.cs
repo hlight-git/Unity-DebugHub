@@ -335,12 +335,13 @@ namespace Hlight.Debug.Hub
 
         private static bool RunValue(ValueNode value, string[] values, out string message)
         {
+            // Giá trị và lỗi là chữ của game, đi vào dòng kết quả cạnh markup của hub: LogText.Inert.
             if (values == null || values.Length == 0)
             {
-                try { message = DebugValues.ToText(value.Get()); }
+                try { message = LogText.Inert(DebugValues.ToText(value.Get())); }
                 catch (Exception exception)
                 {
-                    message = exception.Unwrap().Message;
+                    message = LogText.Inert(exception.Unwrap().Message);
                     return false;
                 }
                 return true;
@@ -360,14 +361,18 @@ namespace Hlight.Debug.Hub
 
         /// Kết quả của node = log nó in ra trong lúc chạy. Invoke là đồng bộ nên log bắt được ở
         /// đây chắc chắn là của nó, và mọi cheat đang Debug.Log sẵn là tự nhiên có kết quả để hiện.
+        ///
+        /// Chữ log và exception là của game: LogText.Inert để `<color>`, `<size=0>`… trong đó hiện nguyên chữ, không đổi
+        /// màu hay giấu dòng kết quả. Chỉ tag tô lỗi là của hub.
         private static bool Capture(Action run, out string message)
         {
             var captured = new StringBuilder();
             Application.LogCallback capture = (condition, _, type) =>
             {
                 if (captured.Length > 0) captured.Append('\n');
-                if (type == LogType.Log || type == LogType.Warning) captured.Append(condition);
-                else captured.Append("<color=").Append(Palette.BAD).Append('>').Append(condition).Append("</color>");
+                var text = LogText.Inert(condition);
+                if (type == LogType.Log || type == LogType.Warning) captured.Append(text);
+                else captured.Append("<color=").Append(Palette.BAD).Append('>').Append(text).Append("</color>");
             };
 
             Exception failure = null;
@@ -379,7 +384,7 @@ namespace Hlight.Debug.Hub
             if (failure != null)
             {
                 UnityEngine.Debug.LogException(failure);
-                message = failure.Message;
+                message = LogText.Inert(failure.Message);
                 return false;
             }
             message = captured.ToString();

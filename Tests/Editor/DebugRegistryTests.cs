@@ -32,6 +32,27 @@ namespace Hlight.Debug.Hub.Tests
             prefs.Restore();
         }
 
+        /// Log và exception của cheat có tag TMP (`<size=0>`, `<color>`): vào dòng kết quả dạng chữ, không thành tag; tag tô lỗi
+        /// của hub vẫn là tag.
+        [Test]
+        public void Run_MakesTheGameTextInert_ButKeepsTheErrorColor()
+        {
+            var log = Track(DebugHub.Add(null, "inert.log", "d", () => UnityEngine.Debug.Log("<size=0>ẩn</size>")));
+            Assert.IsTrue(DebugRegistry.Run(log, new string[0], out var message));
+            StringAssert.StartsWith("<​size=0>", message);
+
+            var thrower = Track(DebugHub.Add(null, "inert.throw", "d", () => throw new System.Exception("<b>x</b>")));
+            LogAssert.Expect(LogType.Exception, new System.Text.RegularExpressions.Regex("x"));
+            Assert.IsFalse(DebugRegistry.Run(thrower, new string[0], out message));
+            Assert.AreEqual("<​b>x<​/b>", message);
+
+            var error = Track(DebugHub.Add(null, "inert.error", "d", () => UnityEngine.Debug.LogError("<i>e</i>")));
+            LogAssert.Expect(LogType.Error, new System.Text.RegularExpressions.Regex("e"));
+            Assert.IsTrue(DebugRegistry.Run(error, new string[0], out message));
+            StringAssert.StartsWith("<color=", message);
+            StringAssert.Contains("<​i>e<​/i>", message);
+        }
+
         /// Trang Params/Xác nhận giữ entry qua lần đóng panel: owner chết trong lúc đó thì bấm Chạy không
         /// được gọi delegate của object đã bị Destroy.
         [Test]
