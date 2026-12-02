@@ -76,7 +76,7 @@ namespace Hlight.Debug.Hub
         public bool IsDragging => isDragging;
         public Edge DockedEdge => dockedEdge;
 
-        /// Đã nằm yên ở mép: không kéo, không trượt. Nút repeat hỏi cái này để khỏi dời theo mỗi frame.
+        /// Đã nằm yên ở mép: không kéo, không trượt. Thứ bám theo bong bóng hỏi cái này để khỏi dời theo mỗi frame.
         public bool Settled { get; private set; }
 
         /// Tâm bubble trong hệ gốc giữa, y hướng lên. Gán là đặt luôn element.
@@ -90,7 +90,7 @@ namespace Hlight.Debug.Hub
             }
         }
 
-        /// NaN khi entry chưa từng dựng (nút repeat hỏi trước khi có bubble): chỗ gọi bỏ qua như chưa có layout.
+        /// NaN khi entry chưa từng dựng (dock / dòng kết quả hỏi trước khi có bubble): chỗ gọi bỏ qua như chưa có layout.
         internal Vector2 Size => view?.layout.size ?? new Vector2(float.NaN, float.NaN);
 
         /// Lớp Bubble phủ kín màn hình nên cỡ của nó là cỡ "canvas".
@@ -131,11 +131,15 @@ namespace Hlight.Debug.Hub
             // Panel vẫn giữ capture của ngón đang bấm: không thả thì pointer mồ côi, thả sau khi gỡ pressing để
             // PointerCaptureOut không kết thúc kéo (và lưu mép) giữa lúc đang tắt.
             var held = pressing;
+            // Ẩn giữa lúc kéo (hub.hide, ghim `.HidesHub()` qua Alt+N): báo kết thúc kéo ở đây — không thì dock ghim (ẩn lúc kéo)
+            // và thứ bám theo bong bóng tưởng nó còn đang kéo tới lần kéo sau.
+            var wasDragging = isDragging;
             isDragging = false;
             captured = false;
             pressing = false;
             springVelocity = Vector2.zero;
             desiredScale = visualScale = 1f;
+            if (wasDragging) DragStateChanged?.Invoke(false);
             if (view == null) return;
             if (held) view.ReleasePointer(pressId);
             view.style.scale = new Scale(Vector3.one);
@@ -156,7 +160,7 @@ namespace Hlight.Debug.Hub
             if (!(screen.x >= 2f && screen.y >= 2f && own.x >= 2f && own.y >= 2f)) return false;
 
             canvasSize = screen;
-            lastSafeArea = Screen.safeArea;
+            lastSafeArea = HubScreen.SafeArea;
             PositionDismissTarget();
 
             // Bản cũ còn lưu Top/Bottom (2/3): quy về phải.
@@ -346,11 +350,11 @@ namespace Hlight.Debug.Hub
                 return;
             }
             var screen = ScreenSize;
-            if ((screen != canvasSize && screen.x >= 2f) || Screen.safeArea != lastSafeArea)
+            if ((screen != canvasSize && screen.x >= 2f) || HubScreen.SafeArea != lastSafeArea)
             {
                 var along = Along(target);
                 canvasSize = screen;
-                lastSafeArea = Screen.safeArea;
+                lastSafeArea = HubScreen.SafeArea;
                 PositionDismissTarget();
                 target = Dock(dockedEdge, along);
             }
@@ -421,7 +425,7 @@ namespace Hlight.Debug.Hub
         private Rect Bounds()
         {
             var half = Size * 0.5f;
-            var safe = Screen.safeArea;
+            var safe = HubScreen.SafeArea;
             var sx = canvasSize.x / Mathf.Max(1f, Screen.width);
             var sy = canvasSize.y / Mathf.Max(1f, Screen.height);
             var origin = -canvasSize * 0.5f;
@@ -433,7 +437,7 @@ namespace Hlight.Debug.Hub
 
         private void PositionDismissTarget()
         {
-            var safeBottom = -canvasSize.y * 0.5f + Screen.safeArea.yMin / Mathf.Max(1f, Screen.height) * canvasSize.y;
+            var safeBottom = -canvasSize.y * 0.5f + HubScreen.SafeArea.yMin / Mathf.Max(1f, Screen.height) * canvasSize.y;
             dismissPosition = new Vector2(0f, safeBottom + 105f);
             Ui.PlaceCentered(dismissTarget, dismissPosition);
         }

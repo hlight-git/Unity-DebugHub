@@ -13,7 +13,7 @@ Làm theo khuôn `../UguiShots/` (cùng dữ liệu demo "Shots", cùng tên tr�
    - Ước lượng: nhóm 01-06 cả hai mật độ ~3 phút; 13-14 ~2 phút; 15-20 ~3,5 phút; 07-11 ~2,5 phút; ngang ~3 phút. Nhóm lớn thì tách lệnh.
 4. Xong: thoát Play, rồi `Session.End()` (trả PlayerPrefs, kiểm KHỚP, trả Game view, xoá file sao lưu). Thư mục demo Shots tự gỡ cuối mỗi lệnh `Shots.Run`.
 5. Cỡ ổn định (từ P3e): `Shots.Run` tắt phần đo khung Game view / Device Simulator của sàn chữ trong suốt lượt chụp (`Shot.IgnoreEditorView`: gán tạm `HubScale.EditorViewPixels = () => Vector2.zero`, trả hàm cũ ở `finally`). Hệ số cỡ chỉ còn mật độ × A−/A+ như máy thật, không theo cỡ cửa sổ editor lúc chụp — ảnh ngang (Simulator) so được với mốc. Ảnh chụp trước P3e (ngang) còn theo cửa sổ.
-6. Chỗ nối khi P3 thay stub: `Ctl.cs` (bảng lệnh `PaletteOrNull/SetPaletteText/PaletteSubmit`, `Dock()` (PinDock thật từ P3e), `BubbleAt`, `ShowPassword`) và `Areas.cs` (cột stub / ghi chú). Đổi một chỗ, mọi trạng thái theo.
+6. Chỗ nối khi P3 thay stub: `Ctl.cs` (bảng lệnh `PaletteOrNull/SetPaletteText/PaletteSubmit`, `Dock()` (PinDock thật từ P3e), `BubbleAt`, `ShowPassword`) và `Areas.cs` (cột stub / ghi chú). Đổi một chỗ, mọi trạng thái theo. `BubbleAt(y)` nhận đơn vị panel tính từ giữa màn (±500 như `BubbleAt` của bản uGUI; từ P3i — trước đó là phần chiều cao màn, lệch mốc ở Gọn).
 
 ## Ghép ảnh
 `python -I compare.py [--group 01,P3c,07a]` (cần Pillow; cạnh nó là `areas.tsv`, sinh từ `Areas.Tsv()` — chạy lại `Shots.WriteAreas(path)` nếu sửa `Areas.cs`).

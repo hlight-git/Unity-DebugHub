@@ -16,7 +16,8 @@
     background-color: var(--hub-entry); border-radius: 10px;
 }
 .hub-entry__count { flex-direction: row; align-items: center; height: 48px; margin-bottom: 6px; }
-.hub .hub-entry__label { flex-grow: 1; margin-left: 8px; font-size: 38px; -unity-text-align: middle-center; color: var(--hub-dim); }
+/* Số sát icon, canh trái như bản uGUI: ô cỡ cố định đủ cho "99+", số ngắn không trôi vào giữa. */
+.hub .hub-entry__label { flex-grow: 1; margin-left: 16px; font-size: 38px; -unity-text-align: middle-left; color: var(--hub-dim); }
 .hub-entry__count--log .icon { color: var(--hub-dim); }
 .hub-entry__count--warning .icon, .hub-entry__count--warning .hub-entry__label { color: var(--hub-warn); }
 .hub-entry__count--error .icon, .hub-entry__count--error .hub-entry__label { color: var(--hub-bad); }

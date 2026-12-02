@@ -12,12 +12,14 @@ namespace Hlight.Debug.Hub.Tests
         private GameObject instance;
         private int edgeBackup;
         private float alongBackup;
+        private int entryBackup;
 
         [SetUp]
         public void SetUp()
         {
             edgeBackup = HubStore.GetInt("DebugHub.BubbleEdge", -1);
             alongBackup = HubStore.GetFloat("DebugHub.BubbleAlong", -1f);
+            entryBackup = HubStore.GetInt(DebugHub.ENTRY_VISIBLE_KEY, -1);
         }
 
         [TearDown]
@@ -28,6 +30,8 @@ namespace Hlight.Debug.Hub.Tests
             else HubStore.SetInt("DebugHub.BubbleEdge", edgeBackup);
             if (alongBackup < 0f) HubStore.DeleteKey("DebugHub.BubbleAlong");
             else HubStore.SetFloat("DebugHub.BubbleAlong", alongBackup);
+            if (entryBackup < 0) HubStore.DeleteKey(DebugHub.ENTRY_VISIBLE_KEY);
+            else HubStore.SetInt(DebugHub.ENTRY_VISIBLE_KEY, entryBackup);
         }
 
         [Test]
@@ -109,6 +113,59 @@ namespace Hlight.Debug.Hub.Tests
             Assert.IsFalse(view.HasPointerCapture(PointerId.mousePointerId));
         }
 
+        /// Ẩn giữa lúc kéo (hub.hide, ghim `.HidesHub()` qua Alt+N): báo kết thúc kéo — không thì dock ghim (ẩn khi bong bóng đang
+        /// kéo) tưởng nó vẫn kéo. Bật lại: một cú chạm vẫn là bấm.
+        [Test]
+        public void DisabledMidDrag_ReportsTheDragEnded_AndTheNextTapStillClicks()
+        {
+            var bubble = BuildBubble(FloatingBubble.Edge.Left);
+            var view = GetPrivate<VisualElement>(bubble, "view");
+            var dragEnds = 0;
+            var taps = 0;
+            bubble.DragStateChanged += dragging => { if (!dragging) dragEnds++; };
+            bubble.Tapped += () => taps++;
+            var center = view.worldBound.center;
+            TestPanel.Mouse(view, EventType.MouseDown, center);
+            TestPanel.Mouse(view, EventType.MouseDrag, center + new Vector2(200f, 0f));
+            Assert.IsTrue(bubble.IsDragging);
+
+            typeof(FloatingBubble).GetMethod("OnDisable", PRIVATE).Invoke(bubble, null);
+            Assert.IsFalse(bubble.IsDragging);
+            Assert.AreEqual(1, dragEnds);
+            Assert.IsFalse(GetPrivate<VisualElement>(bubble, "dismissTarget").Shown(), "vùng X ẩn theo");
+
+            typeof(FloatingBubble).GetMethod("OnEnable", PRIVATE).Invoke(bubble, null);
+            TestPanel.Layout(bubble.GetComponent<DebugHubEntry>());
+            var again = view.worldBound.center;
+            TestPanel.Mouse(view, EventType.MouseDown, again);
+            TestPanel.Mouse(view, EventType.MouseUp, again);
+            Assert.AreEqual(1, taps);
+        }
+
+        /// Kéo vào X là tester cố ý tắt bong bóng: nhớ qua phiên (EntryVisible = 0) — phiên sau không tự hiện, chỉ cử chỉ gọi lại /
+        /// `` ` `` (Reveal) mới hiện và ghi lại 1.
+        [Test]
+        public void DraggingIntoTheTarget_RemembersTheHiddenBubble_ForTheNextSession()
+        {
+            HubStore.SetInt(DebugHub.ENTRY_VISIBLE_KEY, 1);
+            var bubble = BuildBubble(FloatingBubble.Edge.Right);
+            var view = GetPrivate<VisualElement>(bubble, "view");
+            var dismissed = 0;
+            bubble.Dismissed += () => dismissed++;
+            var center = view.worldBound.center;
+            var target = GetPrivate<VisualElement>(bubble, "dismissTarget");
+
+            TestPanel.Mouse(view, EventType.MouseDown, center);
+            TestPanel.Mouse(view, EventType.MouseDrag, center + new Vector2(-40f, 40f));
+            TestPanel.Layout(bubble.GetComponent<DebugHubEntry>());
+            var x = target.worldBound.center;
+            TestPanel.Mouse(view, EventType.MouseDrag, x);
+            TestPanel.Mouse(view, EventType.MouseUp, x);
+
+            Assert.AreEqual(1, dismissed, "thả trong vùng X là ẩn");
+            Assert.AreEqual(0, HubStore.GetInt(DebugHub.ENTRY_VISIBLE_KEY, -1), "nhớ cho phiên sau");
+        }
+
         private void AssertPressEndsCleanly(System.Action<VisualElement> losePointer)
         {
             var bubble = BuildBubble(FloatingBubble.Edge.Left);
@@ -131,7 +188,7 @@ namespace Hlight.Debug.Hub.Tests
 
             Assert.IsFalse(bubble.IsDragging, "mất pointer thì kết thúc kéo");
             Assert.IsFalse(dismissTarget.Shown(), "vùng X ẩn lại");
-            Assert.AreEqual(1, dragEnds, "nút repeat nghe DragStateChanged(false) để hiện lại");
+            Assert.AreEqual(1, dragEnds, "thứ bám theo bong bóng nghe DragStateChanged(false)");
             Assert.IsFalse(dismissed, "không phải thả vào X");
             Assert.AreEqual(0, taps);
 

@@ -341,8 +341,9 @@ public static class StatesD
 /// bong bóng (20). Dọc 1080x2160.
 public static class StatesE
 {
-    private const float UPPER = 0.23f;
-    private const float LOWER = -0.23f;
+    // Đơn vị panel (= đơn vị canvas của bản uGUI: cùng công thức cỡ từ P3d), như StatesE bản uGUI (±500).
+    private const float UPPER = 500f;
+    private const float LOWER = -500f;
 
     private static void ShowHub()
     {

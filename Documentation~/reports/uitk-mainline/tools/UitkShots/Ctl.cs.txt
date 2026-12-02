@@ -151,15 +151,14 @@ public static class Ctl
 
     public static DebugHubEntry Entry => (DebugHubEntry)Rx.Get(Hub, "entry");
 
-    /// Đặt bong bóng dính mép hiện tại ở độ cao `frac` của chiều cao màn (>0 nửa trên, <0 nửa dưới; ±0,23 ~ ±500 đơn vị
-    /// canvas của bản uGUI trên màn 2160).
-    public static void BubbleAt(float frac)
+    /// Đặt bong bóng dính mép hiện tại ở độ cao `y` đơn vị panel tính từ giữa màn (>0 nửa trên, <0 nửa dưới). Đơn vị panel = đơn
+    /// vị canvas của bản uGUI (P3d: PanelSettings.scale cùng công thức CanvasScaler), nên ±500 khớp BubbleAt(±500) của mốc ở cả
+    /// hai mật độ (trước đây tính theo phần chiều cao màn: ở Gọn lệch mốc ~180 px).
+    public static void BubbleAt(float y)
     {
         var bubble = Rx.Get(Entry, "Bubble");
-        var canvas = (Vector2)Rx.Get(bubble, "canvasSize");
-        var height = canvas.y > 1f ? canvas.y : 2160f;
         var current = (Vector2)Rx.Get(bubble, "Position");
-        var at = new Vector2(current.x, frac * height);
+        var at = new Vector2(current.x, y);
         Rx.Set(bubble, "target", at);
         Rx.Set(bubble, "springVelocity", Vector2.zero);
         Rx.Set(bubble, "Position", at);

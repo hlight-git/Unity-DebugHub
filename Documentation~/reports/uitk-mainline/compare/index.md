@@ -106,20 +106,20 @@ Mỗi ảnh `X.jpg` là hai cột: trái uGUI (`../before/X.jpg`), phải UITK (
 | 14b-chi-tiet-log-cuoi-thoang.jpg | P3h (stub một phần: nt) | đạt (P3h): như ảnh Gọn |
 | 14c-chi-tiet-log-stack-dai-x123-gon.jpg | P3h (stub một phần: nt) | đạt (P3h): dòng phụ "HH:mm:ss.fff – ×123, cuối HH:mm:ss", stack dài cuộn trong vùng giữa, footer ghim đáy |
 | 14c-chi-tiet-log-stack-dai-x123-thoang.jpg | P3h (stub một phần: nt) | đạt (P3h): như ảnh Gọn |
-| 15a-dock-mo-bong-bong-nua-duoi-gon.jpg | P3e | đạt (P3e): cột chip trên bong bóng, cùng mép phải, header (icon ghim + mũi tên) sát bong bóng, ghim 1 ngay trên header; số 1–7, chip sống (công tắc, − 12 +, ReadOnly 4096), ghim chết mờ gạch ngang, lệnh màu ngọc. Lệch: chỗ bong bóng hơi khác (BubbleAt theo cỡ panel, P3i) |
-| 15a-dock-mo-bong-bong-nua-duoi-thoang.jpg | P3e | đạt (P3e): như uGUI — cột chip mọc lên từ bong bóng, chip Thoáng 112 đơn vị, chữ ngọc / trắng trên nền tối 80% |
-| 15b-dock-mo-bong-bong-nua-tren-gon.jpg | P3e | đạt (P3e): bong bóng nửa trên → dock mọc xuống, header sát dưới bong bóng, mũi tên chỉ lên (về bong bóng), ghim 1 trên cùng |
-| 15b-dock-mo-bong-bong-nua-tren-thoang.jpg | P3e | đạt (P3e): như ảnh Gọn ở cỡ Thoáng |
-| 15c-dock-thu-gon-gon.jpg | P3e | đạt (P3e): thu gọn còn header "icon + 7 ghim + mũi tên" (mũi tên chỉ về phía danh sách sẽ mở), không chip |
-| 15c-dock-thu-gon-thoang.jpg | P3e | đạt (P3e): như ảnh Gọn |
-| 15d-dock-mo-khi-ranh-gon.jpg | P3e | đạt (P3e): sau 4,5 s không chạm, cả dock opacity 0,9 (IDLE_ALPHA), chữ vẫn đọc được trên nền trời. Lệch: chỗ bong bóng (P3i) |
-| 15d-dock-mo-khi-ranh-thoang.jpg | P3e | đạt (P3e): như ảnh Gọn |
-| 16a-dong-ket-qua-bong-bong-nua-duoi-gon.jpg | P3f | đạt (P3f): bong bóng nửa dưới (dock mọc lên): dòng bên trái bong bóng, đỉnh bằng đỉnh bong bóng, nền mờ, chữ xuống dòng trong 560 đơn vị, không đè dock / bong bóng. Lỗi bắt được ở lượt chụp đầu: lần hiện đầu đo cỡ chữ chưa có style (dòng hẹp 180, "Đã đ…") — sửa: Yoga lo cỡ, GeometryChanged đặt lại chỗ |
-| 16a-dong-ket-qua-bong-bong-nua-duoi-thoang.jpg | P3f | đạt (P3f): bong bóng nửa dưới (dock mọc lên): dòng bên trái bong bóng, đỉnh bằng đỉnh bong bóng, nền mờ, chữ xuống dòng trong 560 đơn vị, không đè dock / bong bóng. Lỗi bắt được ở lượt chụp đầu: lần hiện đầu đo cỡ chữ chưa có style (dòng hẹp 180, "Đã đ…") — sửa: Yoga lo cỡ, GeometryChanged đặt lại chỗ |
-| 16b-dong-ket-qua-loi-bong-bong-nua-tren-gon.jpg | P3f | đạt (P3f): bong bóng nửa trên (dock mọc xuống): đáy dòng bằng đáy bong bóng, chữ đỏ (lỗi), bên trái bong bóng |
-| 16b-dong-ket-qua-loi-bong-bong-nua-tren-thoang.jpg | P3f | đạt (P3f): bong bóng nửa trên (dock mọc xuống): đáy dòng bằng đáy bong bóng, chữ đỏ (lỗi), bên trái bong bóng |
-| 16c-dong-ket-qua-an-gon.jpg | P3f | đạt (P3f): dòng ẩn, chỉ còn bong bóng + dock |
-| 16c-dong-ket-qua-an-thoang.jpg | P3f | đạt (P3f): dòng ẩn, chỉ còn bong bóng + dock |
+| 15a-dock-mo-bong-bong-nua-duoi-gon.jpg | P3e, P3i | đạt (P3e/P3i): cột chip trên bong bóng, cùng mép phải, header (icon ghim + mũi tên) sát bong bóng, ghim 1 ngay trên header; số 1–7, chip sống (công tắc, − 12 +, ReadOnly 4096), ghim chết mờ gạch ngang, lệnh màu ngọc; chụp lại ở P3i: driver đặt bong bóng bằng đơn vị panel (±500 như mốc) — chỗ đứng bong bóng nay khớp mốc ở cả hai mật độ |
+| 15a-dock-mo-bong-bong-nua-duoi-thoang.jpg | P3e, P3i | đạt (P3e/P3i): như uGUI — cột chip mọc lên từ bong bóng, chip Thoáng 112 đơn vị, chữ ngọc / trắng trên nền tối 80%; chụp lại ở P3i: driver đặt bong bóng bằng đơn vị panel (±500 như mốc) — chỗ đứng bong bóng nay khớp mốc ở cả hai mật độ |
+| 15b-dock-mo-bong-bong-nua-tren-gon.jpg | P3e, P3i | đạt (P3e/P3i): bong bóng nửa trên → dock mọc xuống, header sát dưới bong bóng, mũi tên chỉ lên, ghim 1 trên cùng; chụp lại ở P3i: driver đặt bong bóng bằng đơn vị panel (±500 như mốc) — chỗ đứng bong bóng nay khớp mốc ở cả hai mật độ |
+| 15b-dock-mo-bong-bong-nua-tren-thoang.jpg | P3e, P3i | đạt (P3e/P3i): như ảnh Gọn ở cỡ Thoáng; chụp lại ở P3i: driver đặt bong bóng bằng đơn vị panel (±500 như mốc) — chỗ đứng bong bóng nay khớp mốc ở cả hai mật độ |
+| 15c-dock-thu-gon-gon.jpg | P3e, P3i | đạt (P3e/P3i): thu gọn còn header "icon + 7 ghim + mũi tên", không chip; chỗ bong bóng khớp mốc |
+| 15c-dock-thu-gon-thoang.jpg | P3e, P3i | đạt (P3e/P3i): như ảnh Gọn |
+| 15d-dock-mo-khi-ranh-gon.jpg | P3e, P3i | đạt (P3e/P3i): sau 4,5 s không chạm, cả dock opacity 0,9, chữ vẫn đọc được; chỗ bong bóng khớp mốc |
+| 15d-dock-mo-khi-ranh-thoang.jpg | P3e, P3i | đạt (P3e/P3i): như ảnh Gọn |
+| 16a-dong-ket-qua-bong-bong-nua-duoi-gon.jpg | P3f, P3i | đạt (P3f/P3i): bong bóng nửa dưới (dock mọc lên): dòng bên trái bong bóng, đỉnh bằng đỉnh bong bóng, nền mờ, chữ xuống dòng, không đè dock / bong bóng; chỗ bong bóng khớp mốc (P3i) |
+| 16a-dong-ket-qua-bong-bong-nua-duoi-thoang.jpg | P3f, P3i | đạt (P3f/P3i): như ảnh Gọn |
+| 16b-dong-ket-qua-loi-bong-bong-nua-tren-gon.jpg | P3f, P3i | đạt (P3f/P3i): bong bóng nửa trên (dock mọc xuống): đáy dòng bằng đáy bong bóng, chữ đỏ (lỗi), bên trái bong bóng; chỗ bong bóng khớp mốc |
+| 16b-dong-ket-qua-loi-bong-bong-nua-tren-thoang.jpg | P3f, P3i | đạt (P3f/P3i): như ảnh Gọn |
+| 16c-dong-ket-qua-an-gon.jpg | P3f, P3i | đạt (P3f/P3i): dòng ẩn, chỉ còn bong bóng + dock |
+| 16c-dong-ket-qua-an-thoang.jpg | P3f, P3i | đạt (P3f/P3i): dòng ẩn, chỉ còn bong bóng + dock |
 | 17-o-fps-gon.jpg | P3f | đạt (P3f): góc trên trái trong vùng an toàn, nền tối gần đặc, "60 fps  22 ms", số FPS xanh theo mức, phần còn lại trắng đậm; cỡ theo PanelSettings của hub |
 | 17-o-fps-thoang.jpg | P3f | đạt (P3f): góc trên trái trong vùng an toàn, nền tối gần đặc, "60 fps  22 ms", số FPS xanh theo mức, phần còn lại trắng đậm; cỡ theo PanelSettings của hub |
 | 18a-o-log-noi-gon.jpg | P3f | đạt (P3f): ô log nổi rộng hết vùng an toàn, 5 dòng `HH:mm:ss nội dung`, màu theo loại (vàng cảnh báo, đỏ lỗi), chữ game qua Escape (`<color=green>` hiện nguyên), cắt `…` |
@@ -128,7 +128,7 @@ Mỗi ảnh `X.jpg` là hai cột: trái uGUI (`../before/X.jpg`), phải UITK (
 | 18b-o-fps-va-o-log-noi-thoang.jpg | P3f | đạt (P3f): ô FPS trên, ô log nổi ngay dưới (96 đơn vị), như uGUI |
 | 19-o-password-gon.jpg | P3f | lệch có chủ đích (quyết định P0, mục 8): uGUI vô hình; UITK hiện khung có viền ngọc giữa màn, không chữ gợi ý; gõ thì hiện `•` + con trỏ ngọc (`after/p3f-19-o-password-co-chu.jpg`); sai chỉ rung, không chữ (kịch bản 7.4) |
 | 19-o-password-thoang.jpg | P3f | lệch có chủ đích (quyết định P0, mục 8): uGUI vô hình; UITK hiện khung có viền ngọc giữa màn, không chữ gợi ý; gõ thì hiện `•` + con trỏ ngọc (`after/p3f-19-o-password-co-chu.jpg`); sai chỉ rung, không chữ (kịch bản 7.4) |
-| 20a-bong-bong-99-cong-gon.jpg | P3i (stub một phần: bong bóng UITK; chưa kiểm luật bus-go) | chưa xét - P3i |
-| 20a-bong-bong-99-cong-thoang.jpg | P3i (stub một phần: bong bóng UITK; chưa kiểm luật bus-go) | chưa xét - P3i |
-| 20b-bong-bong-0-gon.jpg | P3i (stub một phần: nt) | chưa xét - P3i |
-| 20b-bong-bong-0-thoang.jpg | P3i (stub một phần: nt) | chưa xét - P3i |
+| 20a-bong-bong-99-cong-gon.jpg | P3i | đạt (P3i): ô đếm ba loại (Log / Cảnh báo / Lỗi) icon khác hình + màu, lỗi "99+" vừa ô cỡ cố định, dính mép phải (bóng tràn mép như uGUI), số sát icon canh trái như mốc; chỗ đứng khớp mốc |
+| 20a-bong-bong-99-cong-thoang.jpg | P3i | đạt (P3i): như ảnh Gọn |
+| 20b-bong-bong-0-gon.jpg | P3i | đạt (P3i): đã xem tab Log → 0 / 0 / 0, số 0 mờ, ô giữ nguyên cỡ |
+| 20b-bong-bong-0-thoang.jpg | P3i | đạt (P3i): như ảnh Gọn (bong bóng cao hơn mốc ~30 px — làm tròn chỗ đứng, không đổi bố cục) |

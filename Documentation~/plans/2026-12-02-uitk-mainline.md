@@ -196,7 +196,7 @@ Mỗi dòng cần bằng chứng: **T** test, **Ả** ảnh so mốc, **M** máy
 | F15 | Header 2 tab Lệnh/Log + badge, `…` theo nhóm, Công cụ dev, Trợ giúp (gợi ý trigger) | bus-go | T, Ả | đạt (P3d): T `HubTabsTests` (8), `LogBadgeTests.LogTabBadge_*`, `DebugHubPanelTests.TabRoot_*` / `CommandPage_SearchBarSitsUnderTheTabs`, `SheetTests.Menu_*`, `BrowsePageTests.Tabs_*`, `HelpPageTests`; Ả 01a, 08a–08b, 09, 11a–11c. Ô tìm → bảng lệnh là P3f |
 | F16 | Dòng kết quả: luật hiện (Lỗi/Tất cả), cạnh bong bóng phía ngược dock, không chặn chạm, `LogText.Inert` | bus-go | T, Ả | đạt (P3f): T `ResultLineTests` (17), `CommandsFlowTests.Result_*`, `SheetTests.ResultLine_*`, `HubDocumentTests.Toast_*`; Ả 16a–16c; kịch bản 7.4 (bong bóng nửa dưới / trên: dòng ở phía ngược dock, không đè dock / bong bóng; trên mép ngăn Nửa neo Dưới). Không bấm được (quyết định sau P2) |
 | F17 | Trang Log: ảo hoá, chip Log/Cảnh báo/Lỗi/Gộp/Unity/Báo lỗi, tìm, chi tiết + Trước/Sau/Copy, Xoá, logcat, os_log | cả hai | T, Ả, M | đạt T + Ả (P3h): T `LogViewTests` (23, gồm chip Báo lỗi, Bỏ lọc khi còn vạch lệnh), `LogDetailPageTests`, `LogModelTests`, `LogBadgeTests`, `SendingTests.MessageFromLogPage_*`; Ả 13a–13f, 14a–14c (+ `after/p3h-chip-bao-loi-{thoang,gon}.jpg`); kịch bản 7.4 Play mode (chạm chip Lỗi tắt / bật, tìm, Bỏ lọc, chi tiết Trước / Sau / Copy, Báo lỗi tới form, Xoá + chạm dòng đầu hiện lại). logcat / os_log: logic P2 (T `LogcatTests`, `OsLogTests`), M chờ 7.7 |
-| F18 | Bong bóng: ô đếm 3 loại, momentum, dính mép, kéo vào X, nhớ ẩn/hiện | cả hai | T, Ả, M | |
+| F18 | Bong bóng: ô đếm 3 loại, momentum, dính mép, kéo vào X, nhớ ẩn/hiện | cả hai | T, Ả, M | đạt T + Ả (P3i): T `FloatingBubbleTests` (9: chiếu đà, vận tốc 0 khi dừng tay, kéo vào X — cả bằng sự kiện pointer + nhớ `EntryVisible` = 0, mất / huỷ pointer, tắt giữa lúc bấm / kéo), `LogBadgeTests.Entry_*` / `HubUpdate_*`, `NetworkUnlockTests` (nhớ hiện); Ả 20a–20b, 15a–16c (chỗ bong bóng khớp mốc); kịch bản 7.4 Play mode (kéo chậm ở lại mép, hất sang mép kia, hất lên kẹp đỉnh; kéo vào X ẩn → `` ` `` hiện + mở → vào lại Play vẫn ẩn / vẫn hiện). M chờ 7.7 (cảm giác kéo bằng ngón) |
 | F19 | Ô FPS, ô log nổi | bus-go | T, Ả | đạt (P3f): T `FpsOverlayTests` (18 case), `BuiltinGroupTests.LogOverlay_*`; Ả 17, 18a, 18b; GC ô FPS 0 B / 100 nhịp (Play mode) |
 | F20 | Báo lỗi / message: form `Fields()`, `SendFlow`, `DeviceInfo`, ảnh chụp không có hub | bus-go | T, Ả (ảnh chụp) | phần ảnh chụp đạt (P3f): T `SendingTests.HubCanvases_*`; Ả `after/p3f-anh-chup-bao-loi.jpg` (panel + dòng kết quả + dock + ô FPS / log đang hiện lúc chụp: ảnh chỉ có màn game). Form / SendFlow: T `SendFlowTests`, `SendingTests` (P2); chip Báo lỗi ở trang Log xong ở P3h (T `LogViewTests.ReportChip_*`, 7.4: chạm chip → form `hub.report`, ‹ về log, không gửi thật) |
 | F21 | Thông tin máy, bộ nhớ, `mem.gc`, `mem.unload` | bus-go | T | đạt T (P3h): T `AdvancedPageTests.DeviceInfo_ShowsGroups_AndCopiesAll`, `BuiltinGroupTests.Memory_ReadsASummary_AndGcReports`, `SendingTests.Report_CarriesDeviceInfo_*`; Ả 10a–10b (trang dựng bằng `AddCopyRow`: nhóm App / Máy / Đồ hoạ / Màn hình / Bộ nhớ, Copy tất cả) |
@@ -467,6 +467,17 @@ Ghi chú P3h (trang Log + trang mới, 2026-12-02):
 - Trang Thông tin máy (`DeviceInfo.Page`, `AddCopyRow`) và menu ghim (`PinMenu`, 7.4: chuột phải lên "Run" → trang "Run": mô tả, Ghim ra màn hình,
   Copy dòng lệnh; `after/p3h-menu-ghim-thoang.jpg`) không phải sửa. Hàng log: nội dung tối đa 2 dòng như README (uGUI cắt 1 dòng) — giữ.
 
+Ghi chú P3i (bong bóng, 2026-12-02):
+- Bản UITK đã có mô hình bong bóng (chiếu đà `momentum`, dính mép, hút vào X, lưu mép / độ cao qua HubStore từ P2); ghép phần bus-go còn thiếu:
+  vùng an toàn kẹp vào màn (`HubScreen.SafeArea` thay `Screen.safeArea` — Game view có lúc trả safe area khác cỡ màn), và tắt bong bóng giữa lúc kéo
+  (`hub.hide`, ghim `.HidesHub()` qua Alt+N) báo `DragStateChanged(false)` — dock ghim ẩn khi bong bóng đang kéo không kẹt. Ô đếm: số canh trái sát icon
+  như mốc (trước canh giữa).
+- Ẩn / hiện nhớ qua phiên giữ đúng đường của bus-go: kéo vào X → `DebugHub.Visible = false` + `RememberEntry(false)`; `` ` `` / F1 / Ctrl+K khi hub ẩn →
+  `panel.Revealing` → `DebugHub.Reveal` (hiện + `RememberEntry(true)`); `hub.hide` / `Visible = false` từ code game không nhớ. Ở Nửa màn chạm bong bóng là
+  cú bấm ngoài Sheet (Disengage, P3g) rồi `Show` trang đang xem — như bản uGUI.
+- Driver ảnh: `Ctl.BubbleAt` nhận đơn vị panel (±500, = đơn vị canvas uGUI từ P3d) thay phần chiều cao màn — trước đó ảnh Gọn 15/16/20 đặt bong bóng
+  cao hơn mốc ~180 px (ghi chú "chỗ đứng bong bóng hơi khác mốc" của P3e). Chụp lại 15a–16c: khớp mốc, dock / dòng kết quả vẫn đúng phía.
+
 Quyết định sau P2 (theo D2 — UX đích là bus-go; 2026-12-02): bỏ `RepeatButton` / `hub.repeat` / `DebugRegistry.LastCommand`
 ngay từ P2 (Gần đây thay thế); P3f làm dòng kết quả **không bấm được** như bus-go; `HelpPage` dùng chữ bus-go — phải
 đúng với UI thật khi xong P3.
@@ -573,6 +584,13 @@ ngay từ P2 (Gần đây thay thế); P3f làm dòng kết quả **không bấm
   "Không có log khớp bộ lọc" + Bỏ lọc → chạm: bỏ lọc + đóng ô tìm, chạm hàng lỗi → chi tiết, Sau / Trước (seq 9 → 10 → 9), Copy (nội dung + stack),
   chip Báo lỗi ẩn khi chưa có kênh → đăng ký `hub.report` giả → chạm: form (title, Gửi; không gửi) → ‹ về log, `⋯` › Xoá → "Đã xoá – chưa có log
   mới", chạm dòng đầu hiện lại 21 log; chuột phải "Run" mở menu ghim; không exception của hub.
+
+- **P3i (2026-12-02):** bong bóng: `HubScreen.SafeArea` cho vùng đứng / vùng X, tắt giữa lúc kéo báo kết thúc kéo (luật bus-go), số trong ô đếm canh trái sát
+  icon; driver `BubbleAt` theo đơn vị panel. Test: 2 test mới (`DisabledMidDrag_*`, `DraggingIntoTheTarget_Remembers*` bằng sự kiện pointer). Cổng: compile
+  sạch (package + bus-go); 890 test: 890 xanh, 0 `[Ignore]`; ảnh 20a–20b, chụp lại 15a–15d, 16a–16c (cả hai mật độ) ghép, điền đạt / lệch (chỗ bong bóng
+  nay khớp mốc); kịch bản 7.4 Play mode Boostrap (sự kiện pointer UI Toolkit, thời gian thật): kéo chậm 300 sang trái → về mép phải, hất nhanh 300 → mép trái
+  (lưu Edge 0, along 0,74), hất lên-phải → mép phải kẹp đỉnh (along 1); kéo vào X (X phóng 1,12, captured) → thả: hub ẩn, `EntryVisible` 0; `` ` `` → hiện +
+  mở panel, lưu 1; ẩn lại bằng X → thoát / vào lại Play: vẫn ẩn; `` ` `` → hiện → thoát / vào lại Play: hiện; không exception của hub.
 
 ## 9. Cách chạy (đề xuất)
 
