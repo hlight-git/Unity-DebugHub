@@ -92,7 +92,8 @@ namespace Hlight.Debug.Hub
             velocity = 0f;
         }
 
-        /// Phần tử tự kéo (slider, biểu đồ kéo ngang) gắn class hub-drag: cú bấm trong đó không thành kéo-cuộn (spec ⑥ §5).
+        /// Phần tử tự kéo (slider, biểu đồ kéo ngang) gắn class hub-drag: cú bấm trong đó không thành kéo-cuộn (spec ⑥ §5). Row số ở
+        /// Gọn chỉ gắn nó lúc đã quyết định tua (kéo ngang) — kéo dọc trên row đó vẫn cuộn trang.
         private static bool OwnsDrag(VisualElement element)
         {
             for (; element != null; element = element.parent)
@@ -112,6 +113,12 @@ namespace Hlight.Debug.Hub
             if (!dragging)
             {
                 if (((Vector2)e.position - anchor).sqrMagnitude < DragThreshold * DragThreshold) return;
+                // Phần tử tự kéo đã giành pointer giữa chừng (row số ở Gọn tua giá trị khi kéo ngang): cú kéo là của nó.
+                if (captor != null && OwnsDrag(captor))
+                {
+                    pressing = false;
+                    return;
+                }
                 // Neo lại ở chỗ vượt ngưỡng: nội dung không giật một đoạn bằng ngưỡng.
                 dragging = true;
                 anchor = e.position;

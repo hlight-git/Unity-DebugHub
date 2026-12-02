@@ -150,6 +150,9 @@ namespace Hlight.Debug.Hub.Tests
             Track(DebugHub.AddValue(null, "chrome.count", "d", () => count, v => count = v));
             Show(DebugHubDensity.Compact, "chrome");
             var row = Row("chrome", "count");
+            // Panel EditMode tự gửi PointerEnter khi layout đặt row dưới chỗ chuột của Editor đang nằm: bắt đầu từ "không rê".
+            row.Unlight();
+            TestPanel.Layout(panel);
 
             Assert.IsTrue(row.MoreOnHover);
             Assert.AreEqual(Visibility.Hidden, row.more.resolvedStyle.visibility, "Gọn: ẩn khi không rê (vẫn chừa chỗ)");

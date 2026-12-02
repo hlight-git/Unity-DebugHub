@@ -184,7 +184,7 @@ Mỗi dòng cần bằng chứng: **T** test, **Ả** ảnh so mốc, **M** máy
 | F3 | `HubStore` một key JSON, chuyển key cũ (cả key của bản UITK) | bus-go | T | |
 | F4 | Node API + hàm nối (`Stays`, `HidesHub`, `Confirms`, `Reports/Silent`, `Defaults`, `Range/Step`, `Priority`, `Presets/Preset`, `Shows`, `Advanced`, `OffPage`), `GroupSummary`, `PinSet` | bus-go | T | |
 | F5 | Widget bậc 0–3, `Register<T>`, `AddWidget`, vá row tại chỗ | UITK | T | |
-| F6 | `NodeRenderer`: mọi loại row ở bảng README (switch, nút chọn ≤4, stepper, ô đối số + ▶, hàng chọn tham số cuối, nav, Inline folder, Text) | cả hai | T, Ả | |
+| F6 | `NodeRenderer`: mọi loại row ở bảng README (switch, nút chọn ≤4, stepper, ô đối số + ▶, hàng chọn tham số cuối, nav, Inline folder, Text) | cả hai | T, Ả | đạt (P3b): T `InlineRowsTests`, `NodeRendererTests`, `CheatApiTests`; Ả 02a–02d |
 | F7 | Trang Lệnh: ô tìm → bảng lệnh, Đã ghim, Gần đây (3), nhóm thu gọn một-mở, Hệ thống cuối, Nâng cao, sao, priority, lưới 2 cột Gọn | bus-go | T, Ả | |
 | F8 | Gần đây: luật ghi, ẩn lệnh chưa đăng ký, chuyển `LastCommand` cũ | bus-go | T | |
 | F9 | Ghim: biểu tượng, menu giữ/chuột phải, xếp lại, bộ ghim, copy/dán, ghim chết | bus-go | T, Ả, M | |
@@ -285,8 +285,8 @@ Tạm của P2 (hành vi UI Toolkit cũ giữ lại tới vùng P3 tương ứng
   trừ khi "Tất cả". Ảnh chụp báo lỗi còn dính hub (`HubCanvases` rỗng).
 - P3d: `SheetHalf` luôn false (cửa sổ giữa màn như Toàn màn — lệnh đóng panel vẫn đóng); header giữ nút Log / Công cụ / `?` của bản
   UI Toolkit ở gốc trang Lệnh, thêm `⋯` (HubMenu) ở gốc tab; cỡ / mật độ chỉ lưu, chưa áp lên PanelSettings.
-- P3b–c: mục / nhóm của trang Lệnh, Nâng cao, Gần đây, stepper, nút chọn, ô đối số dựng tạm bằng row sẵn có (row bấm được, ô nhập,
-  trang chọn, trang nhập tham số). P3a xong: `.Confirms()` lên cò trên row (trang xác nhận chỉ còn cho đường không phải bấm row).
+- P3c: mục / nhóm của trang Lệnh, Nâng cao, Gần đây dựng tạm bằng row bấm được (tiêu đề nhóm là row "section", `⌄` thiếu glyph
+  ở font hệ thống — thành ô vuông trên ảnh 02a). P3a–b xong: lên cò trên row, stepper, nút chọn, ô đối số + ▶, chip.
 - Nút repeat (`RepeatButton`, `hub.repeat`) đã bỏ ở P2 theo bus-go (thay bằng Gần đây): gỡ cả object trong prefab.
 
 Ghi chú P3a (khung row, 2026-12-02):
@@ -300,6 +300,17 @@ Ghi chú P3a (khung row, 2026-12-02):
   `max-height` + `text-overflow: ellipsis` (UI Toolkit cắt `…` được nhiều dòng — đã thấy trên ảnh 02d).
 - Lớp lên cò / loé / vạch thụt là màu đặc trộn sẵn trên `--hub-row` (`--hub-armed`, `--hub-flash`, `--hub-indent-guide`); loé mờ
   bằng opacity.
+
+Ghi chú P3b (row nhập tại chỗ, 2026-12-02):
+- Xuống dòng khi hẹp: không đo tay như `StackInlineRows`; hàng flex-wrap, cột tên có `flex-basis` = max(320, bề ngang tên) đo ở
+  GeometryChanged — không đủ chỗ thì khối điều khiển (và dải chip) xuống dòng, sát phải.
+- Kéo ngang stepper (Gọn) vs `MouseDragScroll`: row quyết định sau 12 px (ngưỡng kéo-cuộn 20 px), kéo ngang thì giành pointer và gắn
+  `hub-drag`; `MouseDragScroll` thấy phần tử đang giữ pointer có `hub-drag` thì nhường. Kéo dọc: row nhường, trang cuộn. Chỉ chuột
+  (bản uGUI nhận mọi pointer kéo của EventSystem): Gọn là mật độ của chuột; giả lập đổi chuột thành chạm thì không tua.
+- Ô đối số + bàn phím ảo: Enter (phím cứng) chạy như ▶; nút "Xong" của bàn phím ảo trên UI Toolkit chỉ rời ô (chữ đã lưu vào
+  `ArgsFor`), không chạy như `onSubmit` của TMP — kiểm ở 7.7, nếu cần thì bắt "Xong" (TouchScreenKeyboard.status) ở P4.
+- `AddChipRow` (hàng chip bộ ghim, P3e) làm luôn cùng `ChipStrip`; P3e chỉ còn ghim / dock.
+- Ảnh Gọn của UITK chưa thu 0,6 (P3d) nên row inline ở Gọn xuống dòng sớm hơn bản uGUI.
 
 Quyết định sau P2 (theo D2 — UX đích là bus-go; 2026-12-02): bỏ `RepeatButton` / `hub.repeat` / `DebugRegistry.LastCommand`
 ngay từ P2 (Gần đây thay thế); P3f làm dòng kết quả **không bấm được** như bus-go; `HelpPage` dùng chữ bus-go — phải
@@ -330,6 +341,14 @@ ngay từ P2 (Gần đây thay thế); P3f làm dòng kết quả **không bấm
   Nhãn tách chữ của ảnh P0: không port (mục 8). Cổng: compile sạch (package + bus-go); 646 test: 640 xanh, 6 `[Ignore]`
   (P3c ×4, P3d ×1, P3f ×1); Play mode Boostrap: nhóm Shots ở Gọn / Thoáng thụt bậc, WipeSave lên cò rồi tự hạ sau 2,5 s, không
   exception. Ảnh 02a / 02d / 05a của vùng chụp ở cổng P3b (cùng ảnh với row inline).
+
+- **P3b (2026-12-02):** row nhập tại chỗ: stepper −/+ (giữ lặp, Shift ×10, Gọn: cuộn chuột + kéo ngang), ô đối số + ▶
+  (`DebugHubIcon.Play`), nút chọn ≤ 4, hàng chọn tham số cuối, chip đặt sẵn (`ChipStrip`, `AttachValuePresets`), hàng chip bộ ghim,
+  xuống dòng khi hẹp (flex-wrap); gỡ row tạm của P2 (`AddStepper`/`AddSegments`/`AddArgsAction`). Cổng: compile sạch (package +
+  bus-go); 682 test: 676 xanh, 6 `[Ignore]` (P3c ×4, P3d ×1, P3f ×1); ảnh 02a–02d (dọc + ngang) và 05a đã ghép, điền đạt / lệch
+  (lệch còn lại thuộc P3c/P3d/P3e); kịch bản 7.4 trong Play mode Boostrap: giữ + 1,2 s (12 → 45, nhả thì dừng, Live tạm dừng lúc
+  giữ), kéo ngang 60 px (45 → 35, trang không cuộn; kéo dọc thì cuộn, giá trị đứng), ô đối số Enter / ▶ (Gần đây "Shots.Goto 7" /
+  "Shots.Goto 9"), lên cò tự hạ sau 2,5 s; không exception của hub.
 
 ## 9. Cách chạy (đề xuất)
 

@@ -86,6 +86,12 @@ namespace Hlight.Debug.Hub
         private VisualElement armedOverlay;
         internal FlashOverlay flash;
 
+        /// Điều khiển nhập ngay trên row (−/+, nút chọn, ô đối số + ▶); null ở row thường.
+        internal InlineControls Inline { get; set; }
+
+        /// Dải chip dưới nhãn (nút đặt sẵn, hàng chọn tham số cuối) hoặc cả row là dải chip (bộ ghim); null khi không có.
+        internal ChipStrip Chips { get; set; }
+
         /// Row đang lên cò (nền đỏ).
         internal bool Armed => armedOverlay != null && armedOverlay.Shown();
 

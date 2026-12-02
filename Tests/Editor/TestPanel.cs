@@ -109,6 +109,51 @@ namespace Hlight.Debug.Hub.Tests
             Assert.Fail($"mục \"{title}\" không có row nào chứa \"{fragment}\"");
         }
 
+        /// Row nút chọn có nhãn mở đầu bằng <paramref name="label"/>: lựa chọn đang sáng (null khi không có row đó).
+        public static string SelectedSegment(DebugHubPanel panel, string label)
+        {
+            var inline = SegmentsRow(panel, label);
+            if (inline == null || inline.Selected < 0) return null;
+            return Plain(inline.Segments[inline.Selected].text);
+        }
+
+        /// Bấm lựa chọn <paramref name="option"/> của row nút chọn có nhãn mở đầu bằng <paramref name="label"/>.
+        public static void PickSegment(DebugHubPanel panel, string label, string option)
+        {
+            var inline = SegmentsRow(panel, label);
+            Assert.IsNotNull(inline, $"không thấy row nút chọn \"{label}\"");
+            for (var i = 0; i < inline.SegmentCount; i++)
+            {
+                if (Plain(inline.Segments[i].text) != option) continue;
+                Click(inline.Segments[i]);
+                return;
+            }
+            Assert.Fail($"row \"{label}\" không có lựa chọn \"{option}\"");
+        }
+
+        private static InlineControls SegmentsRow(DebugHubPanel panel, string label)
+        {
+            foreach (var row in Rows(panel))
+            {
+                if (row.label != null && row.label.text.StartsWith(label) && row.Inline != null && row.Inline.SegmentCount > 0)
+                    return row.Inline;
+            }
+            return null;
+        }
+
+        /// Nút chọn / chip đang sáng.
+        public static bool On(Button segment) =>
+            segment.ClassListContains("inline__segment--on") || segment.ClassListContains("row__chip--on");
+
+        /// Chữ trên các chip đang dùng của row (nút đặt sẵn, hàng chọn tham số cuối).
+        public static List<string> ChipLabels(DebugHubRow row)
+        {
+            var labels = new List<string>();
+            if (row.Chips == null) return labels;
+            for (var i = 0; i < row.Chips.Count; i++) labels.Add(Plain(row.Chips.Chips[i].text));
+            return labels;
+        }
+
         /// Dòng kết quả đang hiện (bật) hay không.
         public static bool ResultShown(DebugHubPanel panel) => ToastOf(panel).activeSelf;
 

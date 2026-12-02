@@ -89,13 +89,13 @@ BuiltinGroupTests.TimeScale_IsANumberRow_WithMultiplierPresets_AndTakesAnySpeed,
 BuiltinGroupTests.TimeScale_LegacyMultiplierArguments_UpgradeOnLoad,Tests/Editor/BuiltinGroupTests.cs,ugui,1,,logic,P2,giữ,,P2: mang sang từ ugui-final,
 BuiltinGroupTests.Palette_FindsBuiltins_ByVietnameseName,Tests/Editor/BuiltinGroupTests.cs,ugui,1,,logic,P2,giữ,,P2: mang sang từ ugui-final,
 CheatApiTests.Short_UsesKAndM_AndKeepsTheSign,Tests/Editor/CheatApiTests.cs,ugui,1,,logic,P2,giữ,,P2: mang sang từ ugui-final,
-CheatApiTests.ActionPresets_ShowUnderTheLabel_AndRunLikeThePlayButton,Tests/Editor/CheatApiTests.cs,ugui,1,,ui,P3b,chờ P3b,,còn ở ugui-final,
-CheatApiTests.ActionPresets_OnTheFirstParameter_KeepTheOtherArgument,Tests/Editor/CheatApiTests.cs,ugui,1,,ui,P3b,chờ P3b,,còn ở ugui-final,
-CheatApiTests.ActionPresets_Confirm_ArmPerButton,Tests/Editor/CheatApiTests.cs,ugui,1,,ui,P3b,chờ P3b,,còn ở ugui-final,
-CheatApiTests.ValuePresets_AssignThroughTheRow,Tests/Editor/CheatApiTests.cs,ugui,1,,ui,P3b,chờ P3b,,còn ở ugui-final,
-CheatApiTests.Presets_OnNonNumericRows_AreIgnored,Tests/Editor/CheatApiTests.cs,ugui,1,,ui,P3b,chờ P3b,,còn ở ugui-final,
-CheatApiTests.Presets_FromAPinnedRow_RunToo,Tests/Editor/CheatApiTests.cs,ugui,1,,ui,P3b,chờ P3b,,còn ở ugui-final,
-CheatApiTests.ChipStrip_WrapsWhenTheRowIsNarrow,Tests/Editor/CheatApiTests.cs,ugui,1,,ui,P3b,chờ P3b,"có thể bỏ: kiểm sizeDelta của uGUI (ứng viên, cần đọc lại)",còn ở ugui-final,
+CheatApiTests.ActionPresets_ShowUnderTheLabel_AndRunLikeThePlayButton,Tests/Editor/CheatApiTests.cs,ugui,1,,ui,P3b,viết lại,,còn ở ugui-final,"P3b: chip là Button trong row.Chips; ""dưới nhãn"" kiểm bằng layout"
+CheatApiTests.ActionPresets_OnTheFirstParameter_KeepTheOtherArgument,Tests/Editor/CheatApiTests.cs,ugui,1,,ui,P3b,viết lại,,còn ở ugui-final,P3b: bấm chip qua TestPanel.Click
+CheatApiTests.ActionPresets_Confirm_ArmPerButton,Tests/Editor/CheatApiTests.cs,ugui,1,,ui,P3b,viết lại,,còn ở ugui-final,P3b: bấm chip qua TestPanel.Click
+CheatApiTests.ValuePresets_AssignThroughTheRow,Tests/Editor/CheatApiTests.cs,ugui,1,,ui,P3b,viết lại,,còn ở ugui-final,P3b: ô giá trị TextField của stepper
+CheatApiTests.Presets_OnNonNumericRows_AreIgnored,Tests/Editor/CheatApiTests.cs,ugui,1,,ui,P3b,viết lại,,còn ở ugui-final,P3b: row.Chips null/rỗng
+CheatApiTests.Presets_FromAPinnedRow_RunToo,Tests/Editor/CheatApiTests.cs,ugui,1,,ui,P3b,viết lại,,còn ở ugui-final,P3b: row ghim dựng qua NodeRenderer như row thường
+CheatApiTests.ChipStrip_WrapsWhenTheRowIsNarrow,Tests/Editor/CheatApiTests.cs,ugui,1,,ui,P3b,viết lại,"có thể bỏ: kiểm sizeDelta của uGUI (ứng viên, cần đọc lại)",còn ở ugui-final,"P3b: flex-wrap — đếm dòng chip theo layout.y, thu row bằng style.width"
 CheatApiTests.Shows_ReplacesTheDescription_AsTheSecondaryLine,Tests/Editor/CheatApiTests.cs,ugui,1,,ui,P3a,helper,,còn ở ugui-final,"P3a: thân bus-go, Row() qua TestPanel.SectionRows"
 CheatApiTests.Shows_ThatThrows_ShowsNothingExtra_AndLogsOnce,Tests/Editor/CheatApiTests.cs,ugui,1,,ui,P3a,helper,,còn ở ugui-final,"P3a: thân bus-go, Row() qua TestPanel.SectionRows"
 CheatApiTests.GroupSummary_FollowsTheGroupTitle,Tests/Editor/CheatApiTests.cs,ugui,1,,ui,P3c,chờ P3c,,còn ở ugui-final,
@@ -141,13 +141,13 @@ CommandsFlowTests.CommandWithoutParams_RunsOnClick_AndClosesPanel,Tests/Editor/C
 CommandsFlowTests.HideHubCommand_ClosesPanel_WithoutHubInstance,Tests/Editor/CommandsFlowTests.cs,both,1,no,ui,P3d,chờ P3d,,P2: giữ bản UI Toolkit (xanh); phần đổi của bus-go cần UI mới,
 CommandsFlowTests.Result_ShowsOnlyForReportingCommandsThatLogged,Tests/Editor/CommandsFlowTests.cs,ugui,1,,ui,P3a,chờ P3f,có thể là bản đổi tên của uitk Result_ShowsOnlyForReadingCommandsThatLogged,còn ở ugui-final,"P3a: luật hiện dòng kết quả (.Reports(), Lỗi/Tất cả) là việc của P3f"
 CommandsFlowTests.Result_ShowsErrorEvenWhenNothingWasLogged,Tests/Editor/CommandsFlowTests.cs,both,1,no,ui,P3a,viết lại,,P2: giữ bản UI Toolkit (xanh); phần đổi của bus-go cần UI mới,"P3a: bản bus-go (ClickRowInSection), chữ đọc từ DebugHubToast.View"
-CommandsFlowTests.CommandWithOneParam_TakesTheValueInTheRow_AndRunsOnPlay,Tests/Editor/CommandsFlowTests.cs,ugui,1,,ui,P3b,chờ P3b,,còn ở ugui-final,
-CommandsFlowTests.CommandWithMoreThanTwoParams_OpensFieldPage_AndRunsTypedValue,Tests/Editor/CommandsFlowTests.cs,ugui,1,,ui,P3b,chờ P3b,có thể là bản đổi tên của uitk CommandWithParams_OpensFieldPage_AndRunsTypedValue,còn ở ugui-final,
-CommandsFlowTests.ToggleCommand_AppliesImmediately_AndKeepsPanelOpen,Tests/Editor/CommandsFlowTests.cs,both,1,no,ui,P3c,chờ P3c,,P2: giữ bản UI Toolkit (xanh); phần đổi của bus-go cần UI mới,
-CommandsFlowTests.PickingEnum_KeepsValuesTypedInOtherFields,Tests/Editor/CommandsFlowTests.cs,both,1,no,ui,P3b,chờ P3b,,P2: giữ bản UI Toolkit (xanh); phần đổi của bus-go cần UI mới,
-CommandsFlowTests.ParamsPage_RemembersLastTypedValue,Tests/Editor/CommandsFlowTests.cs,both,1,no,ui,P3b,chờ P3b,,P2: giữ bản UI Toolkit (xanh); phần đổi của bus-go cần UI mới,
+CommandsFlowTests.CommandWithOneParam_TakesTheValueInTheRow_AndRunsOnPlay,Tests/Editor/CommandsFlowTests.cs,ugui,1,,ui,P3b,viết lại,,còn ở ugui-final,"P3b: ô đối số TextField + ▶ (Button), bàn phím số = keyboardType"
+CommandsFlowTests.CommandWithMoreThanTwoParams_OpensFieldPage_AndRunsTypedValue,Tests/Editor/CommandsFlowTests.cs,ugui,1,,ui,P3b,viết lại,có thể là bản đổi tên của uitk CommandWithParams_OpensFieldPage_AndRunsTypedValue,còn ở ugui-final,"P3b: bản bus-go, ô của trang nhập đọc qua row.input"
+CommandsFlowTests.ToggleCommand_AppliesImmediately_AndKeepsPanelOpen,Tests/Editor/CommandsFlowTests.cs,both,1,no,ui,P3c,viết lại,,P2: giữ bản UI Toolkit (xanh); phần đổi của bus-go cần UI mới,P3b: tìm công tắc qua SectionRows như bus-go
+CommandsFlowTests.PickingEnum_KeepsValuesTypedInOtherFields,Tests/Editor/CommandsFlowTests.cs,both,1,no,ui,P3b,viết lại,,P2: giữ bản UI Toolkit (xanh); phần đổi của bus-go cần UI mới,P3b: bản bus-go (mixed3: 3 tham số để còn trang nhập)
+CommandsFlowTests.ParamsPage_RemembersLastTypedValue,Tests/Editor/CommandsFlowTests.cs,both,1,no,ui,P3b,viết lại,,P2: giữ bản UI Toolkit (xanh); phần đổi của bus-go cần UI mới,P3b: bản bus-go (takemany)
 CommandsFlowTests.ConfirmCommand_AsksBeforeRunning,Tests/Editor/CommandsFlowTests.cs,both,1,no,ui,P3b,viết lại,,P2: giữ bản UI Toolkit (xanh); phần đổi của bus-go cần UI mới,"P3a: bản bus-go — lên cò trên row, không mở trang xác nhận"
-CommandsFlowTests.ReopeningPanel_ReturnsToThePageItWasClosedOn,Tests/Editor/CommandsFlowTests.cs,both,1,no,ui,P3d,chờ P3d,,P2: giữ bản UI Toolkit (xanh); phần đổi của bus-go cần UI mới,
+CommandsFlowTests.ReopeningPanel_ReturnsToThePageItWasClosedOn,Tests/Editor/CommandsFlowTests.cs,both,1,no,ui,P3d,viết lại,,P2: giữ bản UI Toolkit (xanh); phần đổi của bus-go cần UI mới,"P3b: bản bus-go (takemany, 3 ô)"
 CommandsFlowTests.Reset_GoesBackToRootPage,Tests/Editor/CommandsFlowTests.cs,both,1,no,ui,P3d,viết lại,,"P2: gốc là tab Lệnh — kiểm CurrentTab thay tiêu đề ""Commands"" (như bản bus-go)",
 CommandsFlowTests.EntryClick_OpensCommandTreeDirectly,Tests/Editor/CommandsFlowTests.cs,both,1,no,ui,P3d,viết lại,,"P2: gốc là tab Lệnh — kiểm CurrentTab thay tiêu đề ""Commands"" (như bản bus-go)",
 CommandsFlowTests.CloseButton_ClosesPanel_RegardlessOfStackDepth_AndThereIsNoBackdrop,Tests/Editor/CommandsFlowTests.cs,ugui,1,,ui,P3d,chờ P3d,,còn ở ugui-final,
@@ -157,9 +157,9 @@ CommandsFlowTests.Root_MixesPackageFoldersWithGameFolders_Alphabetically,Tests/E
 CommandsFlowTests.ValueCommand_ShowsCurrentState_AndAppliesOnSubmit,Tests/Editor/CommandsFlowTests.cs,both,1,no,ui,P3b,viết lại,,"P2: ""view"" là nhóm thu gọn mở tại chỗ — tìm công tắc theo nhãn thay vì row đầu",
 CommandsFlowTests.FolderCommand_BuildsItsNodesWhenOpened,Tests/Editor/CommandsFlowTests.cs,both,1,no,ui,P3c,chờ P3c,,P2: giữ bản UI Toolkit (xanh); phần đổi của bus-go cần UI mới,
 CommandsFlowTests.DuplicatePathsInSameFolder_AreToldApartByArgCount,Tests/Editor/CommandsFlowTests.cs,both,1,no,ui,P3c,chờ P3c,,P2: giữ bản UI Toolkit (xanh); phần đổi của bus-go cần UI mới,
-CommandsFlowTests.SearchResult_OpensParamsPage_WithLeafTitle_NotFullPath,Tests/Editor/CommandsFlowTests.cs,both,1,no,ui,P3b,chờ P3b,,P2: giữ bản UI Toolkit (xanh); phần đổi của bus-go cần UI mới,
-CommandsFlowTests.DuplicateArityRow_OpensParamsPage_WithoutRowLabelLeakingIntoTitle,Tests/Editor/CommandsFlowTests.cs,both,1,no,ui,P3b,chờ P3b,,P2: giữ bản UI Toolkit (xanh); phần đổi của bus-go cần UI mới,
-CommandsFlowTests.ChoosingAnEnumOnAConfirmingValue_StillAsksBeforeApplying,Tests/Editor/CommandsFlowTests.cs,both,1,no,ui,P3b,chờ P3b,,P2: giữ bản UI Toolkit (xanh); phần đổi của bus-go cần UI mới,
+CommandsFlowTests.SearchResult_OpensParamsPage_WithLeafTitle_NotFullPath,Tests/Editor/CommandsFlowTests.cs,both,1,no,ui,P3b,viết lại,,P2: giữ bản UI Toolkit (xanh); phần đổi của bus-go cần UI mới,P3b: lệnh 3 tham số để kết quả tìm còn mở trang nhập
+CommandsFlowTests.DuplicateArityRow_OpensParamsPage_WithoutRowLabelLeakingIntoTitle,Tests/Editor/CommandsFlowTests.cs,both,1,no,ui,P3b,viết lại,,P2: giữ bản UI Toolkit (xanh); phần đổi của bus-go cần UI mới,P3b: bản bus-go (3 args)
+CommandsFlowTests.ChoosingAnEnumOnAConfirmingValue_StillAsksBeforeApplying,Tests/Editor/CommandsFlowTests.cs,both,1,no,ui,P3b,giữ,,P2: giữ bản UI Toolkit (xanh); phần đổi của bus-go cần UI mới,P3b: LogType 5 giá trị vẫn là trang chọn; xanh không đổi
 CommandsPageTests.LabelOf_IsLastSegmentOnly,Tests/Editor/CommandsPageTests.cs,both,1,yes,logic,P2,giữ,,,
 CommandsPageTests.LabelOf_DisambiguatesSamePathByParameterCount,Tests/Editor/CommandsPageTests.cs,both,1,yes,logic,P2,giữ,,,
 CommandsPageTests.Contains_MatchesOnlyNodesUnderPrefixWithSegmentLeft,Tests/Editor/CommandsPageTests.cs,both,1,yes,logic,P2,giữ,,,
@@ -338,34 +338,34 @@ HubTabsTests.Menu_DensityChoice_ChangesTheHubDensity,Tests/Editor/HubTabsTests.c
 HubTabsTests.Menu_OnTheLogTab_PutsLogActionsFirst,Tests/Editor/HubTabsTests.cs,ugui,1,,ui,P3d,chờ P3d,,còn ở ugui-final,
 HubTabsTests.OpenMenu_OnAPageWithoutActions_DoesNothing,Tests/Editor/HubTabsTests.cs,ugui,1,,ui,P3d,chờ P3d,,còn ở ugui-final,
 HubTabsTests.CommandsTab_KeepsItsScroll_AcrossTabSwitches,Tests/Editor/HubTabsTests.cs,ugui,1,,ui,P3d,chờ P3d,,còn ở ugui-final,
-InlineRowsTests.Stepper_MovesBelowTheLabel_WhenTheNameDoesNotFitBesideIt,Tests/Editor/InlineRowsTests.cs,ugui,1,,ui,P3b,chờ P3b,,còn ở ugui-final,
-InlineRowsTests.NumberRow_HasStepButtons_AndTheTypableValue,Tests/Editor/InlineRowsTests.cs,ugui,1,,ui,P3b,chờ P3b,,còn ở ugui-final,
-InlineRowsTests.Step_ClickIsOne_ShiftIsTen,Tests/Editor/InlineRowsTests.cs,ugui,1,,ui,P3b,chờ P3b,,còn ở ugui-final,
-InlineRowsTests.Step_Float_DefaultsToOneTenth_AndHonoursStep_WithoutDrift,Tests/Editor/InlineRowsTests.cs,ugui,1,,ui,P3b,chờ P3b,,còn ở ugui-final,
-InlineRowsTests.Step_ClampsToTheRange_AndStopsAtTheEdge,Tests/Editor/InlineRowsTests.cs,ugui,1,,ui,P3b,chờ P3b,,còn ở ugui-final,
-InlineRowsTests.Step_OtherNumericTypes_ClampToTheirOwnLimits,Tests/Editor/InlineRowsTests.cs,ugui,1,,ui,P3b,chờ P3b,,còn ở ugui-final,
+InlineRowsTests.Stepper_MovesBelowTheLabel_WhenTheNameDoesNotFitBesideIt,Tests/Editor/InlineRowsTests.cs,ugui,1,,ui,P3b,viết lại,,còn ở ugui-final,"P3a/P3b: InlineControls UI Toolkit (Button/TextField), bấm qua TestPanel.Click, Enter qua KeyDownEvent"
+InlineRowsTests.NumberRow_HasStepButtons_AndTheTypableValue,Tests/Editor/InlineRowsTests.cs,ugui,1,,ui,P3b,viết lại,,còn ở ugui-final,"P3a/P3b: InlineControls UI Toolkit (Button/TextField), bấm qua TestPanel.Click, Enter qua KeyDownEvent"
+InlineRowsTests.Step_ClickIsOne_ShiftIsTen,Tests/Editor/InlineRowsTests.cs,ugui,1,,ui,P3b,viết lại,,còn ở ugui-final,"P3a/P3b: InlineControls UI Toolkit (Button/TextField), bấm qua TestPanel.Click, Enter qua KeyDownEvent"
+InlineRowsTests.Step_Float_DefaultsToOneTenth_AndHonoursStep_WithoutDrift,Tests/Editor/InlineRowsTests.cs,ugui,1,,ui,P3b,viết lại,,còn ở ugui-final,"P3a/P3b: InlineControls UI Toolkit (Button/TextField), bấm qua TestPanel.Click, Enter qua KeyDownEvent"
+InlineRowsTests.Step_ClampsToTheRange_AndStopsAtTheEdge,Tests/Editor/InlineRowsTests.cs,ugui,1,,ui,P3b,viết lại,,còn ở ugui-final,"P3a/P3b: InlineControls UI Toolkit (Button/TextField), bấm qua TestPanel.Click, Enter qua KeyDownEvent"
+InlineRowsTests.Step_OtherNumericTypes_ClampToTheirOwnLimits,Tests/Editor/InlineRowsTests.cs,ugui,1,,ui,P3b,viết lại,,còn ở ugui-final,"P3a/P3b: InlineControls UI Toolkit (Button/TextField), bấm qua TestPanel.Click, Enter qua KeyDownEvent"
 InlineRowsTests.Hold_RepeatsAfterTheDelay_AndBoostsAfterTwelveRepeats,Tests/Editor/InlineRowsTests.cs,ugui,1,,logic,P2,giữ,,P2: mang sang từ ugui-final,
-InlineRowsTests.Hold_OnTheRow_StepsOnPressThenRepeats_AndStopsOnRelease,Tests/Editor/InlineRowsTests.cs,ugui,1,,ui,P3b,chờ P3b,,còn ở ugui-final,
-InlineRowsTests.Scrub_SixPixelsPerStep_OnlyInCompact,Tests/Editor/InlineRowsTests.cs,ugui,1,,ui,P3b,chờ P3b,,còn ở ugui-final,
-InlineRowsTests.Steps_RecordOneRecent_AfterTheUserStops,Tests/Editor/InlineRowsTests.cs,ugui,1,,ui,P3b,chờ P3b,,còn ở ugui-final,
-InlineRowsTests.PendingStep_IsRecordedWhenThePageChanges,Tests/Editor/InlineRowsTests.cs,ugui,1,,ui,P3b,chờ P3b,,còn ở ugui-final,
-InlineRowsTests.TypingTheValue_StillCommitsOnEndEdit,Tests/Editor/InlineRowsTests.cs,ugui,1,,ui,P3b,chờ P3b,,còn ở ugui-final,
-InlineRowsTests.NullableConfirmingAndReadOnlyNumbers_KeepTheirOldRows,Tests/Editor/InlineRowsTests.cs,ugui,1,,ui,P3b,chờ P3b,,còn ở ugui-final,
-InlineRowsTests.Controls_KeepTouchSize_InComfy_AndShrinkInCompact,Tests/Editor/InlineRowsTests.cs,ugui,1,,ui,P3b,chờ P3b,,còn ở ugui-final,
-InlineRowsTests.CompactGrid_NeverPairsInlineRows,Tests/Editor/InlineRowsTests.cs,ugui,1,,ui,P3b,chờ P3b,,còn ở ugui-final,
-InlineRowsTests.Enum_UpToFourValues_IsSegments_AndPickingAppliesAndMovesTheHighlight,Tests/Editor/InlineRowsTests.cs,ugui,1,,ui,P3b,chờ P3b,,còn ở ugui-final,
-InlineRowsTests.Enum_MoreThanFour_OrFlags_KeepTheirOldRows,Tests/Editor/InlineRowsTests.cs,ugui,1,,ui,P3b,chờ P3b,,còn ở ugui-final,
-InlineRowsTests.Choice_UpToFour_IsSegments_ButLongOrManyOptionsKeepThePicker,Tests/Editor/InlineRowsTests.cs,ugui,1,,ui,P3b,chờ P3b,,còn ở ugui-final,
-InlineRowsTests.Segments_OnAConfirmingValue_StillAskBeforeApplying,Tests/Editor/InlineRowsTests.cs,ugui,1,,ui,P3b,chờ P3b,,còn ở ugui-final,
-InlineRowsTests.Action_OneOrTwoSimpleParams_IsInline_OthersKeepTheInputPage,Tests/Editor/InlineRowsTests.cs,ugui,1,,ui,P3b,chờ P3b,,còn ở ugui-final,
-InlineRowsTests.InlineArgs_PlayRunsWithTheTypedValues_EnterRunsToo,Tests/Editor/InlineRowsTests.cs,ugui,1,,ui,P3b,chờ P3b,,còn ở ugui-final,
-InlineRowsTests.InlineArgs_InvalidValue_DoesNotRun_AndNamesTheParameter,Tests/Editor/InlineRowsTests.cs,ugui,1,,ui,P3b,chờ P3b,,còn ở ugui-final,
-InlineRowsTests.InlineArgs_AreRemembered_PerPathAndArity_AndSeededByDefaults,Tests/Editor/InlineRowsTests.cs,ugui,1,,ui,P3b,chờ P3b,,còn ở ugui-final,
+InlineRowsTests.Hold_OnTheRow_StepsOnPressThenRepeats_AndStopsOnRelease,Tests/Editor/InlineRowsTests.cs,ugui,1,,ui,P3b,viết lại,,còn ở ugui-final,"P3a/P3b: InlineControls UI Toolkit (Button/TextField), bấm qua TestPanel.Click, Enter qua KeyDownEvent"
+InlineRowsTests.Scrub_SixPixelsPerStep_OnlyInCompact,Tests/Editor/InlineRowsTests.cs,ugui,1,,ui,P3b,viết lại,,còn ở ugui-final,"P3a/P3b: InlineControls UI Toolkit (Button/TextField), bấm qua TestPanel.Click, Enter qua KeyDownEvent"
+InlineRowsTests.Steps_RecordOneRecent_AfterTheUserStops,Tests/Editor/InlineRowsTests.cs,ugui,1,,ui,P3b,viết lại,,còn ở ugui-final,"P3a/P3b: InlineControls UI Toolkit (Button/TextField), bấm qua TestPanel.Click, Enter qua KeyDownEvent"
+InlineRowsTests.PendingStep_IsRecordedWhenThePageChanges,Tests/Editor/InlineRowsTests.cs,ugui,1,,ui,P3b,viết lại,,còn ở ugui-final,"P3a/P3b: InlineControls UI Toolkit (Button/TextField), bấm qua TestPanel.Click, Enter qua KeyDownEvent"
+InlineRowsTests.TypingTheValue_StillCommitsOnEndEdit,Tests/Editor/InlineRowsTests.cs,ugui,1,,ui,P3b,viết lại,,còn ở ugui-final,"P3a/P3b: InlineControls UI Toolkit (Button/TextField), bấm qua TestPanel.Click, Enter qua KeyDownEvent"
+InlineRowsTests.NullableConfirmingAndReadOnlyNumbers_KeepTheirOldRows,Tests/Editor/InlineRowsTests.cs,ugui,1,,ui,P3b,viết lại,,còn ở ugui-final,"P3a/P3b: InlineControls UI Toolkit (Button/TextField), bấm qua TestPanel.Click, Enter qua KeyDownEvent"
+InlineRowsTests.Controls_KeepTouchSize_InComfy_AndShrinkInCompact,Tests/Editor/InlineRowsTests.cs,ugui,1,,ui,P3b,viết lại,,còn ở ugui-final,"P3a/P3b: InlineControls UI Toolkit (Button/TextField), bấm qua TestPanel.Click, Enter qua KeyDownEvent"
+InlineRowsTests.CompactGrid_NeverPairsInlineRows,Tests/Editor/InlineRowsTests.cs,ugui,1,,ui,P3b,chờ P3c,,còn ở ugui-final,P3b: cần lưới 2 cột của Gọn (P3c); row inline không có cờ hẹp nên sẽ không ghép
+InlineRowsTests.Enum_UpToFourValues_IsSegments_AndPickingAppliesAndMovesTheHighlight,Tests/Editor/InlineRowsTests.cs,ugui,1,,ui,P3b,viết lại,,còn ở ugui-final,"P3a/P3b: InlineControls UI Toolkit (Button/TextField), bấm qua TestPanel.Click, Enter qua KeyDownEvent"
+InlineRowsTests.Enum_MoreThanFour_OrFlags_KeepTheirOldRows,Tests/Editor/InlineRowsTests.cs,ugui,1,,ui,P3b,viết lại,,còn ở ugui-final,"P3a/P3b: InlineControls UI Toolkit (Button/TextField), bấm qua TestPanel.Click, Enter qua KeyDownEvent"
+InlineRowsTests.Choice_UpToFour_IsSegments_ButLongOrManyOptionsKeepThePicker,Tests/Editor/InlineRowsTests.cs,ugui,1,,ui,P3b,viết lại,,còn ở ugui-final,"P3a/P3b: InlineControls UI Toolkit (Button/TextField), bấm qua TestPanel.Click, Enter qua KeyDownEvent"
+InlineRowsTests.Segments_OnAConfirmingValue_StillAskBeforeApplying,Tests/Editor/InlineRowsTests.cs,ugui,1,,ui,P3b,viết lại,,còn ở ugui-final,"P3a/P3b: InlineControls UI Toolkit (Button/TextField), bấm qua TestPanel.Click, Enter qua KeyDownEvent"
+InlineRowsTests.Action_OneOrTwoSimpleParams_IsInline_OthersKeepTheInputPage,Tests/Editor/InlineRowsTests.cs,ugui,1,,ui,P3b,viết lại,,còn ở ugui-final,"P3a/P3b: InlineControls UI Toolkit (Button/TextField), bấm qua TestPanel.Click, Enter qua KeyDownEvent"
+InlineRowsTests.InlineArgs_PlayRunsWithTheTypedValues_EnterRunsToo,Tests/Editor/InlineRowsTests.cs,ugui,1,,ui,P3b,viết lại,,còn ở ugui-final,"P3a/P3b: InlineControls UI Toolkit (Button/TextField), bấm qua TestPanel.Click, Enter qua KeyDownEvent"
+InlineRowsTests.InlineArgs_InvalidValue_DoesNotRun_AndNamesTheParameter,Tests/Editor/InlineRowsTests.cs,ugui,1,,ui,P3b,viết lại,,còn ở ugui-final,"P3a/P3b: InlineControls UI Toolkit (Button/TextField), bấm qua TestPanel.Click, Enter qua KeyDownEvent"
+InlineRowsTests.InlineArgs_AreRemembered_PerPathAndArity_AndSeededByDefaults,Tests/Editor/InlineRowsTests.cs,ugui,1,,ui,P3b,viết lại,,còn ở ugui-final,"P3a/P3b: InlineControls UI Toolkit (Button/TextField), bấm qua TestPanel.Click, Enter qua KeyDownEvent"
 InlineRowsTests.ConfirmAction_FirstClickArms_SecondClickRuns_WithoutTheConfirmPage,Tests/Editor/InlineRowsTests.cs,ugui,1,,ui,P3b,viết lại,,còn ở ugui-final,"P3a/P3b: InlineControls UI Toolkit (Button/TextField), bấm qua TestPanel.Click, Enter qua KeyDownEvent"
 InlineRowsTests.ConfirmAction_DisarmsAfterTwoAndAHalfSeconds,Tests/Editor/InlineRowsTests.cs,ugui,1,,ui,P3b,viết lại,,còn ở ugui-final,"P3a/P3b: InlineControls UI Toolkit (Button/TextField), bấm qua TestPanel.Click, Enter qua KeyDownEvent"
-InlineRowsTests.LivePage_SkipsTheRebuild_WhileARowIsArmed_OrAStepperIsHeld,Tests/Editor/InlineRowsTests.cs,ugui,1,,ui,P3b,chờ P3b,,còn ở ugui-final,
+InlineRowsTests.LivePage_SkipsTheRebuild_WhileARowIsArmed_OrAStepperIsHeld,Tests/Editor/InlineRowsTests.cs,ugui,1,,ui,P3b,viết lại,,còn ở ugui-final,"P3a/P3b: InlineControls UI Toolkit (Button/TextField), bấm qua TestPanel.Click, Enter qua KeyDownEvent"
 InlineRowsTests.ArmingAnotherRow_DisarmsThePreviousOne,Tests/Editor/InlineRowsTests.cs,ugui,1,,ui,P3b,viết lại,,còn ở ugui-final,"P3a/P3b: InlineControls UI Toolkit (Button/TextField), bấm qua TestPanel.Click, Enter qua KeyDownEvent"
-InlineRowsTests.ConfirmArgsAction_PlayArmsThenRuns,Tests/Editor/InlineRowsTests.cs,ugui,1,,ui,P3b,chờ P3b,,còn ở ugui-final,
+InlineRowsTests.ConfirmArgsAction_PlayArmsThenRuns,Tests/Editor/InlineRowsTests.cs,ugui,1,,ui,P3b,viết lại,,còn ở ugui-final,"P3a/P3b: InlineControls UI Toolkit (Button/TextField), bấm qua TestPanel.Click, Enter qua KeyDownEvent"
 InlineRowsTests.ConfirmPage_IsStillUsed_WhenTheRunDoesNotComeFromARowClick,Tests/Editor/InlineRowsTests.cs,ugui,1,,ui,P3b,viết lại,,còn ở ugui-final,"P3a/P3b: InlineControls UI Toolkit (Button/TextField), bấm qua TestPanel.Click, Enter qua KeyDownEvent"
 LogBadgeTests.Entry_ShowsAllThreeCounts_DimsZeros_CapsAt99,Tests/Editor/LogBadgeTests.cs,both,1,no,ui,P3i,giữ,,P2: bản UI Toolkit (bus-go không đổi test này),
 LogBadgeTests.HubUpdate_CountsUnseenUnityLogsByType_OnlyWhileRecording,Tests/Editor/LogBadgeTests.cs,both,1,no,ui,P3h,giữ,,P2: bản UI Toolkit (bus-go không đổi test này),
@@ -559,7 +559,7 @@ PrefsWriterTests.KindOf_ReadsTheStoredType_EvenWhenTheValueEqualsADefault,Tests/
 PrefsWriterTests.Write_UsesTheChosenType,Tests/Editor/PrefsWriterTests.cs,ugui,1,,logic,P2,giữ,,P2: mang sang từ ugui-final,
 PrefsWriterTests.Write_ReportsATypeChange,Tests/Editor/PrefsWriterTests.cs,ugui,1,,logic,P2,giữ,,P2: mang sang từ ugui-final,
 PrefsWriterTests.Write_RefusesTextForANumberType_AndAnEmptyKey,Tests/Editor/PrefsWriterTests.cs,ugui,1,,logic,P2,giữ,,P2: mang sang từ ugui-final,
-PrefsWriterTests.Row_HasTwoFields_AndTheTypeAsButtons,Tests/Editor/PrefsWriterTests.cs,ugui,1,,ui,P3b,chờ P3b,,còn ở ugui-final,
+PrefsWriterTests.Row_HasTwoFields_AndTheTypeAsButtons,Tests/Editor/PrefsWriterTests.cs,ugui,1,,ui,P3b,viết lại,,còn ở ugui-final,P3b: hàng chọn tham số cuối là row.Chips; thêm PrefsSnapshot cho trang Lệnh
 RecentsTests.ActionsAndAssignments_AreRecorded_MostRecentFirst,Tests/Editor/RecentsTests.cs,ugui,1,,logic,P2,giữ,,P2: mang sang từ ugui-final,
 RecentsTests.SameLine_MovesToTheTop_DifferentArgumentsAreDistinct,Tests/Editor/RecentsTests.cs,ugui,1,,logic,P2,giữ,,P2: mang sang từ ugui-final,
 RecentsTests.AssigningAValueAgain_ReplacesItsEntry,Tests/Editor/RecentsTests.cs,ugui,1,,logic,P2,giữ,,P2: mang sang từ ugui-final,
@@ -746,8 +746,8 @@ BrowsePageTests.AdvButton_ShowsOnlyOnCommandsRoot,Tests/Editor/BrowsePageTests.c
 CommandsFlowTests.FolderRow_ShowsCountOnTheSameLine,Tests/Editor/CommandsFlowTests.cs,uitk,1,,ui,P3c,chờ P3c,có thể là bản đổi tên của ugui SectionHeader_ShowsCountOnTheSameLine,P2: [Ignore] P3c: thư mục gốc thành tiêu đề nhóm (AddSection); bản bus-go SectionHeader_ShowsCountOnTheSameLine chờ P3c,
 CommandsFlowTests.RootCategoryStar_IsRaycastable_AndMovesCategoryToFavorites,Tests/Editor/CommandsFlowTests.cs,uitk,1,,ui,P3c,chờ P3c,có thể là bản đổi tên của ugui SectionStar_IsRaycastable_AndMovesCategoryToTheTop,P2: [Ignore] P3c: sao nằm trên tiêu đề nhóm; bản bus-go SectionStar_IsRaycastable_AndMovesCategoryToTheTop chờ P3c,
 CommandsFlowTests.Result_ShowsOnlyForReadingCommandsThatLogged,Tests/Editor/CommandsFlowTests.cs,uitk,1,,ui,P3a,chờ P3f,có thể là bản đổi tên của ugui Result_ShowsOnlyForReportingCommandsThatLogged,"P2: [Ignore] P3f: bus-go đổi luật (.Stays() không tự báo, cần .Reports()); bản bus-go Result_ShowsOnlyForReportingCommandsThatLogged chờ P3f",
-CommandsFlowTests.CommandWithParams_OpensFieldPage_AndRunsTypedValue,Tests/Editor/CommandsFlowTests.cs,uitk,1,,ui,P3c,helper,có thể là bản đổi tên của ugui CommandWithMoreThanTwoParams_OpensFieldPage_AndRunsTypedValue,P2 helper: SetUp/TearDown chụp trạng thái trang Lệnh (PrefsSnapshot) — nhóm mở nhớ theo máy,
-CommandsFlowTests.Background_ClosesPanel_RegardlessOfStackDepth,Tests/Editor/CommandsFlowTests.cs,uitk,1,,ui,P3c,helper,,P2 helper: SetUp/TearDown chụp trạng thái trang Lệnh (PrefsSnapshot) — nhóm mở nhớ theo máy,
+CommandsFlowTests.CommandWithParams_OpensFieldPage_AndRunsTypedValue,Tests/Editor/CommandsFlowTests.cs,uitk,1,,ui,P3c,bỏ,có thể là bản đổi tên của ugui CommandWithMoreThanTwoParams_OpensFieldPage_AndRunsTypedValue,P2 helper: SetUp/TearDown chụp trạng thái trang Lệnh (PrefsSnapshot) — nhóm mở nhớ theo máy,P3b: lệnh 1 tham số giờ nhập ngay trên row; thay bằng hai bản bus-go CommandWithOneParam_… / CommandWithMoreThanTwoParams_…
+CommandsFlowTests.Background_ClosesPanel_RegardlessOfStackDepth,Tests/Editor/CommandsFlowTests.cs,uitk,1,,ui,P3c,viết lại,,P2 helper: SetUp/TearDown chụp trạng thái trang Lệnh (PrefsSnapshot) — nhóm mở nhớ theo máy,P3b: takemany (lệnh 1 tham số không còn trang nhập); nút × của ngăn kéo chờ P3d
 CommandsFlowTests.Subtitle_IsTheParentFolder_OnFoldersAndParamsPages,Tests/Editor/CommandsFlowTests.cs,uitk,1,,ui,P3c,chờ P3c,,"P2: [Ignore] P3c: bus-go: nhóm gốc mở tại chỗ, dòng dưới tiêu đề là \""Lệnh › …\""; viết lại cùng trang Lệnh ở P3c",
 DebugHubIconTests.EverySymbol_HasSomethingToDraw_InsideItsBox,Tests/Editor/DebugHubIconTests.cs,uitk,1,,logic,P2,giữ,,,
 DebugHubIconTests.StarFilled_IsFilled_StarIsAnOutline,Tests/Editor/DebugHubIconTests.cs,uitk,1,,logic,P2,giữ,,,
@@ -838,7 +838,7 @@ WidgetCatalogTests.DraggingTheSlider_DoesNotScrollThePage,Tests/Editor/WidgetCat
 WidgetRegistryTests.RegisteredType_UsesTheWidget_InsteadOfTheDefaultRow,Tests/Editor/WidgetRegistryTests.cs,uitk,1,,ui,P4,giữ,tính năng chỉ UITK (widget/live patch/HubDocument),,
 WidgetRegistryTests.ResetStatics_ClearsTheRegisteredTypes,Tests/Editor/WidgetRegistryTests.cs,uitk,1,,logic,P2,giữ,tính năng chỉ UITK (widget/live patch/HubDocument),,
 WidgetRegistryTests.RegisteredBuiltIn_FactoryThrowsOnALaterTick_RowIsAnError_LoggedOnce,Tests/Editor/WidgetRegistryTests.cs,uitk,1,,ui,P4,giữ,tính năng chỉ UITK (widget/live patch/HubDocument),,
-WidgetRegistryTests.Choice_StaysAChoice_EvenWhenItsTypeIsRegistered,Tests/Editor/WidgetRegistryTests.cs,uitk,1,,ui,P4,giữ,tính năng chỉ UITK (widget/live patch/HubDocument),,
+WidgetRegistryTests.Choice_StaysAChoice_EvenWhenItsTypeIsRegistered,Tests/Editor/WidgetRegistryTests.cs,uitk,1,,ui,P4,viết lại,tính năng chỉ UITK (widget/live patch/HubDocument),,P3b: Node.Choice 2 lựa chọn giờ là nút chọn trong row (vẫn không phải widget của Register)
 WidgetRegistryTests.Color_DefaultRowHasASwatch_RegisterColorReplacesIt,Tests/Editor/WidgetRegistryTests.cs,uitk,1,,ui,P4,giữ,tính năng chỉ UITK (widget/live patch/HubDocument),,
 WidgetRegistryTests.AddWidget_RendersFromTheRegistry_OwnsItsPath_AndCannotRun,Tests/Editor/WidgetRegistryTests.cs,uitk,1,,ui,P4,giữ,tính năng chỉ UITK (widget/live patch/HubDocument),,
 WidgetTests.LivePage_KeepsTheSameWidget_AndUpdatesEachRebuild,Tests/Editor/WidgetTests.cs,uitk,1,,ui,P4,giữ,tính năng chỉ UITK (widget/live patch/HubDocument),,
@@ -868,3 +868,7 @@ RowChromeTests.GroupRows_AreIndented_AdvancedOneMore,Tests/Editor/RowChromeTests
 RowChromeTests.WithoutRowActions_LeavesValueRowsWithoutMore,Tests/Editor/RowChromeTests.cs,uitk-mainline (P3a),1,,ui,P3a,giữ,,,P3a: test mới — WithoutRowActions
 RowChromeTests.DeadPin_IsMutedAndStruck_AndStillClickable,Tests/Editor/RowChromeTests.cs,uitk-mainline (P3a),1,,ui,P3a,giữ,,,P3a: test mới — dòng ghim chết
 InlineRowsTests.ArmedRow_SurvivesAPatch,Tests/Editor/InlineRowsTests.cs,uitk-mainline (P3a),1,,ui,P3a,giữ,,,P3a: test mới — row lên cò qua lượt vá (D3)
+InlineRowsTests.StepButton_PressSteps_ReleaseStopsHolding,Tests/Editor/InlineRowsTests.cs,uitk-mainline (P3b),1,,ui,P3b,giữ,,,P3b: test mới — PointerDown/Up thật trên nút +
+InlineRowsTests.Scrub_DraggingTheLabelSideways_StepsAndKeepsThePageStill,Tests/Editor/InlineRowsTests.cs,uitk-mainline (P3b),1,,ui,P3b,giữ,,,P3b: test mới — kéo ngang thật vs MouseDragScroll (hub-drag)
+InlineRowsTests.InlineRows_ArePatchedInPlace,Tests/Editor/InlineRowsTests.cs,uitk-mainline (P3b),1,,ui,P3b,giữ,,,P3b: test mới — stepper / nút chọn / ô đối số vá tại chỗ (D3)
+InlineRowsTests.InlineArgs_TypingSurvivesAPatch,Tests/Editor/InlineRowsTests.cs,uitk-mainline (P3b),1,,ui,P3b,giữ,,,P3b: test mới — chữ đang gõ không bị lượt vá đè

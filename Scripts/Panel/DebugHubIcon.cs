@@ -8,7 +8,7 @@ namespace Hlight.Debug.Hub
     /// thẳng). Hình do <see cref="Parts"/> mô tả trong ô [-0.5, 0.5], y hướng lên — nguyên toạ độ của bản uGUI.
     public sealed class DebugHubIcon : VisualElement
     {
-        public enum Symbol { Search, Tools, Close, Star, Disc, Replay, StarFilled, Log, More, Info, Warning, Error, Collapse, Down, Check }
+        public enum Symbol { Search, Tools, Close, Star, Disc, Replay, StarFilled, Log, More, Info, Warning, Error, Collapse, Down, Check, Plus, Minus, Play }
 
         /// Bản uGUI vẽ nét dày 2 × 0.032 cạnh ô.
         private const float STROKE = 0.064f;
@@ -126,6 +126,18 @@ namespace Hlight.Debug.Hub
                     break;
                 case Symbol.More:
                     for (var i = -1; i <= 1; i++) Disc(new Vector2(i * 0.26f, 0f), 0.06f);
+                    break;
+                case Symbol.Plus:
+                    Line(new Vector2(-0.26f, 0f), new Vector2(0.26f, 0f));
+                    Line(new Vector2(0f, -0.26f), new Vector2(0f, 0.26f));
+                    break;
+                case Symbol.Minus:
+                    Line(new Vector2(-0.26f, 0f), new Vector2(0.26f, 0f));
+                    break;
+                case Symbol.Play:
+                    // Tam giác đặc (nút ▶ của row ô đối số): hình vẽ chứ không phải glyph U+25B6 — font hệ thống có thể thiếu.
+                    parts.Add(new Part(new[] { new Vector2(-0.14f, -0.26f), new Vector2(0.28f, 0f), new Vector2(-0.14f, 0.26f) },
+                        true, true));
                     break;
                 case Symbol.Check:
                     Path(false, new Vector2(-0.30f, 0.02f), new Vector2(-0.08f, -0.22f), new Vector2(0.34f, 0.26f));

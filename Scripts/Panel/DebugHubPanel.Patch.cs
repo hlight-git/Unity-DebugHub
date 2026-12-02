@@ -50,6 +50,7 @@ namespace Hlight.Debug.Hub
         {
             row.owner = this;
             row.SetIndent(indentDepth);
+            row.chipsSeen = false;
             row.noHover = false;
             if (row.MoreOnHover)
             {
@@ -64,7 +65,8 @@ namespace Hlight.Debug.Hub
         private void Settle(DebugHubRow row)
         {
             if (!patching || row == null || row.fresh) return;
-            if ((row.more != null && !row.moreSeen) || (row.swatch != null && !row.swatchSeen)) patchFailed = true;
+            if ((row.more != null && !row.moreSeen) || (row.swatch != null && !row.swatchSeen) ||
+                (row.Chips != null && row.Chips.Count > 0 && !row.chipsSeen)) patchFailed = true;
         }
 
         /// Vá được thì không row nào bị gỡ — khỏi khôi phục vị trí cuộn. Trang Log, lệch, hay trang ném → false: Refresh dựng

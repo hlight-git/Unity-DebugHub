@@ -22,9 +22,11 @@ namespace Hlight.Debug.Hub
             Build();
             FooterShown = false;
             HideTooltip();
-            // Row lên cò rời panel cùng trang cũ.
+            // Bước −/+ đang chờ ghi Gần đây thì ghi luôn: đổi trang / đóng panel không làm mất. Row lên cò rời panel cùng trang cũ.
+            FlushStepRecord();
             rowArming?.Forget();
             armedLabel = null;
+            holding = null;
             clearing = true;
             try { scroll.Clear(); }
             finally { clearing = false; }
@@ -464,7 +466,8 @@ namespace Hlight.Debug.Hub
                 // Row cũ chưa có `…` mà lượt này gắn: cấu trúc đổi.
                 if (!row.fresh) patchFailed = true;
                 row.more = Ui.NewButton("More", "row__more", () => row.onMore?.Invoke());
-                (row.input != null ? row.input.parent : row).Add(row.more);
+                // Row inline: `…` ở mép phải ngoài hàng điều khiển (hàng xuống dòng thì `…` vẫn ở mép phải). Row ô nhập: cạnh ô.
+                (row.Inline == null && row.input != null ? row.input.parent : row).Add(row.more);
             }
             row.onMore = action;
             row.more.text = text;

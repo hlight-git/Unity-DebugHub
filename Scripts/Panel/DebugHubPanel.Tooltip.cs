@@ -72,7 +72,11 @@ namespace Hlight.Debug.Hub
 
         /// Nhãn đo lại mỗi khi đổi cỡ (layout đầu, xoay máy, đổi mật độ). Gắn một lần lúc tạo nhãn.
         private void WatchLabel(DebugHubRow row) =>
-            row.label.RegisterCallback<GeometryChangedEvent>(_ => ClampLabel(row));
+            row.label.RegisterCallback<GeometryChangedEvent>(_ =>
+            {
+                ClampLabel(row);
+                FitInline(row);
+            });
 
         /// Dòng phụ không bao giờ dài cả đoạn: Gọn **một** dòng, Thoáng tối đa **hai**, phần thừa cắt `…` (max-height + text-overflow
         /// của nhãn). Mô tả đầy đủ ở tooltip (Gọn) và menu giữ dòng. Đo bằng chính nhãn (font, cỡ đã resolve) ở bề ngang hiện có.

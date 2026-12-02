@@ -57,6 +57,12 @@ namespace Hlight.Debug.Hub.Tests
             return row;
         }
 
+        private static ChipStrip StripOf(DebugHubRow row)
+        {
+            Assert.IsNotNull(row.Chips, "row không có dải chip");
+            return row.Chips;
+        }
+
         #region Presets
 
         [Test]
@@ -75,9 +81,138 @@ namespace Hlight.Debug.Hub.Tests
             Assert.AreEqual("+1 phút", NodeExtras.LabelOf(new NodePreset(60, "+1 phút"), false));
         }
 
+
+        [Test]
+        public void ActionPresets_ShowUnderTheLabel_AndRunLikeThePlayButton()
+        {
+            var coins = 0;
+            Track(DebugHub.Add<int>(null, "capi.coin", "Thêm coin", amount => coins += amount).Stays()
+                .Presets(100, 1_000, 10_000));
+            panel.ShowFromRoot(CommandsPage.Root());
+
+            var row = Row("capi", "coin");
+            CollectionAssert.AreEqual(new[] { "+100", "+1k", "+10k" }, TestPanel.ChipLabels(row));
+            TestPanel.Layout(panel);
+            Assert.GreaterOrEqual(StripOf(row).Root.layout.yMin, row.column.layout.yMax - 1f, "dải chip nằm dưới nhãn");
+
+            TestPanel.Click(StripOf(row).Chips[1]);
+
+            Assert.AreEqual(1000, coins);
+            Assert.AreEqual("1000", row.Inline.Args[0].value, "ô đầu hiện giá trị của nút");
+            CollectionAssert.AreEqual(new[] { "capi.coin 1000" }, Lines(), "vào Gần đây như ▶");
+            LastArgs.Unload();
+            panel.Refresh();
+            Assert.AreEqual("1000", Row("capi", "coin").Inline.Args[0].value, "đối số lần trước");
+        }
+
+        [Test]
+        public void ActionPresets_OnTheFirstParameter_KeepTheOtherArgument()
+        {
+            float seconds = 0f, speed = 0f;
+            Track(DebugHub.Add<float, float>(null, "capi.skip", "d", (a, b) => { seconds = a; speed = b; }).Stays()
+                .Defaults("1", "10").Preset(60, "+1 phút").Preset(600, "+10 phút"));
+            panel.ShowFromRoot(CommandsPage.Root());
+
+            var row = Row("capi", "skip");
+            CollectionAssert.AreEqual(new[] { "+1 phút", "+10 phút" }, TestPanel.ChipLabels(row));
+            TestPanel.Click(StripOf(row).Chips[1]);
+
+            Assert.AreEqual(600f, seconds);
+            Assert.AreEqual(10f, speed);
+        }
+
+        [Test]
+        public void ActionPresets_Confirm_ArmPerButton()
+        {
+            var total = 0;
+            Track(DebugHub.Add<int>(null, "capi.burn", "d", amount => total += amount).Stays().Confirms().Presets(1, 2));
+            panel.ShowFromRoot(CommandsPage.Root());
+            var row = Row("capi", "burn");
+            var chips = StripOf(row).Chips;
+
+            TestPanel.Click(chips[0]);
+            Assert.AreEqual(0, total);
+            Assert.AreSame(row, panel.ArmedRow);
+            StringAssert.StartsWith("Bấm lần nữa: +1 · ", row.label.text);
+
+            TestPanel.Click(chips[1]);
+            Assert.AreEqual(0, total, "nút khác: lên cò lại, không chạy");
+            StringAssert.StartsWith("Bấm lần nữa: +2 · ", row.label.text);
+
+            TestPanel.Click(chips[1]);
+            Assert.AreEqual(2, total);
+            Assert.IsNull(panel.ArmedRow);
+        }
+
+        [Test]
+        public void ValuePresets_AssignThroughTheRow()
+        {
+            var coins = 5;
+            Track(DebugHub.AddValue(null, "capiv.coins", "d", () => coins, v => coins = v).Presets(100, 0));
+            panel.ShowFromRoot(CommandsPage.Root());
+
+            var row = Row("capiv", "coins");
+            CollectionAssert.AreEqual(new[] { "= 100", "= 0" }, TestPanel.ChipLabels(row));
+            TestPanel.Click(StripOf(row).Chips[0]);
+
+            Assert.AreEqual(100, coins);
+            Assert.AreEqual("100", row.Inline.Value.value);
+            CollectionAssert.AreEqual(new[] { "capiv.coins 100" }, Lines());
+        }
+
+        [Test]
+        public void Presets_OnNonNumericRows_AreIgnored()
+        {
+            Track(DebugHub.Add<string>(null, "capin.say", "d", _ => { }).Presets(1));
+            var flag = false;
+            Track(DebugHub.AddValue(null, "capin.flag", "d", () => flag, v => flag = v).Presets(1));
+            panel.ShowFromRoot(CommandsPage.Root());
+
+            foreach (var name in new[] { "say", "flag" })
+            {
+                var row = Row("capin", name);
+                Assert.IsTrue(row.Chips == null || row.Chips.Count == 0, name);
+            }
+        }
+
+        [Test]
+        public void Presets_FromAPinnedRow_RunToo()
+        {
+            var coins = 0;
+            Track(DebugHub.AddValue(null, "capip.coins", "d", () => coins, v => coins = v).Presets(50));
+            Pins.Add("capip.coins", string.Empty);
+            panel.ShowFromRoot(CommandsPage.Root());
+
+            var row = TestPanel.SectionRows(panel, CommandsPage.PINS_SECTION).First(r => r.Chips != null && r.Chips.Count > 0);
+            TestPanel.Click(StripOf(row).Chips[0]);
+
+            Assert.AreEqual(50, coins);
+        }
+
+        /// Dải chip xuống dòng khi row hẹp (flex-wrap): row cao theo số dòng chip.
+        [Test]
+        public void ChipStrip_WrapsWhenTheRowIsNarrow()
+        {
+            Track(DebugHub.Add<int>(null, "capiw.coin", "d", _ => { }).Stays().Presets(1, 10, 100, 1000, 10_000, 100_000, 1_000_000));
+            panel.ShowFromRoot(CommandsPage.Root());
+            var row = Row("capiw", "coin");
+            var strip = StripOf(row);
+            TestPanel.Layout(panel);
+            var height = row.layout.height;
+            int ChipLines() => strip.Chips.Take(strip.Count).Select(c => Mathf.RoundToInt(c.layout.y)).Distinct().Count();
+            var wide = ChipLines();
+
+            row.style.width = 600f;
+            TestPanel.Layout(panel);
+
+            Assert.Greater(ChipLines(), wide, "hẹp thì xuống dòng");
+            Assert.Greater(row.layout.height, height, "row cao theo số dòng chip");
+        }
+
         #endregion
 
         #region Shows
+
 
         [Test]
         public void Shows_ReplacesTheDescription_AsTheSecondaryLine()

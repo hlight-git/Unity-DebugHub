@@ -14,6 +14,41 @@ namespace Hlight.Debug.Hub.Tests
         [SetUp] public void SetUp() => PlayerPrefs.DeleteKey(KEY);
         [TearDown] public void TearDown() => PlayerPrefs.DeleteKey(KEY);
 
+        /// Row của `prefs.set`: hai ô (key, value) + ▶, kiểu là hàng nút dưới nhãn; bấm nút chỉ đổi lựa chọn, ▶ mới ghi.
+        [Test]
+        public void Row_HasTwoFields_AndTheTypeAsButtons()
+        {
+            var prefs = PrefsSnapshot.CommandPage();
+            var node = DebugHub.Add<string, string, PrefsType>(null, "prefsrow.set", "d", (k, v, t) => PrefsWriter.Write(k, v, t))
+                .Stays();
+            var panel = TestPanel.Build();
+            try
+            {
+                Assert.IsTrue(InlineArgs.Eligible(node));
+                Assert.AreEqual(2, InlineArgs.FieldCount(node));
+                panel.ShowFromRoot(CommandsPage.Root());
+                var row = TestPanel.SectionRows(panel, "prefsrow").Find(r => r.label.text.StartsWith("set"));
+                Assert.IsNotNull(row);
+                var strip = row.Chips;
+                Assert.AreEqual(3, strip.Count);
+
+                row.Inline.Args[0].value = KEY;
+                row.Inline.Args[1].value = "9";
+                TestPanel.Click(strip.Chips[1]);   // Int
+                Assert.IsTrue(TestPanel.On(strip.Chips[1]), "chip vừa chọn sáng");
+                Assert.IsFalse(PlayerPrefs.HasKey(KEY), "chọn kiểu không ghi");
+                TestPanel.Click(row.Inline.Run);
+                Assert.AreEqual(PrefsWriter.Kind.Int, PrefsWriter.KindOf(KEY));
+                Assert.AreEqual(9, PlayerPrefs.GetInt(KEY));
+            }
+            finally
+            {
+                DebugHub.Remove(node);
+                TestPanel.Destroy(panel);
+                prefs.Restore();
+            }
+        }
+
         [Test]
         public void KindOf_ReadsTheStoredType_EvenWhenTheValueEqualsADefault()
         {

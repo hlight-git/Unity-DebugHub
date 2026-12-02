@@ -90,11 +90,11 @@
 .row.row--indent2 { padding-left: 96px; }
 .row.row--indent3 { padding-left: 144px; }
 .row--text.row--indent1, .row--toggle.row--indent1, .row--input.row--indent1, .row--widget.row--indent1,
-.row--widget-block.row--indent1 { padding-left: 76px; }
+.row--widget-block.row--indent1, .row--inline.row--indent1, .row--chips.row--indent1 { padding-left: 76px; }
 .row--text.row--indent2, .row--toggle.row--indent2, .row--input.row--indent2, .row--widget.row--indent2,
-.row--widget-block.row--indent2 { padding-left: 124px; }
+.row--widget-block.row--indent2, .row--inline.row--indent2, .row--chips.row--indent2 { padding-left: 124px; }
 .row--text.row--indent3, .row--toggle.row--indent3, .row--input.row--indent3, .row--widget.row--indent3,
-.row--widget-block.row--indent3 { padding-left: 172px; }
+.row--widget-block.row--indent3, .row--inline.row--indent3, .row--chips.row--indent3 { padding-left: 172px; }
 .row__guide {
     position: absolute; top: 14px; bottom: 14px; width: 5px; border-radius: 3px; background-color: var(--hub-indent-guide);
 }
@@ -102,6 +102,49 @@
 .row--text .row__guide { display: none; }
 .row__label--clamped { overflow: hidden; text-overflow: ellipsis; }
 .row--deadpin .row__label { color: var(--hub-muted); }
+
+/* Row nhập tại chỗ (P3b). Hàng flex-wrap: cột chữ (bề ngang tối thiểu = tên, panel đặt flex-basis) + khối điều khiển; không đủ
+   chỗ thì khối xuống dòng, sát phải. Dải chip chiếm cả một dòng dưới nhãn. `…` nằm ngoài hàng, mép phải row.
+   Thoáng: điều khiển cao đúng bằng row (132 = 44 px ở viewport 360); Gọn nhỏ hơn, cho chuột. */
+.row--inline { padding: 8px 0 8px 28px; }
+.row__body {
+    flex-grow: 1; flex-shrink: 1; flex-direction: row; flex-wrap: wrap; align-items: center; padding-right: 24px;
+}
+.row--inline .row__text { flex-basis: 320px; flex-grow: 1; flex-shrink: 1; min-width: 320px; padding: 8px 0; }
+.row--inline .row__more { align-self: stretch; }
+.inline { flex-direction: row; align-items: center; flex-shrink: 0; margin-left: auto; padding: 4px 0 4px 16px; }
+.inline__button {
+    width: 132px; height: 132px; margin-left: 8px; flex-shrink: 0; justify-content: center; align-items: center;
+    background-color: var(--hub-sunken); border-radius: var(--hub-radius);
+}
+.inline__button .icon { width: 56px; height: 56px; color: var(--hub-accent); }
+.hub .inline__button--down, .hub .inline__button:active { opacity: 1; background-color: var(--hub-raised); }
+.hub .inline__field { width: 220px; height: 132px; margin-left: 8px; flex-shrink: 0; }
+.hub .inline__field .unity-base-text-field__input { -unity-text-align: middle-center; padding: 0 12px; }
+.hub .inline__field--invalid .unity-base-text-field__input { color: var(--hub-invalid); }
+.hub .inline__field .unity-base-text-field__input--placeholder { font-size: var(--hub-font-detail); }
+.hub .inline__segment {
+    height: 132px; min-width: 132px; margin-left: 8px; padding: 0 28px; flex-shrink: 0;
+    background-color: var(--hub-sunken); border-radius: var(--hub-radius); color: var(--hub-muted); font-size: var(--hub-font);
+}
+.hub .inline__segment.inline__segment--on { background-color: var(--hub-accent-wash); color: var(--hub-accent); -unity-font-style: bold; }
+
+.row__chips { flex-basis: 100%; width: 100%; flex-direction: row; flex-wrap: wrap; margin-top: 4px; }
+.row--chips { background-color: rgba(0, 0, 0, 0); padding: 0 24px 0 28px; }
+.row--chips .row__chips { margin-top: 12px; }
+.hub .row__chip {
+    height: 112px; min-width: 112px; margin: 0 12px 12px 0; padding: 0 28px;
+    background-color: var(--hub-sunken); border-radius: var(--hub-radius); color: var(--hub-accent); font-size: 44px;
+}
+.hub .row__chips--choice .row__chip { color: var(--hub-muted); }
+.hub .row__chip.row__chip--on { background-color: var(--hub-accent-wash); color: var(--hub-accent); -unity-font-style: bold; }
+.hub .row--chips .row__chip.row__chip--on { background-color: var(--hub-raised); }
+.row--input .row__chips { margin-top: 12px; }
+
+.hub-window--compact .inline__button { width: 96px; height: 96px; }
+.hub .hub-window--compact .inline__field { width: 190px; height: 96px; }
+.hub .hub-window--compact .inline__segment { height: 96px; min-width: 96px; padding: 0 22px; }
+.hub .hub-window--compact .row__chip { height: 80px; min-width: 80px; padding: 0 22px; }
 
 /* Tooltip mô tả đầy đủ (Gọn): thẻ tối trong window, cạnh row; panel đặt left/top. */
 .hub-tooltip {

@@ -10,16 +10,6 @@ namespace Hlight.Debug.Hub
     /// bộ ghim qua clipboard) làm thật ở đây.
     public partial class DebugHubPanel
     {
-        #region Hằng
-
-        /// Số nút chọn tối đa trong một row (enum / Node.Choice ít lựa chọn).
-        internal const int MAX_SEGMENTS = 4;
-
-        /// Tổng số ký tự của mọi lựa chọn để còn nằm vừa một row.
-        private const int SEGMENT_MAX_CHARS = 32;
-
-        #endregion
-
         #region Cỡ, mật độ, ngăn kéo (P3d)
 
         private float uiScale;
@@ -238,45 +228,6 @@ namespace Hlight.Debug.Hub
             finally { withoutRowActions = was; }
         }
 
-
-        #endregion
-
-        #region Row nhập tại chỗ (P3b)
-
-        /// Enum / Node.Choice vừa số lựa chọn và độ dài để nằm trong một row.
-        internal static bool CanSegment(IReadOnlyList<string> options)
-        {
-            var count = 0;
-            var chars = 0;
-            foreach (var option in options)
-            {
-                if (option == null) continue;
-                count++;
-                chars += option.Length;
-            }
-            return count >= 1 && count <= MAX_SEGMENTS && chars <= SEGMENT_MAX_CHARS;
-        }
-
-        /// Row số ghi được `tên [−] giá trị [+]`. P3b: tạm là ô nhập thường (chốt qua <paramref name="onSubmit"/>).
-        internal void AddStepper(string label, ValueNode node, string current, Action<string> onSubmit,
-            string description = null) =>
-            AddField(label, node.Declared, current, null, onSubmit, description);
-
-        /// `tên [A][B][C]`: nút chọn trong row. P3b: tạm là row chọn mở trang lựa chọn (AddChoice).
-        internal void AddSegments(string label, IReadOnlyList<string> options, string current, Action<string> onPick,
-            Func<string> read, string description = null) =>
-            AddChoice(label, options, current, onPick, description);
-
-        /// Lệnh 1–2 tham số đơn giản `tên [ô] [ô] [▶]`. P3b: tạm là row mở trang nhập tham số (ParamsPage nhớ đối số qua LastArgs).
-        internal void AddArgsAction(string label, ActionNode node, Action<DebugNode, string[]> run,
-            string description = null) =>
-            AddNavigation(label, ParamsPage.For(node, run), description);
-
-        /// P3b: hàng nút đặt sẵn (`.Presets()`) của row số vừa dựng. Chưa có.
-        internal void AttachValuePresets(ValueNode node, Action<string> submit) { }
-
-        /// P3e: hàng chip chọn bộ ghim. Chưa có.
-        internal void AddChipRow(IReadOnlyList<string> labels, int selected, Action<int> pick) { }
 
         #endregion
 

@@ -34,6 +34,12 @@ namespace Hlight.Debug.Hub.Tests
             lastMixedType = type;
         }
 
+        private static void TakeMixed3(int amount, LogType type, int extra) => TakeMixed(amount, type);
+
+        /// Lệnh 3 tham số: quá 2 tham số nên vẫn mở trang nhập (lệnh 1–2 tham số đơn giản nhập ngay trên row).
+        private void AddMany() =>
+            Track(DebugHub.Add<int, int, int>(null, "flowtest.takemany", "Nhiều số", (a, b, c) => lastInt = a));
+
         private readonly List<DebugNode> registered = new();
         private GameObject instance;
         private DebugHubPanel panel;
@@ -222,14 +228,32 @@ namespace Hlight.Debug.Hub.Tests
             StringAssert.Contains("bùm", text);
         }
 
+        /// Lệnh 1 tham số số: ô nhập + ▶ ngay trong row (không mở trang), chạy bằng ▶.
         [Test]
-        public void CommandWithParams_OpensFieldPage_AndRunsTypedValue()
+        public void CommandWithOneParam_TakesTheValueInTheRow_AndRunsOnPlay()
         {
             panel.Show(CommandsPage.Root());
-            TestPanel.ClickRowContaining(panel, "flowtest");
-            TestPanel.ClickRowContaining(panel, "takeint");
+            var inline = TestPanel.SectionRows(panel, "flowtest").First(r => r.label.text.StartsWith("takeint")).Inline;
+            Assert.IsNotNull(inline, "lệnh 1 tham số đơn giản là row inline");
+            Assert.AreEqual(1, panel.StackDepth, "không mở trang nhập");
+            Assert.AreEqual(TouchScreenKeyboardType.NumberPad, inline.Args[0].keyboardType);
+            Assert.AreEqual(1, inline.Args.Length, "một tham số: một ô");
 
-            var input = Inputs().Single();
+            inline.Args[0].value = "7";
+            TestPanel.Click(inline.Run);
+
+            Assert.AreEqual(7, lastInt);
+        }
+
+        /// Lệnh 3 tham số vẫn mở trang nhập.
+        [Test]
+        public void CommandWithMoreThanTwoParams_OpensFieldPage_AndRunsTypedValue()
+        {
+            AddMany();
+            panel.Show(CommandsPage.Root());
+            TestPanel.ClickRowInSection(panel, "flowtest", "takemany");
+
+            var input = Inputs().First();
             Assert.AreEqual(TouchScreenKeyboardType.NumberPad, input.keyboardType);
 
             input.value = "7";
@@ -260,17 +284,17 @@ namespace Hlight.Debug.Hub.Tests
         {
             lastMixedAmount = 0;
             lastMixedType = LogType.Log;
+            Track(DebugHub.Add<int, LogType, int>(null, "flowtest.mixed3", "Số, enum, số", TakeMixed3));
 
             panel.Show(CommandsPage.Root());
-            TestPanel.ClickRowContaining(panel, "flowtest");
-            TestPanel.ClickRowContaining(panel, "mixed");
+            TestPanel.ClickRowInSection(panel, "flowtest", "mixed3");
 
-            Inputs().Single().value = "7";
+            Inputs().First().value = "7";
 
             TestPanel.ClickRowContaining(panel, "type:");
             TestPanel.ClickRowContaining(panel, nameof(LogType.Exception));
 
-            Assert.AreEqual("7", Inputs().Single().value,
+            Assert.AreEqual("7", Inputs().First().value,
                 "typed value must survive the trip to the choice page");
 
             TestPanel.ClickRowContaining(panel, "Chạy");
@@ -282,15 +306,15 @@ namespace Hlight.Debug.Hub.Tests
         [Test]
         public void ParamsPage_RemembersLastTypedValue()
         {
+            AddMany();
             panel.Show(CommandsPage.Root());
-            TestPanel.ClickRowContaining(panel, "flowtest");
-            TestPanel.ClickRowContaining(panel, "takeint");
-            Inputs().Single().value = "13";
+            TestPanel.ClickRowInSection(panel, "flowtest", "takemany");
+            Inputs().First().value = "13";
             panel.Pop();
 
-            TestPanel.ClickRowContaining(panel, "takeint");
+            TestPanel.ClickRowInSection(panel, "flowtest", "takemany");
 
-            Assert.AreEqual("13", Inputs().Single().value);
+            Assert.AreEqual("13", Inputs().First().value);
         }
 
         [Test]
@@ -313,17 +337,17 @@ namespace Hlight.Debug.Hub.Tests
         [Test]
         public void ReopeningPanel_ReturnsToThePageItWasClosedOn()
         {
+            AddMany();
             panel.Show(CommandsPage.Root());
-            TestPanel.ClickRowContaining(panel, "flowtest");
-            TestPanel.ClickRowContaining(panel, "takeint");
-            Assert.AreEqual("takeint", Title);
+            TestPanel.ClickRowInSection(panel, "flowtest", "takemany");
+            Assert.AreEqual("takemany", Title);
 
             panel.Close();
             panel.Show(CommandsPage.Root());
 
-            Assert.AreEqual("takeint", Title, "mở lại phải ở đúng page cũ");
-            Assert.AreEqual(1, Inputs().Length);
-            Assert.AreEqual(1, TestPanel.ScrollOf(panel).contentContainer.Query<TextField>().ToList().Count);
+            Assert.AreEqual("takemany", Title, "mở lại phải ở đúng page cũ");
+            Assert.AreEqual(3, Inputs().Length);
+            Assert.AreEqual(3, TestPanel.ScrollOf(panel).contentContainer.Query<TextField>().ToList().Count);
         }
 
         [Test]
@@ -362,10 +386,10 @@ namespace Hlight.Debug.Hub.Tests
         [Test]
         public void Background_ClosesPanel_RegardlessOfStackDepth()
         {
+            AddMany();
             panel.Show(CommandsPage.Root());
-            TestPanel.ClickRowContaining(panel, "flowtest");
-            TestPanel.ClickRowContaining(panel, "takeint");
-            Assert.AreEqual(1, Inputs().Length, "should be on the params page");
+            TestPanel.ClickRowInSection(panel, "flowtest", "takemany");
+            Assert.AreEqual(3, Inputs().Length, "should be on the params page");
 
             TestPanel.Click(TestPanel.Find<Button>(panel, "BG"));
 
@@ -471,7 +495,7 @@ namespace Hlight.Debug.Hub.Tests
         [Test]
         public void SearchResult_OpensParamsPage_WithLeafTitle_NotFullPath()
         {
-            Track(DebugHub.Add<int>(null, "search.deep.thing", "d", _ => { }));
+            Track(DebugHub.Add<int, int, int>(null, "search.deep.thing", "d", (a, b, c) => { }));
             panel.ShowFromRoot(CommandsPage.Root());
             panel.Query = "deep";
 
@@ -485,14 +509,13 @@ namespace Hlight.Debug.Hub.Tests
         public void DuplicateArityRow_OpensParamsPage_WithoutRowLabelLeakingIntoTitle()
         {
             Track(DebugHub.Add(null, "dup.y", "d", () => { }));
-            Track(DebugHub.Add<int>(null, "dup.y", "d", _ => { }));
+            Track(DebugHub.Add<int, int, int>(null, "dup.y", "d", (a, b, c) => { }));
             panel.ShowFromRoot(CommandsPage.Root());
-            TestPanel.ClickRowContaining(panel, "dup");
 
-            TestPanel.ClickRowContaining(panel, "1 args");
+            TestPanel.ClickRowInSection(panel, "dup", "3 args");
 
             Assert.AreEqual("y", Title,
-                "nhãn '(1 args)' chỉ ở trên row, không được rò vào tiêu đề trang params");
+                "nhãn '(3 args)' chỉ ở trên row, không được rò vào tiêu đề trang params");
         }
 
         /// Trang chọn enum tự back sau khi chọn — nhưng node có Confirms() vừa push trang xác nhận,

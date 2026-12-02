@@ -93,7 +93,10 @@ namespace Hlight.Debug.Hub.Tests
             panel.Show(new DebugPage("p", page =>
                 Render(page, Node.Choice("c", () => "a", _ => { }, () => new[] { "a", "b" }))));
 
-            Assert.IsTrue(TestPanel.Rows(panel)[0].ClassListContains("row--nav"), "Node.Choice khai báo rõ: thắng Register");
+            // Hai lựa chọn: nút chọn trong row (P3b); nhiều hơn bốn thì vẫn là row chọn — cả hai đều không phải widget của Register.
+            var row = TestPanel.Rows(panel)[0];
+            Assert.IsTrue(row.Inline != null && row.Inline.SegmentCount == 2, "Node.Choice khai báo rõ: thắng Register");
+            Assert.IsNull(row.widgetContent);
         }
 
         [Test]
