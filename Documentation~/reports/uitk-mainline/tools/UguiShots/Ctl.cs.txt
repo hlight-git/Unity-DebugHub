@@ -1,0 +1,147 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Threading.Tasks;
+using Hlight.Debug.Hub;
+using TMPro;
+using UnityEngine;
+using UnityEngine.UI;
+
+/// Các thao tác dựng trạng thái cho hub (API công khai của DebugHub + reflection cho member internal).
+public static class Ctl
+{
+    public static DebugHubPanel P => Rx.Panel();
+    private static Type Store => Rx.T("HubStore");
+    private static object PanelRoot => Rx.Call(Rx.T("CommandsPage"), "Root");
+
+    private static void ViewType(string name)
+    {
+        var asm = typeof(UnityEditor.EditorWindow).Assembly;
+        var t = asm.GetType("UnityEditor.PlayModeWindow");
+        var vt = asm.GetType("UnityEditor.PlayModeWindow+PlayModeViewTypes");
+        t.GetMethod("SetViewType").Invoke(null, new[] { Enum.Parse(vt, name) });
+    }
+
+    /// Dọc: Game view cố định WxH. Ngang: Game view trong Editor trả Screen.safeArea cũ của máy ảo (dọc 1080x2204) nên hub nhận
+    /// nhầm là màn dọc; chuyển sang Device Simulator xoay LandscapeLeft (đúng safe area, cỡ thật của máy mô phỏng, không phải 2160x1080).
+    public static async Task<string> Res(int w, int h)
+    {
+        if (w > h)
+        {
+            ViewType("SimulatorView");
+            await Task.Delay(1000);
+            Screen.orientation = ScreenOrientation.LandscapeLeft;
+            for (var i = 0; i < 40 && Screen.width < Screen.height; i++) await Task.Delay(100);
+            await Shot.Wait(0.8f);
+            return $"simulator landscape {Screen.width}x{Screen.height} safe={Screen.safeArea}";
+        }
+        if (Screen.orientation != ScreenOrientation.Portrait || Screen.width > Screen.height)
+        {
+            Screen.orientation = ScreenOrientation.Portrait;
+            await Task.Delay(800);
+        }
+        ViewType("GameView");
+        await Task.Delay(500);
+        if (Screen.width == w && Screen.height == h) return $"{w}x{h}";
+        GameViewRes.Set(w, h);
+        var view = (UnityEditor.EditorWindow)Resources.FindObjectsOfTypeAll(typeof(UnityEditor.EditorWindow).Assembly.GetType("UnityEditor.GameView"))[0];
+        view.ShowTab();
+        view.Focus();
+        for (var i = 0; i < 40 && (Screen.width != w || Screen.height != h); i++) await Task.Delay(100);
+        await Shot.Wait(0.5f);
+        return $"game view {Screen.width}x{Screen.height}";
+    }
+
+    /// Nền chung: mật độ, nấc, phía. Cờ phía chỉ cho hướng đang dùng.
+    public static void Base(DebugHubDensity density, DebugHubSheet sheet, bool flipped = false)
+    {
+        DebugHub.Density = density;
+        DebugHub.Sheet = sheet;
+        DebugHub.SheetFlipped = flipped;
+    }
+
+    
+
+    /// Về gốc tab Lệnh, ô tìm tắt, bảng lệnh đóng, nhóm mở / mục thu theo tham số.
+    public static void Root(string openGroup = "", bool pinsOpen = false, bool recentsOpen = false, bool systemAdvanced = false, bool shotsAdvanced = false)
+    {
+        var panel = P;
+        Rx.Call(panel, "ClosePalette");
+        Rx.Call(Rx.T("OpenGroup"), "Open", openGroup);
+        Rx.Call(Rx.T("CollapsedSections"), "Set", "#pins", !pinsOpen);
+        Rx.Call(Rx.T("CollapsedSections"), "Set", "#recent", !recentsOpen);
+        Rx.Call(Rx.T("CollapsedSections"), "Set", "#system#advanced", systemAdvanced);
+        Rx.Call(Rx.T("CollapsedSections"), "Set", "Shots#advanced", shotsAdvanced);
+        DebugHub.Visible = true;
+        Rx.Call(panel, "ShowFromRoot", PanelRoot);
+        ScrollTop();
+    }
+
+    public static ScrollRect Scroll => (ScrollRect)Rx.Get(P, "scrollRect");
+
+    public static void ScrollTop() => Scroll.verticalNormalizedPosition = 1f;
+
+    /// Cuộn tới `fraction` của phần cuộn được (1 = đầu, 0 = cuối) — gọi sau khi layout xong.
+    public static void ScrollTo(float fraction)
+    {
+        Canvas.ForceUpdateCanvases();
+        Scroll.verticalNormalizedPosition = fraction;
+    }
+
+    /// Cuộn sao cho dòng đầu tiên có chữ chứa `text` nằm gần đỉnh viewport.
+    public static bool ScrollToText(string text)
+    {
+        Canvas.ForceUpdateCanvases();
+        var scroll = Scroll;
+        foreach (var label in scroll.content.GetComponentsInChildren<TMP_Text>(false))
+        {
+            if (!label.text.Contains(text)) continue;
+            var content = scroll.content;
+            var viewport = scroll.viewport ? scroll.viewport : (RectTransform)scroll.transform;
+            var local = content.InverseTransformPoint(label.rectTransform.position);
+            var offset = Mathf.Max(0f, -local.y - 40f);
+            var range = content.rect.height - viewport.rect.height;
+            if (range <= 0f) return true;
+            scroll.verticalNormalizedPosition = Mathf.Clamp01(1f - offset / range);
+            return true;
+        }
+        return false;
+    }
+
+    public static DebugNode NodeAt(string path)
+    {
+        foreach (var e in (System.Collections.IEnumerable)Rx.Get(Rx.T("DebugRegistry"), "All"))
+            if ((string)Rx.Get(e, "Path") == path) return (DebugNode)Rx.Get(e, "Node");
+        throw new Exception("no node " + path);
+    }
+
+    public static void Page(object page) => Rx.Call(P, "Push", page);
+
+    public static object Static(string type, string method, params object[] args) => Rx.Call(Rx.T(type), method, args);
+
+    public static TMP_InputField PaletteInput()
+    {
+        var palette = Rx.Get(P, "PaletteBox");
+        return (TMP_InputField)Rx.Get(palette, "input");
+    }
+
+    public static void OpenPalette(string text = "")
+    {
+        var panel = P;
+        DebugHub.Visible = true;
+        Rx.Call(panel, "OpenPalette");
+        if (text.Length > 0) PaletteInput().text = text;
+    }
+
+    public static object Palette => Rx.Get(P, "PaletteBox");
+
+    public static object Dock()
+    {
+        var hub = UnityEngine.Object.FindFirstObjectByType<DebugHub>(FindObjectsInactive.Include);
+        return Rx.Get(hub, "dock");
+    }
+
+    public static DebugHub Hub => UnityEngine.Object.FindFirstObjectByType<DebugHub>(FindObjectsInactive.Include);
+
+    public static DebugHubEntry Entry => (DebugHubEntry)Rx.Get(Hub, "entry");
+}

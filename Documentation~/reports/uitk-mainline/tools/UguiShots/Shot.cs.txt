@@ -1,0 +1,37 @@
+using System.IO;
+using System.Threading.Tasks;
+using UnityEngine;
+
+/// Chụp Game view đang chạy (có cả Canvas Overlay của game lẫn hub) ra JPG q85.
+public static class Shot
+{
+    public static bool AutoSeed = true;
+    public const string OUT = "Packages/com.hlight.debug-hub/Documentation~/reports/uitk-mainline/before";
+
+    /// Đợi `seconds` giây thật (Play mode chạy nền: runInBackground bật), rồi chụp ở cuối frame.
+    public static async Task<string> Take(string name, float seconds = 1.0f)
+    {
+        Directory.CreateDirectory(OUT);
+        await Wait(seconds);
+        // Log của hub và của game (cảnh báo glyph, lint) mọc thêm mỗi lần dựng trang: gieo lại ngay trước khi chụp để số đếm cố định.
+        if (AutoSeed)
+        {
+            Data.SeedLogs();
+            await Wait(0.25f);
+        }
+        await Awaitable.EndOfFrameAsync();
+        var texture = ScreenCapture.CaptureScreenshotAsTexture();
+        var path = $"{OUT}/{name}.jpg";
+        File.WriteAllBytes(path, texture.EncodeToJPG(85));
+        var info = $"{path} {texture.width}x{texture.height}";
+        Object.Destroy(texture);
+        return info;
+    }
+
+    public static async Task Wait(float seconds)
+    {
+        var until = Time.realtimeSinceStartup + seconds;
+        while (Time.realtimeSinceStartup < until) await Awaitable.NextFrameAsync();
+        await Awaitable.NextFrameAsync();
+    }
+}

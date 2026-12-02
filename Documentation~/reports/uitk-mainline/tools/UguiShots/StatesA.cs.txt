@@ -1,0 +1,83 @@
+using System;
+using System.Collections.Generic;
+using System.Text;
+using System.Threading.Tasks;
+using Hlight.Debug.Hub;
+using UnityEngine;
+
+/// Lô A: trang Lệnh (gốc, nhóm, row inline, ghim, Gần đây, thư mục, tìm). Ngăn kéo Toàn.
+/// Dọc 1080x2160 (cửa sổ "hẹp"); ngang 2160x1080 chỉ chụp gốc và row inline (cửa sổ "rộng").
+public static class StatesA
+{
+    public static string Suffix(DebugHubDensity d) => d == DebugHubDensity.Compact ? "-gon" : "-thoang";
+
+    public static async Task<string> Run(DebugHubDensity d, bool landscape = false)
+    {
+        var log = new StringBuilder();
+        var sx = Suffix(d) + (landscape ? "-ngang" : "");
+        async Task S(string name, float wait = 0.6f) => log.AppendLine(await Shot.Take(name + sx, wait));
+
+        Shot.AutoSeed = true;
+        log.AppendLine(await Ctl.Res(landscape ? 2160 : 1080, landscape ? 1080 : 2160));
+        Data.Clean();
+        Ctl.Base(d, DebugHubSheet.Full);
+
+        // 01 gốc Lệnh
+        Ctl.Root();
+        await S("01a-root-nhom-thu");
+        if (!landscape)
+        {
+            Ctl.Root("Shots");
+            await S("01b-root-mot-nhom-mo");
+            Ctl.Root("Cheat/Level");
+            await S("01c-root-nhom-game-mo");
+            Ctl.Root(openGroup: "#system", systemAdvanced: true);
+            await Shot.Wait(0.3f);
+            Ctl.ScrollTo(0f);
+            await S("01d-root-he-thong-nang-cao");
+            Ctl.Root("Shots", shotsAdvanced: true);
+            await Shot.Wait(0.3f);
+            Ctl.ScrollTo(0f);
+            await S("01e-root-nhom-nang-cao");
+        }
+
+        // 02 row inline: nhóm Shots mở, cuộn từng đoạn
+        Ctl.Root("Shots");
+        await Shot.Wait(0.4f);
+        foreach (var (tag, fraction) in new[] { ("a", 0.95f), ("b", 0.68f), ("c", 0.38f), ("d", 0.0f) })
+        {
+            Ctl.ScrollTo(fraction);
+            await S("02" + tag + "-row-inline-" + (landscape ? "rong" : "hep"));
+        }
+        if (landscape) return log.ToString();
+
+        // 03 Đã ghim + bộ ghim (Của tôi, rồi bộ đặt sẵn)
+        Data.SeedPinsRecents();
+        await Shot.Wait(0.3f);
+        Ctl.Root(pinsOpen: true, recentsOpen: true);
+        await S("03a-da-ghim-cua-toi");
+        Rx.Call(Rx.T("Pins"), "SelectSet", "Demo set");
+        Ctl.Root(pinsOpen: true, recentsOpen: false);
+        await S("03b-da-ghim-bo-dat-san");
+        Rx.Call(Rx.T("Pins"), "SelectSet", (string)null);
+
+        // 04 Gần đây (mở, Đã ghim thu) ở đầu trang
+        Ctl.Root(pinsOpen: false, recentsOpen: true);
+        await S("04-gan-day");
+
+        // 05 trang thư mục: More Tools (nav) và thư mục sâu của game
+        Ctl.Root("Shots");
+        Ctl.Page(Rx.Call(Rx.T("NodeRenderer"), "FolderPage", Ctl.NodeAt("Shots.MoreTools"), (Action<DebugNode, string[]>)((n, a) => { })));
+        await S("05a-trang-thu-muc-more-tools");
+        Ctl.Root();
+        Ctl.Page(Ctl.Static("CommandsPage", "Folder", new[] { "Cheat", "Coin" }, "Coin"));
+        await S("05b-trang-thu-muc-game-coin");
+
+        // 06 kết quả tìm
+        Ctl.Root();
+        Rx.Set(Ctl.P, "Query", "level");
+        await S("06-ket-qua-tim");
+        Rx.Set(Ctl.P, "Query", "");
+        return log.ToString();
+    }
+}

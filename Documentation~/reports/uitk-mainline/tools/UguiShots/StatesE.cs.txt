@@ -1,0 +1,115 @@
+using System;
+using System.Text;
+using System.Threading.Tasks;
+using Hlight.Debug.Hub;
+using TMPro;
+using UnityEngine;
+
+/// Lô E: trên màn game khi panel đóng — dock ghim (mở / thu / mờ), dòng kết quả (bong bóng nửa trên / nửa dưới / ẩn), ô FPS,
+/// ô log nổi, ô password, bong bóng (0 / 99+). Dọc 1080x2160.
+public static class StatesE
+{
+    private static FloatingBubble Bubble => (FloatingBubble)Rx.Get(Ctl.Entry, "Bubble");
+
+    /// Đặt bong bóng dính mép phải ở độ cao y (đơn vị canvas; > 0 nửa trên, < 0 nửa dưới).
+    public static void BubbleAt(float y)
+    {
+        var rt = (RectTransform)Bubble.transform;
+        var at = new Vector2(rt.anchoredPosition.x, y);
+        Rx.Set(Bubble, "target", at);
+        Rx.Set(Bubble, "springVelocity", Vector2.zero);
+        rt.anchoredPosition = at;
+    }
+
+    private static void ShowHub()
+    {
+        Ctl.P.Close();
+        DebugHub.Visible = true;
+    }
+
+    public static async Task<string> Run(DebugHubDensity d)
+    {
+        var log = new StringBuilder();
+        var sx = StatesA.Suffix(d);
+        async Task S(string name, float wait = 0.5f) => log.AppendLine(await Shot.Take(name + sx, wait));
+
+        Shot.AutoSeed = true;
+        log.AppendLine(await Ctl.Res(1080, 2160));
+        Data.Clean();
+        Ctl.Base(d, DebugHubSheet.Half);
+        Data.SeedPinsRecents();
+        Ctl.Root();
+        ShowHub();
+        await Shot.Wait(0.5f);
+        var upper = 500f;
+        var lower = -500f;
+
+        // 15 dock ghim: mở (bong bóng nửa dưới: dock mọc lên), mở (nửa trên: mọc xuống), thu gọn, mờ khi rảnh
+        BubbleAt(lower);
+        await S("15a-dock-mo-bong-bong-nua-duoi");
+        BubbleAt(upper);
+        await S("15b-dock-mo-bong-bong-nua-tren");
+        ((UnityEngine.UI.Button)Rx.Get(Ctl.Dock(), "Header")).onClick.Invoke();
+        await S("15c-dock-thu-gon", 0.8f);
+        ((UnityEngine.UI.Button)Rx.Get(Ctl.Dock(), "Header")).onClick.Invoke();
+        await Shot.Wait(0.5f);
+        BubbleAt(lower);
+        await Shot.Wait(0.8f);
+        // Mờ: không ai chạm 3 s → còn 90% trong 0,25 s. Đợi 4,5 s thật.
+        await S("15d-dock-mo-khi-ranh", 4.5f);
+        log.AppendLine("dock alpha=" + Rx.Get(Ctl.Dock(), "AppliedAlpha"));
+
+        // 16 dòng kết quả: bong bóng nửa dưới (dòng ở phía ngược dock: dock mọc lên, dòng từ đỉnh bong bóng xuống? xem ảnh), nửa trên, ẩn
+        BubbleAt(lower);
+        await Shot.Wait(0.5f);
+        Rx.Set(Rx.T("ResultLine"), "All", true);
+        Ctl.P.ShowResult("Đã đặt Level = 12 (kết quả mẫu)", false);
+        await S("16a-dong-ket-qua-bong-bong-nua-duoi", 0.1f);
+        BubbleAt(upper);
+        await Shot.Wait(2f);
+        Ctl.P.ShowResult("Lỗi: tham số sai - cần số nguyên (kết quả mẫu)", true);
+        await S("16b-dong-ket-qua-loi-bong-bong-nua-tren", 0.1f);
+        Rx.Set(Rx.T("ResultLine"), "All", false);
+        Ctl.P.HideResult();
+        await S("16c-dong-ket-qua-an", 0.3f);
+
+        // 17 ô FPS, 18 ô log nổi (dock tắt để thấy rõ ô)
+        BubbleAt(upper);
+        Rx.Set(Rx.T("FpsOverlay"), "Enabled", true);
+        await S("17-o-fps", 0.8f);
+        Rx.Set(Rx.T("FpsOverlay"), "Enabled", false);
+        Rx.Set(Rx.T("LogOverlay"), "Enabled", true);
+        await S("18a-o-log-noi", 0.8f);
+        Rx.Set(Rx.T("FpsOverlay"), "Enabled", true);
+        await S("18b-o-fps-va-o-log-noi", 0.8f);
+        Rx.Set(Rx.T("FpsOverlay"), "Enabled", false);
+        Rx.Set(Rx.T("LogOverlay"), "Enabled", false);
+
+        // 19 ô password: hub chưa hiện (bong bóng ẩn), ô password mở như lúc làm cử chỉ mở khoá
+        var hub = Ctl.Hub;
+        DebugHub.Visible = false;
+        Rx.Set(hub, "askingPassword", true);
+        var field = (TMP_InputField)Rx.Get(hub, "authenticationInputField");
+        field.gameObject.SetActive(true);
+        await S("19-o-password", 0.6f);
+        field.gameObject.SetActive(false);
+        Rx.Set(hub, "askingPassword", false);
+        DebugHub.Visible = true;
+        BubbleAt(upper);
+
+        // 20 bong bóng: 99+ (ô đếm tràn) và 0 (đã xem hết)
+        Data.Clean();
+        Shot.AutoSeed = false;
+        Data.SeedLogs();
+        Data.ManyErrors(120);
+        await S("20a-bong-bong-99-cong", 0.6f);
+        Ctl.Root();
+        Rx.Call(Ctl.P, "ShowTab", Enum.ToObject(Rx.T("HubTab"), 1));
+        await Shot.Wait(0.4f);
+        Rx.Call(Rx.Get(Ctl.P, "logView"), "Tick");
+        ShowHub();
+        await S("20b-bong-bong-0", 0.6f);
+        Shot.AutoSeed = true;
+        return log.ToString();
+    }
+}

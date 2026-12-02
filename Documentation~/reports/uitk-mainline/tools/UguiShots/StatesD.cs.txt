@@ -1,0 +1,124 @@
+using System;
+using System.Text;
+using System.Threading.Tasks;
+using Hlight.Debug.Hub;
+using UnityEngine;
+
+/// Lô D: tab Log (có lọc / rỗng / "N log mới"), chi tiết log. Dọc, Toàn, Thoáng.
+public static class StatesD
+{
+    private static object Model => Rx.Get(Rx.T("LogModel"), "Shared");
+    private static object Group(string name) => Enum.Parse(Rx.T("LogGroup"), name);
+
+    private static void OpenLogTab() => Rx.Call(Ctl.P, "ShowTab", Enum.ToObject(Rx.T("HubTab"), 1));
+
+    private static void Tick() => Rx.Call(Rx.Get(Ctl.P, "logView"), "Tick");
+
+    private static object Pick(bool firstError)
+    {
+        var model = Model;
+        Rx.Call(model, "Pull");
+        object pick = null;
+        var count = (int)Rx.Get(model, "RowCount");
+        for (var i = 1; i < count; i++)
+        {
+            var item = Rx.Call(model, "RowAt", i);
+            if ((bool)Rx.Get(item, "IsMarker")) continue;
+            var type = (LogType)Rx.Get(Rx.Get(item, "Entry"), "Type");
+            if (firstError && type != LogType.Error) continue;
+            pick = item;
+            if (firstError) break;
+        }
+        return pick;
+    }
+
+    private static void Detail(bool firstError)
+    {
+        OpenLogTab();
+        Tick();
+        Ctl.Page(Rx.Call(Rx.T("LogDetailPage"), "For", Model, Pick(firstError)));
+    }
+
+    public static async Task<string> Run(DebugHubDensity d)
+    {
+        var log = new StringBuilder();
+        var sx = StatesA.Suffix(d);
+        async Task S(string name, float wait = 0.6f) => log.AppendLine(await Shot.Take(name + sx, wait));
+
+        log.AppendLine(await Ctl.Res(1080, 2160));
+        Data.Clean();
+        Data.SeedPinsRecents();
+        Ctl.Base(d, DebugHubSheet.Full);
+        Ctl.Root();
+        Data.SeedLogs();
+        Shot.AutoSeed = false;
+        await Shot.Wait(0.3f);
+
+        // 13 tab Log: đủ log, cuối danh sách
+        OpenLogTab();
+        await Shot.Wait(0.4f);
+        Tick();
+        await S("13a-log-day-du");
+
+        // 13a2: đầu danh sách (dòng ghi chú "Ghi từ …" + vạch lệnh)
+        Rx.Set(Model, "Follow", false);
+        Ctl.ScrollTop();
+        await S("13a2-log-dau-danh-sach");
+        Rx.Set(Model, "Follow", true);
+
+        // 13b: lọc bỏ loại Log (còn cảnh báo + lỗi)
+        Rx.Call(Model, "Toggle", Group("Log"));
+        Tick();
+        await S("13b-log-co-loc-canh-bao-loi");
+        // 13c: lọc + tìm "ads"
+        Rx.Call(Model, "ResetFilters");
+        Rx.Set(Ctl.P, "Query", "ads");
+        await S("13c-log-co-loc-tim-ads");
+        Rx.Set(Ctl.P, "Query", "");
+        Rx.Call(Ctl.P, "CloseSearch");
+
+        // 13d: lọc ẩn hết (chỉ Lỗi + tìm chuỗi không có) -> nút Bỏ lọc
+        Rx.Set(Ctl.P, "Query", "zzzz-khong-co");
+        await S("13d-log-loc-an-het");
+        Rx.Set(Ctl.P, "Query", "");
+        Rx.Call(Ctl.P, "CloseSearch");
+        Rx.Call(Model, "ResetFilters");
+
+        // 13e: "N log mới" (Gộp bật, cuộn lên đầu, có log mới)
+        Rx.Set(Model, "Follow", false);
+        Rx.Set(Model, "Collapse", true);
+        OpenLogTab();
+        Tick();
+        await Shot.Wait(0.3f);
+        Ctl.ScrollTop();
+        await Shot.Wait(0.3f);
+        Data.NewLogs(3);
+        await S("13e-log-n-log-moi-gop");
+        Rx.Set(Model, "Collapse", false);
+
+        // 14 chi tiết log: lỗi giữa danh sách (Trước/Sau sáng), log cuối (Sau mờ), stack dài + ×123
+        Detail(true);
+        await S("14a-chi-tiet-log-loi");
+        Ctl.Root();
+        Detail(false);
+        await S("14b-chi-tiet-log-cuoi");
+        Ctl.Root();
+        Rx.Set(Model, "Collapse", true);
+        Data.LongStackError(123);
+        Detail(false);
+        await S("14c-chi-tiet-log-stack-dai-x123");
+        Ctl.Root();
+        Rx.Set(Model, "Collapse", false);
+
+        // 13f: log rỗng sau Xoá (ẩn mọi log tới lúc này, chưa có log mới)
+        OpenLogTab();
+        Tick();
+        Rx.Call(Model, "Clear");
+        Tick();
+        await S("13f-log-rong-sau-xoa");
+        Rx.Call(Model, "Unclear");
+        Shot.AutoSeed = true;
+        Ctl.Root();
+        return log.ToString();
+    }
+}

@@ -1,0 +1,75 @@
+using System;
+using System.Text;
+using System.Threading.Tasks;
+using Hlight.Debug.Hub;
+using UnityEngine;
+
+/// Lô B: bảng lệnh, menu `…`, Công cụ dev, Thông tin máy, Trợ giúp. Dọc 1080x2160, ngăn kéo Toàn (bảng lệnh: panel đóng).
+public static class StatesB
+{
+    public static async Task<string> Run(DebugHubDensity d)
+    {
+        var log = new StringBuilder();
+        var sx = StatesA.Suffix(d);
+        async Task S(string name, float wait = 0.6f) => log.AppendLine(await Shot.Take(name + sx, wait));
+
+        Shot.AutoSeed = true;
+        log.AppendLine(await Ctl.Res(1080, 2160));
+        Data.Clean();
+        Data.SeedPinsRecents();
+        Ctl.Base(d, DebugHubSheet.Full);
+        Ctl.Root();
+        await Shot.Wait(0.3f);
+
+        // 07 bảng lệnh (panel mở ở Toàn, bảng nổi lên trên): trống / có chữ / có tham số / lên cò
+        Ctl.OpenPalette();
+        await S("07a-bang-lenh-trong");
+        Ctl.PaletteInput().text = "lev";
+        await S("07b-bang-lenh-co-chu");
+        Ctl.PaletteInput().text = "goto 30";
+        await S("07c-bang-lenh-co-tham-so");
+        Ctl.PaletteInput().text = "wipesave";
+        await Shot.Wait(0.3f);
+        Rx.Call(Ctl.Palette, "Submit", false);
+        await S("07d-bang-lenh-len-co");
+        Rx.Call(Ctl.P, "ClosePalette");
+
+        // 07e: bảng lệnh khi panel đóng (mở được ngay trên màn game)
+        Ctl.P.Close();
+        await Shot.Wait(0.3f);
+        Ctl.OpenPalette();
+        await S("07e-bang-lenh-panel-dong");
+        Rx.Call(Ctl.P, "ClosePalette");
+
+        // 08 menu `…` (hai đoạn: đầu và cuối)
+        Ctl.Root();
+        Rx.Call(Ctl.P, "OpenMenu");
+        await S("08a-menu-3-cham");
+        Ctl.ScrollTo(0f);
+        await S("08b-menu-3-cham-cuoi");
+
+        // 09 Công cụ dev
+        Ctl.Root();
+        Ctl.Page(Rx.Call(Rx.T("AdvancedPage"), "Root"));
+        await S("09-cong-cu-dev");
+
+        // 10 Thông tin máy
+        Ctl.Root();
+        Ctl.Page(Rx.Call(Rx.T("AdvancedPage"), "Root"));
+        Ctl.Page(Rx.Call(Rx.T("DeviceInfo"), "Page"));
+        await S("10a-thong-tin-may");
+        Ctl.ScrollTo(0f);
+        await S("10b-thong-tin-may-cuoi");
+
+        // 11 Trợ giúp
+        Ctl.Root();
+        Ctl.Page(Rx.Call(Rx.T("HelpPage"), "Build"));
+        await S("11a-tro-giup");
+        Ctl.ScrollTo(0.5f);
+        await S("11b-tro-giup-giua");
+        Ctl.ScrollTo(0f);
+        await S("11c-tro-giup-cuoi");
+        Ctl.Root();
+        return log.ToString();
+    }
+}

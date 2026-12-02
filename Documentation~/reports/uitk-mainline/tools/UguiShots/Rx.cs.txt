@@ -1,0 +1,72 @@
+using System;
+using System.IO;
+using System.Linq;
+using System.Reflection;
+using Hlight.Debug.Hub;
+using UnityEngine;
+
+/// Reflection nhỏ để gọi member `internal` của assembly Hlight.Debug.Hub từ code driver (assembly riêng).
+public static class Rx
+{
+    private const BindingFlags ANY = BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.Static;
+    public static readonly Assembly Hub = typeof(DebugHubPanel).Assembly;
+
+    public static Type T(string name) => Hub.GetType("Hlight.Debug.Hub." + name) ?? throw new MissingMemberException(name);
+
+    private static bool Fits(Type parameter, object arg) =>
+        arg == null ? !parameter.IsValueType || Nullable.GetUnderlyingType(parameter) != null
+        : parameter.IsInstanceOfType(arg) || (Nullable.GetUnderlyingType(parameter)?.IsInstanceOfType(arg) ?? false);
+
+    /// Gọi method (static khi target là Type). Tham số thiếu lấy mặc định.
+    public static object Call(object target, string method, params object[] args)
+    {
+        var type = target as Type ?? target.GetType();
+        foreach (var m in type.GetMethods(ANY).Where(m => m.Name == method && m.GetParameters().Length >= args.Length))
+        {
+            var ps = m.GetParameters();
+            var full = new object[ps.Length];
+            var ok = true;
+            for (var i = 0; i < ps.Length && ok; i++)
+            {
+                if (i < args.Length) { full[i] = args[i]; ok = Fits(ps[i].ParameterType, args[i]); }
+                else if (ps[i].HasDefaultValue) full[i] = ps[i].DefaultValue;
+                else ok = false;
+            }
+            if (!ok) continue;
+            try { return m.Invoke(m.IsStatic ? null : target, full); }
+            catch (TargetInvocationException e) { throw e.InnerException ?? e; }
+        }
+        throw new MissingMethodException(type.Name, method);
+    }
+
+    public static object Get(object target, string member)
+    {
+        var type = target as Type ?? target.GetType();
+        var inst = target is Type ? null : target;
+        for (var t = type; t != null; t = t.BaseType)
+        {
+            var f = t.GetField(member, ANY | BindingFlags.DeclaredOnly);
+            if (f != null) return f.GetValue(inst);
+            var p = t.GetProperty(member, ANY | BindingFlags.DeclaredOnly);
+            if (p != null) return p.GetValue(inst);
+        }
+        throw new MissingMemberException(type.Name, member);
+    }
+
+    public static void Set(object target, string member, object value)
+    {
+        var type = target as Type ?? target.GetType();
+        var inst = target is Type ? null : target;
+        for (var t = type; t != null; t = t.BaseType)
+        {
+            var f = t.GetField(member, ANY | BindingFlags.DeclaredOnly);
+            if (f != null) { f.SetValue(inst, value); return; }
+            var p = t.GetProperty(member, ANY | BindingFlags.DeclaredOnly);
+            if (p != null) { p.SetValue(inst, value); return; }
+        }
+        throw new MissingMemberException(type.Name, member);
+    }
+
+    public static DebugHubPanel Panel() =>
+        Resources.FindObjectsOfTypeAll<DebugHubPanel>().FirstOrDefault(p => p.gameObject.scene.IsValid());
+}

@@ -1,0 +1,170 @@
+# Member khong private cua DebugHubPanel (partial gop)
+# ugui=ugui-final(26730a2) uitk=harvest/main(28eaa51) ngay 2026-12-02
+# dong: both=28 ugui=122 uitk=15
+# compile loi: ugui=0 uitk=0 (Roslyn 4.8, 609 refs, defines editor + UNITY_EDITOR)
+# tao bang tools/ApiDump.cs.txt qua script-execute (Unity 6000.3.21f1)
+ugui  internal Hlight.Debug.Hub.CommandPalette Hlight.Debug.Hub.DebugHubPanel.PaletteBox { get; }
+ugui  internal Hlight.Debug.Hub.DebugHubDensity Hlight.Debug.Hub.DebugHubPanel.Density { get; set; }
+ugui  internal Hlight.Debug.Hub.DebugHubRow Hlight.Debug.Hub.DebugHubPanel.ArmedRow { get; }
+ugui  internal Hlight.Debug.Hub.DebugHubRow Hlight.Debug.Hub.DebugHubPanel.FocusedRow { get; private set; }
+ugui  internal Hlight.Debug.Hub.DebugHubRow Hlight.Debug.Hub.DebugHubPanel.SectionHeaderRow(string)
+ugui  internal Hlight.Debug.Hub.DebugHubToast Hlight.Debug.Hub.DebugHubPanel.Toast { get; }
+ugui  internal Hlight.Debug.Hub.HubTab? Hlight.Debug.Hub.DebugHubPanel.CurrentTab { get; }
+ugui  internal Hlight.Debug.Hub.SheetEdge Hlight.Debug.Hub.DebugHubPanel.DockedEdge { get; private set; }
+ugui  internal System.Action Hlight.Debug.Hub.DebugHubPanel.Preparing { get; set; }
+ugui  internal System.Action Hlight.Debug.Hub.DebugHubPanel.Revealing { get; set; }
+ugui  internal System.Collections.Generic.List<Hlight.Debug.Hub.DebugHubRow> Hlight.Debug.Hub.DebugHubPanel.FocusableRows()
+ugui  internal System.Collections.Generic.List<string> Hlight.Debug.Hub.DebugHubPanel.SectionIds { get; }
+ugui  internal TMPro.TMP_InputField Hlight.Debug.Hub.DebugHubPanel.EnteredField { get; private set; }
+ugui  internal TMPro.TMP_InputField Hlight.Debug.Hub.DebugHubPanel.SearchField { get; }
+ugui  internal TMPro.TMP_Text Hlight.Debug.Hub.DebugHubPanel.AddText(string)
+ugui  internal TMPro.TMP_Text Hlight.Debug.Hub.DebugHubPanel.SearchKeyHint { get; }
+ugui  internal UnityEngine.Rect Hlight.Debug.Hub.DebugHubPanel.DockArea()
+ugui  internal UnityEngine.RectTransform Hlight.Debug.Hub.DebugHubPanel.Handle { get; }
+ugui  internal UnityEngine.UI.Button Hlight.Debug.Hub.DebugHubPanel.CloneChip(string, UnityEngine.Transform, string, float)
+ugui  internal UnityEngine.UI.Button Hlight.Debug.Hub.DebugHubPanel.CloneIcon(string, UnityEngine.Transform, Hlight.Debug.Hub.DebugHubIcon.Symbol)
+uitk  internal UnityEngine.UIElements.Label Hlight.Debug.Hub.DebugHubPanel.AddText(string)
+ugui  internal UnityEngine.Vector2 Hlight.Debug.Hub.DebugHubPanel.PlannedWindowSize()
+ugui  internal bool Hlight.Debug.Hub.DebugHubPanel.ActivateFocused()
+ugui  internal bool Hlight.Debug.Hub.DebugHubPanel.AddAdvanced(string, int)
+ugui  internal bool Hlight.Debug.Hub.DebugHubPanel.AddSection(string, string, int, bool?, System.Action, bool, string, bool, bool)
+ugui  internal bool Hlight.Debug.Hub.DebugHubPanel.Engaged { get; private set; }
+ugui  internal bool Hlight.Debug.Hub.DebugHubPanel.IsConfirmed { get; }
+ugui  internal bool Hlight.Debug.Hub.DebugHubPanel.IsSectionHeader(Hlight.Debug.Hub.DebugHubRow)
+uitk  internal bool Hlight.Debug.Hub.DebugHubPanel.LiveRefreshPaused { get; }
+ugui  internal bool Hlight.Debug.Hub.DebugHubPanel.MoveFocusedPin(int)
+ugui  internal bool Hlight.Debug.Hub.DebugHubPanel.OpenSection(string)
+ugui  internal bool Hlight.Debug.Hub.DebugHubPanel.OverWindow(UnityEngine.Vector2?)
+ugui  internal bool Hlight.Debug.Hub.DebugHubPanel.PaletteOpen { get; }
+ugui  internal bool Hlight.Debug.Hub.DebugHubPanel.PinFocused()
+ugui  internal bool Hlight.Debug.Hub.DebugHubPanel.RowKeysActive { get; }
+ugui  internal bool Hlight.Debug.Hub.DebugHubPanel.SheetHalf { get; }
+ugui  internal bool Hlight.Debug.Hub.DebugHubPanel.StepFocused(int, bool)
+ugui  internal bool Hlight.Debug.Hub.DebugHubPanel.TabsShown { get; }
+ugui  internal bool Hlight.Debug.Hub.DebugHubPanel.TickLive(float)
+ugui  internal bool Hlight.Debug.Hub.DebugHubPanel.TooltipShown { get; }
+both  internal bool Hlight.Debug.Hub.DebugHubPanel.TopIsFixedHeight { get; }
+both  internal bool Hlight.Debug.Hub.DebugHubPanel.TopIsLog { get; }
+ugui  internal const float Hlight.Debug.Hub.DebugHubPanel.GRID_MIN_WINDOW_WIDTH = 1400
+ugui  internal const float Hlight.Debug.Hub.DebugHubPanel.HANDLE_THICKNESS = 64
+ugui  internal const float Hlight.Debug.Hub.DebugHubPanel.LONG_PRESS_SECONDS = 0.45
+ugui  internal const float Hlight.Debug.Hub.DebugHubPanel.LONG_PRESS_SLOP = 8
+ugui  internal const float Hlight.Debug.Hub.DebugHubPanel.MIN_LABEL_WIDTH = 320
+ugui  internal const float Hlight.Debug.Hub.DebugHubPanel.PIN_COLUMN = 104
+ugui  internal const float Hlight.Debug.Hub.DebugHubPanel.TOOLTIP_DELAY = 0.45
+ugui  internal const int Hlight.Debug.Hub.DebugHubPanel.MAX_SEGMENTS = 4
+ugui  internal const string Hlight.Debug.Hub.DebugHubPanel.ARM_OVERLAY = "Armed"
+ugui  internal const string Hlight.Debug.Hub.DebugHubPanel.DROP_OVERLAY = "Drop"
+ugui  internal const string Hlight.Debug.Hub.DebugHubPanel.FOCUS_RING = "Focus"
+ugui  internal const string Hlight.Debug.Hub.DebugHubPanel.GRIP = "Grip"
+ugui  internal const string Hlight.Debug.Hub.DebugHubPanel.LEAD_ICON = "Lead"
+ugui  internal float Hlight.Debug.Hub.DebugHubPanel.GridMinWindowWidth { get; set; }
+ugui  internal float Hlight.Debug.Hub.DebugHubPanel.UiScale { get; set; }
+ugui  internal float? Hlight.Debug.Hub.DebugHubPanel.DockedTop(UnityEngine.RectTransform)
+ugui  internal int Hlight.Debug.Hub.DebugHubPanel.Builds { get; private set; }
+uitk  internal int Hlight.Debug.Hub.DebugHubPanel.PatchCount { get; private set; }
+both  internal int Hlight.Debug.Hub.DebugHubPanel.StackDepth { get; }
+uitk  internal int Hlight.Debug.Hub.DebugHubPanel.WidgetCount { get; }
+uitk  internal long Hlight.Debug.Hub.DebugHubPanel.LastResultSeq { get; private set; }
+ugui  internal static System.Func<float> Hlight.Debug.Hub.DebugHubPanel.Clock
+ugui  internal static bool Hlight.Debug.Hub.DebugHubPanel.CanSegment(System.Collections.Generic.IReadOnlyList<string>)
+ugui  internal static int Hlight.Debug.Hub.DebugHubPanel.PinDropIndex(float, System.Collections.Generic.IReadOnlyList<float>)
+ugui  internal static string Hlight.Debug.Hub.DebugHubPanel.PaletteKeyHint { get; }
+ugui  internal static string Hlight.Debug.Hub.DebugHubPanel.PinBadge(int)
+both  internal static string Hlight.Debug.Hub.DebugHubPanel.TailOf(string, int)
+ugui  internal static void Hlight.Debug.Hub.DebugHubPanel.RefreshMore(Hlight.Debug.Hub.DebugHubRow)
+both  internal string Hlight.Debug.Hub.DebugHubPanel.Query { get; set; }
+ugui  internal string Hlight.Debug.Hub.DebugHubPanel.TooltipText { get; }
+uitk  internal void Hlight.Debug.Hub.DebugHubPanel.AddAction(string, System.Action, string)
+ugui  internal void Hlight.Debug.Hub.DebugHubPanel.AddAction(string, System.Action, string, bool, bool)
+ugui  internal void Hlight.Debug.Hub.DebugHubPanel.AddArgsAction(string, Hlight.Debug.Hub.ActionNode, System.Action<Hlight.Debug.Hub.DebugNode, string[]>, string)
+both  internal void Hlight.Debug.Hub.DebugHubPanel.AddButton(string, System.Action, string)
+ugui  internal void Hlight.Debug.Hub.DebugHubPanel.AddChipRow(System.Collections.Generic.IReadOnlyList<string>, int, System.Action<int>)
+both  internal void Hlight.Debug.Hub.DebugHubPanel.AddChoice(string, System.Collections.Generic.IReadOnlyList<string>, string, System.Action<string>, string)
+both  internal void Hlight.Debug.Hub.DebugHubPanel.AddCopyRow(string, string, string)
+ugui  internal void Hlight.Debug.Hub.DebugHubPanel.AddDeadPin(string, System.Action)
+both  internal void Hlight.Debug.Hub.DebugHubPanel.AddError(string, string)
+uitk  internal void Hlight.Debug.Hub.DebugHubPanel.AddField(string, System.Type, string, System.Action<string>, System.Action<string>, string, bool)
+ugui  internal void Hlight.Debug.Hub.DebugHubPanel.AddField(string, System.Type, string, System.Action<string>, System.Action<string>, string, bool, bool)
+both  internal void Hlight.Debug.Hub.DebugHubPanel.AddNavigation(string, Hlight.Debug.Hub.DebugPage, string, string)
+both  internal void Hlight.Debug.Hub.DebugHubPanel.AddPaged<T>(System.Collections.Generic.IReadOnlyList<T>, System.Action<T>, int)
+both  internal void Hlight.Debug.Hub.DebugHubPanel.AddPrimary(string, System.Action)
+ugui  internal void Hlight.Debug.Hub.DebugHubPanel.AddRecent(string, System.Action, string, bool)
+ugui  internal void Hlight.Debug.Hub.DebugHubPanel.AddSegments(string, System.Collections.Generic.IReadOnlyList<string>, string, System.Action<string>, System.Func<string>, string)
+ugui  internal void Hlight.Debug.Hub.DebugHubPanel.AddStepper(string, Hlight.Debug.Hub.ValueNode, string, System.Action<string>, string)
+uitk  internal void Hlight.Debug.Hub.DebugHubPanel.AddToggle(string, bool, System.Action<bool>, string)
+ugui  internal void Hlight.Debug.Hub.DebugHubPanel.AddToggle(string, bool, System.Action<bool>, string, bool)
+uitk  internal void Hlight.Debug.Hub.DebugHubPanel.AddWidget(string, string, string, System.Func<Hlight.Debug.Hub.DebugWidget>)
+ugui  internal void Hlight.Debug.Hub.DebugHubPanel.ApplySheet()
+ugui  internal void Hlight.Debug.Hub.DebugHubPanel.ArmOrRun(Hlight.Debug.Hub.DebugHubRow, bool, System.Action, string, string)
+both  internal void Hlight.Debug.Hub.DebugHubPanel.AttachActions(Hlight.Debug.Hub.ValueNode, object, System.Action<Hlight.Debug.Hub.DebugNode, string[]>)
+ugui  internal void Hlight.Debug.Hub.DebugHubPanel.AttachPin(Hlight.Debug.Hub.PinTarget)
+ugui  internal void Hlight.Debug.Hub.DebugHubPanel.AttachPinOrder(int)
+uitk  internal void Hlight.Debug.Hub.DebugHubPanel.AttachSwatch(UnityEngine.Color)
+both  internal void Hlight.Debug.Hub.DebugHubPanel.AttachTrailingAction(Hlight.Debug.Hub.DebugHubIcon.Symbol, UnityEngine.Color, System.Action)
+ugui  internal void Hlight.Debug.Hub.DebugHubPanel.AttachValuePresets(Hlight.Debug.Hub.ValueNode, System.Action<string>)
+ugui  internal void Hlight.Debug.Hub.DebugHubPanel.Back()
+ugui  internal void Hlight.Debug.Hub.DebugHubPanel.BackgroundClicked()
+ugui  internal void Hlight.Debug.Hub.DebugHubPanel.BeginLongPress(Hlight.Debug.Hub.RowPin, UnityEngine.EventSystems.PointerEventData)
+ugui  internal void Hlight.Debug.Hub.DebugHubPanel.BeginPinDrag(int)
+ugui  internal void Hlight.Debug.Hub.DebugHubPanel.BeginSheetDrag()
+uitk  internal void Hlight.Debug.Hub.DebugHubPanel.BenchScroll(float)
+ugui  internal void Hlight.Debug.Hub.DebugHubPanel.CancelField(TMPro.TMP_InputField)
+ugui  internal void Hlight.Debug.Hub.DebugHubPanel.CancelLongPress(Hlight.Debug.Hub.RowPin)
+ugui  internal void Hlight.Debug.Hub.DebugHubPanel.ClosePalette()
+both  internal void Hlight.Debug.Hub.DebugHubPanel.CloseSearch()
+ugui  internal void Hlight.Debug.Hub.DebugHubPanel.CopyPinSet()
+ugui  internal void Hlight.Debug.Hub.DebugHubPanel.DescribeLastRow(string)
+ugui  internal void Hlight.Debug.Hub.DebugHubPanel.Disengage()
+ugui  internal void Hlight.Debug.Hub.DebugHubPanel.DragPin(UnityEngine.Vector2, UnityEngine.Camera)
+ugui  internal void Hlight.Debug.Hub.DebugHubPanel.DragSheet(UnityEngine.Vector2)
+ugui  internal void Hlight.Debug.Hub.DebugHubPanel.EndPinDrag()
+ugui  internal void Hlight.Debug.Hub.DebugHubPanel.EndSheetDrag()
+ugui  internal void Hlight.Debug.Hub.DebugHubPanel.Engage()
+ugui  internal void Hlight.Debug.Hub.DebugHubPanel.EnterField(TMPro.TMP_InputField)
+ugui  internal void Hlight.Debug.Hub.DebugHubPanel.FocusRow(Hlight.Debug.Hub.DebugHubRow)
+ugui  internal void Hlight.Debug.Hub.DebugHubPanel.HideTooltip()
+ugui  internal void Hlight.Debug.Hub.DebugHubPanel.HoverRow(Hlight.Debug.Hub.DebugHubRow, bool)
+ugui  internal void Hlight.Debug.Hub.DebugHubPanel.Indented(System.Action)
+ugui  internal void Hlight.Debug.Hub.DebugHubPanel.LeaveField(TMPro.TMP_InputField, bool)
+ugui  internal void Hlight.Debug.Hub.DebugHubPanel.LowerForNow()
+ugui  internal void Hlight.Debug.Hub.DebugHubPanel.MoveFocus(int)
+ugui  internal void Hlight.Debug.Hub.DebugHubPanel.MovePin(int, int)
+ugui  internal void Hlight.Debug.Hub.DebugHubPanel.OpenMenu()
+ugui  internal void Hlight.Debug.Hub.DebugHubPanel.OpenPage(Hlight.Debug.Hub.DebugPage)
+ugui  internal void Hlight.Debug.Hub.DebugHubPanel.OpenPalette(char)
+ugui  internal void Hlight.Debug.Hub.DebugHubPanel.OpenPinMenu(Hlight.Debug.Hub.PinTarget)
+both  internal void Hlight.Debug.Hub.DebugHubPanel.OpenSearch()
+ugui  internal void Hlight.Debug.Hub.DebugHubPanel.OpenTab(Hlight.Debug.Hub.HubTab)
+ugui  internal void Hlight.Debug.Hub.DebugHubPanel.PastePinSet()
+both  internal void Hlight.Debug.Hub.DebugHubPanel.Pop()
+both  internal void Hlight.Debug.Hub.DebugHubPanel.Push(Hlight.Debug.Hub.DebugPage)
+both  internal void Hlight.Debug.Hub.DebugHubPanel.Refresh()
+both  internal void Hlight.Debug.Hub.DebugHubPanel.RefreshLater()
+ugui  internal void Hlight.Debug.Hub.DebugHubPanel.ReleaseButtonSelection()
+both  internal void Hlight.Debug.Hub.DebugHubPanel.Replace(Hlight.Debug.Hub.DebugPage)
+ugui  internal void Hlight.Debug.Hub.DebugHubPanel.RunConfirmed(System.Action)
+ugui  internal void Hlight.Debug.Hub.DebugHubPanel.SetDetent(Hlight.Debug.Hub.DebugHubSheet)
+ugui  internal void Hlight.Debug.Hub.DebugHubPanel.SetPinned(Hlight.Debug.Hub.PinTarget, string, bool)
+ugui  internal void Hlight.Debug.Hub.DebugHubPanel.SetResultAnchor(System.Func<UnityEngine.RectTransform>)
+both  internal void Hlight.Debug.Hub.DebugHubPanel.Show(Hlight.Debug.Hub.DebugPage)
+both  internal void Hlight.Debug.Hub.DebugHubPanel.ShowBar(string, System.Action, string, System.Action, string, System.Action)
+both  internal void Hlight.Debug.Hub.DebugHubPanel.ShowFromRoot(Hlight.Debug.Hub.DebugPage)
+ugui  internal void Hlight.Debug.Hub.DebugHubPanel.ShowLog(Hlight.Debug.Hub.LogModel)
+uitk  internal void Hlight.Debug.Hub.DebugHubPanel.ShowLog(Hlight.Debug.Hub.LogModel, long)
+ugui  internal void Hlight.Debug.Hub.DebugHubPanel.ShowReport(string, bool)
+ugui  internal void Hlight.Debug.Hub.DebugHubPanel.ShowTab(Hlight.Debug.Hub.HubTab)
+ugui  internal void Hlight.Debug.Hub.DebugHubPanel.SyncScrollbar()
+ugui  internal void Hlight.Debug.Hub.DebugHubPanel.TickTimers()
+ugui  internal void Hlight.Debug.Hub.DebugHubPanel.ToggleDetent()
+ugui  internal void Hlight.Debug.Hub.DebugHubPanel.TogglePin(Hlight.Debug.Hub.PinTarget)
+uitk  internal void Hlight.Debug.Hub.DebugHubPanel.WireToast()
+ugui  internal void Hlight.Debug.Hub.DebugHubPanel.WithoutGrid(System.Action)
+ugui  internal void Hlight.Debug.Hub.DebugHubPanel.WithoutRowActions(System.Action)
+both  public bool Hlight.Debug.Hub.DebugHubPanel.IsOpen { get; }
+uitk  public event System.Action Hlight.Debug.Hub.DebugHubPanel.ResultClicked
+both  public string Hlight.Debug.Hub.DebugHubPanel.LastResult { get; private set; }
+both  public void Hlight.Debug.Hub.DebugHubPanel.Close()
+both  public void Hlight.Debug.Hub.DebugHubPanel.HideResult()
+ugui  public void Hlight.Debug.Hub.DebugHubPanel.ShowResult(string, bool)
+uitk  public void Hlight.Debug.Hub.DebugHubPanel.ShowResult(string, bool, long)

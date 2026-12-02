@@ -1,0 +1,273 @@
+# API cong khai (public/protected) assembly Hlight.Debug.Hub
+# ugui=ugui-final(26730a2) uitk=harvest/main(28eaa51) ngay 2026-12-02
+# dong: both=148 ugui=53 uitk=67
+# compile loi: ugui=0 uitk=0 (Roslyn 4.8, 609 refs, defines editor + UNITY_EDITOR)
+# tao bang tools/ApiDump.cs.txt qua script-execute (Unity 6000.3.21f1)
+ugui  Hlight.Debug.Hub.DebugHubDensity.Comfy = 1
+ugui  Hlight.Debug.Hub.DebugHubDensity.Compact = 0
+uitk  Hlight.Debug.Hub.DebugHubIcon.Symbol.Check = 14
+ugui  Hlight.Debug.Hub.DebugHubIcon.Symbol.ChevronDown = 21
+ugui  Hlight.Debug.Hub.DebugHubIcon.Symbol.ChevronUp = 20
+both  Hlight.Debug.Hub.DebugHubIcon.Symbol.Close = 2
+both  Hlight.Debug.Hub.DebugHubIcon.Symbol.Collapse = 12
+both  Hlight.Debug.Hub.DebugHubIcon.Symbol.Disc = 4
+both  Hlight.Debug.Hub.DebugHubIcon.Symbol.Down = 13
+both  Hlight.Debug.Hub.DebugHubIcon.Symbol.Error = 11
+ugui  Hlight.Debug.Hub.DebugHubIcon.Symbol.Grip = 19
+both  Hlight.Debug.Hub.DebugHubIcon.Symbol.Info = 9
+ugui  Hlight.Debug.Hub.DebugHubIcon.Symbol.Keep = 22
+both  Hlight.Debug.Hub.DebugHubIcon.Symbol.Log = 7
+ugui  Hlight.Debug.Hub.DebugHubIcon.Symbol.Minus = 15
+both  Hlight.Debug.Hub.DebugHubIcon.Symbol.More = 8
+ugui  Hlight.Debug.Hub.DebugHubIcon.Symbol.Pin = 17
+ugui  Hlight.Debug.Hub.DebugHubIcon.Symbol.PinFilled = 18
+ugui  Hlight.Debug.Hub.DebugHubIcon.Symbol.Play = 16
+ugui  Hlight.Debug.Hub.DebugHubIcon.Symbol.Plus = 14
+both  Hlight.Debug.Hub.DebugHubIcon.Symbol.Replay = 5
+both  Hlight.Debug.Hub.DebugHubIcon.Symbol.Search = 0
+both  Hlight.Debug.Hub.DebugHubIcon.Symbol.Star = 3
+both  Hlight.Debug.Hub.DebugHubIcon.Symbol.StarFilled = 6
+both  Hlight.Debug.Hub.DebugHubIcon.Symbol.Tools = 1
+both  Hlight.Debug.Hub.DebugHubIcon.Symbol.Warning = 10
+ugui  Hlight.Debug.Hub.DebugHubSheet.Full = 1
+ugui  Hlight.Debug.Hub.DebugHubSheet.Half = 0
+both  Hlight.Debug.Hub.DismissMode.ClosePanel = 1
+both  Hlight.Debug.Hub.DismissMode.HideHub = 2
+both  Hlight.Debug.Hub.DismissMode.Stay = 0
+both  Hlight.Debug.Hub.FloatingBubble.Edge.Left = 0
+both  Hlight.Debug.Hub.FloatingBubble.Edge.Right = 1
+uitk  Hlight.Debug.Hub.StatusLevel.Bad = 3
+uitk  Hlight.Debug.Hub.StatusLevel.Good = 1
+uitk  Hlight.Debug.Hub.StatusLevel.Off = 0
+uitk  Hlight.Debug.Hub.StatusLevel.Warn = 2
+both  Hlight.Debug.Hub.TextStyle.Bad = 4
+both  Hlight.Debug.Hub.TextStyle.Good = 2
+both  Hlight.Debug.Hub.TextStyle.Normal = 0
+both  Hlight.Debug.Hub.TextStyle.Note = 1
+both  Hlight.Debug.Hub.TextStyle.Table = 5
+both  Hlight.Debug.Hub.TextStyle.Warn = 3
+uitk  Hlight.Debug.Hub.WidgetLayout.Block = 1
+uitk  Hlight.Debug.Hub.WidgetLayout.Inline = 0
+both  class Hlight.Debug.Hub.ActionNode
+both  class Hlight.Debug.Hub.AutoUnlock
+uitk  class Hlight.Debug.Hub.BarsWidget
+both  class Hlight.Debug.Hub.BugReport
+both  class Hlight.Debug.Hub.BugReporter
+both  class Hlight.Debug.Hub.BuiltinCommands
+both  class Hlight.Debug.Hub.CornerPatternDebuggerAuthenticationTrigger
+both  class Hlight.Debug.Hub.DebugHub
+ugui  class Hlight.Debug.Hub.DebugHubBar
+both  class Hlight.Debug.Hub.DebugHubEntry
+both  class Hlight.Debug.Hub.DebugHubIcon
+both  class Hlight.Debug.Hub.DebugHubPanel
+both  class Hlight.Debug.Hub.DebugHubRow
+both  class Hlight.Debug.Hub.DebugHubToast
+both  class Hlight.Debug.Hub.DebugMessage
+both  class Hlight.Debug.Hub.DebugNode
+both  class Hlight.Debug.Hub.DebugNodeExtensions
+both  class Hlight.Debug.Hub.DebugParameter
+uitk  class Hlight.Debug.Hub.DebugWidget
+both  class Hlight.Debug.Hub.DebuggerAuthenticationTrigger
+ugui  class Hlight.Debug.Hub.EmbeddedEventSystem
+both  class Hlight.Debug.Hub.FloatingBubble
+both  class Hlight.Debug.Hub.FolderNode
+uitk  class Hlight.Debug.Hub.HubDocument
+both  class Hlight.Debug.Hub.KeyPressDebuggerAuthenticationTrigger
+ugui  class Hlight.Debug.Hub.LogRowView
+ugui  class Hlight.Debug.Hub.LogView
+both  class Hlight.Debug.Hub.MessageSender
+both  class Hlight.Debug.Hub.Node
+both  class Hlight.Debug.Hub.Palette
+uitk  class Hlight.Debug.Hub.ProgressWidget
+uitk  class Hlight.Debug.Hub.RepeatButton
+both  class Hlight.Debug.Hub.ScribbleDebuggerAuthenticationTrigger
+both  class Hlight.Debug.Hub.ShakeDebuggerAuthenticationTrigger
+uitk  class Hlight.Debug.Hub.SliderWidget
+uitk  class Hlight.Debug.Hub.StatusWidget
+both  class Hlight.Debug.Hub.TextNode
+both  class Hlight.Debug.Hub.ValueNode
+uitk  class Hlight.Debug.Hub.WidgetNode
+ugui  enum Hlight.Debug.Hub.DebugHubDensity
+both  enum Hlight.Debug.Hub.DebugHubIcon.Symbol
+ugui  enum Hlight.Debug.Hub.DebugHubSheet
+both  enum Hlight.Debug.Hub.DismissMode
+both  enum Hlight.Debug.Hub.FloatingBubble.Edge
+uitk  enum Hlight.Debug.Hub.StatusLevel
+both  enum Hlight.Debug.Hub.TextStyle
+uitk  enum Hlight.Debug.Hub.WidgetLayout
+ugui  protected override void Hlight.Debug.Hub.DebugHubIcon.OnPopulateMesh(UnityEngine.UI.VertexHelper)
+uitk  public Hlight.Debug.Hub.BarsWidget.BarsWidget(System.Func<System.Collections.Generic.IReadOnlyList<(string label, float value)>>)
+both  public Hlight.Debug.Hub.BugReport.BugReport(string)
+ugui  public Hlight.Debug.Hub.BugReport.BugReport(string, string, System.Threading.Tasks.Task<byte[]>)
+uitk  public Hlight.Debug.Hub.DebugHubIcon.DebugHubIcon(Hlight.Debug.Hub.DebugHubIcon.Symbol)
+both  public Hlight.Debug.Hub.DebugHubIcon.Symbol Hlight.Debug.Hub.DebugHubIcon.symbol { get; set; }
+ugui  public Hlight.Debug.Hub.DebugHubRow Hlight.Debug.Hub.DebugHubRow.Template
+both  public Hlight.Debug.Hub.DebugMessage.DebugMessage(string)
+both  public Hlight.Debug.Hub.DebugParameter.DebugParameter(string, System.Type)
+both  public Hlight.Debug.Hub.DebugParameter[] Hlight.Debug.Hub.ActionNode.Parameters
+both  public Hlight.Debug.Hub.DismissMode Hlight.Debug.Hub.DebugNode.Dismiss
+both  public Hlight.Debug.Hub.FloatingBubble.Edge Hlight.Debug.Hub.FloatingBubble.DockedEdge { get; }
+uitk  public Hlight.Debug.Hub.ProgressWidget.ProgressWidget(System.Func<(float value, float max)>)
+uitk  public Hlight.Debug.Hub.SliderWidget.SliderWidget(System.Func<float>, System.Action<float>, float, float)
+uitk  public Hlight.Debug.Hub.Status.Status(Hlight.Debug.Hub.StatusLevel, string)
+uitk  public Hlight.Debug.Hub.StatusLevel Hlight.Debug.Hub.Status.Level { get; }
+uitk  public Hlight.Debug.Hub.StatusWidget.StatusWidget(System.Func<Hlight.Debug.Hub.Status>)
+both  public Hlight.Debug.Hub.TextStyle Hlight.Debug.Hub.TextNode.Style
+both  public System.Action<object> Hlight.Debug.Hub.ValueNode.Set
+both  public System.Action<object[]> Hlight.Debug.Hub.ActionNode.Invoke
+both  public System.Collections.IEnumerator Hlight.Debug.Hub.AutoUnlock.Check(System.Action)
+uitk  public System.Func<Hlight.Debug.Hub.DebugWidget> Hlight.Debug.Hub.WidgetNode.Widget
+both  public System.Func<System.Collections.Generic.IEnumerable<Hlight.Debug.Hub.DebugNode>> Hlight.Debug.Hub.FolderNode.Children
+both  public System.Func<System.Collections.Generic.IReadOnlyList<string>> Hlight.Debug.Hub.ValueNode.Options
+both  public System.Func<object> Hlight.Debug.Hub.ValueNode.Get
+ugui  public System.Threading.Tasks.Task<byte[]> Hlight.Debug.Hub.BugReport.Screenshot { get; }
+both  public System.Type Hlight.Debug.Hub.ValueNode.Declared
+ugui  public TMPro.TMP_InputField Hlight.Debug.Hub.DebugHubRow.input
+ugui  public TMPro.TMP_Text Hlight.Debug.Hub.DebugHubRow.detail
+ugui  public TMPro.TMP_Text Hlight.Debug.Hub.DebugHubRow.label
+uitk  public UnityEngine.Color Hlight.Debug.Hub.DebugHubIcon.color { get; set; }
+ugui  public UnityEngine.RectTransform Hlight.Debug.Hub.DebugHubRow.knob
+ugui  public UnityEngine.UI.Button Hlight.Debug.Hub.DebugHubRow.button
+ugui  public UnityEngine.UI.Button Hlight.Debug.Hub.DebugHubRow.more
+ugui  public UnityEngine.UI.Toggle Hlight.Debug.Hub.DebugHubRow.toggle
+uitk  public UnityEngine.UIElements.Button Hlight.Debug.Hub.DebugHubRow.button
+uitk  public UnityEngine.UIElements.Button Hlight.Debug.Hub.DebugHubRow.more
+uitk  public UnityEngine.UIElements.Label Hlight.Debug.Hub.DebugHubRow.detail
+uitk  public UnityEngine.UIElements.Label Hlight.Debug.Hub.DebugHubRow.label
+uitk  public UnityEngine.UIElements.TextField Hlight.Debug.Hub.DebugHubRow.input
+uitk  public UnityEngine.UIElements.Toggle Hlight.Debug.Hub.DebugHubRow.toggle
+uitk  public UnityEngine.UIElements.VisualElement Hlight.Debug.Hub.DebugHubRow.knob
+both  public abstract System.Collections.Generic.IEnumerable<Hlight.Debug.Hub.DebugNode> Hlight.Debug.Hub.BugReporter.Fields()
+both  public abstract System.Collections.Generic.IEnumerable<Hlight.Debug.Hub.DebugNode> Hlight.Debug.Hub.MessageSender.Fields()
+both  public abstract System.Threading.Tasks.Task<string> Hlight.Debug.Hub.BugReporter.Send(Hlight.Debug.Hub.BugReport)
+both  public abstract System.Threading.Tasks.Task<string> Hlight.Debug.Hub.MessageSender.Send(Hlight.Debug.Hub.DebugMessage)
+uitk  public abstract UnityEngine.UIElements.VisualElement Hlight.Debug.Hub.DebugWidget.Create()
+both  public abstract bool Hlight.Debug.Hub.DebuggerAuthenticationTrigger.IsPerformedTriggerAction()
+both  public bool Hlight.Debug.Hub.ActionNode.Awaitable
+both  public bool Hlight.Debug.Hub.DebugHubEntry.Activating { get; set; }
+both  public bool Hlight.Debug.Hub.DebugHubPanel.IsOpen { get; }
+both  public bool Hlight.Debug.Hub.DebugNode.Confirm
+both  public bool Hlight.Debug.Hub.DebugNode.ShowsResult { get; }
+both  public bool Hlight.Debug.Hub.FloatingBubble.IsDragging { get; }
+both  public bool Hlight.Debug.Hub.FloatingBubble.Settled { get; private set; }
+ugui  public bool Hlight.Debug.Hub.FloatingBubble.SuppressClick { get; }
+both  public bool Hlight.Debug.Hub.FolderNode.Inline
+both  public bool Hlight.Debug.Hub.FolderNode.Live
+uitk  public bool Hlight.Debug.Hub.RepeatButton.Enabled { get; set; }
+both  public const string Hlight.Debug.Hub.Palette.BAD = "#E5484D"
+both  public const string Hlight.Debug.Hub.Palette.DIM = "#A7B6CA"
+both  public const string Hlight.Debug.Hub.Palette.GOOD = "#5FD068"
+both  public const string Hlight.Debug.Hub.Palette.WARN = "#E8B04B"
+ugui  public double? Hlight.Debug.Hub.ValueNode.RangeMax
+ugui  public double? Hlight.Debug.Hub.ValueNode.RangeMin
+ugui  public double? Hlight.Debug.Hub.ValueNode.StepBy
+both  public event System.Action Hlight.Debug.Hub.DebugHubEntry.Clicked
+uitk  public event System.Action Hlight.Debug.Hub.DebugHubPanel.ResultClicked
+both  public event System.Action Hlight.Debug.Hub.FloatingBubble.Dismissed
+uitk  public event System.Action Hlight.Debug.Hub.FloatingBubble.Tapped
+both  public event System.Action<bool> Hlight.Debug.Hub.FloatingBubble.DragStateChanged
+uitk  public override Hlight.Debug.Hub.WidgetLayout Hlight.Debug.Hub.BarsWidget.Layout { get; }
+uitk  public override Hlight.Debug.Hub.WidgetLayout Hlight.Debug.Hub.ProgressWidget.Layout { get; }
+uitk  public override Hlight.Debug.Hub.WidgetLayout Hlight.Debug.Hub.SliderWidget.Layout { get; }
+uitk  public override UnityEngine.UIElements.VisualElement Hlight.Debug.Hub.BarsWidget.Create()
+uitk  public override UnityEngine.UIElements.VisualElement Hlight.Debug.Hub.ProgressWidget.Create()
+uitk  public override UnityEngine.UIElements.VisualElement Hlight.Debug.Hub.SliderWidget.Create()
+uitk  public override UnityEngine.UIElements.VisualElement Hlight.Debug.Hub.StatusWidget.Create()
+both  public override bool Hlight.Debug.Hub.CornerPatternDebuggerAuthenticationTrigger.IsPerformedTriggerAction()
+both  public override bool Hlight.Debug.Hub.KeyPressDebuggerAuthenticationTrigger.IsPerformedTriggerAction()
+both  public override bool Hlight.Debug.Hub.ScribbleDebuggerAuthenticationTrigger.IsPerformedTriggerAction()
+both  public override bool Hlight.Debug.Hub.ShakeDebuggerAuthenticationTrigger.IsPerformedTriggerAction()
+both  public override bool Hlight.Debug.Hub.ShakeDebuggerAuthenticationTrigger.RequiresAlreadyAuthenticated { get; }
+both  public override string Hlight.Debug.Hub.CornerPatternDebuggerAuthenticationTrigger.Hint { get; }
+both  public override string Hlight.Debug.Hub.KeyPressDebuggerAuthenticationTrigger.Hint { get; }
+both  public override string Hlight.Debug.Hub.ScribbleDebuggerAuthenticationTrigger.Hint { get; }
+both  public override string Hlight.Debug.Hub.ShakeDebuggerAuthenticationTrigger.Hint { get; }
+uitk  public override void Hlight.Debug.Hub.BarsWidget.Update()
+uitk  public override void Hlight.Debug.Hub.ProgressWidget.Update()
+uitk  public override void Hlight.Debug.Hub.SliderWidget.Update()
+uitk  public override void Hlight.Debug.Hub.StatusWidget.Update()
+both  public readonly System.Type Hlight.Debug.Hub.DebugParameter.Type
+both  public readonly string Hlight.Debug.Hub.DebugParameter.Name
+both  public static Hlight.Debug.Hub.ActionNode Hlight.Debug.Hub.DebugHub.Add(UnityEngine.Object, string, string, System.Action)
+both  public static Hlight.Debug.Hub.ActionNode Hlight.Debug.Hub.DebugHub.Add<T1, T2, T3, T4>(UnityEngine.Object, string, string, System.Action<T1, T2, T3, T4>, string, string, string, string)
+both  public static Hlight.Debug.Hub.ActionNode Hlight.Debug.Hub.DebugHub.Add<T1, T2, T3>(UnityEngine.Object, string, string, System.Action<T1, T2, T3>, string, string, string)
+both  public static Hlight.Debug.Hub.ActionNode Hlight.Debug.Hub.DebugHub.Add<T1, T2>(UnityEngine.Object, string, string, System.Action<T1, T2>, string, string)
+both  public static Hlight.Debug.Hub.ActionNode Hlight.Debug.Hub.DebugHub.Add<T1>(UnityEngine.Object, string, string, System.Action<T1>, string)
+both  public static Hlight.Debug.Hub.ActionNode Hlight.Debug.Hub.Node.Action(string, System.Action, string)
+ugui  public static Hlight.Debug.Hub.DebugHubDensity Hlight.Debug.Hub.DebugHub.Density { get; set; }
+ugui  public static Hlight.Debug.Hub.DebugHubSheet Hlight.Debug.Hub.DebugHub.Sheet { get; set; }
+both  public static Hlight.Debug.Hub.FolderNode Hlight.Debug.Hub.DebugHub.AddFolder(UnityEngine.Object, string, string, System.Func<System.Collections.Generic.IEnumerable<Hlight.Debug.Hub.DebugNode>>, bool)
+both  public static Hlight.Debug.Hub.FolderNode Hlight.Debug.Hub.Node.Folder(string, System.Func<System.Collections.Generic.IEnumerable<Hlight.Debug.Hub.DebugNode>>, string, bool)
+both  public static Hlight.Debug.Hub.FolderNode Hlight.Debug.Hub.Node.Section(string, System.Collections.Generic.IEnumerable<Hlight.Debug.Hub.DebugNode>)
+uitk  public static Hlight.Debug.Hub.Status Hlight.Debug.Hub.Status.Bad(string)
+uitk  public static Hlight.Debug.Hub.Status Hlight.Debug.Hub.Status.Good(string)
+uitk  public static Hlight.Debug.Hub.Status Hlight.Debug.Hub.Status.Off(string)
+uitk  public static Hlight.Debug.Hub.Status Hlight.Debug.Hub.Status.Warn(string)
+both  public static Hlight.Debug.Hub.TextNode Hlight.Debug.Hub.Node.Table(System.Collections.Generic.IReadOnlyList<string>, System.Collections.Generic.IReadOnlyList<string[]>)
+both  public static Hlight.Debug.Hub.TextNode Hlight.Debug.Hub.Node.Text(string, Hlight.Debug.Hub.TextStyle)
+both  public static Hlight.Debug.Hub.ValueNode Hlight.Debug.Hub.DebugHub.AddValue<T>(UnityEngine.Object, string, string, System.Func<T>, System.Action<T>, string)
+ugui  public static Hlight.Debug.Hub.ValueNode Hlight.Debug.Hub.DebugNodeExtensions.Range(Hlight.Debug.Hub.ValueNode, double, double)
+ugui  public static Hlight.Debug.Hub.ValueNode Hlight.Debug.Hub.DebugNodeExtensions.Step(Hlight.Debug.Hub.ValueNode, double)
+both  public static Hlight.Debug.Hub.ValueNode Hlight.Debug.Hub.Node.Choice(string, System.Func<string>, System.Action<string>, System.Func<System.Collections.Generic.IReadOnlyList<string>>, string)
+both  public static Hlight.Debug.Hub.ValueNode Hlight.Debug.Hub.Node.Value<T>(string, System.Func<T>, System.Action<T>, string)
+uitk  public static Hlight.Debug.Hub.WidgetNode Hlight.Debug.Hub.DebugHub.AddWidget(UnityEngine.Object, string, string, System.Func<Hlight.Debug.Hub.DebugWidget>)
+uitk  public static Hlight.Debug.Hub.WidgetNode Hlight.Debug.Hub.Node.Bars(string, System.Func<System.Collections.Generic.IReadOnlyList<(string label, float value)>>, string)
+uitk  public static Hlight.Debug.Hub.WidgetNode Hlight.Debug.Hub.Node.Custom(string, System.Func<UnityEngine.UIElements.VisualElement>, System.Action<UnityEngine.UIElements.VisualElement>, bool, string)
+uitk  public static Hlight.Debug.Hub.WidgetNode Hlight.Debug.Hub.Node.Progress(string, System.Func<(float value, float max)>, string)
+uitk  public static Hlight.Debug.Hub.WidgetNode Hlight.Debug.Hub.Node.Slider(string, System.Func<float>, System.Action<float>, float, float, string)
+uitk  public static Hlight.Debug.Hub.WidgetNode Hlight.Debug.Hub.Node.Status(string, System.Func<Hlight.Debug.Hub.Status>, string)
+uitk  public static Hlight.Debug.Hub.WidgetNode Hlight.Debug.Hub.Node.Widget(string, System.Func<Hlight.Debug.Hub.DebugWidget>, string)
+both  public static System.Collections.Generic.List<string> Hlight.Debug.Hub.DebugHub.Notes { get; }
+ugui  public static T Hlight.Debug.Hub.DebugNodeExtensions.Advanced<T>(T)
+both  public static T Hlight.Debug.Hub.DebugNodeExtensions.Confirms<T>(T)
+both  public static T Hlight.Debug.Hub.DebugNodeExtensions.Defaults<T>(T, params string[])
+both  public static T Hlight.Debug.Hub.DebugNodeExtensions.HidesHub<T>(T)
+ugui  public static T Hlight.Debug.Hub.DebugNodeExtensions.OffPage<T>(T)
+ugui  public static T Hlight.Debug.Hub.DebugNodeExtensions.Preset<T>(T, double, string)
+ugui  public static T Hlight.Debug.Hub.DebugNodeExtensions.Presets<T>(T, params double[])
+both  public static T Hlight.Debug.Hub.DebugNodeExtensions.Priority<T>(T, int)
+both  public static T Hlight.Debug.Hub.DebugNodeExtensions.Reports<T>(T)
+ugui  public static T Hlight.Debug.Hub.DebugNodeExtensions.Shows<T>(T, System.Func<string>)
+both  public static T Hlight.Debug.Hub.DebugNodeExtensions.Silent<T>(T)
+both  public static T Hlight.Debug.Hub.DebugNodeExtensions.Stays<T>(T)
+both  public static bool Hlight.Debug.Hub.DebugHub.Execute(string)
+both  public static bool Hlight.Debug.Hub.DebugHub.Execute(string, out string)
+ugui  public static bool Hlight.Debug.Hub.DebugHub.SheetFlipped { get; set; }
+both  public static bool Hlight.Debug.Hub.DebugHub.Visible { get; set; }
+ugui  public static event System.Action<Hlight.Debug.Hub.DebugHubDensity> Hlight.Debug.Hub.DebugHub.DensityChanged
+both  public static string Hlight.Debug.Hub.Palette.Wrap(string, Hlight.Debug.Hub.TextStyle)
+ugui  public static void Hlight.Debug.Hub.DebugHub.GroupSummary(UnityEngine.Object, string, System.Func<string>)
+ugui  public static void Hlight.Debug.Hub.DebugHub.GroupSummary(string, System.Func<string>)
+ugui  public static void Hlight.Debug.Hub.DebugHub.PinSet(string, params string[])
+uitk  public static void Hlight.Debug.Hub.DebugHub.Register<T>(System.Func<Hlight.Debug.Hub.ValueNode, Hlight.Debug.Hub.DebugWidget>)
+both  public static void Hlight.Debug.Hub.DebugHub.Remove(Hlight.Debug.Hub.DebugNode)
+both  public string Hlight.Debug.Hub.AutoUnlock.Page.mustContain
+both  public string Hlight.Debug.Hub.AutoUnlock.Page.url
+ugui  public string Hlight.Debug.Hub.BugReport.DeviceInfo { get; }
+both  public string Hlight.Debug.Hub.BugReport.Logs { get; }
+both  public string Hlight.Debug.Hub.DebugHubPanel.LastResult { get; private set; }
+both  public string Hlight.Debug.Hub.DebugMessage.Logs { get; }
+both  public string Hlight.Debug.Hub.DebugNode.Description
+both  public string Hlight.Debug.Hub.DebugNode.Key { get; internal set; }
+both  public string Hlight.Debug.Hub.DebugNode.Label
+uitk  public string Hlight.Debug.Hub.Status.Text { get; }
+both  public string Hlight.Debug.Hub.TextNode.Text
+both  public string Hlight.Debug.Hub.ValueNode.Address
+uitk  public virtual Hlight.Debug.Hub.WidgetLayout Hlight.Debug.Hub.DebugWidget.Layout { get; }
+both  public virtual bool Hlight.Debug.Hub.DebuggerAuthenticationTrigger.RequiresAlreadyAuthenticated { get; }
+both  public virtual string Hlight.Debug.Hub.DebuggerAuthenticationTrigger.Hint { get; }
+uitk  public virtual void Hlight.Debug.Hub.DebugWidget.Release()
+uitk  public virtual void Hlight.Debug.Hub.DebugWidget.Update()
+both  public void Hlight.Debug.Hub.DebugHubEntry.SetCounts(long, long, long)
+both  public void Hlight.Debug.Hub.DebugHubPanel.Close()
+both  public void Hlight.Debug.Hub.DebugHubPanel.HideResult()
+ugui  public void Hlight.Debug.Hub.DebugHubPanel.ShowResult(string, bool)
+uitk  public void Hlight.Debug.Hub.DebugHubPanel.ShowResult(string, bool, long)
+both  public void Hlight.Debug.Hub.DebugHubToast.Hide()
+both  public void Hlight.Debug.Hub.DebugHubToast.Show(string, bool)
+ugui  public void Hlight.Debug.Hub.FloatingBubble.OnBeginDrag(UnityEngine.EventSystems.PointerEventData)
+ugui  public void Hlight.Debug.Hub.FloatingBubble.OnDrag(UnityEngine.EventSystems.PointerEventData)
+ugui  public void Hlight.Debug.Hub.FloatingBubble.OnEndDrag(UnityEngine.EventSystems.PointerEventData)
+uitk  public void Hlight.Debug.Hub.RepeatButton.Refresh()
+uitk  readonly struct Hlight.Debug.Hub.Status
+both  struct Hlight.Debug.Hub.AutoUnlock.Page

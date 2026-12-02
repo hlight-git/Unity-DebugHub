@@ -271,6 +271,24 @@ màn game, mở khoá lại khi lên version, logcat / os_log, số bench.
 
 Hotfix uGUI chờ port: _(chưa có)_.
 
+Lỗi thấy trên bản uGUI khi chụp mốc P0 (không sửa trên `feat/hub-ux-4`; bản UITK phải **không** mắc lại, kiểm ở P3h / P3b):
+- Trang Log: dòng ghi chú đầu trang ("Ghi từ…") và vạch lệnh (`level.goto 5`) vẽ thành khoảng trống (TMP
+  `characterCount = 0` dù chuỗi đúng) — ảnh `before/13a2`. Vì vậy ảnh 13d thiếu "đã bỏ N log cũ" / "Bỏ lọc".
+- Font hệ thống "DebugHub Segoe UI" thiếu glyph ▶ (U+25B6): mỗi lần dựng row ô đối số TMP ghi warning, làm số đếm
+  log trên bong bóng / tab Log tăng. Bản UITK: nút ▶ dùng `DebugHubIcon`, không dùng ký tự.
+- Gọn trên màn dọc 1080 px bật lưới 2 cột (canvas tham chiếu rộng 1800) — đối chiếu README mục Mật độ ở P3c.
+- Ô password uGUI là `InputField` scale 0 (gõ mù, chỉ gọi bàn phím ảo); bản UITK có ô hiện ra. Giữ ô hiện của UITK.
+
+## 10. Nhật ký thực hiện
+
+- **P0 (2026-12-02):** ảnh mốc uGUI 128 ảnh (`reports/uitk-mainline/before/`, driver `tools/UguiShots/`), `tests.csv`
+  (uGUI 738 method / 766 case, UITK 524 / 526), `api.txt` + `panel-api.txt` (Roslyn, `tools/ApiDump.cs.txt`).
+  Ảnh ngang chụp 2658×960 qua Device Simulator (Game view báo safe area dọc).
+- **P1 (2026-12-02):** `uitk-mainline` từ `harvest/main`; lấy redesign P1 (8ef8e4a, token USS + `Palette` đọc theme) và
+  P7 (ffd1de7, font hệ điều hành; bỏ ảnh/plan của redesign); merge `origin/main` (3.1.1 rung khi sai password,
+  logcat / nguồn cài trên thread nền) bỏ `HubFont` (TMP) và `FpsOverlay` uGUI (P3f). Cổng: compile sạch cả bus-go,
+  531/531 test, Play mode Boostrap mở ô password → mở khoá → bong bóng → panel.
+
 ## 9. Cách chạy (đề xuất)
 
 Việc dài, cần user duyệt giữa chừng (ảnh, máy thật) → **một phiên riêng** chạy tuần tự P0 → P6, mỗi phase dừng ở cổng

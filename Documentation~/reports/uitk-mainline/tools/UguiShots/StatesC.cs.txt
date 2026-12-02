@@ -1,0 +1,39 @@
+using System;
+using System.Text;
+using System.Threading.Tasks;
+using Hlight.Debug.Hub;
+using UnityEngine;
+
+/// Lô C: ngăn kéo Nửa/Toàn × dọc/ngang × Đổi phía (gốc Lệnh, nhóm Shots mở).
+public static class StatesC
+{
+    public static async Task<string> Run(DebugHubDensity d)
+    {
+        var log = new StringBuilder();
+        Shot.AutoSeed = true;
+        Data.Clean();
+        foreach (var landscape in new[] { false, true })
+        {
+            log.AppendLine(await Ctl.Res(landscape ? 2160 : 1080, landscape ? 1080 : 2160));
+            foreach (var sheet in new[] { DebugHubSheet.Half, DebugHubSheet.Full })
+            {
+                foreach (var flip in new[] { false, true })
+                {
+                    Rx.Call(Rx.T("HubSheet"), "SetFlipped", false, false);
+                    Rx.Call(Rx.T("HubSheet"), "SetFlipped", true, false);
+                    Ctl.Base(d, sheet, flip);
+                    Ctl.Root("Shots");
+                    await Shot.Wait(0.4f);
+                    var name = $"12-ngan-keo-{(sheet == DebugHubSheet.Half ? "nua" : "toan")}{(flip ? "-doi-phia" : "")}{StatesA.Suffix(d)}{(landscape ? "-ngang" : "")}";
+                    log.AppendLine(await Shot.Take(name, 0.6f) + $"  edge={Rx.Get(Ctl.P, "DockedEdge")}");
+                }
+            }
+        }
+        // Trả về dọc, không đổi phía.
+        Ctl.Base(d, DebugHubSheet.Half, false);
+        log.AppendLine(await Ctl.Res(1080, 2160));
+        Rx.Call(Rx.T("HubSheet"), "SetFlipped", true, false);
+        Rx.Call(Rx.T("HubSheet"), "SetFlipped", false, false);
+        return log.ToString();
+    }
+}

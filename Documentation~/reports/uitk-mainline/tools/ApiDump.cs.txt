@@ -1,0 +1,91 @@
+// Chay bang script-execute (snippet), usings: System, System.Linq, System.Text, System.Collections.Generic,
+// Microsoft.CodeAnalysis, Microsoft.CodeAnalysis.CSharp. timeout 240.
+// Truoc do: git archive ugui-final Scripts | tar -x -C %TEMP%/debughub-api/ugui ; tuong tu harvest/main -> uitk
+// Dau ra: %TEMP%/debughub-api/{ugui,uitk}.{api,panel}.txt + report.txt ; sau do gop both/ugui/uitk bang comm.
+// Doi ref/thu muc cho lan chay cuoi dot (so 5.0.0 voi hop nay). Phan kiem cheo reflection chi dung cho ban dang nap.
+var T = System.IO.Path.Combine(System.IO.Path.GetTempPath(), "debughub-api").Replace('\\','/');
+var defs = new HashSet<string>(UnityEditor.PlayerSettings.GetScriptingDefineSymbolsForGroup(UnityEditor.BuildTargetGroup.Standalone).Split(';', StringSplitOptions.RemoveEmptyEntries));
+foreach (var d in new[]{"UNITY_EDITOR","UNITY_EDITOR_WIN","UNITY_EDITOR_64","UNITY_STANDALONE","UNITY_STANDALONE_WIN","UNITY_2022_1_OR_NEWER"}) defs.Add(d);
+var refs = new List<MetadataReference>(); var seen = new HashSet<string>();
+foreach (var a in AppDomain.CurrentDomain.GetAssemblies()) {
+  if (a.IsDynamic || string.IsNullOrEmpty(a.Location) || a.GetName().Name.StartsWith("Hlight.Debug.Hub")) continue;
+  if (!seen.Add(a.Location)) continue;
+  try { refs.Add(MetadataReference.CreateFromFile(a.Location)); } catch {}
+}
+var fmt = new SymbolDisplayFormat(
+  globalNamespaceStyle: SymbolDisplayGlobalNamespaceStyle.Omitted,
+  typeQualificationStyle: SymbolDisplayTypeQualificationStyle.NameAndContainingTypesAndNamespaces,
+  genericsOptions: SymbolDisplayGenericsOptions.IncludeTypeParameters,
+  memberOptions: SymbolDisplayMemberOptions.IncludeAccessibility|SymbolDisplayMemberOptions.IncludeModifiers|SymbolDisplayMemberOptions.IncludeParameters|SymbolDisplayMemberOptions.IncludeType|SymbolDisplayMemberOptions.IncludeContainingType|SymbolDisplayMemberOptions.IncludeExplicitInterface|SymbolDisplayMemberOptions.IncludeConstantValue,
+  delegateStyle: SymbolDisplayDelegateStyle.NameAndSignature,
+  extensionMethodStyle: SymbolDisplayExtensionMethodStyle.StaticMethod,
+  parameterOptions: SymbolDisplayParameterOptions.IncludeType|SymbolDisplayParameterOptions.IncludeParamsRefOut|SymbolDisplayParameterOptions.IncludeDefaultValue,
+  propertyStyle: SymbolDisplayPropertyStyle.ShowReadWriteDescriptor,
+  miscellaneousOptions: SymbolDisplayMiscellaneousOptions.UseSpecialTypes|SymbolDisplayMiscellaneousOptions.EscapeKeywordIdentifiers,
+  kindOptions: SymbolDisplayKindOptions.IncludeTypeKeyword|SymbolDisplayKindOptions.IncludeMemberKeyword);
+var report = new StringBuilder();
+bool Vis(Accessibility a, bool panel) => panel ? a != Accessibility.Private : (a==Accessibility.Public||a==Accessibility.Protected||a==Accessibility.ProtectedOrInternal);
+string TKey(INamedTypeSymbol t){ var n=new List<string>(); ISymbol c=t; while(c is INamedTypeSymbol x){n.Insert(0,x.MetadataName); c=x.ContainingSymbol;} var ns=t.ContainingNamespace.IsGlobalNamespace?"":t.ContainingNamespace.ToDisplayString()+"."; return ns+string.Join(".",n); }
+bool Real(ISymbol m){ if(m.IsImplicitlyDeclared) return false; if(m is IMethodSymbol ms && (ms.MethodKind==MethodKind.PropertyGet||ms.MethodKind==MethodKind.PropertySet||ms.MethodKind==MethodKind.EventAdd||ms.MethodKind==MethodKind.EventRemove||ms.MethodKind==MethodKind.StaticConstructor)) return false; return true; }
+var roslynCounts = new Dictionary<string,int>();
+foreach (var (name, dir) in new[]{("ugui","ugui"),("uitk","uitk")}) {
+  var root = T+"/"+dir+"/Scripts";
+  var files = System.IO.Directory.GetFiles(root,"*.cs",System.IO.SearchOption.AllDirectories).Select(f=>f.Replace('\\','/')).Where(f=>!f.Contains("/Scripts/Editor/")).OrderBy(f=>f,StringComparer.Ordinal).ToList();
+  var po = new CSharpParseOptions(LanguageVersion.Latest, DocumentationMode.None, SourceCodeKind.Regular, defs);
+  var trees = files.Select(f=>CSharpSyntaxTree.ParseText(System.IO.File.ReadAllText(f), po, f)).ToList();
+  var comp = CSharpCompilation.Create("Hlight.Debug.Hub.Dump."+name, trees, refs, new CSharpCompilationOptions(OutputKind.DynamicallyLinkedLibrary, allowUnsafe:true));
+  var errs = comp.GetDiagnostics().Where(d=>d.Severity==DiagnosticSeverity.Error).ToList();
+  report.AppendLine($"{name}: files={files.Count} errors={errs.Count}");
+  var api = new List<string>(); var panel = new List<string>();
+  void Walk(INamespaceOrTypeSymbol s){
+    foreach (var m in s.GetMembers()) {
+      if (m is INamespaceSymbol ns) { Walk(ns); continue; }
+      if (m is INamedTypeSymbol t && !t.IsImplicitlyDeclared) WalkType(t, true);
+    }
+  }
+  void WalkType(INamedTypeSymbol t, bool chainPublic){
+    bool vis = chainPublic && Vis(t.DeclaredAccessibility,false);
+    if (vis) {
+      api.Add(t.ToDisplayString(fmt));
+      int cnt=0;
+      foreach (var m in t.GetMembers()) {
+        if (m is INamedTypeSymbol nt) { WalkType(nt, true); continue; }
+        if (!Real(m) || !Vis(m.DeclaredAccessibility,false)) continue;
+        if (t.TypeKind==TypeKind.Interface && m.DeclaredAccessibility!=Accessibility.Public) continue;
+        api.Add(m.ToDisplayString(fmt)); cnt++;
+      }
+      if (name=="ugui") roslynCounts[TKey(t)] = cnt;
+    }
+    if (t.Name=="DebugHubPanel") foreach (var m in t.GetMembers()) { if (m is INamedTypeSymbol) continue; if (!Real(m)||!Vis(m.DeclaredAccessibility,true)) continue; panel.Add(m.ToDisplayString(fmt)); }
+  }
+  Walk(comp.Assembly.GlobalNamespace);
+  System.IO.File.WriteAllLines(T+"/"+name+".api.txt", api.Distinct().OrderBy(x=>x,StringComparer.Ordinal));
+  System.IO.File.WriteAllLines(T+"/"+name+".panel.txt", panel.Distinct().OrderBy(x=>x,StringComparer.Ordinal));
+  report.AppendLine($"  api lines={api.Distinct().Count()} panel lines={panel.Distinct().Count()}");
+}
+// kiem cheo reflection voi assembly Hlight.Debug.Hub dang nap (chi uGUI)
+var hubAsm = AppDomain.CurrentDomain.GetAssemblies().First(a=>a.GetName().Name=="Hlight.Debug.Hub");
+var bf = System.Reflection.BindingFlags.Public|System.Reflection.BindingFlags.NonPublic|System.Reflection.BindingFlags.Instance|System.Reflection.BindingFlags.Static|System.Reflection.BindingFlags.DeclaredOnly;
+var rc = new Dictionary<string,int>();
+foreach (var t in hubAsm.GetTypes()) {
+  bool chain = true; for (var x=t; x!=null; x=x.DeclaringType) if (!(x.IsPublic||x.IsNestedPublic||x.IsNestedFamily||x.IsNestedFamORAssem)) chain=false;
+  if (!chain) continue;
+  int c=0;
+  Func<System.Reflection.MethodBase,bool> okm = m => m.IsPublic||m.IsFamily||m.IsFamilyOrAssembly;
+  foreach (var m in t.GetMethods(bf)) if (okm(m) && (!m.IsSpecialName || m.Name.StartsWith("op_"))) c++;
+  foreach (var m in t.GetConstructors(bf)) if (okm(m) && !m.IsStatic) c++;   // gom ca ctor mac dinh ngam (Roslyn khong tinh)
+  foreach (var p in t.GetProperties(bf)) { var g=p.GetMethod; var s=p.SetMethod; if ((g!=null&&okm(g))||(s!=null&&okm(s))) c++; }
+  foreach (var f in t.GetFields(bf)) if ((f.IsPublic||f.IsFamily||f.IsFamilyOrAssembly) && !(t.IsEnum && f.IsSpecialName)) c++;
+  foreach (var e in t.GetEvents(bf)) { var a=e.AddMethod; if (a!=null&&okm(a)) c++; }
+  rc[(t.FullName.Replace('+','.'))] = c;
+}
+int match=0; var diffs=new List<string>();
+foreach (var k in roslynCounts.Keys.Union(rc.Keys).OrderBy(x=>x,StringComparer.Ordinal)) {
+  roslynCounts.TryGetValue(k,out var a); rc.TryGetValue(k,out var b);
+  bool inA=roslynCounts.ContainsKey(k), inB=rc.ContainsKey(k);
+  if (inA&&inB&&a==b) match++; else diffs.Add($"{k}: roslyn={(inA?a.ToString():"-")} reflection={(inB?b.ToString():"-")}");
+}
+report.AppendLine($"xcheck types roslyn={roslynCounts.Count} reflection={rc.Count} members roslyn={roslynCounts.Values.Sum()} reflection={rc.Values.Sum()} typesMatch={match} typesDiff={diffs.Count}");
+foreach (var d in diffs.Take(40)) report.AppendLine("  "+d);
+System.IO.File.WriteAllText(T+"/report.txt", report.ToString());
+return report.ToString();
