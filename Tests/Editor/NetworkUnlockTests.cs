@@ -71,9 +71,9 @@ namespace Hlight.Debug.Hub.Tests
             Assert.IsFalse((bool)Get("askingPassword"));
         }
 
-        /// Enter với password sai: ô đóng, báo sai; rời ô lần nữa (ẩn ô bắn FocusOut) không báo thêm.
+        /// Enter với password sai: ô đóng, không hiện gì (chưa mở khoá: chỉ rung, không có chữ cho người lạ đọc); rời ô lần nữa (ẩn ô bắn FocusOut) cũng không.
         [Test]
-        public void WrongPassword_ClosesTheBox_AndReportsOnce()
+        public void WrongPassword_ClosesTheBox_WithoutShowingAnything()
         {
             var input = hub.PasswordField;
             input.Show(true);
@@ -86,7 +86,7 @@ namespace Hlight.Debug.Hub.Tests
             }
             Assert.IsFalse(input.Shown());
             Assert.IsFalse((bool)Get("askingPassword"));
-            Assert.AreEqual("Sai mật khẩu.", panel.LastResult);
+            Assert.IsTrue(string.IsNullOrEmpty(panel.LastResult), "không hiện dòng kết quả khi chưa mở khoá");
         }
     }
 }
