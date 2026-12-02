@@ -127,6 +127,31 @@ namespace Hlight.Debug.Hub.Tests
             StringAssert.Contains("sau", reporter.Last.Logs);
         }
 
+        /// Báo lỗi mang thông tin máy; ảnh chụp là Task luôn có (EditMode không chụp được: xong ngay, null).
+        [Test]
+        public void Report_CarriesDeviceInfo_AndAScreenshotTask()
+        {
+            Sending.Initialize(reporter, null, Show);
+            var nodes = Sending.ReportNodes().ToList();
+            Assert.IsTrue(Tap(nodes[nodes.Count - 1], out _));
+
+            StringAssert.Contains("Version: " + Application.version, reporter.Last.DeviceInfo);
+            Assert.IsNotNull(reporter.Last.Screenshot);
+            Assert.IsTrue(reporter.Last.Screenshot.IsCompleted);
+            Assert.IsNull(reporter.Last.Screenshot.Result);
+        }
+
+        /// Class con cũ tạo BugReport(logs) vẫn chạy: không có thông tin máy, ảnh là Task null đã xong.
+        [Test]
+        public void OldConstructor_HasNoDeviceInfo_AndANullScreenshot()
+        {
+            var report = new BugReport("log");
+            Assert.AreEqual("log", report.Logs);
+            Assert.IsNull(report.DeviceInfo);
+            Assert.IsTrue(report.Screenshot.IsCompleted);
+            Assert.IsNull(report.Screenshot.Result);
+        }
+
         [Test]
         public void MessageFromCommands_HasNoLogs()
         {
@@ -188,7 +213,7 @@ namespace Hlight.Debug.Hub.Tests
         private List<string> LogActions()
         {
             panel.ShowFromRoot(new DebugPage("root", p => p.AddText("root")));
-            LogPage.Build().More(panel);
+            panel.Push(HubMenu.Page(LogPage.Build(), false));
             return TestPanel.LabelsOf(panel);
         }
 
@@ -212,12 +237,11 @@ namespace Hlight.Debug.Hub.Tests
             Assert.IsTrue(LogActions().Any(label => label.StartsWith("Gửi qua message")));
         }
 
-        /// Row Gửi chạy qua RunInspect (node không đăng ký): không thành lệnh của nút repeat.
+        /// Row Gửi chạy qua RunInspect (node không đăng ký): không vào Gần đây.
         [Test]
-        public void Sending_IsNotRecordedForRepeat()
+        public void Sending_IsNotRecordedInRecents()
         {
-            var backup = DebugRegistry.LastCommand;
-            DebugRegistry.ClearLastCommand();
+            var prefs = PrefsSnapshot.CommandPage();
             try
             {
                 Sending.Initialize(reporter, null, Show);
@@ -228,11 +252,11 @@ namespace Hlight.Debug.Hub.Tests
                 }));
                 TestPanel.ClickRowContaining(panel, "Gửi");
 
-                Assert.AreEqual(string.Empty, DebugRegistry.LastCommand);
+                Assert.AreEqual(0, Recents.All.Count);
             }
             finally
             {
-                if (backup.Length > 0) PlayerPrefs.SetString("DebugHub.LastCommand", backup);
+                prefs.Restore();
             }
         }
     }

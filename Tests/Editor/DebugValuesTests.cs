@@ -69,6 +69,29 @@ namespace Hlight.Debug.Hub.Tests
             Assert.AreEqual("7", number);
         }
 
+        /// Bug đã sửa: chữ mở đầu bằng vỏ của SplitArguments (`[ ( { '`) hoặc tận cùng bằng `,` lưu không bọc nháy, nên chạy
+        /// lại từ Gần đây / ghim bị bóc mất vỏ (`[boss]` → `boss`, `wave,` → `wave`).
+        [Test]
+        public void TryToArgument_Text_RoundTripsThroughSplitArguments()
+        {
+            foreach (var raw in new[] { "[boss]", "(a)", "{x}", "'q'", "wave,", "plain" })
+            {
+                Assert.IsTrue(DebugValues.TryToArgument(raw, typeof(string), out var text), raw);
+                var parts = new System.Collections.Generic.List<string>();
+                DebugValues.SplitArguments(text, parts);
+                CollectionAssert.AreEqual(new[] { raw }, parts, raw);
+            }
+            Assert.IsTrue(DebugValues.TryToArgument("plain", typeof(string), out var bare));
+            Assert.AreEqual("plain", bare, "chữ thường không bọc nháy");
+        }
+
+        /// Chuỗi null không viết được thành đối số ("null" đọc lại là chữ "null"): từ chối, không lưu dòng chạy ra giá trị khác.
+        [Test]
+        public void TryToArgument_RefusesNullString()
+        {
+            Assert.IsFalse(DebugValues.TryToArgument(null, typeof(string), out _));
+        }
+
         [Test]
         public void TryToArgument_RefusesUnityReferences()
         {

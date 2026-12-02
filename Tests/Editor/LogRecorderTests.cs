@@ -2,6 +2,7 @@ using System.Collections.Generic;
 using System.Threading;
 using NUnit.Framework;
 using UnityEngine;
+using UnityEngine.TestTools;
 
 namespace Hlight.Debug.Hub.Tests
 {
@@ -29,6 +30,23 @@ namespace Hlight.Debug.Hub.Tests
             Assert.AreEqual(2, got[1].Seq);
             Assert.AreEqual("b", got[1].Message);
             Assert.AreEqual(LogType.Warning, got[1].Type);
+        }
+
+        /// Log trong Unrecorded (lời nhắc của hub cho người viết code) ra Console nhưng không vào ring, không đếm; log ngay sau đó vẫn ghi.
+        [Test]
+        public void Unrecorded_ReachesTheConsole_ButNotTheHubLog()
+        {
+            LogRecorder.Start();
+            LogAssert.Expect(LogType.Warning, "lint nhắc");
+            LogRecorder.Unrecorded(() => UnityEngine.Debug.LogWarning("lint nhắc"));
+            Assert.AreEqual(0, LogRecorder.CopySince(0, got));
+            Assert.AreEqual(0, LogRecorder.CountOf(LogGroup.Warning));
+
+            LogAssert.Expect(LogType.Warning, "của game");
+            UnityEngine.Debug.LogWarning("của game");
+            Assert.AreEqual(1, LogRecorder.CopySince(0, got));
+            Assert.AreEqual("của game", got[0].Message);
+            Assert.AreEqual(1, LogRecorder.CountOf(LogGroup.Warning));
         }
 
         /// E của OS/SDK có ở mọi phiên: đếm vào thì chấm đỏ luôn sáng. Log Unity lấy lại từ logcat thì vẫn đếm.

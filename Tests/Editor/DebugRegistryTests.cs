@@ -8,10 +8,8 @@ namespace Hlight.Debug.Hub.Tests
     /// Storage của hub: đăng ký, key, owner, trùng path, và chạy bằng dòng lệnh.
     public class DebugRegistryTests
     {
-        private const string LAST_KEY = "DebugHub.LastCommand";
-
         private readonly List<DebugNode> registered = new();
-        private string lastBackup;
+        private PrefsSnapshot prefs;
         private static int takenInt;
         private static bool flag;
 
@@ -20,8 +18,7 @@ namespace Hlight.Debug.Hub.Tests
         [SetUp]
         public void SetUp()
         {
-            lastBackup = PlayerPrefs.GetString(LAST_KEY, string.Empty);
-            PlayerPrefs.DeleteKey(LAST_KEY);
+            prefs = PrefsSnapshot.CommandPage();
             registered.Clear();
             takenInt = 0;
             flag = false;
@@ -32,7 +29,28 @@ namespace Hlight.Debug.Hub.Tests
         {
             foreach (var node in registered) DebugHub.Remove(node);
             registered.Clear();
-            PlayerPrefs.SetString(LAST_KEY, lastBackup);
+            prefs.Restore();
+        }
+
+        /// Log và exception của cheat có tag TMP (`<size=0>`, `<color>`): vào dòng kết quả dạng chữ, không thành tag; tag tô lỗi
+        /// của hub vẫn là tag.
+        [Test]
+        public void Run_MakesTheGameTextInert_ButKeepsTheErrorColor()
+        {
+            var log = Track(DebugHub.Add(null, "inert.log", "d", () => UnityEngine.Debug.Log("<size=0>ẩn</size>")));
+            Assert.IsTrue(DebugRegistry.Run(log, new string[0], out var message));
+            StringAssert.StartsWith("<​size=0>", message);
+
+            var thrower = Track(DebugHub.Add(null, "inert.throw", "d", () => throw new System.Exception("<b>x</b>")));
+            LogAssert.Expect(LogType.Exception, new System.Text.RegularExpressions.Regex("x"));
+            Assert.IsFalse(DebugRegistry.Run(thrower, new string[0], out message));
+            Assert.AreEqual("<​b>x<​/b>", message);
+
+            var error = Track(DebugHub.Add(null, "inert.error", "d", () => UnityEngine.Debug.LogError("<i>e</i>")));
+            LogAssert.Expect(LogType.Error, new System.Text.RegularExpressions.Regex("e"));
+            Assert.IsTrue(DebugRegistry.Run(error, new string[0], out message));
+            StringAssert.StartsWith("<color=", message);
+            StringAssert.Contains("<​i>e<​/i>", message);
         }
 
         /// Trang Params/Xác nhận giữ entry qua lần đóng panel: owner chết trong lúc đó thì bấm Chạy không
@@ -46,7 +64,7 @@ namespace Hlight.Debug.Hub.Tests
             Assert.IsTrue(DebugRegistry.Find("deadtest.run", out var entry));
             Object.DestroyImmediate(owner);
 
-            Assert.IsFalse(DebugRegistry.RunEntry(entry, System.Array.Empty<string>(), out var message, out _));
+            Assert.IsFalse(DebugRegistry.RunEntry(entry, System.Array.Empty<string>(), out var message));
             Assert.IsFalse(ran);
             StringAssert.Contains("gỡ", message);
         }
@@ -143,14 +161,14 @@ namespace Hlight.Debug.Hub.Tests
         }
 
         [Test]
-        public void LastCommand_RecordsWhatJustRan_QuotingArgumentsThatNeedIt()
+        public void Execute_RecordsWhatJustRan_InRecents()
         {
             Track(DebugHub.Add<int>(null, "level.goto", "d", TakeLevel));
 
             Assert.IsTrue(DebugHub.Execute("level.goto 5", out _));
 
             Assert.AreEqual(5, takenInt);
-            Assert.AreEqual("level.goto 5", DebugRegistry.LastCommand);
+            Assert.AreEqual("level.goto 5", Recents.All[0].Line);
         }
 
         [Test]
@@ -189,6 +207,42 @@ namespace Hlight.Debug.Hub.Tests
 
             var second = Track(DebugHub.Add<int>(null, "time.repeat", "d", TakeLevel).Defaults("7"));
             Assert.AreEqual(new[] { "7" }, DebugRegistry.ArgsFor(second));
+        }
+
+        /// Bug đã sửa: gỡ rồi đăng ký lại cùng path trong một phiên thì ô đối số hiện `.Defaults()` tới hết phiên — LastArgs đã
+        /// đánh dấu key là "đã khôi phục" nên không đọc lại bản đã lưu.
+        [Test]
+        public void Remove_ThenRegisterAgain_RestoresTheArgsSavedThisSession()
+        {
+            LastArgs.Unload();
+            try
+            {
+                var first = DebugHub.Add<int>(null, "lastargs.go", "d", TakeLevel);
+                LastArgs.Set(first, new[] { "9" });
+                LastArgs.Restore(first);
+                DebugHub.Remove(first);
+
+                var second = Track(DebugHub.Add<int>(null, "lastargs.go", "d", TakeLevel).Defaults("12"));
+                LastArgs.Restore(second);
+
+                Assert.AreEqual(new[] { "9" }, DebugRegistry.ArgsFor(second));
+            }
+            finally { LastArgs.Unload(); }
+        }
+
+        /// Bug đã sửa: node không owner bị DebugHub.Remove vẫn chạy được qua entry còn giữ ở trang nhập / xác nhận (Alive luôn
+        /// true khi không có owner).
+        [Test]
+        public void RunEntry_RefusesARemovedNodeWithoutOwner()
+        {
+            var ran = 0;
+            var node = DebugHub.Add(null, "removed.cmd", "d", () => ran++);
+            Assert.IsTrue(DebugRegistry.Find("removed.cmd", out var entry));
+
+            DebugHub.Remove(node);
+
+            Assert.IsFalse(DebugRegistry.RunEntry(entry, new string[0], out _));
+            Assert.AreEqual(0, ran);
         }
 
         [Test]
@@ -232,7 +286,7 @@ namespace Hlight.Debug.Hub.Tests
 
             Assert.IsTrue(DebugHub.Execute("level.next", out _));
 
-            Assert.AreEqual("level.next", DebugRegistry.LastCommand);
+            Assert.AreEqual("level.next", Recents.All[0].Line);
         }
 
         [Test]
@@ -244,11 +298,13 @@ namespace Hlight.Debug.Hub.Tests
 
             DebugHub.Execute("view.fps", out _);
 
-            Assert.AreEqual("level.goto 5", DebugRegistry.LastCommand);
+            Assert.AreEqual(1, Recents.All.Count);
+            Assert.AreEqual("level.goto 5", Recents.All[0].Line);
         }
 
+        /// Reference Unity không có biểu diễn độc lập với phiên: không ghi, và không đụng mục đã có.
         [Test]
-        public void Execute_WithAVariableArgument_ClearsTheStaleLastCommand()
+        public void Execute_WithAVariableArgument_IsNotRecorded()
         {
             Track(DebugHub.Add<int>(null, "level.goto", "d", TakeLevel));
             Track(DebugHub.Add<GameObject>(null, "pick.go", "d", _ => { }));
@@ -258,7 +314,8 @@ namespace Hlight.Debug.Hub.Tests
             try
             {
                 Assert.IsTrue(DebugHub.Execute("pick.go $g", out _));
-                Assert.IsEmpty(DebugRegistry.LastCommand, "reference không ghi lại được — xoá, không giữ lệnh cũ");
+                Assert.AreEqual(1, Recents.All.Count, "reference không ghi lại được");
+                Assert.AreEqual("level.goto 5", Recents.All[0].Line, "mục cũ giữ nguyên");
             }
             finally
             {

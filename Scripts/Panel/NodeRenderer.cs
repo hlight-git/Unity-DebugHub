@@ -24,15 +24,30 @@ namespace Hlight.Debug.Hub
             {
                 case TextNode text: RenderText(panel, text); return;
                 case FolderNode folder: RenderFolder(panel, folder, run, label); return;
-                case ActionNode action: RenderAction(panel, action, run, label); return;
-                case ValueNode value: RenderValue(panel, value, run, label); return;
-                case WidgetNode widget: panel.AddWidget(label, widget.Description, widget.Key, widget.Widget); return;
+                case ActionNode action: RenderAction(panel, action, run, label); break;
+                case ValueNode value: RenderValue(panel, value, run, label); break;
+                case WidgetNode widget: panel.AddWidget(label, widget.Description, widget.Key, widget.Widget); break;
             }
+            // Tooltip / menu giữ dòng đọc **mô tả** của node, kể cả khi dòng phụ là trạng thái `.Shows()`.
+            panel.DescribeLastRow(node.Description);
         }
+
+        /// Row "hẹp": một nhãn ngắn + một chạm, không có ô nhập hay giá trị để đọc — lệnh không tham số (row chạy ngay)
+        /// và bool ghi được (switch). Trang lệnh ở mật độ Gọn xếp hai row hẹp liền nhau một hàng (panel ghép, xem
+        /// DebugHubPanel.PairNarrowRows); mọi row khác giữ cả chiều ngang. Render chỉ báo cờ ở đúng nhánh dựng ra hai
+        /// loại row này, nên node có getter ném (dòng lỗi) không bao giờ thành hẹp.
+        internal static bool IsNarrow(DebugNode node) => node switch
+        {
+            ActionNode action => action.Parameters.Length == 0 && !action.Awaitable,
+            ValueNode value => value.Declared == typeof(bool) && value.Set != null && value.Options == null,
+            _ => false,
+        };
 
         private static void RenderValue(DebugHubPanel panel, ValueNode node, Action<DebugNode, string[]> run,
             string label)
         {
+            // Dòng phụ: trạng thái `.Shows()` nếu có, không thì mô tả.
+            var secondary = NodeExtras.SecondaryOf(node);
             object current;
             try
             {
@@ -57,8 +72,12 @@ namespace Hlight.Debug.Hub
                     return;
                 }
                 // Lựa chọn là dữ liệu, không phải biến (xem DebugValues.Literal).
-                panel.AddChoice(label, options, current as string ?? string.Empty,
-                    value => run(node, new[] { DebugValues.Literal(value) }), node.Description);
+                var selected = current as string ?? string.Empty;
+                void Pick(string value) => run(node, new[] { DebugValues.Literal(value) });
+                // Vài lựa chọn thì hiện cả ra trong row; nhiều thì trang chọn như trước.
+                if (DebugHubPanel.CanSegment(options))
+                    panel.AddSegments(label, options, selected, Pick, () => ReadText(node, selected), secondary);
+                else panel.AddChoice(label, options, selected, Pick, secondary);
                 return;
             }
 
@@ -77,7 +96,7 @@ namespace Hlight.Debug.Hub
             {
                 // Vẫn dựng row có nút … : một field object đang null chính là chỗ hay cần `Gán`
                 // nhất, và địa chỉ của nó watch được như thường.
-                panel.AddCopyRow(label, "null", node.Description);
+                panel.AddCopyRow(label, "null", secondary);
                 panel.AttachActions(node, null, run);
                 return;
             }
@@ -87,12 +106,27 @@ namespace Hlight.Debug.Hub
                 if (node.Set == null)
                 {
                     var text = DebugValues.ToText(current);
-                    panel.AddCopyRow(label, text, node.Description);
+                    panel.AddCopyRow(label, text, secondary);
+                }
+                else if (IsSegmentEnum(node.Declared, out var names))
+                {
+                    // enum không Flags ít giá trị: nút chọn ngay trong row (nhiều giá trị: trang chọn qua AddField).
+                    var shown = DebugValues.ToText(current);
+                    panel.AddSegments(label, names, shown, value => run(node, new[] { DebugValues.Literal(value) }),
+                        () => ReadText(node, shown), secondary);
+                }
+                else if (NumberStep.CanStep(node))
+                {
+                    panel.AddStepper(label, node, DebugValues.ToText(current),
+                        value => run(node, new[] { DebugValues.Literal(value) }), secondary);
+                    panel.AttachValuePresets(node, value => run(node, new[] { DebugValues.Literal(value) }));
                 }
                 else
                 {
                     panel.AddField(label, node.Declared, DebugValues.ToText(current), null,
-                        value => run(node, new[] { DebugValues.Literal(value) }), node.Description);
+                        value => run(node, new[] { DebugValues.Literal(value) }), secondary,
+                        narrow: IsNarrow(node));
+                    panel.AttachValuePresets(node, value => run(node, new[] { DebugValues.Literal(value) }));
                 }
                 if (current is Color color) panel.AttachSwatch(color);
                 panel.AttachActions(node, current, run);
@@ -100,30 +134,56 @@ namespace Hlight.Debug.Hub
             }
 
             // Có parser (GameObject/Component/List) nhưng vẫn phải mở ra xem được.
-            panel.AddNavigation(label, MembersPage(node), node.Description, Summary(current));
+            panel.AddNavigation(label, MembersPage(node), secondary, Summary(current));
             panel.AttachActions(node, current, run);
+        }
+
+        /// enum không Flags đủ ít giá trị để thành nút chọn trong row.
+        private static bool IsSegmentEnum(Type declared, out string[] names)
+        {
+            names = null;
+            if (!declared.IsEnum || Attribute.IsDefined(declared, typeof(FlagsAttribute))) return false;
+            names = Enum.GetNames(declared);
+            return DebugHubPanel.CanSegment(names);
+        }
+
+        /// Đọc lại giá trị của node sau khi chọn, để row tô đúng cái setter thật sự giữ. Getter ném thì giữ chữ cũ.
+        private static string ReadText(ValueNode node, string fallback)
+        {
+            try { return DebugValues.ToText(node.Get()); }
+            catch (Exception) { return fallback; }
         }
 
         private static void RenderAction(DebugHubPanel panel, ActionNode node, Action<DebugNode, string[]> run,
             string label)
         {
+            var secondary = NodeExtras.SecondaryOf(node);
             // Awaitable 0 tham số vẫn mở ParamsPage: không thì switch `Chờ kết quả` không tới được.
-            if (node.Parameters.Length == 0 && !node.Awaitable)
+            if (IsNarrow(node))
             {
-                panel.AddAction(label, () => run(node, Array.Empty<string>()), node.Description);
+                // `.Confirms()`: bấm hai lần ngay trên row, không qua trang xác nhận.
+                panel.AddAction(label, () => run(node, Array.Empty<string>()), secondary, narrow: true,
+                    confirm: node.Confirm);
                 return;
             }
-            panel.AddNavigation(label, ParamsPage.For(node, run), node.Description);
+            // 1–2 tham số đơn giản: ô nhập + ▶ ngay trong row. Còn lại (nhiều tham số, object Unity, awaitable) mở trang nhập.
+            if (InlineArgs.Eligible(node))
+            {
+                panel.AddArgsAction(label, node, run, secondary);
+                return;
+            }
+            panel.AddNavigation(label, ParamsPage.For(node, run), secondary);
         }
 
         private static void RenderFolder(DebugHubPanel panel, FolderNode node, Action<DebugNode, string[]> run,
             string label)
         {
+            var secondary = NodeExtras.SecondaryOf(node);
             if (!node.Inline)
             {
                 // Không gọi Children ở đây: đếm con của một folder động = gọi side effect của game
                 // ở thời điểm không ai yêu cầu.
-                panel.AddNavigation(label, FolderPage(node, run), node.Description);
+                panel.AddNavigation(label, FolderPage(node, run), secondary);
                 return;
             }
 
@@ -154,7 +214,7 @@ namespace Hlight.Debug.Hub
                 }
                 if (matches.Count == 0) panel.AddText("Không có mục nào khớp trong trang này.");
                 else panel.AddPaged(matches, child => Render(panel, child, run));
-            }, live: node.Live);
+            }, live: node.Live, grid: true);
         }
 
         private static DebugPage MembersPage(ValueNode node)
@@ -163,7 +223,7 @@ namespace Hlight.Debug.Hub
             {
                 if (!TryCursor(panel, node, out var cursor)) return;
                 RenderMembers(panel, cursor, node.Address);
-                if (node.Address != null) AddPinToggle(panel, node.Address);
+                if (node.Address != null) AddWatchToggle(panel, node.Address);
             },
             search: (panel, query) =>
             {
@@ -199,15 +259,15 @@ namespace Hlight.Debug.Hub
                 child => Render(panel, child, (n, values) => RunInspect(panel, n, values)));
         }
 
-        /// Ghim hai chiều ở cuối trang member: đã ghim thì bấm là bỏ ghim. Address không ghim được
-        /// (gốc `$`, có gọi method) thì không có nút, thay vì một nút bấm ra lỗi.
-        internal static void AddPinToggle(DebugHubPanel panel, string address)
+        /// Theo dõi hai chiều ở cuối trang member: đang theo dõi thì bấm là bỏ. Address không theo dõi được
+        /// (gốc `$`, có gọi method) thì không có nút, thay vì một nút bấm ra lỗi. Khác "ghim" (ghim ra màn hình, Pins).
+        internal static void AddWatchToggle(DebugHubPanel panel, string address)
         {
             if (!Watches.CanPin(address)) return;
-            var pinned = Watches.Contains(address);
-            panel.AddButton(pinned ? "Bỏ ghim" : "+ Ghim vào Objects", () =>
+            var watched = Watches.Contains(address);
+            panel.AddButton(watched ? "Bỏ theo dõi" : "+ Theo dõi ở Objects", () =>
             {
-                if (pinned) Watches.Remove(address);
+                if (watched) Watches.Remove(address);
                 else if (!Watches.TryAdd(address, out var error)) panel.ShowResult(error, true);
                 panel.Refresh();
             });
@@ -262,14 +322,14 @@ namespace Hlight.Debug.Hub
             else panel.AddPaged(matches, child => Render(panel, child, (n, values) => RunInspect(panel, n, values)));
         }
 
-        /// Chạy một node do reflection sinh: không ghi LastCommand (không có path để chạy lại).
+        /// Chạy một node do reflection sinh: không vào Gần đây (không có path để chạy lại).
         /// Cùng luật với CommandsPage.Dispatch: sửa một field thành công mà không log gì thì im,
-        /// không bật một toast rỗng. Internal (không private): AdvancedPage dùng lại đúng chính sách
+        /// không bật một dòng kết quả rỗng. Internal (không private): AdvancedPage dùng lại đúng chính sách
         /// này ở Watch/Types/Instances thay vì tự lặp lambda `DebugRegistry.Run(n, values, out _)`
         /// nuốt lỗi.
         internal static void RunInspect(DebugHubPanel panel, DebugNode node, string[] values)
         {
-            if (node.Confirm)
+            if (node.Confirm && !panel.IsConfirmed)
             {
                 var snapshot = (string[])values.Clone();
                 panel.Push(new DebugPage(node.Label, page =>
@@ -286,11 +346,12 @@ namespace Hlight.Debug.Hub
         private static void RunInspectNow(DebugHubPanel panel, DebugNode node, string[] values)
         {
             var ok = DebugRegistry.Run(node, values, out var message);
-            if (!ok || (node.ShowsResult && !string.IsNullOrEmpty(message))) panel.ShowResult(message, !ok);
+            if (!ok || (node.ShowsResult && !string.IsNullOrEmpty(message))) panel.ShowReport(message, !ok);
             else panel.HideResult();
             if (!ok) return;
             if (node.Dismiss == DismissMode.HideHub) DebugHub.Visible = false;
-            if (node.Dismiss != DismissMode.Stay) panel.Close();
+            // Nửa màn: ClosePanel coi như Stay, như CommandsPage.RunNow.
+            if (node.Dismiss == DismissMode.HideHub || (node.Dismiss == DismissMode.ClosePanel && !panel.SheetHalf)) panel.Close();
         }
 
         /// Chữ phụ căn phải: đủ để biết bên trong có gì mà không phải mở ra. Tên object là dữ liệu game, tên kiểu generic

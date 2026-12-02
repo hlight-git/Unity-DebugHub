@@ -53,9 +53,28 @@ namespace Hlight.Debug.Hub
         /// Thứ tự trong cây Commands (xem DebugNodeExtensions.Priority). Chỉ node đăng ký dùng.
         internal int priority;
 
-        /// Có hiện dòng kết quả sau khi chạy hay không. Mặc định suy từ Dismiss vì đó là cùng
-        /// một câu chuyện: panel ở lại = đang đọc dữ liệu nên cần thấy output.
-        public bool ShowsResult => showsResult ?? Dismiss == DismissMode.Stay;
+        /// Không hiện ở trang Lệnh (xem DebugNodeExtensions.OffPage); vẫn tìm, ghim, Execute được.
+        internal bool offPage;
+
+        /// Vào khối "Nâng cao (n)" thu gọn cuối nhóm (xem DebugNodeExtensions.Advanced); tìm, bảng lệnh, ghim, Execute vẫn thấy.
+        internal bool advanced;
+
+        /// Lệnh có sẵn của hub (BuiltinCommands, trừ `hub.*`): trang chủ gom vào nhóm **Hệ thống** cuối trang, tên nhóm mờ — không lẫn
+        /// với cheat của game. Path giữ nguyên (Execute, ghim, Gần đây).
+        internal bool system;
+
+        /// Nút đặt sẵn trên row (xem DebugNodeExtensions.Presets): giá trị và nhãn (null = tự định dạng). null = không có.
+        internal List<NodePreset> presets;
+
+        /// Trạng thái ngắn hiện ở dòng phụ của row (xem DebugNodeExtensions.Shows). null = không có.
+        internal Func<string> shows;
+
+        /// Getter của <see cref="shows"/> đã ném và đã log một lần: không log lại mỗi lần dựng.
+        internal bool showsFailed;
+
+        /// Lệnh chạy **thành công** có hiện dòng kết quả không (lỗi thì luôn hiện). `.Reports()` = luôn, `.Silent()` = không bao giờ;
+        /// không gọi thì theo cài đặt "Tất cả" của người dùng (`hub.results`) — mặc định chỉ lỗi — và giá trị gán từ row không bao giờ in.
+        public bool ShowsResult => showsResult ?? (this is not ValueNode && ResultLine.All);
     }
 
     /// Một giá trị đọc được; Set != null thì thay được **chính giá trị này**
@@ -66,11 +85,19 @@ namespace Hlight.Debug.Hub
         public Func<object> Get;
         public Action<object> Set;
 
-        /// Địa chỉ resolve lại được, để ghim vào Objects. null = không ghim được.
+        /// Địa chỉ resolve lại được, để theo dõi ở Objects. null = không theo dõi được.
         public string Address;
 
         /// Có thì row là trang chọn trong danh sách này (lấy lúc dựng trang), không phải ô nhập. Xem Node.Choice.
         public Func<IReadOnlyList<string>> Options;
+
+        /// Khoảng cho phép của giá trị số (xem `.Range`). Chỉ nút −/+, cuộn chuột và kéo ngang trên row kẹp theo nó; ô gõ
+        /// và setter của game vẫn tự quyết. null = không giới hạn phía đó.
+        public double? RangeMin;
+        public double? RangeMax;
+
+        /// Bước của nút −/+ (xem `.Step`). null = 1 cho số nguyên, 0,1 cho số thực.
+        public double? StepBy;
     }
 
     /// Một việc chạy được.
@@ -94,6 +121,21 @@ namespace Hlight.Debug.Hub
 
         /// Trang tự làm mới 4 lần/giây. Giữ nhãn ổn định (nhãn là khoá): nhãn đổi mỗi nhịp là dựng lại cả trang mỗi nhịp.
         public bool Live;
+    }
+
+    /// Một nút đặt sẵn của row (`.Presets()` / `.Preset()`): bấm là chạy row với giá trị này.
+    internal readonly struct NodePreset
+    {
+        public readonly double Value;
+
+        /// Nhãn do game đặt (`+1 phút`); null = tự định dạng (`+1k`, `= 100`).
+        public readonly string Label;
+
+        public NodePreset(double value, string label)
+        {
+            Value = value;
+            Label = label;
+        }
     }
 
     /// Chữ: mô tả, ghi chú, bảng đã format.

@@ -85,12 +85,6 @@ namespace Hlight.Debug.Hub.Tests
 
         public static GameObject ToastOf(DebugHubPanel panel) => ((DebugHubToast)Field(panel, "toast")).gameObject;
 
-        public static RepeatButton BuildRepeatButton()
-        {
-            var instance = Object.Instantiate(AssetDatabase.LoadAssetAtPath<GameObject>(PREFAB_PATH));
-            return instance.GetComponentInChildren<RepeatButton>(true);
-        }
-
         /// Element có tên trong cây của hub (BG, Next, ChipError…).
         public static T Find<T>(DebugHubPanel panel, string name) where T : VisualElement =>
             panel.GetComponentInParent<UIDocument>(true).rootVisualElement.Q<T>(name);

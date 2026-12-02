@@ -10,8 +10,6 @@ namespace Hlight.Debug.Hub
     /// thì hub tự giữ để có description, hình thái, owner.
     internal static class DebugRegistry
     {
-        private const string LAST_KEY = "DebugHub.LastCommand";
-
         internal sealed class Entry
         {
             public string Path;          // nguyên văn lúc đăng ký, để hiển thị
@@ -20,9 +18,26 @@ namespace Hlight.Debug.Hub
             public Object Owner;
             public bool Owned;
             public bool Alive => !Owned || Owner;
+
+            /// Đã rời registry (DebugHub.Remove, hoặc owner chết và entry bị dọn). Ghim giữ entry để khỏi tra lại mỗi nhịp: cờ này
+            /// (cùng Alive) nói khi nào phải tra lại.
+            public bool Detached;
         }
 
         private static readonly List<Entry> entries = new();
+
+        /// Tóm tắt của một nhóm (`DebugHub.GroupSummary`): chữ ngắn sau tên nhóm trên trang chủ. Cùng luật owner như entry.
+        private sealed class Summary
+        {
+            public string Lookup;
+            public Func<string> Get;
+            public Object Owner;
+            public bool Owned;
+            public bool Failed;
+            public bool Alive => !Owned || Owner;
+        }
+
+        private static readonly List<Summary> summaries = new();
         private static readonly Dictionary<string, string[]> argsByKey = new();
         private static readonly List<string> arguments = new();
 
@@ -30,21 +45,52 @@ namespace Hlight.Debug.Hub
         /// cờ mới không phải migration cho state cũ.
         private static readonly HashSet<string> noAwait = new();
 
+        /// Một node vừa đăng ký / vừa rời registry. Ghim chết sáng lại và chip mờ đi theo hai sự kiện này, khỏi quét cả
+        /// registry mỗi frame. Removed của entry có owner chết chỉ bắn khi entry bị dọn (lúc đọc All hoặc đăng ký lại cùng
+        /// path): người giữ entry tự hỏi Alive cho chắc.
+        internal static event Action<Entry> Added;
+        internal static event Action<Entry> Removed;
+
+        /// Tăng mỗi lần registry đổi (Added / Removed). Rẻ để so: người giữ kết quả tra cứu biết khi nào phải tra lại.
+        internal static int Version { get; private set; }
+
         /// Static giữ nguyên giữa các lần Play khi bật "Enter Play Mode without domain reload":
         /// không clear thì node của lần chạy trước còn nguyên và trỏ vào object đã chết.
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         private static void ResetStatics()
         {
             entries.Clear();
+            summaries.Clear();
             argsByKey.Clear();
             noAwait.Clear();
+            Added = null;
+            Removed = null;
+            Version = 0;
+        }
+
+        /// Cho test: cất mọi entry đang đăng ký để test chỉ thấy node của chính nó. Project tắt domain reload khi vào Play thì
+        /// cheat của game (owner null) còn trong registry sau khi thoát Play; trang Lệnh vẽ mọi mục nên test sẽ gọi getter của
+        /// game ngoài Play mode. Trả lại bằng <see cref="RestoreEntries"/>. Không đụng tham số / cờ await đã nhớ.
+        internal static List<Entry> StashEntries()
+        {
+            var saved = new List<Entry>(entries);
+            entries.Clear();
+            Version++;
+            return saved;
+        }
+
+        internal static void RestoreEntries(List<Entry> saved)
+        {
+            entries.Clear();
+            if (saved != null) entries.AddRange(saved);
+            Version++;
         }
 
         public static IReadOnlyList<Entry> All
         {
             get
             {
-                entries.RemoveAll(entry => !entry.Alive);
+                Prune(entry => !entry.Alive);
                 return entries;
             }
         }
@@ -57,18 +103,6 @@ namespace Hlight.Debug.Hub
                 if (entry.Node == node) return entry.Path;
             return null;
         }
-
-        public static string LastCommand => PlayerPrefs.GetString(LAST_KEY, string.Empty);
-
-        public static void ClearLastCommand()
-        {
-            // Đã không có thì thôi: lệnh không lưu được chạy lặp lại (Execute trong vòng lặp) không ghi đĩa mỗi lần.
-            if (!PlayerPrefs.HasKey(LAST_KEY)) return;
-            PlayerPrefs.DeleteKey(LAST_KEY);
-            PlayerPrefs.Save();
-            LastCommandChanged?.Invoke();
-        }
-
         internal static T Register<T>(Object owner, string path, T node) where T : DebugNode
         {
             if (string.IsNullOrEmpty(path)) throw new ArgumentException("Path rỗng.", nameof(path));
@@ -79,10 +113,14 @@ namespace Hlight.Debug.Hub
             var lookup = path.ToLowerInvariant();
             node.Key = KeyFor(lookup, node);
 
+            // DEBUG_HUB_DISABLE: trả node như thường (nối .Stays(), .Presets()… không NRE) nhưng không giữ — delegate của game
+            // không bị registry giữ sống, không ai chạy được.
+            if (HubBuild.Disabled) return node;
+
             // Dọn entry chết cùng path TRƯỚC khi xét trùng: entry chỉ rụng lúc All được đọc, mà
             // scene load lại thì Register() chạy trước khi ai đọc All — không dọn thì object mới
             // bị chính bản cũ của nó chặn.
-            entries.RemoveAll(entry => !entry.Alive && entry.Lookup == lookup);
+            Prune(entry => !entry.Alive && entry.Lookup == lookup);
 
             foreach (var entry in entries)
             {
@@ -105,17 +143,77 @@ namespace Hlight.Debug.Hub
                 return node;
             }
 
-            // Địa chỉ `@path` của ValueNode đăng ký: nhờ nó mà nút … trên một row cheat ghim được.
+            // Địa chỉ `@path` của ValueNode đăng ký: nhờ nó mà nút … trên một row cheat theo dõi được ở Objects.
             // Không gán ở đây thì `@economy.coin` chỉ resolve được khi gõ tay.
             if (node is ValueNode registered) registered.Address = "@" + lookup;
 
             // ReferenceEquals chứ không `owner` (bool): owner đã Destroy thì `(bool)owner` = false, node
             // bị coi là "không có owner" và sống mãi.
-            entries.Add(new Entry
+            var added = new Entry
             {
                 Path = path, Lookup = lookup, Node = node, Owner = owner, Owned = !ReferenceEquals(owner, null),
-            });
+            };
+            entries.Add(added);
+            Version++;
+            Added?.Invoke(added);
             return node;
+        }
+
+        /// Đặt (hoặc gỡ, <paramref name="get"/> null) tóm tắt của nhóm ở <paramref name="path"/> (`Cheat.Level`, không phân biệt hoa
+        /// thường). Đặt lại cùng path là thay. Owner đã huỷ thì tóm tắt rụng như entry.
+        internal static void SetSummary(Object owner, string path, Func<string> get)
+        {
+            if (HubBuild.Disabled || string.IsNullOrEmpty(path)) return;
+            var lookup = path.Trim('.').ToLowerInvariant();
+            summaries.RemoveAll(item => item.Lookup == lookup || !item.Alive);
+            if (get == null) return;
+            summaries.Add(new Summary { Lookup = lookup, Get = get, Owner = owner, Owned = !ReferenceEquals(owner, null) });
+        }
+
+        /// Tóm tắt của nhóm ở <paramref name="path"/>: chữ của game (chưa Escape), null khi không có, rỗng, owner đã huỷ, hoặc getter
+        /// ném (log một lần mỗi tóm tắt).
+        internal static string SummaryOf(string path)
+        {
+            if (string.IsNullOrEmpty(path) || summaries.Count == 0) return null;
+            var lookup = path.ToLowerInvariant();
+            foreach (var item in summaries)
+            {
+                if (item.Lookup != lookup || !item.Alive) continue;
+                try
+                {
+                    var text = item.Get();
+                    return string.IsNullOrEmpty(text) ? null : text;
+                }
+                catch (Exception exception)
+                {
+                    if (!item.Failed)
+                    {
+                        item.Failed = true;
+                        UnityEngine.Debug.LogWarning($"[DebugHub] GroupSummary của '{path}' ném: {exception.Unwrap().Message}");
+                    }
+                    return null;
+                }
+            }
+            return null;
+        }
+
+        /// Gỡ các entry khớp điều kiện, đánh dấu Detached và báo Removed. Không có entry nào khớp thì không cấp phát gì.
+        private static void Prune(Predicate<Entry> match)
+        {
+            List<Entry> gone = null;
+            for (var i = entries.Count - 1; i >= 0; i--)
+            {
+                if (!match(entries[i])) continue;
+                (gone ??= new List<Entry>()).Add(entries[i]);
+                entries.RemoveAt(i);
+            }
+            if (gone == null) return;
+            Version++;
+            foreach (var entry in gone)
+            {
+                entry.Detached = true;
+                Removed?.Invoke(entry);
+            }
         }
 
         /// Key cố định ngay khi đăng ký, kể cả khi chỉ có một node ở path đó: thêm overload sau
@@ -134,12 +232,14 @@ namespace Hlight.Debug.Hub
 
         internal static void Remove(DebugNode node)
         {
-            entries.RemoveAll(entry => entry.Node == node);
+            Prune(entry => entry.Node == node);
             // Bỏ luôn args đã lưu: node bị gỡ tay (DebugHub.Remove, hoặc TearDown của test) coi như
             // xong hẳn — không để lại default rác cho một node KHÁC lỡ đăng ký cùng path sau này.
             // Khác với path "owner chết", path đó không qua đây (chỉ lọc entry chết trong Register/All)
             // nên chuyện "giữ giá trị đã gõ qua reload scene" ở Defaults() không bị ảnh hưởng.
             if (node.Key != null) argsByKey.Remove(node.Key);
+            // …và cho lần đăng ký sau ở cùng path đọc lại đối số đã lưu qua phiên, thay vì `.Defaults()` tới hết phiên.
+            LastArgs.Forget(node.Key);
         }
 
         internal static string[] ArgsFor(DebugNode node)
@@ -247,12 +347,13 @@ namespace Hlight.Debug.Hub
 
         private static bool RunValue(ValueNode value, string[] values, out string message)
         {
+            // Giá trị và lỗi là chữ của game, đi vào dòng kết quả cạnh markup của hub: LogText.Inert.
             if (values == null || values.Length == 0)
             {
-                try { message = DebugValues.ToText(value.Get()); }
+                try { message = LogText.Inert(DebugValues.ToText(value.Get())); }
                 catch (Exception exception)
                 {
-                    message = exception.Unwrap().Message;
+                    message = LogText.Inert(exception.Unwrap().Message);
                     return false;
                 }
                 return true;
@@ -272,14 +373,18 @@ namespace Hlight.Debug.Hub
 
         /// Kết quả của node = log nó in ra trong lúc chạy. Invoke là đồng bộ nên log bắt được ở
         /// đây chắc chắn là của nó, và mọi cheat đang Debug.Log sẵn là tự nhiên có kết quả để hiện.
+        ///
+        /// Chữ log và exception là của game: LogText.Inert để `<color>`, `<size=0>`… trong đó hiện nguyên chữ, không đổi
+        /// màu hay giấu dòng kết quả. Chỉ tag tô lỗi là của hub.
         private static bool Capture(Action run, out string message)
         {
             var captured = new StringBuilder();
             Application.LogCallback capture = (condition, _, type) =>
             {
                 if (captured.Length > 0) captured.Append('\n');
-                if (type == LogType.Log || type == LogType.Warning) captured.Append(condition);
-                else captured.Append("<color=").Append(Palette.BAD).Append('>').Append(condition).Append("</color>");
+                var text = LogText.Inert(condition);
+                if (type == LogType.Log || type == LogType.Warning) captured.Append(text);
+                else captured.Append("<color=").Append(Palette.BAD).Append('>').Append(text).Append("</color>");
             };
 
             Exception failure = null;
@@ -291,46 +396,15 @@ namespace Hlight.Debug.Hub
             if (failure != null)
             {
                 UnityEngine.Debug.LogException(failure);
-                message = failure.Message;
+                message = LogText.Inert(failure.Message);
                 return false;
             }
             message = captured.ToString();
             return true;
         }
 
-        /// Ghi lại dòng lệnh cho nút repeat. Encode từ **giá trị đã parse sau khi chạy thành công**,
-        /// không nối thô chuỗi nhập. Giá trị nào không có biểu diễn độc lập với session (reference
-        /// Unity) thì xoá hẳn bản lưu, không để nút trỏ vào lệnh cũ.
-        internal static void RecordLastCommand(string path, DebugNode node, object[] parsed)
-        {
-            var line = new StringBuilder(path);
-            var types = node is ActionNode action
-                ? Array.ConvertAll(action.Parameters, p => p.Type)
-                : new[] { ((ValueNode)node).Declared };
-
-            for (var i = 0; i < parsed.Length; i++)
-            {
-                if (!DebugValues.TryToArgument(parsed[i], types[i], out var text))
-                {
-                    ClearLastCommand();
-                    return;
-                }
-                line.Append(' ').Append(text);
-            }
-            // Lệnh y hệt lần trước (nút repeat, Execute trong vòng lặp của game): không ghi đĩa lại, nút cũng không đổi gì.
-            var recorded = line.ToString();
-            if (recorded == LastCommand) return;
-            PlayerPrefs.SetString(LAST_KEY, recorded);
-            PlayerPrefs.Save();
-            LastCommandChanged?.Invoke();
-        }
-
-        /// Nút repeat sống ngoài panel nên không thấy được lúc nào có lệnh mới; không có event này
-        /// thì nhãn của nó đứng im tới lần bật/tắt sau.
-        internal static event Action LastCommandChanged;
-
         /// Chạy bằng một dòng lệnh: "level.goto 5" — đường của DebugHub.Execute (code game, test). Tách tham số
-        /// bằng DebugValues.SplitArguments nên quote xử lý y như ô nhập tham số và dòng lệnh nút repeat lưu.
+        /// bằng DebugValues.SplitArguments nên quote xử lý y như ô nhập tham số.
         internal static bool Execute(string line, out string message)
         {
             var values = ArgumentsOf(line);
@@ -345,15 +419,17 @@ namespace Hlight.Debug.Hub
                 return false;
             }
 
-            return RunEntry(entry, values, out message, out _);
+            return RunEntry(entry, values, out message);
         }
 
-        /// Một đường chạy duy nhất cho node đã đăng ký — panel, Execute và nút repeat đều qua đây nên
-        /// luật ghi lệnh cuối chỉ có một bản: ActionNode chạy xong là ghi (kể cả 0 tham số), ValueNode
-        /// chỉ ghi khi gán, đọc thì không.
-        ///
-        /// <paramref name="mark"/>: seq vạch log của chính lần chạy này (0 = không vạch). Trả ra đây chứ không đọc
-        /// "vạch cuối" sau đó: lệnh khác (Execute từ code game, Await) có thể đã vạch chen vào.
+        /// Một đường chạy duy nhất cho node đã đăng ký — panel, Gần đây và Execute đều qua đây nên luật ghi vào
+        /// Gần đây chỉ có một bản: ActionNode chạy xong là ghi (kể cả 0 tham số), ValueNode chỉ ghi khi gán, đọc
+        /// thì không (xem <see cref="Record"/>).
+        internal static bool RunEntry(Entry entry, string[] values, out string message) =>
+            RunEntry(entry, values, out message, out _);
+
+        /// Như trên, kèm <paramref name="mark"/>: vạch log của chính lần chạy (0 khi không ghi vạch). Panel UI Toolkit giữ nó
+        /// để bấm dòng kết quả mở log tại đó. P3f: bus-go cho dòng kết quả không bấm được — bỏ cùng lúc.
         internal static bool RunEntry(Entry entry, string[] values, out string message, out long mark)
         {
             mark = 0;
@@ -365,6 +441,12 @@ namespace Hlight.Debug.Hub
                 message = "command đã bị gỡ (owner không còn).";
                 return false;
             }
+            // Gỡ tay (DebugHub.Remove) khi node không có owner: Alive vẫn true, chỉ Detached nói được là nó đã rụng.
+            if (entry.Detached)
+            {
+                message = "command đã bị gỡ.";
+                return false;
+            }
             // Vạch trong trang log: log nào in ra sau thao tác nào. Cùng luật với Record bên dưới — đọc một
             // ValueNode không phải thao tác.
             if (entry.Node is ActionNode || values.Length > 0)
@@ -374,20 +456,26 @@ namespace Hlight.Debug.Hub
             return ok;
         }
 
-        /// Tách khỏi Execute vì nút repeat phải hỏi "lệnh này là node nào" (để biết nó có
-        /// Confirms() không) mà **không** được chạy nó.
+        /// Tách khỏi Execute: hỏi "dòng lệnh này là node nào" (để biết nó có Confirms() không) mà **không** chạy nó.
         internal static bool Find(string line, out Entry found)
         {
             found = null;
             var values = ArgumentsOf(line);
-            if (values == null) return false;
+            return values != null && Find(PathOf(line), values.Length, out found);
+        }
 
-            var path = PathOf(line).ToLowerInvariant();
+        /// Node đăng ký ở path này nhận được chừng này đối số. Gần đây tra theo path và số đối số đã lưu riêng, không
+        /// tách lại một dòng lệnh.
+        internal static bool Find(string path, int argumentCount, out Entry found)
+        {
+            found = null;
+            if (string.IsNullOrEmpty(path)) return false;
+            var lookup = path.ToLowerInvariant();
             foreach (var entry in All)
             {
-                if (entry.Lookup != path) continue;
-                if (entry.Node is ActionNode action && action.Parameters.Length != values.Length) continue;
-                if (entry.Node is ValueNode && values.Length > 1) continue;
+                if (entry.Lookup != lookup) continue;
+                if (entry.Node is ActionNode action && action.Parameters.Length != argumentCount) continue;
+                if (entry.Node is ValueNode && argumentCount > 1) continue;
                 found = entry;
                 return true;
             }
@@ -413,21 +501,54 @@ namespace Hlight.Debug.Hub
             return arguments.Count > 0 ? arguments[0] : string.Empty;
         }
 
-        /// Parse lại đúng như lúc chạy (có `$var`) rồi mới mã hoá: reference thì RecordLastCommand xoá bản
-        /// lưu thay vì để nút repeat trỏ vào lệnh trước đó.
-        private static void Record(Entry entry, string[] values)
+        /// Ghi giá trị **hiện tại** của một ValueNode đăng ký vào Gần đây, như một lần gán. Row số bấm −/+ liên tục: panel gọi
+        /// cái này một lần sau khi người dùng dừng, không phải mỗi bước. Node không đăng ký (reflection) thì không có path nên bỏ qua.
+        internal static void RecordAssignment(ValueNode node)
         {
-            var types = entry.Node is ActionNode action
-                ? Array.ConvertAll(action.Parameters, p => p.Type)
-                : new[] { ((ValueNode)entry.Node).Declared };
-            var parsed = new object[values.Length];
-            for (var i = 0; i < values.Length; i++)
+            foreach (var entry in All)
             {
-                if (DebugValues.TryParse(values[i], types[i], out parsed[i], out _, allowVars: true)) continue;
-                ClearLastCommand();
+                if (entry.Node != node) continue;
+                string text;
+                try { text = DebugValues.ToText(node.Get()); }
+                catch (Exception) { return; }
+                Record(entry, new[] { text });
                 return;
             }
-            RecordLastCommand(entry.Path, entry.Node, parsed);
+        }
+
+        /// Ghi vào Gần đây. Encode từ **giá trị đã parse sau khi chạy thành công** (có `$var`), không nối thô chuỗi
+        /// nhập. Không ghi:
+        /// - công tắc bool: bật/tắt ngay trên dòng của nó, một mục Gần đây chỉ đẩy lệnh khác ra khỏi danh sách;
+        /// - đối số không có biểu diễn độc lập với phiên (reference Unity): chạy lại sẽ ra object khác hoặc lỗi.
+        /// Mục cũ giữ nguyên trong cả hai trường hợp.
+        private static void Record(Entry entry, string[] values)
+        {
+            if (entry.Node is ValueNode value && value.Declared == typeof(bool)) return;
+            if (TryEncode(entry.Node, values, out var encoded)) Recents.Record(entry.Path, encoded, entry.Node is ValueNode);
+        }
+
+        /// Đối số (chữ như ô nhập, có thể là `$var`) thành phần đối số của một dòng lệnh chạy lại được về sau: parse theo kiểu
+        /// tham số rồi mã hoá lại bằng DebugValues.TryToArgument. false khi một đối số không parse được hoặc không có biểu diễn
+        /// độc lập với phiên (reference Unity). Gần đây và ghim cùng dùng.
+        internal static bool TryEncode(DebugNode node, string[] values, out string encoded)
+        {
+            encoded = null;
+            Type[] types;
+            if (node is ActionNode action) types = Array.ConvertAll(action.Parameters, p => p.Type);
+            else if (node is ValueNode valueNode) types = new[] { valueNode.Declared };
+            else return false;
+            values ??= Array.Empty<string>();
+            if (values.Length > types.Length) return false;
+            var text = new StringBuilder();
+            for (var i = 0; i < values.Length; i++)
+            {
+                if (!DebugValues.TryParse(values[i], types[i], out var parsed, out _, allowVars: true)) return false;
+                if (!DebugValues.TryToArgument(parsed, types[i], out var argument)) return false;
+                if (i > 0) text.Append(' ');
+                text.Append(argument);
+            }
+            encoded = text.ToString();
+            return true;
         }
 
         #endregion

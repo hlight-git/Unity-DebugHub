@@ -28,6 +28,7 @@ namespace Hlight.Debug.Hub
             try { scroll.Clear(); }
             finally { clearing = false; }
             spawnedRows.Clear();
+            sectionIds.Clear();
             lastRow = null;
         }
 
@@ -98,8 +99,16 @@ namespace Hlight.Debug.Hub
 
         /// Row tối, tên màu accent: bấm là chạy ngay. Không tô nền accent — một page toàn row nền accent thì thành tường
         /// màu, và description trên nền đó đọc không nổi.
-        internal void AddAction(string label, Action onClick, string description = null) =>
-            Clickable("action", null, label, label, description, onClick, out _).label.AddToClassList("row__label--accent");
+        ///
+        /// <paramref name="narrow"/>: row hẹp (NodeRenderer.IsNarrow), P3c ghép hai cột ở Gọn. <paramref name="confirm"/> (node
+        /// `.Confirms()`): P3a lên cò trên row; tạm thời chạy qua ArmOrRun như mọi row (trang xác nhận vẫn hỏi).
+        internal void AddAction(string label, Action onClick, string description = null, bool narrow = false,
+            bool confirm = false)
+        {
+            DebugHubRow row = null;
+            row = Clickable("action", null, label, label, description, () => ArmOrRun(row, confirm, onClick), out _);
+            row.label.AddToClassList("row__label--accent");
+        }
 
         /// Row nền accent: hành động chính của page (nút Run). Mỗi page chỉ nên có một cái.
         internal void AddPrimary(string label, Action onClick) =>
@@ -126,7 +135,9 @@ namespace Hlight.Debug.Hub
             }
         }
 
-        internal void AddToggle(string label, bool value, Action<bool> onChanged, string description = null)
+        /// <paramref name="narrow"/>: row hẹp (NodeRenderer.IsNarrow), P3c ghép hai cột ở Gọn.
+        internal void AddToggle(string label, bool value, Action<bool> onChanged, string description = null,
+            bool narrow = false)
         {
             var row = Acquire("toggle", "toggle", label, out var fresh);
             if (fresh)
@@ -209,7 +220,7 @@ namespace Hlight.Debug.Hub
         /// qua đúng luồng chạy của node (Confirm, Dismiss, dòng kết quả), không được gọi thẳng node.Set.
         internal void AttachActions(ValueNode node, object current, Action<DebugNode, string[]> run)
         {
-            if (lastRow == null) return;
+            if (lastRow == null || withoutRowActions) return;
             AttachIcon(DebugHubIcon.Symbol.More, () => Push(ActionsPage.For(node, current, run)));
         }
 
@@ -265,7 +276,7 @@ namespace Hlight.Debug.Hub
         /// <paramref name="onSubmit"/> chỉ bắn khi người dùng chốt giá trị — row chạy ngay tại chỗ dùng cái này, không thì
         /// gõ "0.5" sẽ áp lần lượt "0" rồi "0.5". Switch và page chọn thì chốt luôn lúc đổi nên bắn cả hai.
         internal void AddField(string label, Type type, string current, Action<string> onChanged,
-            Action<string> onSubmit = null, string description = null, bool allowVars = false)
+            Action<string> onSubmit = null, string description = null, bool allowVars = false, bool narrow = false)
         {
             if (type == typeof(bool))
             {
@@ -275,7 +286,7 @@ namespace Hlight.Debug.Hub
                     var text = value ? "true" : "false";
                     onChanged?.Invoke(text);
                     onSubmit?.Invoke(text);
-                }, description);
+                }, description, narrow);
                 return;
             }
 

@@ -76,7 +76,11 @@ namespace Hlight.Debug.Hub
         /// lượt đọc đầu khi mở khoá giữa phiên cũng nhận ra log Unity; chỉ vài dòng khởi tạo engine trước đó còn mang
         /// tag UnityFramework.
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-        private static void MarkUnityLogs() => DebugHub_MarkUnityLogs();
+        private static void MarkUnityLogs()
+        {
+            // DEBUG_HUB_DISABLE: giữ nguyên handler os_log của Trampoline.
+            if (!HubBuild.Disabled) DebugHub_MarkUnityLogs();
+        }
 
         /// Gọi trên main thread, TRƯỚC khi gắn callback Unity (LogRecorder.Start): đọc mọi thứ từ lúc tiến trình khởi động
         /// rồi đọc tiếp theo lượt trên thread nền.

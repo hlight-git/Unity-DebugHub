@@ -70,7 +70,7 @@ namespace Hlight.Debug.Hub
             return Convert.ToString(value, CultureInfo.InvariantCulture);
         }
 
-        /// Một đối số dùng được trong dòng lệnh (nút repeat, DebugHub.Execute). Khác ToText ở hai chỗ:
+        /// Một đối số dùng được trong dòng lệnh (Gần đây, DebugHub.Execute). Khác ToText ở hai chỗ:
         /// từ chối thứ không có biểu diễn độc lập với session, và bọc quote khi có khoảng trắng —
         /// không bọc thì Vector3 "1 2 3" bị SplitArguments tách thành ba đối số.
         public static bool TryToArgument(object value, Type declared, out string text)
@@ -82,6 +82,8 @@ namespace Hlight.Debug.Hub
             var nullable = !declared.IsValueType;
             if (value == null && nullable)
             {
+                // Với string, "null" đọc lại là chữ "null" (TryParse không coi nó là null): không có cách viết, từ chối.
+                if (declared == typeof(string)) return false;
                 text = "null";
                 return true;
             }
@@ -101,8 +103,17 @@ namespace Hlight.Debug.Hub
                 if (raw.IndexOf(bad) >= 0) return false;
             }
 
-            text = raw.Length == 0 || raw.IndexOf(' ') >= 0 ? $"\"{raw}\"" : raw;
+            text = NeedsQuotes(raw, value is string || value is char) ? $"\"{raw}\"" : raw;
             return true;
+        }
+
+        /// SplitArguments tách theo dấu cách, bỏ khoảng trắng đầu, coi `" ' ( [ {` đầu đối số là vỏ (bóc đi) và bỏ `,` cuối.
+        /// Chữ thật có những thứ đó phải bọc nháy kép, không thì chạy lại từ Gần đây / ghim ra giá trị khác (`[boss]` → `boss`).
+        /// Chỉ áp phần vỏ cho chữ: list, vector dùng chính vỏ đó làm cú pháp.
+        private static bool NeedsQuotes(string raw, bool text)
+        {
+            if (raw.Length == 0 || raw.IndexOf(' ') >= 0 || char.IsWhiteSpace(raw[0])) return true;
+            return text && (IndexOfDelimiterGroup(raw[0]) >= 0 || raw[raw.Length - 1] == ',');
         }
 
         /// Chuỗi thật đưa qua TryParse(allowVars: true): `$` đầu chuỗi là biến nên viết `$$`. Ô nhập tại chỗ và Node.Choice
@@ -161,7 +172,7 @@ namespace Hlight.Debug.Hub
 
             if (!ParseArgument(text, declared, out value))
             {
-                error = $"'{text}' không phải {ReadableName(declared)}";
+                error = $"'{LogText.Inert(text)}' không phải {ReadableName(declared)}";
                 return false;
             }
 
@@ -169,7 +180,7 @@ namespace Hlight.Debug.Hub
             // Im lặng nhận null ở đây là ghi null vào field mà người dùng tưởng đã tìm thấy object.
             if (value == null && typeof(Object).IsAssignableFrom(declared))
             {
-                error = $"Không tìm thấy object tên '{text}'. Gõ 'null' nếu thật sự muốn xoá tham chiếu.";
+                error = $"Không tìm thấy object tên '{LogText.Inert(text)}'. Gõ 'null' nếu thật sự muốn xoá tham chiếu.";
                 return false;
             }
             return true;

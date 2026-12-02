@@ -11,17 +11,18 @@ namespace Hlight.Debug.Hub.Tests
         private DebugHubPanel panel;
         private DebugHub hub;
         private bool hadUnlock, hadEntry;
-        private int savedUnlock, savedEntry;
+        private string savedUnlock;
+        private int savedEntry;
 
         [SetUp]
         public void SetUp()
         {
-            hadUnlock = PlayerPrefs.HasKey(HubAccess.UNLOCK_KEY);
-            savedUnlock = PlayerPrefs.GetInt(HubAccess.UNLOCK_KEY);
-            hadEntry = PlayerPrefs.HasKey(DebugHub.ENTRY_VISIBLE_KEY);
-            savedEntry = PlayerPrefs.GetInt(DebugHub.ENTRY_VISIBLE_KEY);
-            PlayerPrefs.DeleteKey(HubAccess.UNLOCK_KEY);
-            PlayerPrefs.DeleteKey(DebugHub.ENTRY_VISIBLE_KEY);
+            hadUnlock = HubStore.HasKey(HubAccess.UNLOCK_KEY);
+            savedUnlock = HubStore.GetString(HubAccess.UNLOCK_KEY);
+            hadEntry = HubStore.HasKey(DebugHub.ENTRY_VISIBLE_KEY);
+            savedEntry = HubStore.GetInt(DebugHub.ENTRY_VISIBLE_KEY);
+            HubStore.DeleteKey(HubAccess.UNLOCK_KEY);
+            HubStore.DeleteKey(DebugHub.ENTRY_VISIBLE_KEY);
             LogRecorder.Reset();
             panel = TestPanel.Build();
             hub = panel.transform.root.GetComponentInChildren<DebugHub>(true);
@@ -32,14 +33,15 @@ namespace Hlight.Debug.Hub.Tests
         {
             TestPanel.Destroy(panel);
             LogRecorder.Reset();
-            Restore(HubAccess.UNLOCK_KEY, hadUnlock, savedUnlock);
+            if (hadUnlock) HubStore.SetString(HubAccess.UNLOCK_KEY, savedUnlock);
+            else HubStore.DeleteKey(HubAccess.UNLOCK_KEY);
             Restore(DebugHub.ENTRY_VISIBLE_KEY, hadEntry, savedEntry);
         }
 
         private static void Restore(string key, bool had, int value)
         {
-            if (had) PlayerPrefs.SetInt(key, value);
-            else PlayerPrefs.DeleteKey(key);
+            if (had) HubStore.SetInt(key, value);
+            else HubStore.DeleteKey(key);
         }
 
         private void Set(string field, object value) => typeof(DebugHub).GetField(field, PRIVATE).SetValue(hub, value);
@@ -54,7 +56,7 @@ namespace Hlight.Debug.Hub.Tests
             Assert.IsTrue(LogRecorder.Recording, "mở khoá là bắt đầu ghi log");
             // Không kiểm entry.Activating: Awake không chắc chạy trong EditMode nên Visible không làm gì, assert đó không
             // bao giờ đỏ. Bong bóng tự hiện thì phải đi qua RememberEntry(true) — PlayerPrefs bắt được.
-            Assert.AreNotEqual(1, PlayerPrefs.GetInt(DebugHub.ENTRY_VISIBLE_KEY), "bong bóng chờ cử chỉ, phiên sau cũng không tự hiện");
+            Assert.AreNotEqual(1, HubStore.GetInt(DebugHub.ENTRY_VISIBLE_KEY), "bong bóng chờ cử chỉ, phiên sau cũng không tự hiện");
         }
 
         /// Ô password đang mở = người dùng vừa làm cử chỉ: khớp thì đóng ô, như gõ đúng password.
@@ -71,10 +73,27 @@ namespace Hlight.Debug.Hub.Tests
             Assert.IsFalse((bool)Get("askingPassword"));
         }
 
+        /// Scene của bản cũ còn password chữ: vẫn mở được, và đổi sang hash thì chữ biến mất mà password vẫn đúng.
+        [Test]
+        public void LegacyPassword_StillMatches_ThenMigratesToAHash()
+        {
+            Set("passwordHash", "");
+            Set("password", "old-secret");
+            Assert.IsTrue(hub.PasswordMatches("old-secret"));
+            Assert.IsFalse(hub.PasswordMatches("old"));
+
+            Assert.IsTrue(hub.MigrateLegacyPassword());
+            Assert.AreEqual(string.Empty, Get("password"));
+            Assert.IsTrue(HubPassword.IsHash((string)Get("passwordHash")));
+            Assert.IsTrue(hub.PasswordMatches("old-secret"));
+            Assert.IsFalse(hub.MigrateLegacyPassword(), "không còn gì để đổi");
+        }
+
         /// Enter với password sai: ô đóng, không hiện gì (chưa mở khoá: chỉ rung, không có chữ cho người lạ đọc); rời ô lần nữa (ẩn ô bắn FocusOut) cũng không.
         [Test]
         public void WrongPassword_ClosesTheBox_WithoutShowingAnything()
         {
+            hub.SetPassword("right");
             var input = hub.PasswordField;
             input.Show(true);
             Set("askingPassword", true);

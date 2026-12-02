@@ -14,7 +14,8 @@ namespace Hlight.Debug.Hub
     /// ngoài công ty có gửi request lúc mở app, nhưng hỏng trong ≤ 2 s và không hiện gì.
     ///
     /// Trang chứ không IP công khai: server là của công ty, còn IP nhà mạng có thể đổi giữa hai lần phát hành.
-    /// Giả được trang thì cũng đọc được password nằm cạnh nó trong cùng component, nên IP không an toàn hơn.
+    /// Giả được trang (dựng máy cùng IP trả đúng chuỗi trên Wi-Fi riêng) là mở được: an toàn ngang password, không hơn. Bản
+    /// store không muốn có cửa này thì bật `DEBUG_HUB_DISABLE`.
     [Serializable]
     public class AutoUnlock
     {

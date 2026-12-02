@@ -4,10 +4,11 @@ using UnityEngine;
 
 namespace Hlight.Debug.Hub
 {
-    /// Danh sách address đã ghim, lưu PlayerPrefs nên sống qua lần chạy sau.
+    /// Danh sách address đang theo dõi ở Objects ("Theo dõi" — khác ghim ra màn hình, xem Pins), lưu PlayerPrefs nên sống qua
+    /// lần chạy sau.
     ///
-    /// **Từ chối address có bước gọi method.** Trang Objects đọc lại mọi mục đã ghim mỗi lần mở và
-    /// mỗi lần làm mới, nên một ghim vào `Factory.Spawn()` sẽ gọi nó mỗi lần. Luật áp cả lúc thêm lẫn
+    /// **Từ chối address có bước gọi method.** Trang Objects đọc lại mọi mục mỗi lần mở và
+    /// mỗi lần làm mới, nên theo dõi `Factory.Spawn()` sẽ gọi nó mỗi lần. Luật áp cả lúc thêm lẫn
     /// lúc đọc lại từ PlayerPrefs — bản lưu cũ bị bỏ qua, không sống lại thành side effect.
     internal static class Watches
     {
@@ -18,7 +19,7 @@ namespace Hlight.Debug.Hub
             get
             {
                 var list = new List<string>();
-                foreach (var line in PlayerPrefs.GetString(KEY, string.Empty).Split('\n'))
+                foreach (var line in HubStore.GetString(KEY, string.Empty).Split('\n'))
                 {
                     if (string.IsNullOrWhiteSpace(line)) continue;
                     if (line.StartsWith("$") || Address.HasMethodStep(line)) continue;
@@ -43,18 +44,18 @@ namespace Hlight.Debug.Hub
             return true;
         }
 
-        /// null = ghim được.
+        /// null = theo dõi được.
         private static string Rejection(string address)
         {
             if (string.IsNullOrEmpty(address)) return "Address rỗng.";
-            // Biến `$` sống trong RAM và chết theo domain reload, còn danh sách này lưu PlayerPrefs — ghim
+            // Biến `$` sống trong RAM và chết theo domain reload, còn danh sách này lưu PlayerPrefs — theo dõi
             // một address gốc `$` là bảo đảm một dòng đỏ ở lần chạy sau. Nó cũng đã nằm sẵn trong trang
             // Objects qua Vars.
             if (address.StartsWith("$"))
-                return "Không ghim được address bắt đầu bằng biến $ — biến chỉ sống trong phiên này. " +
+                return "Không theo dõi được address bắt đầu bằng biến $ — biến chỉ sống trong phiên này. " +
                        "Dùng một address cố định (ví dụ `@info.save`) nếu muốn giữ lại.";
             if (Address.HasMethodStep(address))
-                return "Không ghim được address có gọi method — Objects đọc lại mọi mục đã ghim mỗi lần làm mới.";
+                return "Không theo dõi được address có gọi method — Objects đọc lại mọi mục mỗi lần làm mới.";
             return null;
         }
 
@@ -67,8 +68,8 @@ namespace Hlight.Debug.Hub
 
         private static void Save(List<string> list)
         {
-            PlayerPrefs.SetString(KEY, string.Join("\n", list));
-            PlayerPrefs.Save();
+            HubStore.SetString(KEY, string.Join("\n", list));
+            HubPrefs.Save();
         }
     }
 }

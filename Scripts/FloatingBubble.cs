@@ -160,8 +160,8 @@ namespace Hlight.Debug.Hub
             PositionDismissTarget();
 
             // Bản cũ còn lưu Top/Bottom (2/3): quy về phải.
-            dockedEdge = PlayerPrefs.GetInt(EdgeKey, (int)Edge.Right) == (int)Edge.Left ? Edge.Left : Edge.Right;
-            target = Dock(dockedEdge, PlayerPrefs.GetFloat(AlongKey, 0.65f));
+            dockedEdge = HubStore.GetInt(EdgeKey, (int)Edge.Right) == (int)Edge.Left ? Edge.Left : Edge.Right;
+            target = Dock(dockedEdge, HubStore.GetFloat(AlongKey, 0.65f));
             Position = target;
             view.style.scale = new Scale(Vector3.one);
             springVelocity = Vector2.zero;
@@ -411,9 +411,9 @@ namespace Hlight.Debug.Hub
 
         private void Save()
         {
-            PlayerPrefs.SetInt(EdgeKey, (int)dockedEdge);
-            PlayerPrefs.SetFloat(AlongKey, Along(target));
-            PlayerPrefs.Save();
+            HubStore.SetInt(EdgeKey, (int)dockedEdge);
+            HubStore.SetFloat(AlongKey, Along(target));
+            HubPrefs.Save();
         }
 
         /// Vùng tâm bubble được đứng: safe area thu vào nửa cỡ bubble, nới 18 cho bóng đổ chạm mép. Safe area tính theo

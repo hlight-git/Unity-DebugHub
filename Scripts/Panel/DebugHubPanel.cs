@@ -109,18 +109,26 @@ namespace Hlight.Debug.Hub
                 if (Time.unscaledTime >= searchDue) Query = pendingQuery;
                 return;
             }
-            if (!stack.Peek().Page.Live && !refreshLater) return;
-            if (Time.unscaledTime < nextRefresh) return;
-            nextRefresh = Time.unscaledTime + 0.25f;
+            TickLive(Time.unscaledTime);
+        }
+
+        /// Nhịp làm mới của trang Live (4 lần/giây) và của RefreshLater. true khi vừa làm mới. Update gọi với giờ thật; test gọi tay.
+        internal bool TickLive(float now)
+        {
+            if (stack.Count == 0 || !IsOpen) return false;
+            if (!stack.Peek().Page.Live && !refreshLater) return false;
+            if (now < nextRefresh) return false;
+            nextRefresh = now + 0.25f;
 
             // Bỏ nhịp khi người dùng đang **gõ** trong nội dung, hoặc đang giữ pointer trên element của nội dung (nút đang
             // nhấn, slider đang kéo): dựng lại là tháo element đó khỏi panel — mất pointer, cú bấm/kéo đứt. Ô tìm nằm ở
             // header, ngoài vùng dựng lại: chặn theo nó là trang bộ chọn không bao giờ hiện được gợi ý về từ thread nền
             // đúng lúc đang gõ.
-            if (LiveRefreshPaused) return;
+            if (LiveRefreshPaused) return false;
 
             refreshLater = false;
             Refresh();
+            return true;
         }
 
         /// Trang log mở thì danh sách kéo log mới mỗi frame — sau Update để thấy cả log in trong frame này.
@@ -234,7 +242,7 @@ namespace Hlight.Debug.Hub
         }
 
         /// Trang log gọi từ Build của nó: danh sách log thay vùng cuộn của row.
-        internal void ShowLog(LogModel model, long focusSeq) => logView.Open(model, focusSeq);
+        internal void ShowLog(LogModel model, long focusSeq = 0) => logView.Open(model, focusSeq);
 
         /// Bấm ra ngoài panel: đóng hẳn bất kể đang ở page nào, khác với Pop() (lùi từng bước qua nút back).
         /// Giữ nguyên stack: mở lại là về đúng page đang xem.
@@ -362,15 +370,17 @@ namespace Hlight.Debug.Hub
             searchRow.Show(searching);
             searchInput.SetValueWithoutNotify(query);
             clearSearch.Show(query.Length > 0);
-            searchInput.textEdition.placeholder = page.ShowTools ? "Tìm tất cả lệnh…" : $"Tìm trong {page.Title}…";
+            // P3d: header hai tab Lệnh / Log, ô tìm mở bảng lệnh. Tạm giữ header của bản UI Toolkit: nút công cụ ở gốc trang Lệnh.
+            var tools = page.Tab == HubTab.Commands;
+            searchInput.textEdition.placeholder = tools ? "Tìm tất cả lệnh…" : $"Tìm trong {page.Title}…";
             searchButton.EnableInClassList("hub-tool--on", searching);
             title.text = page.Title;
             backButton.Show(stack.Count > 1);
             searchButton.Show(page.Searchable);
-            advancedButton.Show(page.ShowTools);
-            helpButton.Show(page.ShowTools);
-            logButton.Show(page.ShowTools);
-            moreButton.Show(page.More != null);
+            advancedButton.Show(tools);
+            helpButton.Show(tools);
+            logButton.Show(tools);
+            moreButton.Show(TabsShown || page.Menu != null);
             var unseen = LogRecorder.ErrorCount - LogModel.Shared.Seen[(int)LogGroup.Error];
             logBadge.Show(unseen > 0);
             if (unseen > 0) logBadge.text = LogText.Badge(unseen);

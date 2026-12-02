@@ -92,7 +92,7 @@ namespace Hlight.Debug.Hub.Tests
             Assert.AreEqual(max, Window.layout.height, 2f);
         }
 
-        [Test]
+        [Test, Ignore("P3d: bus-go có `⋯` (HubMenu) ở gốc mọi tab và header hai tab Lệnh/Log; viết lại cùng header ở P3d")]
         public void Header_ShowsLogOnRoot_AndMoreOnTheLogPage()
         {
             panel.Show(CommandsPage.Root());

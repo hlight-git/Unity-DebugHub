@@ -5,7 +5,10 @@ namespace Hlight.Debug.Hub
 {
     /// Page mở từ nút `…` của một row giá trị. Một nút một page thay vì rải hai–ba nút nhỏ lên
     /// mỗi row: panel bề ngang điện thoại đã có nhãn + giá trị + switch/field, thêm vùng bấm nữa
-    /// là bấm nhầm. Có: Copy giá trị, Gán (reference/null), Ghim/Bỏ ghim, Bỏ biến, Lưu vào $….
+    /// là bấm nhầm. Có: Copy giá trị, Gán (reference/null), Theo dõi/Bỏ theo dõi (Objects), Bỏ biến, Lưu vào $….
+    ///
+    /// "Theo dõi" = đưa address vào Objects (<see cref="Watches"/>). "Ghim" trong hub chỉ còn nghĩa ghim ra màn hình (Pins), ở
+    /// biểu tượng ghim cuối row và menu giữ / chuột phải — hai việc khác nhau, hai tên khác nhau.
     internal static class ActionsPage
     {
         public static DebugPage For(ValueNode node, object current, Action<DebugNode, string[]> run)
@@ -29,19 +32,19 @@ namespace Hlight.Debug.Hub
                 if (node.Set != null && !DebugValues.IsInlineValue(node.Declared))
                     panel.AddNavigation("Gán giá trị", AssignPage(node, run));
 
-                // Ghim hai chiều — `Gỡ` ở trang Objects cũng là nút này, không phải một row riêng.
-                // Chỉ hiện Ghim khi ghim được (cùng luật Watches.CanPin với nút ghim trên row): address
+                // Theo dõi hai chiều — `Gỡ` ở trang Objects cũng là nút này, không phải một row riêng.
+                // Chỉ hiện Theo dõi khi theo dõi được (cùng luật Watches.CanPin với nút ở cuối trang member): address
                 // gốc `$` (biến chết theo domain reload) hay có bước gọi method thì bấm là lỗi.
                 // Chính biến `$tên` thì có `Bỏ biến`.
                 var address = node.Address;
                 if (address != null && (Watches.Contains(address) || Watches.CanPin(address)))
                 {
-                    var pinned = Watches.Contains(address);
-                    panel.AddButton(pinned ? "Bỏ ghim" : "Ghim", () =>
+                    var watched = Watches.Contains(address);
+                    panel.AddButton(watched ? "Bỏ theo dõi" : "Theo dõi", () =>
                     {
-                        if (pinned) Watches.Remove(address);
+                        if (watched) Watches.Remove(address);
                         else if (!Watches.TryAdd(address, out var error)) { panel.ShowResult(error, true); return; }
-                        else panel.ShowResult($"đã ghim {address}", false);
+                        else panel.ShowResult($"đã theo dõi {address} ở Objects", false);
                         panel.Pop();
                     });
                 }
@@ -75,7 +78,7 @@ namespace Hlight.Debug.Hub
                         return;
                     }
                     Vars.Bind(variable, current);
-                    panel.ShowResult($"${variable} = {DebugValues.ToText(current)}", false);
+                    panel.ShowResult($"${variable} = {LogText.Inert(DebugValues.ToText(current))}", false);
                     panel.Pop();
                 });
             }, searchable: false);

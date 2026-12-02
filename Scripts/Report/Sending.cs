@@ -35,15 +35,18 @@ namespace Hlight.Debug.Hub
             reportFlow = new SendFlow("Đã gửi báo lỗi.", show);
             messageFlow = new SendFlow("Đã gửi.", show);
 
-            if (reporter) DebugHub.AddFolder(reporter, "hub.report", "Báo lỗi lên nền tảng issue của project.", ReportNodes);
-            if (messenger) DebugHub.AddFolder(messenger, "hub.message", "Gửi message qua API của project.", () => MessageNodes(null, 0));
+            // Chỗ của hai lệnh này là Công cụ dev (AdvancedPage) và chip Báo lỗi của tab Log, không phải trang Lệnh.
+            if (reporter) DebugHub.AddFolder(reporter, "hub.report", "Báo lỗi lên nền tảng issue của project.", ReportNodes)?.OffPage();
+            if (messenger) DebugHub.AddFolder(messenger, "hub.message", "Gửi message qua API của project.", () => MessageNodes(null, 0))?.OffPage();
         }
 
-        /// Log chụp trong lambda của row Gửi, tức lúc bấm, không phải lúc mở form.
+        /// Log, thông tin máy và ảnh chụp trong lambda của row Gửi, tức lúc bấm, không phải lúc mở form. Send gọi ngay (lỗi
+        /// validate vẫn giữ form mở); ảnh về sau một frame qua Task.
         internal static IEnumerable<DebugNode> ReportNodes()
         {
             foreach (var node in reporter.Fields()) yield return node;
-            yield return SendNode(() => reportFlow.Start(() => reporter.Send(new BugReport(LogModel.Shared.AllText()))));
+            yield return SendNode(() => reportFlow.Start(() => reporter.Send(
+                new BugReport(LogModel.Shared.AllText(), DeviceInfo.Text(), HubScreenshot.Capture()))));
         }
 
         /// <paramref name="sent"/>: chạy khi lần gửi đã đi (không phải khi kênh đang bận, cũng không khi Send hỏng ngay).

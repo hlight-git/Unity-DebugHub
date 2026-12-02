@@ -59,7 +59,6 @@ namespace Hlight.Debug.Hub.Tests
             Update();
             // Thân của DebugHub.Visible = false: instance chỉ có sau Awake, EditMode không gọi.
             entry.Activating = false;
-            instance.GetComponentInChildren<RepeatButton>(true).SetShown(false);
             panel.HideResult();
             panel.Close();
 

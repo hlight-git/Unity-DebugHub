@@ -11,6 +11,19 @@ namespace Hlight.Debug.Hub.Tests
             return n;
         }
 
+        /// Chữ game ghép vào dòng kết quả: mọi `<` thành `<` + ZWSP (TMP không đọc ra tag), chữ không có `<` giữ nguyên, gọi
+        /// lại không chèn thêm.
+        [Test]
+        public void Inert_BreaksEveryTag_AndLeavesPlainTextAlone()
+        {
+            Assert.AreEqual("BUG-1", LogText.Inert("BUG-1"));
+            Assert.IsNull(LogText.Inert(null));
+            var inert = LogText.Inert("<color=red>x</color><size=0>");
+            Assert.AreEqual(3, Occurrences(inert, "<​"));
+            Assert.AreEqual(0, Occurrences(inert.Replace("<​", ""), "<"));
+            Assert.AreEqual(inert, LogText.Inert(inert));
+        }
+
         /// Log chứa đúng chuỗi đóng noparse không được thoát ra để TMP đọc phần sau thành tag.
         [Test]
         public void Escape_CannotBeClosedFromInside()

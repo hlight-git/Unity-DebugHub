@@ -17,7 +17,8 @@ namespace Hlight.Debug.Hub.Editor
 
         public void OnPostprocessBuild(BuildReport report)
         {
-            if (report.summary.platform != BuildTarget.iOS) return;
+            // DEBUG_HUB_DISABLE: không có hub thì không gọi mạng cục bộ, khỏi thêm lời xin quyền.
+            if (report.summary.platform != BuildTarget.iOS || HubBuild.Disabled) return;
             var path = Path.Combine(report.summary.outputPath, "Info.plist");
             var plist = new PlistDocument();
             plist.ReadFromFile(path);

@@ -1,0 +1,129 @@
+using System;
+using UnityEngine;
+
+namespace Hlight.Debug.Hub
+{
+    /// Nấc của ngăn kéo khi panel mở. Nấc thấp nhất (dock ghim cạnh bong bóng) là lúc panel đóng.
+    public enum DebugHubSheet
+    {
+        /// Nửa màn (dọc: 52% chiều cao; ngang: ~46% bề ngang): không nền tối, chạm ra ngoài xuyên xuống game, lệnh không đóng panel —
+        /// vừa chỉnh vừa chơi.
+        Half,
+
+        /// Toàn vùng an toàn: duyệt nhiều lệnh, đọc log. Lệnh đóng panel như mặc định của nó.
+        Full,
+    }
+
+    /// Cạnh mà ngăn kéo neo vào. Mỗi hướng màn hình chỉ có hai cạnh dùng được: dọc thì Dưới / Trên (nửa bề ngang điện thoại không đủ
+    /// cho một row), ngang thì Phải / Trái (nửa chiều cao màn ngang chỉ đủ vài row).
+    internal enum SheetEdge
+    {
+        Bottom,
+        Top,
+        Right,
+        Left,
+    }
+
+    /// Nấc đang dùng và phía của ngăn kéo, lưu theo máy. Đọc lần đầu có người hỏi — máy chưa mở khoá không đọc gì.
+    ///
+    /// Phía: mặc định dọc neo Dưới (ngón cái với tới, HUD của game ở trên vẫn thấy), ngang neo Phải. "Đổi phía" nhớ **riêng cho từng
+    /// hướng**: xoay máy thì ngăn về đúng cạnh đã chọn cho hướng đó.
+    internal static class HubSheet
+    {
+        internal const string KEY = "DebugHub.Sheet";
+        internal const string FLIP_PORTRAIT_KEY = "DebugHub.SheetFlipPortrait";
+        internal const string FLIP_LANDSCAPE_KEY = "DebugHub.SheetFlipLandscape";
+
+        /// Nửa màn khi neo Dưới / Trên: phần chiều cao vùng an toàn.
+        internal const float HALF_HEIGHT = 0.52f;
+
+        /// Nửa màn khi neo Phải / Trái: phần bề ngang vùng an toàn, nhưng không hẹp hơn <see cref="MIN_SIDE_WIDTH"/>.
+        internal const float HALF_WIDTH = 0.46f;
+
+        /// Bề ngang tối thiểu của ngăn cạnh bên, đơn vị canvas (cùng thước với nhãn row 54): đủ một row nhãn + điều khiển.
+        internal const float MIN_SIDE_WIDTH = 1000f;
+
+        private static DebugHubSheet? detent;
+        private static bool? flipPortrait;
+        private static bool? flipLandscape;
+
+        /// Bắn sau khi nấc hoặc phía đổi (không bắn khi gán lại đúng giá trị đang dùng).
+        internal static event Action Changed;
+
+        /// Nấc mở panel lần sau. Mặc định Nửa màn.
+        internal static DebugHubSheet Detent
+        {
+            get => detent ??= HubStore.GetString(KEY, string.Empty) == nameof(DebugHubSheet.Full)
+                ? DebugHubSheet.Full
+                : DebugHubSheet.Half;
+            set
+            {
+                if (Detent == value) return;
+                detent = value;
+                HubStore.SetString(KEY, value.ToString());
+                HubPrefs.Save();
+                Changed?.Invoke();
+            }
+        }
+
+        internal static bool Half => Detent == DebugHubSheet.Half;
+
+        /// Đã đổi phía cho hướng này chưa (dọc: lên Trên; ngang: sang Trái).
+        internal static bool Flipped(bool landscape)
+        {
+            return landscape
+                ? flipLandscape ??= HubStore.GetInt(FLIP_LANDSCAPE_KEY, 0) == 1
+                : flipPortrait ??= HubStore.GetInt(FLIP_PORTRAIT_KEY, 0) == 1;
+        }
+
+        internal static void SetFlipped(bool landscape, bool value)
+        {
+            if (Flipped(landscape) == value) return;
+            if (landscape) flipLandscape = value;
+            else flipPortrait = value;
+            HubStore.SetInt(landscape ? FLIP_LANDSCAPE_KEY : FLIP_PORTRAIT_KEY, value ? 1 : 0);
+            HubPrefs.Save();
+            Changed?.Invoke();
+        }
+
+        /// Ngang khi vùng an toàn rộng hơn cao.
+        internal static bool IsLandscape(Rect area) => area.width > area.height;
+
+        /// Hướng của màn hình lúc này (cho lệnh và menu, khi chưa có panel để đo), cùng cách panel tính: theo vùng an toàn.
+        internal static bool ScreenIsLandscape => IsLandscape(HubScreen.SafeArea);
+
+        internal static SheetEdge EdgeOf(Rect area)
+        {
+            var landscape = IsLandscape(area);
+            var flipped = Flipped(landscape);
+            return landscape ? flipped ? SheetEdge.Left : SheetEdge.Right : flipped ? SheetEdge.Top : SheetEdge.Bottom;
+        }
+
+        /// Ngăn trải theo bề ngang (Dưới / Trên): kéo theo trục dọc.
+        internal static bool Spans(SheetEdge edge) => edge == SheetEdge.Bottom || edge == SheetEdge.Top;
+
+        /// Test: dùng giá trị này trong RAM, không ghi PlayerPrefs (Unload là quên). Panel dựng riêng cho test mặc định Toàn màn, đúng
+        /// phía: các luật cũ của panel (lệnh đóng panel, phím dòng) là luật của Toàn màn.
+        internal static void Assume(DebugHubSheet value, bool flipped = false)
+        {
+            detent = value;
+            flipPortrait = flipped;
+            flipLandscape = flipped;
+        }
+
+        /// Quên bản đã đọc: lần hỏi kế tiếp đọc lại PlayerPrefs. Cho test.
+        internal static void Unload()
+        {
+            detent = null;
+            flipPortrait = null;
+            flipLandscape = null;
+        }
+
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        private static void ResetStatics()
+        {
+            Unload();
+            Changed = null;
+        }
+    }
+}

@@ -98,7 +98,7 @@ namespace Hlight.Debug.Hub
 
         /// Type nào cũng mở được member static; là UnityEngine.Object thì thêm danh sách instance
         /// đang sống. Không phải Object **không** có nghĩa là không soi được — service C# thuần đi
-        /// qua static, hoặc qua một object đã ghim ở Objects.
+        /// qua static, hoặc qua một object đang theo dõi ở Objects.
         public static DebugPage Instances(Type type)
         {
             return new DebugPage(type.Name, panel =>
@@ -125,11 +125,11 @@ namespace Hlight.Debug.Hub
         }
 
         /// Đứng tại một address: danh sách member (đệ quy bằng cách bấm), dòng address để copy, và
-        /// nút ghim vào Objects.
+        /// nút Theo dõi (đưa vào Objects).
         ///
         /// **Cố ý không Live.** Dựng lại một trang member tốn ~1 ms mỗi row — `RootScope` 55 row là
         /// 58 ms, tức Live 4 lần/giây ngốn 1/4 thời gian chạy của game chỉ để vẽ lại một danh sách.
-        /// Mở lại, hoặc ghim rồi bấm Làm mới ở Objects, là có số mới.
+        /// Mở lại, hoặc theo dõi rồi bấm Làm mới ở Objects, là có số mới.
         public static DebugPage At(string address, string title)
         {
             return new DebugPage(title, panel =>
@@ -142,7 +142,7 @@ namespace Hlight.Debug.Hub
                 }
 
                 NodeRenderer.RenderMembers(panel, cursor, address);
-                NodeRenderer.AddPinToggle(panel, address);
+                NodeRenderer.AddWatchToggle(panel, address);
             },
             search: (panel, query) =>
             {

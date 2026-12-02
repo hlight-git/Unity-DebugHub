@@ -19,6 +19,22 @@ namespace Hlight.Debug.Hub
         internal static string Escape(string text) =>
             "<noparse>" + Sanitize(text ?? string.Empty).Replace("</", "<\u200B/") + "</noparse>";
 
+        /// Chữ của game ghép vào một chuỗi đã có markup của hub (dòng kết quả: lỗi tô `<color>`, `> lệnh`): chèn zero-width space
+        /// sau mỗi `<` để TMP không đọc ra tag nào — `<color=red>`, `<size=0>` của log game hiện nguyên chữ, không đổi màu / ẩn
+        /// chữ của hub. Chữ không có `<` giữ nguyên (chuỗi trả về của `DebugHub.Execute` không đổi). Khác Escape: không bọc
+        /// `<noparse>`, nên ghép giữa chừng được. Gọi một lần trên mỗi đoạn chữ game: gọi lại thì không chèn thêm.
+        internal static string Inert(string text)
+        {
+            if (string.IsNullOrEmpty(text) || text.IndexOf('<') < 0) return text;
+            var builder = new StringBuilder(text.Length + 8);
+            for (var i = 0; i < text.Length; i++)
+            {
+                builder.Append(text[i]);
+                if (text[i] == '<' && (i + 1 >= text.Length || text[i + 1] != ZWSP)) builder.Append(ZWSP);
+            }
+            return builder.ToString();
+        }
+
         /// Ngược của Escape, để ô tìm so trên chữ nhìn thấy chứ không trên vỏ `<noparse>` (gõ "a" không được khớp mọi
         /// nhãn). Ký tự font thiếu đã thành `?` thì không lấy lại được.
         internal static string Unescape(string text) =>

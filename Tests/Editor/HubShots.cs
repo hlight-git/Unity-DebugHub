@@ -253,8 +253,6 @@ namespace Hlight.Debug.Hub.Tests
 
         private static DebugHubEntry EntryOf(DebugHubPanel panel) => panel.transform.root.GetComponentInChildren<DebugHubEntry>(true);
 
-        private static RepeatButton RepeatOf(DebugHubPanel panel) => panel.transform.root.GetComponentInChildren<RepeatButton>(true);
-
         /// Panel vẽ vào RenderTexture 1080×2400 cả phiên chụp: panel tự scale theo texture, chữ dựng trong vòng lặp
         /// player ở các frame chờ. Bong bóng và nút repeat thật của phiên chạy bị ẩn: không thì chúng lọt vào mọi
         /// ảnh; chỉ hai cảnh bubble tự bật lại.
@@ -263,7 +261,6 @@ namespace Hlight.Debug.Hub.Tests
             var entry = EntryOf(panel);
             entryWasActive = entry.Activating;
             entry.Activating = false;
-            RepeatOf(panel).SetShown(false);
 
             shotTexture = new RenderTexture(WIDTH, HEIGHT, 24);
             var document = panel.GetComponentInParent<HubDocument>();
@@ -289,14 +286,13 @@ namespace Hlight.Debug.Hub.Tests
             var entry = EntryOf(panel);
             entry.Activating = false;
             entry.Activating = entryWasActive;
-            RepeatOf(panel).Refresh();
         }
 
         /// Pha một của cảnh bubble: bật bong bóng một mình (panel đóng). Chưa đặt chỗ được — element vừa hiện chưa có
         /// layout; các frame chờ cho nó layout và cho FloatingBubble tự đặt chỗ từ PlayerPrefs (TryInitialize).
         private static void ShowBubble(DebugHubPanel panel) => EntryOf(panel).Activating = true;
 
-        /// Pha hai: dính mép phải, nút repeat cạnh entry như sau khi đã chạy một lệnh. Sau TryInitialize mới ghim, không
+        /// Pha hai: dính mép phải (nút repeat đã bỏ ở P2 — bản bus-go thay bằng mục Gần đây). Sau TryInitialize mới ghim, không
         /// thì nó ghi đè bằng chỗ trong PlayerPrefs. Lò xo ghim ở chỗ đặt: `target` trùng vị trí, vận tốc 0 — không thì
         /// nó trượt về mép cũ ngay trong các frame chờ. Số đếm gán ở pha này cho sát lúc chụp: log thật của game tới
         /// giữa chừng thì DebugHub.Update ghi đè bằng số chưa xem.
@@ -311,9 +307,6 @@ namespace Hlight.Debug.Hub.Tests
             typeof(FloatingBubble).GetProperty("Position", Private).SetValue(bubble, spot);
             typeof(FloatingBubble).GetField("target", Private).SetValue(bubble, spot);
             typeof(FloatingBubble).GetField("springVelocity", Private).SetValue(bubble, Vector2.zero);
-            var repeat = RepeatOf(panel);
-            repeat.SetShown(true);
-            repeat.Present("network.ping");
         }
 
         #endregion

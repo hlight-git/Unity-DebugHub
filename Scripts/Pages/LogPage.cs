@@ -2,10 +2,12 @@ using UnityEngine;
 
 namespace Hlight.Debug.Hub
 {
-    /// Trang log (spec ① §5). Model sống suốt phiên (LogModel.Shared) nên lọc / gộp / xoá giữ nguyên qua
-    /// các lần mở. Tìm dùng ô tìm của header như mọi trang khác.
+    /// Trang log (spec ① §5), gốc của tab Log. Model sống suốt phiên (LogModel.Shared) nên lọc / gộp / xoá giữ nguyên
+    /// qua các lần mở. Tìm dùng ô tìm của header như mọi trang khác; thao tác của cả trang nằm trong `⋯`.
     internal static class LogPage
     {
+        /// <paramref name="focusSeq"/>: vạch log để nhảy tới lần dựng đầu (bấm dòng kết quả của bản UI Toolkit); 0 = mở ở cuối.
+        /// P3f: bus-go không cho bấm dòng kết quả — bỏ tham số này cùng lúc.
         internal static DebugPage Build(long focusSeq = 0)
         {
             var model = LogModel.Shared;
@@ -20,33 +22,32 @@ namespace Hlight.Debug.Hub
                 (panel, query) =>
                 {
                     model.Query = query;
-                    panel.ShowLog(model, 0);
+                    panel.ShowLog(model);
                 },
-                more: panel => panel.Push(Actions(model)),
+                tab: HubTab.Log,
+                menu: panel => AddActions(panel, model),
                 isLog: true);
         }
 
-        private static DebugPage Actions(LogModel model)
+        /// Row của trang `⋯` (HubMenu): mỗi thao tác xong thì Pop về trang log.
+        private static void AddActions(DebugHubPanel panel, LogModel model)
         {
-            return new DebugPage("Thao tác", panel =>
+            panel.AddAction("Copy tất cả", () =>
             {
-                panel.AddAction("Copy tất cả", () =>
-                {
-                    GUIUtility.systemCopyBuffer = model.CopyAll(out var kept);
-                    panel.ShowResult($"đã copy {LogText.Count(kept)} log", false);
-                    panel.Pop();
-                }, "Theo bộ lọc đang bật. Quá dài thì giữ phần mới nhất.");
-                if (Sending.CanMessage && model.EntryRowCount > 0)
-                {
-                    panel.AddAction("Gửi qua message", () => panel.Replace(Sending.ForLogs(model)),
-                        "Theo bộ lọc đang bật, kèm vào một message. Quá dài thì giữ phần mới nhất.");
-                }
-                panel.AddAction("Xoá", () =>
-                {
-                    model.Clear();
-                    panel.Pop();
-                }, "Ẩn mọi log tới lúc này. Bấm dòng đầu danh sách để hiện lại.");
-            }, searchable: false);
+                GUIUtility.systemCopyBuffer = model.CopyAll(out var kept);
+                panel.ShowResult($"đã copy {LogText.Count(kept)} log", false);
+                panel.Pop();
+            }, "Theo bộ lọc đang bật. Quá dài thì giữ phần mới nhất.");
+            if (Sending.CanMessage && model.EntryRowCount > 0)
+            {
+                panel.AddAction("Gửi qua message", () => panel.Replace(Sending.ForLogs(model)),
+                    "Theo bộ lọc đang bật, kèm vào một message. Quá dài thì giữ phần mới nhất.");
+            }
+            panel.AddAction("Xoá", () =>
+            {
+                model.Clear();
+                panel.Pop();
+            }, "Ẩn mọi log tới lúc này. Bấm dòng đầu danh sách để hiện lại.");
         }
     }
 }

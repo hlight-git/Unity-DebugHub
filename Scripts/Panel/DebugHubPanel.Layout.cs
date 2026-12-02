@@ -85,10 +85,7 @@ namespace Hlight.Debug.Hub
             tools.Add(logButton = Ui.NewIconButton("Log", DebugHubIcon.Symbol.Log, () => Push(LogPage.Build())));
             logButton.Add(logBadge = Ui.NewLabel("hub-badge"));
             logBadge.name = "Badge";
-            tools.Add(moreButton = Ui.NewIconButton("More", DebugHubIcon.Symbol.More, () =>
-            {
-                if (stack.Count > 0) stack.Peek().Page.More?.Invoke(this);
-            }));
+            tools.Add(moreButton = Ui.NewIconButton("More", DebugHubIcon.Symbol.More, OpenMenu));
             tools.Add(advancedButton = Ui.NewIconButton("Advanced", DebugHubIcon.Symbol.Tools, () => Push(AdvancedPage.Root())));
             tools.Add(helpButton = Ui.NewButton("Help", "hub-tool", () => Push(HelpPage.Build()), "?"));
             top.Add(tools);

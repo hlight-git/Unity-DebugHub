@@ -7,7 +7,7 @@ namespace Hlight.Debug.Hub
     /// Trước đây là ba trang — Watch (address đã lưu), Instances (tìm theo type), Vars (gán tay giữ
     /// reference) — nhưng `$tên` cũng là một address root, nên cả ba quy về *một địa chỉ + một nhãn*.
     /// Tách ba bắt người dùng chọn cửa trước khi biết cửa nào đi được. Instances không mất đi: nó
-    /// thành bộ chọn của `Duyệt` (BrowsePage), và "Ghim" từ đó đẩy address vào đây.
+    /// thành bộ chọn của `Duyệt` (BrowsePage), và "Theo dõi" từ đó đẩy address vào đây. (Khác "ghim" — ghim ra màn hình, Pins.)
     ///
     /// Khác biệt thật duy nhất giữa hai nguồn: biến `$` chết khi domain reload, nên nó được ghi rõ.
     internal static class ObjectsPage
@@ -32,14 +32,14 @@ namespace Hlight.Debug.Hub
             if (string.IsNullOrEmpty(query))
             {
                 panel.AddNavigation("Tìm object", BrowsePage.Assemblies(),
-                    "Chọn type hoặc instance, rồi bấm Ghim để đưa vào đây.");
+                    "Chọn type hoặc instance, rồi bấm Theo dõi để đưa vào đây.");
                 panel.AddNavigation("Nhập address…", ManualPage(),
                     "Dành cho address bạn đã biết; ví dụ #Namespace.Type[0].member");
             }
 
             if (scalars.Count == 0 && objects.Count == 0 && broken.Count == 0)
                 panel.AddText(string.IsNullOrEmpty(query)
-                    ? "Chưa có mục đã ghim."
+                    ? "Chưa theo dõi gì."
                     : "Không có object hoặc giá trị nào khớp.");
 
             Section(panel, "Giá trị", scalars);
@@ -60,8 +60,8 @@ namespace Hlight.Debug.Hub
             address.IndexOf(query, System.StringComparison.OrdinalIgnoreCase) >= 0;
 
         /// Đường thoát cho thứ bộ chọn không tới được: method generic `Ten<$T>(x)`, hay biểu thức cần
-        /// ngoặc lồng (chia bước qua $var). Chỉ **mở** — chính hai loại đó không ghim được; address ghim
-        /// được thì trang mở ra có nút ghim ở cuối.
+        /// ngoặc lồng (chia bước qua $var). Chỉ **mở** — chính hai loại đó không theo dõi được; address theo dõi
+        /// được thì trang mở ra có nút Theo dõi ở cuối.
         private static DebugPage ManualPage()
         {
             var typed = string.Empty;
@@ -127,7 +127,7 @@ namespace Hlight.Debug.Hub
         {
             if (items.Count == 0) return;
             panel.AddText($"<b>{title}</b>");
-            // Một ghim một row: `Gỡ` nằm trong nút `…` của chính dòng đó (Bỏ ghim / Bỏ biến).
+            // Một mục một row: `Gỡ` nằm trong nút `…` của chính dòng đó (Bỏ theo dõi / Bỏ biến).
             foreach (var item in items)
                 NodeRenderer.Render(panel, item.Node, (node, values) => NodeRenderer.RunInspect(panel, node, values));
         }

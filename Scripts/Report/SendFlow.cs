@@ -51,11 +51,12 @@ namespace Hlight.Debug.Hub
             catch (Exception exception)
             {
                 UnityEngine.Debug.LogException(exception);
-                show(exception.Message, true);
+                show(LogText.Inert(exception.Message), true);
                 return;
             }
             UnityEngine.Debug.Log(text);
-            show(text, false);
+            // Chữ class con trả về (mã issue, lời của API) là dữ liệu: không để tag trong đó đổi dòng kết quả.
+            show(LogText.Inert(text), false);
         }
 
         /// GetResult ném đúng exception gốc (không bọc AggregateException), kể cả TaskCanceledException.

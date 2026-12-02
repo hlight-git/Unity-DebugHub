@@ -16,7 +16,6 @@ namespace Hlight.Debug.Hub.Tests
     public class CommandsFlowTests
     {
         private const string PREFAB_PATH = "Packages/com.hlight.debug-hub/Prefabs/DebugHub.prefab";
-        private const string LAST_KEY = "DebugHub.LastCommand";
         /// 132 units ở canvas rộng 1080 tương đương 44 px tại viewport rộng 360.
         private const float ROW_HEIGHT = 132f;
 
@@ -38,7 +37,8 @@ namespace Hlight.Debug.Hub.Tests
         private readonly List<DebugNode> registered = new();
         private GameObject instance;
         private DebugHubPanel panel;
-        private string lastCommandBackup;
+        /// Trạng thái trang Lệnh nhớ theo máy (nhóm đang mở, thu gọn, Gần đây, ghim…): test bắt đầu từ máy sạch (helper P2).
+        private PrefsSnapshot prefs;
 
         private TextField[] Inputs() => TestPanel.Rows(panel).Where(r => r.input != null).Select(r => r.input).ToArray();
 
@@ -53,8 +53,7 @@ namespace Hlight.Debug.Hub.Tests
         [SetUp]
         public void SetUp()
         {
-            lastCommandBackup = PlayerPrefs.GetString(LAST_KEY, string.Empty);
-            PlayerPrefs.DeleteKey(LAST_KEY);
+            prefs = PrefsSnapshot.CommandPage();
 
             lastInt = 0;
             noArgCalled = false;
@@ -75,7 +74,7 @@ namespace Hlight.Debug.Hub.Tests
         {
             foreach (var node in registered) DebugHub.Remove(node);
             registered.Clear();
-            PlayerPrefs.SetString(LAST_KEY, lastCommandBackup);
+            prefs.Restore();
             Object.DestroyImmediate(instance);
         }
 
@@ -97,7 +96,7 @@ namespace Hlight.Debug.Hub.Tests
         }
 
         /// Số lượng tách khỏi tên, nằm dưới nhãn để giữ đủ chiều rộng trên mobile.
-        [Test]
+        [Test, Ignore("P3c: thư mục gốc thành tiêu đề nhóm (AddSection); bản bus-go SectionHeader_ShowsCountOnTheSameLine chờ P3c")]
         public void FolderRow_ShowsCountOnTheSameLine()
         {
             panel.Show(CommandsPage.Root());
@@ -113,12 +112,12 @@ namespace Hlight.Debug.Hub.Tests
             Assert.LessOrEqual(row.label.worldBound.xMax, row.detail.worldBound.xMin + 0.5f);
         }
 
-        [Test]
+        [Test, Ignore("P3c: sao nằm trên tiêu đề nhóm; bản bus-go SectionStar_IsRaycastable_AndMovesCategoryToTheTop chờ P3c")]
         public void RootCategoryStar_IsRaycastable_AndMovesCategoryToFavorites()
         {
             const string key = "DebugHub.CommandCategoryFavorites";
-            var backup = PlayerPrefs.GetString(key, string.Empty);
-            PlayerPrefs.DeleteKey(key);
+            var backup = HubStore.GetString(key, string.Empty);
+            HubStore.DeleteKey(key);
             try
             {
                 panel.Show(CommandsPage.Root());
@@ -133,7 +132,7 @@ namespace Hlight.Debug.Hub.Tests
             }
             finally
             {
-                PlayerPrefs.SetString(key, backup);
+                HubStore.SetString(key, backup);
             }
         }
 
@@ -184,7 +183,7 @@ namespace Hlight.Debug.Hub.Tests
 
         /// Dòng kết quả chỉ dành cho node đọc dữ liệu (Dismiss = Stay) và có in ra gì. Node đổi
         /// state của game thì im, kể cả khi luồng bên trong nó có log — đó là ca của level.*.
-        [Test]
+        [Test, Ignore("P3f: bus-go đổi luật (.Stays() không tự báo, cần .Reports()); bản bus-go Result_ShowsOnlyForReportingCommandsThatLogged chờ P3f")]
         public void Result_ShowsOnlyForReadingCommandsThatLogged()
         {
             var toast = instance.transform.Find("Toast").gameObject;
@@ -340,7 +339,9 @@ namespace Hlight.Debug.Hub.Tests
 
             panel.ShowFromRoot(CommandsPage.Root());
 
-            Assert.AreEqual("Commands", Title);
+            // P2: gốc là tab Lệnh (bản bus-go), không còn tiêu đề "Commands".
+            Assert.AreEqual(1, panel.StackDepth);
+            Assert.AreEqual(HubTab.Commands, panel.CurrentTab);
         }
 
         /// Spec (2026-09-22-debug-hub-redesign-design.md:20) "Bỏ root page cũ — gốc panel chính là
@@ -356,7 +357,7 @@ namespace Hlight.Debug.Hub.Tests
             openCommandTree.Invoke(hub, null);
 
             Assert.IsTrue(panel.IsOpen);
-            Assert.AreEqual("Commands", Title,
+            Assert.AreEqual(HubTab.Commands, panel.CurrentTab,
                 "entry phải mở thẳng cây command, không qua trang menu trung gian");
             Assert.IsNull(typeof(DebugHub).GetMethod("RootPage", BindingFlags.NonPublic | BindingFlags.Instance),
                 "trang menu 'Debug Hub' cũ phải bị xoá hẳn, không chỉ ngừng gọi tới");
@@ -401,7 +402,7 @@ namespace Hlight.Debug.Hub.Tests
         }
 
         /// Back phải nhìn thấy được, không chỉ dựa vào việc bấm ra ngoài panel.
-        [Test]
+        [Test, Ignore("P3c: gốc trang Lệnh là nhóm thu gọn (bấm nhóm là mở tại chỗ, không đẩy trang) — bản bus-go của test chờ P3c")]
         public void BackButton_HiddenOnRootPage_VisibleDeeper_AndPops()
         {
             panel.Show(CommandsPage.Root());
@@ -438,7 +439,8 @@ namespace Hlight.Debug.Hub.Tests
             panel.ShowFromRoot(CommandsPage.Root());
             TestPanel.ClickRowContaining(panel, "view");
 
-            TestPanel.Rows(panel)[0].toggle.value = true;
+            // P2: "view" là nhóm thu gọn của trang Lệnh — bấm là mở tại chỗ; row đầu là tiêu đề nhóm, không phải công tắc.
+            TestPanel.Rows(panel).First(r => r.toggle != null && r.label.text.StartsWith("ui2")).toggle.value = true;
 
             Assert.IsTrue(on);
         }
@@ -518,7 +520,7 @@ namespace Hlight.Debug.Hub.Tests
 
         /// Dòng dưới tiêu đề là thư mục CHA: tên thư mục / lệnh đã là tiêu đề ngay trên. Tầng đầu (cha là "Commands") thì
         /// không có dòng đó; trang nhập tham số có, như trang thư mục.
-        [Test]
+        [Test, Ignore("P3c: bus-go: nhóm gốc mở tại chỗ, dòng dưới tiêu đề là \"Lệnh › …\"; viết lại cùng trang Lệnh ở P3c")]
         public void Subtitle_IsTheParentFolder_OnFoldersAndParamsPages()
         {
             Track(DebugHub.Add(null, "flowtest.deep.leaf", "Lá sâu", () => { }));

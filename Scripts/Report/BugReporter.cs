@@ -26,12 +26,25 @@ namespace Hlight.Debug.Hub
     /// project. Thêm field sau này = thêm overload constructor, class con cũ không vỡ.
     public sealed class BugReport
     {
-        public BugReport(string logs)
+        public BugReport(string logs) : this(logs, null, null)
+        {
+        }
+
+        public BugReport(string logs, string deviceInfo, Task<byte[]> screenshot)
         {
             Logs = logs;
+            DeviceInfo = deviceInfo;
+            Screenshot = screenshot ?? Task.FromResult<byte[]>(null);
         }
 
         /// Mọi log đang giữ sau mốc Xoá, bỏ qua lọc / tìm / Gộp, chụp lúc bấm Gửi. Định dạng như Copy tất cả.
         public string Logs { get; }
+
+        /// Thông tin máy / app / đồ hoạ / màn hình / bộ nhớ lúc bấm Gửi, dạng chữ như trang Thông tin máy › Copy tất cả.
+        public string DeviceInfo { get; }
+
+        /// Ảnh màn game (PNG) chụp ở cuối frame bấm Gửi, hub đã ẩn. `await report.Screenshot` — xong ngay frame sau; null khi
+        /// không chụp được (EditMode, lỗi chụp). Không cần thì bỏ qua, không phải chờ.
+        public Task<byte[]> Screenshot { get; }
     }
 }

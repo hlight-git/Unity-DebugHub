@@ -26,12 +26,15 @@ namespace Hlight.Debug.Hub
 
         private static DebugHub instance;
 
-        [Tooltip("Password để mở hub. Để trống thì không mở được.")]
-        [SerializeField] private string password;
+        /// Password dạng hash (<see cref="HubPassword"/>). Đặt qua Inspector (ô Password của DebugHubEditor), không gõ thẳng.
+        [SerializeField, HideInInspector] private string passwordHash;
+
+        /// Password dạng chữ của bản ≤ 4.0. Inspector đổi sang hash khi mở component; build tự đổi trong bản copy của scene
+        /// (HubBuildProcessor) nên chữ không vào build. Lúc chạy vẫn so được để scene chưa lưu lại không bị khoá ngoài.
+        [SerializeField, HideInInspector] private string password;
         [SerializeField] private DebugHubEntry entry;
         [SerializeField] private DebugHubPanel panel;
         [FormerlySerializedAs("console")] [SerializeField] private BuiltinCommands commands;
-        [SerializeField] private RepeatButton repeat;
         [SerializeField] private HubDocument document;
         [Tooltip("Trang nội bộ của công ty: tới được một trang và trang chứa đúng chuỗi = coi như đã gõ đúng password. Android/PC kiểm lúc mở app (mở khoá ngầm, lắc để hiện bong bóng); iOS/macOS chỉ kiểm khi ô password mở.")]
         [SerializeField] private AutoUnlock autoUnlock = new();
@@ -54,6 +57,19 @@ namespace Hlight.Debug.Hub
         private readonly long[] countsShown = { -1, -1, -1 };
         private Func<bool> triggerPerformed;
 
+        /// Đã nghe đổi mật độ / ngăn kéo / cỡ (lần đầu hub hiện). P3d: cỡ áp qua PanelSettings của HubDocument thay CanvasScaler.
+        private bool densityWired;
+
+        /// Màn hình / cửa sổ chiếu game lúc áp cỡ lần cuối (HubScale.Signature): khác thì áp lại.
+        private Vector4 scaleSignature;
+
+        /// Dock ghim (PinDock): dựng lúc hub hiện lần đầu mà đã có ghim, hoặc lúc ghim cái đầu tiên. pinsWired = đã nghe Pins.Changed.
+        private PinDock dock;
+        private bool pinsWired;
+
+        /// Bàn phím của hub (`, F1, Ctrl+K, Alt+1–9…): tạo lúc máy mở khoá, trước đó không đọc phím nào.
+        private HubKeyboard keyboard;
+
         /// Ghi chú của game, hiện ở mục "Ghi chú của game" của trang Trợ giúp.
         public static List<string> Notes { get; } = new();
 
@@ -67,7 +83,7 @@ namespace Hlight.Debug.Hub
                 if (!instance) return hints;
                 foreach (var trigger in instance.triggers.OrderBy(trigger => trigger is KeyPressDebuggerAuthenticationTrigger))
                 {
-                    if (trigger.Hint != null) hints.Add(trigger.Hint);
+                    if (trigger && trigger.Hint != null) hints.Add(trigger.Hint);
                 }
                 return hints;
             }
@@ -94,16 +110,17 @@ namespace Hlight.Debug.Hub
                 if (value)
                 {
                     if (!instance.Unlocked) return;
+                    instance.ApplyDensity();
                     instance.entry.Activating = true;
-                    instance.repeat.Refresh();
+                    instance.WirePins();
                     return;
                 }
 
                 // Ẩn cả dòng kết quả: "ẩn hub" là để màn hình sạch (chụp ảnh level, xem UI game),
                 // chừa lại một dòng chữ nổi ở đáy thì vẫn dính vào ảnh.
                 instance.entry.Activating = false;
-                instance.repeat.SetShown(false);
                 instance.panel.HideResult();
+                instance.panel.ClosePalette();
                 instance.panel.Close();
             }
         }
@@ -125,8 +142,8 @@ namespace Hlight.Debug.Hub
         /// để Unity tự ghi.
         internal static void RememberEntry(bool visible)
         {
-            PlayerPrefs.SetInt(ENTRY_VISIBLE_KEY, visible ? 1 : 0);
-            PlayerPrefs.Save();
+            HubStore.SetInt(ENTRY_VISIBLE_KEY, visible ? 1 : 0);
+            HubPrefs.Save();
         }
 
         private bool Unlocked => unlocked;
@@ -153,15 +170,45 @@ namespace Hlight.Debug.Hub
         {
             for (var i = 0; i < triggers.Count; i++)
             {
+                // Ô trống trong Inspector (trigger bị xoá khỏi object): bỏ qua, không NullReference mỗi frame.
+                if (!triggers[i]) continue;
                 if (triggers[i].RequiresAlreadyAuthenticated && !authenticated) continue;
                 if (triggers[i].IsPerformedTriggerAction()) return true;
             }
             return false;
         }
 
+        /// Đã đặt password (hash, hoặc chữ của bản cũ chưa đổi).
+        internal bool HasPassword => !string.IsNullOrEmpty(passwordHash) || !string.IsNullOrEmpty(password);
+
+        /// Đặt password mới: lưu hash, xoá chữ của bản cũ. Rỗng = bỏ password (hub không mở được). Inspector và test gọi.
+        internal void SetPassword(string value)
+        {
+            passwordHash = HubPassword.Hash(value);
+            password = string.Empty;
+        }
+
+        /// Chữ của bản cũ còn trong ô `password`: đổi sang hash. true khi có đổi (Inspector đánh dấu dirty, build ghi vào bản copy).
+        internal bool MigrateLegacyPassword()
+        {
+            if (string.IsNullOrEmpty(password)) return false;
+            if (string.IsNullOrEmpty(passwordHash)) passwordHash = HubPassword.Hash(password);
+            password = string.Empty;
+            return true;
+        }
+
+        internal bool PasswordMatches(string input)
+        {
+            if (string.IsNullOrEmpty(input)) return false;
+            if (!string.IsNullOrEmpty(passwordHash)) return HubPassword.Matches(passwordHash, input);
+            return !string.IsNullOrEmpty(password) && HubAccess.FixedTimeEquals(password, input);
+        }
+
         private void Awake()
         {
-            if (instance)
+            // DEBUG_HUB_DISABLE: build đã gỡ object này khỏi scene; còn sót (Play trong Editor, scene nạp ngoài build) thì tự huỷ
+            // trước khi đăng ký hay nghe gì.
+            if (HubBuild.Disabled || instance)
             {
                 Destroy(gameObject);
                 return;
@@ -172,22 +219,30 @@ namespace Hlight.Debug.Hub
             // Đăng ký command từ đây chứ không từ Awake của BuiltinCommands: bản trùng bị huỷ ngay trên kia thì
             // không đăng ký gì.
             commands.Initialize();
-            repeat.Initialize();
             Sending.Initialize(reporter, messenger, ShowSent);
             entry.Clicked += OpenCommandTree;
             // Kết quả dài bị cắt ở dòng nổi; toàn văn kèm stack nằm ở trang log, tại vạch của chính lần chạy
             // đã tạo dòng đó. Gắn từ đây: Panel tắt sẵn trong prefab, Awake của nó chưa chạy tới lần mở đầu.
+            // P3f: bản bus-go đặt dòng kết quả cạnh bong bóng (SetResultAnchor) và không cho bấm — đổi cùng lúc với toast.
             panel.WireToast();
             panel.ResultClicked += () => OpenLog(panel.LastResultSeq);
+            panel.SetResultAnchor(() => entry.Bubble ? entry.View : null);
+            // Mở panel / bảng lệnh mở trang bằng phím khi hub đang ẩn (`hub.hide`): hiện lại như cử chỉ gọi lại.
+            panel.Revealing = Reveal;
+            panel.Preparing = PrepareUi;
             // Tạo một lần: lambda tạo trong Update là một lần cấp phát mỗi frame trên máy mọi người chơi.
             triggerPerformed = () => AnyTriggerPerformed(triggers, Unlocked);
             unlocked = HubAccess.ReadUnlocked();
 
-            if (string.IsNullOrEmpty(password))
+            if (!HasPassword)
                 UnityEngine.Debug.LogError("[DebugHub] Chưa điền password (Inspector của component DebugHub) — hub không mở được.");
 
             // Mở khoá rồi và lần trước để bong bóng hiện thì hiện lại, khỏi làm cử chỉ mỗi phiên.
-            if (unlocked && PlayerPrefs.GetInt(ENTRY_VISIBLE_KEY) == 1) Visible = true;
+            if (unlocked && HubStore.GetInt(ENTRY_VISIBLE_KEY) == 1) Visible = true;
+            if (unlocked) EnsureKeyboard();
+            // Ô FPS lần trước bật thì hiện lại, kể cả khi bong bóng ẩn. Chỉ máy đã mở khoá: lệnh chỉ chạy được từ hub.
+            if (unlocked) FpsOverlay.Refresh();
+            if (unlocked) LogOverlay.Refresh();
 
             // Log game có `→`, emoji… mà font không có: tra font của hub để đổi ra `?` trước khi vẽ. Chỉ khi Play — EditMode
             // test không đụng font thật. Font hub dựng lười ở lần tra đầu, tức lúc đã có chữ để vẽ.
@@ -232,7 +287,14 @@ namespace Hlight.Debug.Hub
         // Bản trùng bị Destroy trong Awake chưa Initialize: `-=` handler chưa đăng ký là no-op.
         private void OnDestroy()
         {
-            repeat.Release();
+            if (densityWired)
+            {
+                HubDensity.Changed -= OnDensityChanged;
+                HubSheet.Changed -= OnSheetChanged;
+                HubScale.Changed -= OnScaleChanged;
+            }
+            if (pinsWired) Pins.Changed -= RefreshDock;
+            dock?.Release();
             // Thoát Play không reload domain: để lại thì code EditMode tra (và thêm glyph vào) font dynamic thật.
             if (instance == this) LogText.HasGlyph = null;
         }
@@ -240,6 +302,11 @@ namespace Hlight.Debug.Hub
         private void Update()
         {
             document.KeepAttached();
+            // Trước EventSystem (thứ tự -100): nhả nút đang giữ selection kịp trước khi Enter / mũi tên tới nó.
+            keyboard?.Tick(Time.unscaledTime);
+
+            // Xoay màn hình, đổi cỡ Game view / Simulator: sàn cỡ chữ tính theo đó nên áp lại. Chỉ sau khi hub hiện lần đầu.
+            if (densityWired && HubScale.Signature() != scaleSignature) OnDensityChanged(HubDensity.Current);
 
             // Ô đếm trên entry = log Unity mới chưa xem theo loại. So số nguyên mỗi frame, chỉ gán chữ khi đổi. Máy không
             // ghi (người chơi) thì không có gì để đếm: khỏi khoá Gate mỗi frame, cả ba 0. Entry ẩn thì không đẩy — đẩy là
@@ -261,14 +328,14 @@ namespace Hlight.Debug.Hub
             switch (DecideAction(panel.IsOpen, entry.Activating, askingPassword, Unlocked, triggerPerformed))
             {
                 case DebugHubAction.ShowEntry:
-                    // Qua Visible chứ không set entry.Activating trực tiếp: nút repeat sống ngoài
-                    // entry, phải được refresh cùng lúc entry hiện lại.
+                    // Qua Visible chứ không set entry.Activating trực tiếp: font và mật độ phải áp trước khi entry hiện.
                     Visible = true;
                     RememberEntry(true);
                     break;
 
                 case DebugHubAction.AskPassword:
                     askingPassword = true;
+                    ApplyDensity();
                     PasswordField.value = string.Empty;
                     PasswordField.Show(true);
                     StartCoroutine(FocusNextFrame(PasswordField));
@@ -307,7 +374,7 @@ namespace Hlight.Debug.Hub
         {
             // Enter rồi rời ô là hai lần chốt (HidePassword cũng rời ô); cờ này chặn lần thứ hai.
             if (!askingPassword) return;
-            if (!string.IsNullOrEmpty(password) && input == password)
+            if (PasswordMatches(input))
             {
                 AcceptAuthentication();
                 return;
@@ -349,17 +416,107 @@ namespace Hlight.Debug.Hub
             unlocked = true;
             HubAccess.SaveUnlocked();
             LogRecorder.Start();
+            EnsureKeyboard();
         }
 
-        /// Gốc panel là cây command thẳng — không còn trang menu trung gian "Debug Hub". Các row cũ
-        /// của trang đó đều đã có chỗ riêng: Help ở nút "?" header, Proxima là command
-        /// console.proxima, "Show entry button" là command hub.entry (BuiltinCommands.Initialize()).
+        /// Bàn phím chỉ có từ lúc mở khoá. ` / F1 mở panel: hub đang ẩn thì hiện lại trước.
+        private void EnsureKeyboard()
+        {
+            if (keyboard != null) return;
+            keyboard = new HubKeyboard(panel) { Unlocked = () => Unlocked };
+        }
+
+        /// Bảng lệnh mở khi bong bóng chưa hiện lần nào trong phiên: mật độ phải áp trước, như lúc hub hiện. Font: HubDocument
+        /// tự lo (font hệ điều hành dựng lười), không còn bước áp font cho cây object như bản uGUI.
+        private void PrepareUi() => ApplyDensity();
+
+        /// Hiện lại hub đang ẩn (`hub.hide`, kéo vào X) vì người dùng vừa mở panel bằng phím / bảng lệnh: cố ý, nên nhớ qua phiên.
+        private void Reveal()
+        {
+            if (!Unlocked || Visible) return;
+            Visible = true;
+            RememberEntry(true);
+        }
+
+        /// Gọi lúc hub sắp hiện (bong bóng, ô password): lần đầu mới đọc mật độ (PlayerPrefs, SystemInfo) và nghe đổi —
+        /// máy chưa mở khoá không tốn gì. Gọi lại thì áp lại giá trị hiện tại: game đổi DebugHub.Density lúc hub ẩn vẫn ăn.
+        private void ApplyDensity()
+        {
+            if (!densityWired)
+            {
+                densityWired = true;
+                HubDensity.Changed += OnDensityChanged;
+                HubSheet.Changed += OnSheetChanged;
+                HubScale.Changed += OnScaleChanged;
+            }
+            OnDensityChanged(HubDensity.Current);
+        }
+
+        /// Một chỗ đổi cỡ cho cả hub: hệ số cỡ (HubScale: mật độ, sàn chữ theo màn hình, A−/A+) — panel, bong bóng, dòng kết
+        /// quả, ô password cùng đổi; panel dựng lại trang đang xem (lưới 2 cột), giữ stack.
+        /// P3d: áp hệ số lên PanelSettings của HubDocument (bản uGUI chia canvas tham chiếu của CanvasScaler).
+        private void OnDensityChanged(DebugHubDensity density)
+        {
+            scaleSignature = HubScale.Signature();
+            var scale = HubScale.Effective(density);
+            panel.UiScale = scale;
+            panel.Density = density;
+        }
+
+        private void OnScaleChanged() => OnDensityChanged(HubDensity.Current);
+
+        /// Nấc hoặc phía của ngăn kéo đổi (tay nắm, `hub.half`, `hub.flip`, code game): panel đang mở về chỗ mới.
+        private void OnSheetChanged() => panel.ApplySheet();
+
+        /// Lần đầu hub hiện (đã mở khoá): đọc bộ ghim, nghe nó đổi, dựng dock nếu có ghim. Trước đó không đụng gì của ghim.
+        private void WirePins()
+        {
+            if (!pinsWired)
+            {
+                pinsWired = true;
+                Pins.Changed += RefreshDock;
+            }
+            RefreshDock();
+        }
+
+        /// Dock chỉ dựng khi có ít nhất một ghim (EditMode test không dựng UI thật); đã có thì dựng lại chip ở nhịp kế.
+        ///
+        /// Dựng lúc nào cũng chuẩn bị UI trước (mật độ — <see cref="PrepareUi"/>): Alt+N trước khi hub hiện lần nào đi thẳng tới
+        /// đây. P3e: PinDock của UI Toolkit chưa dựng gì (Create trả null) — ghim vẫn lưu, dock chưa hiện.
+        private void RefreshDock()
+        {
+            if (dock == null)
+            {
+                if (!Application.isPlaying || Pins.Count == 0) return;
+                PrepareUi();
+                var bubble = entry.Bubble;
+                dock = PinDock.Create(panel, () => entry.Activating, () => bubble && bubble.IsDragging);
+                if (dock == null) return;
+            }
+            dock.MarkDirty();
+        }
+
+        /// Chạy ghim thứ <paramref name="index"/> (0 = ghim 1) như bấm chip trên dock: cùng luật xác nhận hai lần, dòng kết quả,
+        /// Gần đây, HidesHub. Cho bước bàn phím (Alt+1–9). false khi hub chưa hiện / chưa mở khoá hoặc không có ghim đó.
+        internal static bool RunPin(int index)
+        {
+            if (!instance || !instance.Unlocked) return false;
+            // Dock đã có thì chạy thẳng: WirePins đánh dấu dock bẩn, Activate dựng lại mọi chip và mất cò của `.Confirms()` —
+            // Alt+N lần hai lại thành lần đầu, lệnh không bao giờ chạy. Ghim đổi thật thì Activate tự dựng lại (Count / Version).
+            if (instance.dock == null) instance.WirePins();
+            return instance.dock != null && instance.dock.Activate(index);
+        }
+
+        /// Gốc panel là tab Lệnh — không còn trang menu trung gian "Debug Hub". Các row cũ của trang đó đều đã có
+        /// chỗ riêng: Trợ giúp ở `⋯` và Công cụ dev, Proxima là command console.proxima, "Show entry button" là command
+        /// hub.entry (BuiltinCommands.Initialize()). Đóng panel giữ stack: mở lại về đúng trang đang xem.
         private void OpenCommandTree()
         {
             panel.Show(CommandsPage.Root());
         }
 
-        /// focusSeq 0 = mở ở cuối, bám log mới.
+        /// Bấm dòng kết quả (bản UI Toolkit): mở trang log tại vạch của lần chạy đó; focusSeq 0 = mở ở cuối, bám log mới.
+        /// P3f: bus-go cho dòng kết quả không bấm được — bỏ hàm này cùng lúc viết lại dòng kết quả.
         private void OpenLog(long focusSeq)
         {
             // Chặn cả khi chưa mở khoá: bấm vào dòng kết quả không được là cửa vào hub.
@@ -373,7 +530,7 @@ namespace Hlight.Debug.Hub
         /// chữ vào video.
         private void ShowSent(string text, bool error)
         {
-            if (Visible) panel.ShowResult(text, error);
+            if (Visible) panel.ShowReport(text, error);
         }
 
         #region API
@@ -480,34 +637,58 @@ namespace Hlight.Debug.Hub
 
         public static void Remove(DebugNode node) => DebugRegistry.Remove(node);
 
-        /// Nút repeat: chạy lại dòng lệnh qua đúng luồng của panel — xác nhận, dòng kết quả, Dismiss, ghi
-        /// lệnh cuối. Command đã mất đăng ký thì xoá bản lưu, nút tự ẩn.
-        internal static void Repeat(string line)
-        {
-            if (!instance) return;
-            if (!DebugRegistry.Find(line, out var entry))
-            {
-                instance.panel.ShowResult($"Không còn command '{line}'.", true);
-                DebugRegistry.ClearLastCommand();
-                return;
-            }
+        /// Trạng thái ngắn sau tên một nhóm ở trang chủ ("Lv 12", "2.450 coin"): nhiều khi đọc tên nhóm là đủ, khỏi mở. <paramref name="path"/>
+        /// là path của nhóm (`Cheat.Level`, hay `Coin` với nhóm gốc). Đọc mỗi lần trang chủ dựng; ném thì không hiện gì (log một lần).
+        /// Gọi lại cùng path là thay; <paramref name="summary"/> null là gỡ.
+        public static void GroupSummary(string path, Func<string> summary) => GroupSummary(null, path, summary);
 
-            var values = DebugRegistry.ArgumentsOf(line);
-            if (!entry.Node.Confirm)
-            {
-                CommandsPage.RunNow(instance.panel, entry, values);
-                return;
-            }
-            // Một chạm chạy thẳng `save.wipe` là tai nạn chờ sẵn: mở panel tới trang xác nhận.
-            instance.panel.Show(CommandsPage.Root());
-            CommandsPage.Run(instance.panel, entry, values);
+        /// Như trên, sống theo <paramref name="owner"/> như lệnh đăng ký: owner bị huỷ (đổi scene) thì tóm tắt rụng.
+        public static void GroupSummary(Object owner, string path, Func<string> summary) =>
+            DebugRegistry.SetSummary(owner, path, summary);
+
+        /// Bộ ghim đặt sẵn theo việc test ("Test IAP", "Test level"): tester chọn ở hàng chip của mục Đã ghim, dock đổi theo. Mỗi dòng
+        /// một ghim, đúng cú pháp `DebugHub.Execute` (`coin.add 1000`, `level.go`). Bộ đặt sẵn chỉ đọc: ghim / bỏ ghim lúc đang xem nó
+        /// là sửa bộ "Của tôi" và chuyển sang bộ đó. Gọi lại cùng tên là thay; không có dòng nào là gỡ bộ.
+        public static void PinSet(string name, params string[] lines) => Pins.DefineSet(name, lines);
+
+        /// Mật độ của hub: <see cref="DebugHubDensity.Compact"/> (chuột — nhỏ, lưới 2 cột, hover) hoặc
+        /// <see cref="DebugHubDensity.Comfy"/> (ngón tay — cỡ như cũ). Đọc lần đầu mới tự chọn (Editor/PC → Compact;
+        /// Android/iOS → Compact khi có chuột hoặc là máy ảo, còn lại Comfy). Gán = chọn tay: lưu PlayerPrefs
+        /// `DebugHub.Density`, áp ngay (panel đang mở dựng lại trang đang xem, giữ stack). Lệnh `hub.density` gán qua đây.
+        public static DebugHubDensity Density
+        {
+            get => HubDensity.Current;
+            set => HubDensity.Set(value);
+        }
+
+        /// Bắn sau khi mật độ đổi (không bắn khi gán lại giá trị đang dùng).
+        public static event Action<DebugHubDensity> DensityChanged
+        {
+            add => HubDensity.Changed += value;
+            remove => HubDensity.Changed -= value;
+        }
+
+        /// Nấc của ngăn kéo khi panel mở: <see cref="DebugHubSheet.Half"/> (nửa màn, vẫn chơi được — mặc định) hoặc
+        /// <see cref="DebugHubSheet.Full"/>. Gán = lưu PlayerPrefs `DebugHub.Sheet` và áp ngay lên panel đang mở. Lệnh `hub.half` gán qua đây.
+        public static DebugHubSheet Sheet
+        {
+            get => HubSheet.Detent;
+            set => HubSheet.Detent = value;
+        }
+
+        /// Ngăn kéo ở phía phụ của hướng màn hình **lúc này**: dọc thì neo Trên (thay vì Dưới), ngang thì neo Trái (thay vì Phải). Nhớ
+        /// riêng cho từng hướng (PlayerPrefs `DebugHub.SheetFlipPortrait` / `DebugHub.SheetFlipLandscape`). Lệnh `hub.flip` gán qua đây.
+        public static bool SheetFlipped
+        {
+            get => HubSheet.Flipped(HubSheet.ScreenIsLandscape);
+            set => HubSheet.SetFlipped(HubSheet.ScreenIsLandscape, value);
         }
 
         /// Chạy coroutine chờ một awaitable. Ở trên DebugHub vì nó là MonoBehaviour sống suốt phiên —
         /// node do reflection sinh thì không có chỗ nào để chạy coroutine.
         ///
         /// Kết quả về **sau** khi DebugRegistry.Run đã trả nên nó vào trang log, không vào dòng kết quả
-        /// của lần chạy đó — bấm dòng kết quả là mở trang log tại command vừa chạy.
+        /// của lần chạy đó.
         internal static void Await(object awaitable, string label)
         {
             if (awaitable == null) return;
@@ -525,6 +706,14 @@ namespace Hlight.Debug.Hub
             }));
         }
 
+        /// Chạy một coroutine trên hub (sống suốt phiên). false khi chưa có hub (EditMode, DEBUG_HUB_DISABLE): không có gì chạy.
+        internal static bool Run(IEnumerator routine)
+        {
+            if (!instance || !instance.isActiveAndEnabled) return false;
+            instance.StartCoroutine(routine);
+            return true;
+        }
+
         /// Chờ Task của một kênh gửi (spec ④ §3): cùng vòng chờ với Await, nhưng **không trần thời gian** — hết giờ báo
         /// lỗi trong khi request vẫn có thể thành công thì QA gửi lại thành issue trùng; timeout là việc của Send. Kết
         /// quả/lỗi SendFlow.Finish đọc lại từ chính task nên bỏ qua. Không có hub (EditMode) thì không chờ: test gọi
@@ -534,7 +723,15 @@ namespace Hlight.Debug.Hub
             if (instance) instance.StartCoroutine(Awaitables.Wait(task, (_, _) => done(), float.PositiveInfinity));
         }
 
-        public static bool Execute(string line, out string message) => DebugRegistry.Execute(line, out message);
+        public static bool Execute(string line, out string message)
+        {
+            if (HubBuild.Disabled)
+            {
+                message = "Debug Hub đã tắt trong build này (DEBUG_HUB_DISABLE).";
+                return false;
+            }
+            return DebugRegistry.Execute(line, out message);
+        }
 
         public static bool Execute(string line)
         {

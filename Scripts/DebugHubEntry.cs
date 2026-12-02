@@ -22,6 +22,9 @@ namespace Hlight.Debug.Hub
 
         public event Action Clicked;
 
+        /// Bong bóng kéo được của entry: dock ghim bám theo nó và ẩn khi nó đang bị kéo.
+        internal FloatingBubble Bubble => floatingBubble;
+
         /// Bật cả hai: object (Update của bubble) và element (vẽ, nhận chạm).
         public bool Activating
         {

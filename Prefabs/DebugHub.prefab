@@ -48,7 +48,6 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 686ff151454244858cca27b72443a62f, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  repeat: {fileID: 9003806060876922360}
   entry: {fileID: 933996018740646936}
 --- !u!1 &3153382010586200339
 GameObject:
@@ -255,7 +254,6 @@ RectTransform:
   m_ConstrainProportionsScale: 0
   m_Children:
   - {fileID: 7323583478530588206}
-  - {fileID: 5086994840575471635}
   - {fileID: 4594416877642366438}
   - {fileID: 3924432570284424873}
   - {fileID: 2152689780038919835}
@@ -278,11 +276,11 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 7c4c21e2d9bf45fb863718d72faff03f, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
+  passwordHash: 
   password: 
   entry: {fileID: 933996018740646936}
   panel: {fileID: 1922751164727360317}
   commands: {fileID: 3471618365899173944}
-  repeat: {fileID: 9003806060876922360}
   document: {fileID: 6001117469880271419}
   autoUnlock:
     pages: []
@@ -405,53 +403,4 @@ MonoBehaviour:
   style: {fileID: 7433441132597879392, guid: 9a616e8326588f7488526690b3f74bc4, type: 3}
   sortingOrder: 30000
   themeOverride: {fileID: 0}
---- !u!1 &8140131399485147235
-GameObject:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  serializedVersion: 6
-  m_Component:
-  - component: {fileID: 5086994840575471635}
-  - component: {fileID: 9003806060876922360}
-  m_Layer: 0
-  m_Name: RepeatButton
-  m_TagString: Untagged
-  m_Icon: {fileID: 0}
-  m_NavMeshLayer: 0
-  m_StaticEditorFlags: 0
-  m_IsActive: 0
---- !u!224 &5086994840575471635
-RectTransform:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 8140131399485147235}
-  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0, y: 0, z: 0}
-  m_LocalScale: {x: 1, y: 1, z: 1}
-  m_ConstrainProportionsScale: 0
-  m_Children: []
-  m_Father: {fileID: 8259940152581437539}
-  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
-  m_AnchorMin: {x: 0.5, y: 0.5}
-  m_AnchorMax: {x: 0.5, y: 0.5}
-  m_AnchoredPosition: {x: 0, y: -110}
-  m_SizeDelta: {x: 92, y: 92}
-  m_Pivot: {x: 0.5, y: 0.5}
---- !u!114 &9003806060876922360
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 8140131399485147235}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 9bbf868e4cf91fd47a38e0808e0f5e60, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Hlight.Debug.Hub::Hlight.Debug.Hub.RepeatButton
-  document: {fileID: 6001117469880271419}
-  bubble: {fileID: 8454944061406025225}
+  systemFont: 1

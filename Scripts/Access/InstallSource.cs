@@ -91,7 +91,10 @@ namespace Hlight.Debug.Hub
                 using var player = new AndroidJavaClass("com.unity3d.player.UnityPlayer");
                 using var activity = player.GetStatic<AndroidJavaObject>("currentActivity");
                 using var packages = activity.Call<AndroidJavaObject>("getPackageManager");
-                using var info = packages.Call<AndroidJavaObject>("getInstallSourceInfo", Application.identifier);
+                // Tên package hỏi qua JNI chứ không qua Application.identifier: hàm này chạy trên thread riêng (IsInternalAsync)
+                // mà getter của Unity chỉ cho main thread — ném, bị catch nuốt, App Tester không bao giờ được nhận ra.
+                var package = activity.Call<string>("getPackageName");
+                using var info = packages.Call<AndroidJavaObject>("getInstallSourceInfo", package);
                 return IsAppTester(info.Call<string>("getInitiatingPackageName"), info.Call<string>("getInstallingPackageName"));
             }
             catch (Exception)
