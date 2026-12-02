@@ -18,9 +18,6 @@ namespace Hlight.Debug.Hub
         /// Tổng số ký tự của mọi lựa chọn để còn nằm vừa một row.
         private const int SEGMENT_MAX_CHARS = 32;
 
-        /// Giờ thật dùng cho lên cò / giữ dòng / hẹn giờ. Test thay bằng đồng hồ giả.
-        internal static Func<float> Clock = () => Time.unscaledTime;
-
         #endregion
 
         #region Cỡ, mật độ, ngăn kéo (P3d)
@@ -226,9 +223,6 @@ namespace Hlight.Debug.Hub
         internal void AddRecent(string label, Action onClick, string description = null, bool confirm = false) =>
             AddAction(label, onClick, description, confirm: confirm);
 
-        /// P3a: dựng <paramref name="build"/> thụt vào một bậc (row của nhóm đang mở, Nâng cao). Chưa thụt.
-        internal void Indented(Action build) => build?.Invoke();
-
         /// P3c: dựng <paramref name="build"/> mà không ghép row hẹp thành hai cột. Chưa có lưới 2 cột.
         internal void WithoutGrid(Action build) => build?.Invoke();
 
@@ -244,31 +238,6 @@ namespace Hlight.Debug.Hub
             finally { withoutRowActions = was; }
         }
 
-        /// P3a: mô tả đầy đủ của row vừa dựng (tooltip ở Gọn, dòng đầu của menu giữ dòng). Chưa có tooltip.
-        internal void DescribeLastRow(string description) { }
-
-        #endregion
-
-        #region Xác nhận hai lần bấm (P3a)
-
-        private bool confirmedRun;
-
-        /// Lệnh đang chạy là lần bấm thứ hai của xác nhận trên row: trang xác nhận không hiện nữa.
-        internal bool IsConfirmed => confirmedRun;
-
-        /// Chạy <paramref name="run"/> như đã qua bước xác nhận. Đồng bộ — cờ tắt ngay khi run xong.
-        internal void RunConfirmed(Action run)
-        {
-            var was = confirmedRun;
-            confirmedRun = true;
-            try { run?.Invoke(); }
-            finally { confirmedRun = was; }
-        }
-
-        /// Bấm một row chạy lệnh. P3a: lên cò trên row (bấm hai lần) chưa có — lệnh `.Confirms()` chạy không qua RunConfirmed nên
-        /// CommandsPage.Run / NodeRenderer vẫn mở trang xác nhận như bản UI Toolkit cũ.
-        internal void ArmOrRun(DebugHubRow row, bool confirm, Action run, string key = null, string note = null) =>
-            run?.Invoke();
 
         #endregion
 
@@ -319,10 +288,11 @@ namespace Hlight.Debug.Hub
         /// P3e: row vừa dựng là ghim thứ <paramref name="index"/> của mục Đã ghim (tay nắm kéo xếp, số 1–9 ở Gọn). Chưa có.
         internal void AttachPinOrder(int index) { }
 
-        /// Ghim chết: nhãn mờ gạch ngang, dòng phụ "chưa có trong cảnh này". Bấm là báo lại ở dòng kết quả.
-        /// P3e: tạm là row thường.
+        /// Ghim chết: nhãn mờ gạch ngang, dòng phụ "chưa có trong cảnh này". Bấm là báo lại ở dòng kết quả. Khoá là nhãn gốc (chữ
+        /// hiện có markup). P3e: tay nắm / biểu tượng ghim của nó (AttachPin, AttachPinOrder).
         internal void AddDeadPin(string label, Action onClick) =>
-            AddButton($"<color={Palette.MUTED}><s>{label}</s></color>", onClick, "chưa có trong cảnh này");
+            Clickable("deadpin", null, label, $"<color={Palette.MUTED}><s>{label}</s></color>", "chưa có trong cảnh này", onClick,
+                out _);
 
         /// Bấm biểu tượng ghim: ghim / bỏ ghim đúng đối số của dòng lúc này.
         internal void TogglePin(PinTarget target)

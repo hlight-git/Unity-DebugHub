@@ -104,6 +104,7 @@ namespace Hlight.Debug.Hub
         private void Update()
         {
             if (!IsOpen || stack.Count == 0) return;
+            TickTimers();
             if (pendingQuery != null)
             {
                 if (Time.unscaledTime >= searchDue) Query = pendingQuery;
@@ -149,8 +150,9 @@ namespace Hlight.Debug.Hub
             return focused != null && scroll.contentContainer.Contains(focused) && focused.InTextInput();
         }
 
-        /// Nhịp Live bỏ qua lượt này: đang gõ, hoặc đang giữ pointer trên element của nội dung.
-        internal bool LiveRefreshPaused => TypingInContent() || HoldingPointerInContent();
+        /// Nhịp Live bỏ qua lượt này: đang gõ, đang giữ pointer trên element của nội dung, có row đang lên cò hoặc đang giữ −/+ (luật
+        /// bản uGUI: dựng lại là mất cò / nhả nút).
+        internal bool LiveRefreshPaused => TypingInContent() || HoldingPointerInContent() || InlineBusy;
 
         private bool HoldingPointerInContent()
         {
@@ -375,6 +377,8 @@ namespace Hlight.Debug.Hub
             searchInput.textEdition.placeholder = tools ? "Tìm tất cả lệnh…" : $"Tìm trong {page.Title}…";
             searchButton.EnableInClassList("hub-tool--on", searching);
             title.text = page.Title;
+            // Gọn: điều khiển trong row (−/+, nút chọn, ô đối số, chip) nhỏ hơn, cho chuột. P3d: mật độ áp cả cỡ của panel.
+            window.EnableInClassList("hub-window--compact", density == DebugHubDensity.Compact);
             backButton.Show(stack.Count > 1);
             searchButton.Show(page.Searchable);
             advancedButton.Show(tools);

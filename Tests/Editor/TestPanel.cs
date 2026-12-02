@@ -56,6 +56,73 @@ namespace Hlight.Debug.Hub.Tests
             Assert.Fail($"không thấy row nào chứa \"{fragment}\"");
         }
 
+        /// Nhãn bỏ vỏ `<noparse>` của dữ liệu đã Escape (đối số ở dòng Gần đây, nút chọn): so trên chữ nhìn thấy.
+        public static string Plain(string label) =>
+            label.Replace("<noparse>", string.Empty).Replace("</noparse>", string.Empty).Replace("​", string.Empty);
+
+        /// Row tiêu đề của mục có id hoặc tên này. P3c: tiêu đề mục là row tạm (kind "section", khoá "section:id") — khi trang Lệnh
+        /// có tiêu đề thật (DebugHubPanel.SectionHeaderRow) thì đổi một chỗ này.
+        public static DebugHubRow SectionHeaderRow(DebugHubPanel panel, string title)
+        {
+            foreach (var row in Rows(panel))
+            {
+                if (row.kind != "section") continue;
+                var id = row.key.Substring("section:".Length);
+                if (string.Equals(id, title, System.StringComparison.OrdinalIgnoreCase) ||
+                    (row.label != null && Plain(row.label.text).Contains(title)))
+                    return row;
+            }
+            Assert.Fail($"không có mục \"{title}\"");
+            return null;
+        }
+
+        /// Row nằm trong một mục: sau tiêu đề của nó, trước tiêu đề mục kế tiếp. Trang Lệnh có lệnh của mọi nhóm (kể cả của test
+        /// khác còn đăng ký): tìm trong đúng mục thì không bấm nhầm. Nhóm lệnh thu gọn sẵn (mỗi lúc một nhóm mở): mặc định mở nhóm đó
+        /// trước, như người dùng bấm vào tên nhóm; <paramref name="open"/> = false để xem đúng trạng thái đang có.
+        public static List<DebugHubRow> SectionRows(DebugHubPanel panel, string title, bool open = true)
+        {
+            if (open) panel.OpenSection(title);
+            var header = SectionHeaderRow(panel, title);
+            var rows = new List<DebugHubRow>();
+            var inside = false;
+            foreach (var row in Rows(panel))
+            {
+                if (row == header) { inside = true; continue; }
+                if (!inside || row.label == null) continue;
+                if (row.kind == "section") break;
+                rows.Add(row);
+            }
+            return rows;
+        }
+
+        public static List<string> SectionLabels(DebugHubPanel panel, string title, bool open = true) =>
+            SectionRows(panel, title, open).ConvertAll(row => row.label.text);
+
+        public static void ClickRowInSection(DebugHubPanel panel, string title, string fragment)
+        {
+            foreach (var row in SectionRows(panel, title))
+            {
+                if (!Plain(row.label.text).Contains(fragment) || row.button == null) continue;
+                Click(row.button);
+                return;
+            }
+            Assert.Fail($"mục \"{title}\" không có row nào chứa \"{fragment}\"");
+        }
+
+        /// Dòng kết quả đang hiện (bật) hay không.
+        public static bool ResultShown(DebugHubPanel panel) => ToastOf(panel).activeSelf;
+
+        /// Gõ vào ô (bắn sự kiện đổi giá trị như người gõ) rồi Enter.
+        public static void Type(TextField field, string value) => field.value = value;
+
+        /// Phím Enter trong ô (không đổi chữ).
+        public static void Enter(TextField field)
+        {
+            using var enter = KeyDownEvent.GetPooled('\n', KeyCode.Return, EventModifiers.None);
+            enter.target = field;
+            field.SendEvent(enter);
+        }
+
         /// Đọc một field private của panel mà không mở nó ra public chỉ vì test.
         public static object Field(DebugHubPanel panel, string name) =>
             typeof(DebugHubPanel).GetField(name, ANY).GetValue(panel);

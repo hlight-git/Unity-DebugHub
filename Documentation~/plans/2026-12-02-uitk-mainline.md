@@ -285,9 +285,21 @@ Tạm của P2 (hành vi UI Toolkit cũ giữ lại tới vùng P3 tương ứng
   trừ khi "Tất cả". Ảnh chụp báo lỗi còn dính hub (`HubCanvases` rỗng).
 - P3d: `SheetHalf` luôn false (cửa sổ giữa màn như Toàn màn — lệnh đóng panel vẫn đóng); header giữ nút Log / Công cụ / `?` của bản
   UI Toolkit ở gốc trang Lệnh, thêm `⋯` (HubMenu) ở gốc tab; cỡ / mật độ chỉ lưu, chưa áp lên PanelSettings.
-- P3a–c: mục / nhóm của trang Lệnh, Nâng cao, Gần đây, stepper, nút chọn, ô đối số dựng tạm bằng row sẵn có (row bấm được, ô nhập,
-  trang chọn, trang nhập tham số); `.Confirms()` vẫn qua trang xác nhận (chưa lên cò trên row).
+- P3b–c: mục / nhóm của trang Lệnh, Nâng cao, Gần đây, stepper, nút chọn, ô đối số dựng tạm bằng row sẵn có (row bấm được, ô nhập,
+  trang chọn, trang nhập tham số). P3a xong: `.Confirms()` lên cò trên row (trang xác nhận chỉ còn cho đường không phải bấm row).
 - Nút repeat (`RepeatButton`, `hub.repeat`) đã bỏ ở P2 theo bus-go (thay bằng Gần đây): gỡ cả object trong prefab.
+
+Ghi chú P3a (khung row, 2026-12-02):
+- **Nhãn tách chữ trên ảnh P0** ("ReadOnly" → "Read Only", "ALabelThatIs…" → "A label that is…"): chỉ có ở ảnh **Thoáng** của uGUI;
+  ảnh **Gọn** cùng bản, cùng dữ liệu demo giữ nguyên "ReadOnly", "CameraTransform", "ALabelThatIs…". `ugui-final` không có code
+  tách chữ (`NodeRenderer`, `DebugHubRow`, `CommandsPage.DisplayName` = `Label`; `char.IsUpper` chỉ ở `PaletteSearch.WordStart`).
+  Không phải hành vi của row → **không port**; nhiều khả năng lượt chụp Thoáng dùng nhãn demo khác. Cần user xác nhận.
+- Hover: UI Toolkit không dùng `:hover`; row nghe `PointerEnter/Leave` (bỏ qua pointer chạm) và chỉ sáng khi panel ở Gọn. `…` ẩn-khi-
+  không-rê dùng `visibility` (cột vẫn chừa chỗ). Phần "row chọn bằng phím cũng hiện `…`" chờ P3g (`FocusRow`).
+- Dòng phụ cắt `…`: nhãn vẫn là một Label (tên + mô tả rich text); panel đo `MeasureTextSize` ở GeometryChanged rồi đặt
+  `max-height` + `text-overflow: ellipsis` (UI Toolkit cắt `…` được nhiều dòng — đã thấy trên ảnh 02d).
+- Lớp lên cò / loé / vạch thụt là màu đặc trộn sẵn trên `--hub-row` (`--hub-armed`, `--hub-flash`, `--hub-indent-guide`); loé mờ
+  bằng opacity.
 
 Quyết định sau P2 (theo D2 — UX đích là bus-go; 2026-12-02): bỏ `RepeatButton` / `hub.repeat` / `DebugRegistry.LastCommand`
 ngay từ P2 (Gần đây thay thế); P3f làm dòng kết quả **không bấm được** như bus-go; `HelpPage` dùng chữ bus-go — phải
@@ -310,6 +322,14 @@ ngay từ P2 (Gần đây thay thế); P3f làm dòng kết quả **không bấm
   mới chuyển key 4.0.0 UITK (mọi key UITK đã có trong `HubStore.Legacy`); `tests.csv` chốt status + cột `p2_note`. Cổng: compile
   sạch (package + bus-go), 628 test: 622 xanh, 6 `[Ignore("P3c/P3d/P3f…")]`, Play mode Boostrap mở khoá → bong bóng → trang
   Lệnh (nhóm, `⋯`, tab Log) không exception.
+- **P3a (2026-12-02):** khung row trên UI Toolkit: dòng phụ cắt `…` (Gọn 1 dòng / Thoáng 2) + tooltip mô tả đầy đủ (Gọn,
+  0,45 s), hover chỉ Gọn (`PointerEnter/Leave`), `…` chỉ hiện khi rê ở Gọn, thụt bậc + vạch (`Indented`), loé khi chạy
+  (`FlashOverlay`), lên cò `.Confirms()` thật (`ArmOrRun` + `Arming`, nền đỏ "Bấm lần nữa:", hết hạn 2,5 s, giữ qua lượt vá),
+  `DescribeLastRow`, `WithoutRowActions`, dòng ghim chết. Row mới vá được tại chỗ (D3). Test: `RowChromeTests` (11 test),
+  phần lên cò của `InlineRowsTests`, `CheatApiTests.Shows_*`, `CommandsFlowTests` theo mục (helper `SectionRows` trong `TestPanel`).
+  Nhãn tách chữ của ảnh P0: không port (mục 8). Cổng: compile sạch (package + bus-go); 646 test: 640 xanh, 6 `[Ignore]`
+  (P3c ×4, P3d ×1, P3f ×1); Play mode Boostrap: nhóm Shots ở Gọn / Thoáng thụt bậc, WipeSave lên cò rồi tự hạ sau 2,5 s, không
+  exception. Ảnh 02a / 02d / 05a của vùng chụp ở cổng P3b (cùng ảnh với row inline).
 
 ## 9. Cách chạy (đề xuất)
 

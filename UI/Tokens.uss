@@ -50,6 +50,15 @@
     --hub-knob: #F1F6FA;
     --hub-swatch-border: rgba(255, 255, 255, 0.25);
 
+    /* Row: rê chuột (Gọn), lên cò, loé khi chạy, vạch thụt, tooltip. Màu ĐẶC đã trộn sẵn trên --hub-row (xem đầu file): lên cò =
+       đỏ 32%, loé = accent 35%, vạch thụt = muted 35%. */
+    --hub-row-hover: #27303E;
+    --hub-armed: #5D303C;
+    --hub-flash: #3F6469;
+    --hub-indent-guide: #424E5F;
+    --hub-tooltip: #0D121A;
+    --hub-tooltip-text: #D9E4F1;
+
     /* Log */
     --hub-log-text: #EEF2F8;
     --hub-log-bad-text: #FFD0D2;

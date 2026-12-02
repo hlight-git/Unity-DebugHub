@@ -83,9 +83,8 @@ namespace Hlight.Debug.Hub.Tests
         public void CommandRows_ShowLeafNameAndDescription()
         {
             panel.Show(CommandsPage.Root());
-            TestPanel.ClickRowContaining(panel, "flowtest");
 
-            var labels = TestPanel.LabelsOf(panel);
+            var labels = TestPanel.SectionLabels(panel, "flowtest");
             foreach (var label in labels)
             {
                 Assert.IsFalse(label.Contains("["), "row không được mang chữ ký tham số: " + label);
@@ -141,9 +140,8 @@ namespace Hlight.Debug.Hub.Tests
         public void ToggleRow_KnobMovesWithState()
         {
             panel.Show(CommandsPage.Root());
-            TestPanel.ClickRowContaining(panel, "flowtest");
 
-            var row = TestPanel.Rows(panel).First(r => r.label.text.StartsWith("flag"));
+            var row = TestPanel.SectionRows(panel, "flowtest").First(r => r.label.text.StartsWith("flag"));
             Assert.IsNotNull(row.knob, "switch phải có núm");
             TestPanel.Layout(panel);
             var off = row.knob.worldBound.x;
@@ -214,10 +212,9 @@ namespace Hlight.Debug.Hub.Tests
                 () => throw new System.InvalidOperationException("bùm")));
 
             panel.Show(CommandsPage.Root());
-            TestPanel.ClickRowContaining(panel, "flowtest");
 
             LogAssert.Expect(LogType.Exception, "InvalidOperationException: bùm");
-            TestPanel.ClickRowContaining(panel, "boom");
+            TestPanel.ClickRowInSection(panel, "flowtest", "boom");
 
             Assert.IsTrue(toast.activeSelf, "lỗi thì luôn phải hiện");
             var text = toast.GetComponent<DebugHubToast>().View.text;
@@ -246,9 +243,8 @@ namespace Hlight.Debug.Hub.Tests
         public void ToggleCommand_AppliesImmediately_AndKeepsPanelOpen()
         {
             panel.Show(CommandsPage.Root());
-            TestPanel.ClickRowContaining(panel, "flowtest");
 
-            var toggle = TestPanel.Rows(panel).First(r => r.label.text.StartsWith("flag")).toggle;
+            var toggle = TestPanel.SectionRows(panel, "flowtest").First(r => r.label.text.StartsWith("flag")).toggle;
             Assert.IsFalse(toggle.value, "switch phải hiện state hiện tại (đang tắt)");
 
             toggle.value = true;
@@ -303,13 +299,13 @@ namespace Hlight.Debug.Hub.Tests
             Track(DebugHub.Add(null, "flowtest.danger", "Nguy hiểm", NoArg).Confirms());
 
             panel.Show(CommandsPage.Root());
-            TestPanel.ClickRowContaining(panel, "flowtest");
-            TestPanel.ClickRowContaining(panel, "danger");
+            TestPanel.ClickRowInSection(panel, "flowtest", "danger");
 
-            Assert.IsFalse(noArgCalled, "phải hỏi lại trước khi chạy");
-            Assert.IsTrue(TestPanel.LabelsOf(panel).Exists(l => l.StartsWith("Huỷ")), "page xác nhận phải có nút Huỷ");
+            Assert.IsFalse(noArgCalled, "bấm lần đầu chỉ lên cò, chưa chạy");
+            Assert.AreEqual(1, panel.StackDepth, "xác nhận ngay trên row, không mở trang");
+            Assert.IsTrue(TestPanel.LabelsOf(panel).Exists(l => l.StartsWith("Bấm lần nữa: ")), "row lên cò");
 
-            TestPanel.ClickRowContaining(panel, "Chạy");
+            TestPanel.ClickRowContaining(panel, "Bấm lần nữa: ");
             Assert.IsTrue(noArgCalled);
         }
 

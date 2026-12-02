@@ -50,6 +50,13 @@ namespace Hlight.Debug.Hub.Tests
 
         private static List<string> Lines() => Recents.All.Select(item => item.Line).ToList();
 
+        private DebugHubRow Row(string section, string name)
+        {
+            var row = TestPanel.SectionRows(panel, section).FirstOrDefault(r => TestPanel.Plain(r.label.text).StartsWith(name));
+            Assert.IsNotNull(row, $"không thấy row \"{name}\" trong mục \"{section}\"");
+            return row;
+        }
+
         #region Presets
 
         [Test]
@@ -71,6 +78,35 @@ namespace Hlight.Debug.Hub.Tests
         #endregion
 
         #region Shows
+
+        [Test]
+        public void Shows_ReplacesTheDescription_AsTheSecondaryLine()
+        {
+            var level = 12;
+            Track(DebugHub.Add<int>(null, "capis.go", "Nhảy tới level", v => level = v).Stays().Shows(() => $"đang ở {level}"));
+            Track(DebugHub.Add(null, "capis.plain", "Chỉ có mô tả", () => { }).Stays());
+            panel.ShowFromRoot(CommandsPage.Root());
+
+            var go = Row("capis", "go").label.text;
+            StringAssert.Contains("đang ở 12", TestPanel.Plain(go));
+            StringAssert.DoesNotContain("Nhảy tới level", go);
+            StringAssert.Contains("Chỉ có mô tả", Row("capis", "plain").label.text);
+        }
+
+        [Test]
+        public void Shows_ThatThrows_ShowsNothingExtra_AndLogsOnce()
+        {
+            Track(DebugHub.Add(null, "capit.bad", "mô tả", () => { }).Stays()
+                .Shows(() => throw new System.InvalidOperationException("hỏng")));
+            LogAssert.Expect(LogType.Warning, new System.Text.RegularExpressions.Regex("Shows\\(\\) của 'bad' ném: hỏng"));
+
+            panel.ShowFromRoot(CommandsPage.Root());
+            var label = Row("capit", "bad").label.text;
+            panel.Refresh();
+
+            StringAssert.Contains("mô tả", label);
+            LogAssert.NoUnexpectedReceived();
+        }
 
         #endregion
 

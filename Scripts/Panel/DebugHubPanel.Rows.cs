@@ -10,9 +10,6 @@ namespace Hlight.Debug.Hub
     public partial class DebugHubPanel
     {
 
-        /// Description là dòng thứ hai trong cùng nhãn, nhỏ hơn theo phần trăm cỡ chữ của row.
-        private const string DescriptionSize = "90%";
-
         private readonly List<DebugHubRow> spawnedRows = new();
 
         /// Đang gỡ row cũ: ô nhập đang focus bị gỡ khỏi cây thì bắn FocusOut — lúc đó không được chốt giá trị.
@@ -24,6 +21,10 @@ namespace Hlight.Debug.Hub
         {
             Build();
             FooterShown = false;
+            HideTooltip();
+            // Row lên cò rời panel cùng trang cũ.
+            rowArming?.Forget();
+            armedLabel = null;
             clearing = true;
             try { scroll.Clear(); }
             finally { clearing = false; }
@@ -101,7 +102,7 @@ namespace Hlight.Debug.Hub
         /// màu, và description trên nền đó đọc không nổi.
         ///
         /// <paramref name="narrow"/>: row hẹp (NodeRenderer.IsNarrow), P3c ghép hai cột ở Gọn. <paramref name="confirm"/> (node
-        /// `.Confirms()`): P3a lên cò trên row; tạm thời chạy qua ArmOrRun như mọi row (trang xác nhận vẫn hỏi).
+        /// `.Confirms()`): bấm lần đầu chỉ lên cò row, lần hai mới chạy (xem ArmOrRun).
         internal void AddAction(string label, Action onClick, string description = null, bool narrow = false,
             bool confirm = false)
         {
@@ -143,6 +144,7 @@ namespace Hlight.Debug.Hub
             if (fresh)
             {
                 Column(row, row);
+                WatchLabel(row);
                 row.toggle = new Toggle { name = "Switch" };
                 row.toggle.AddToClassList("hub-switch");
                 row.knob = new VisualElement { name = "Knob" };
@@ -155,7 +157,7 @@ namespace Hlight.Debug.Hub
                 // thì nhịp dựng lại giữa nhấn và nhả gỡ row, mất cú gạt.
                 row.column.AddManipulator(new Clickable(() => row.toggle.value = !row.toggle.value));
             }
-            row.label.text = Describe(label, description);
+            SetLabel(row, label, description);
             row.onToggle = onChanged;
             // Không bắn sự kiện: giá trị đến từ game, không phải người dùng gạt.
             if (row.toggle.value != value) row.toggle.SetValueWithoutNotify(value);
@@ -177,6 +179,7 @@ namespace Hlight.Debug.Hub
                 row.label = Ui.NewLabel("row__label");
                 row.Add(row.label);
             }
+            row.noHover = true;
             row.label.text = content;
             // Bảng (NodeRenderer.RenderText) đặt NoWrap sau khi lấy Label: trả về mặc định trước, row vá lại không giữ kiểu cũ.
             row.label.style.whiteSpace = StyleKeyword.Null;
@@ -222,6 +225,16 @@ namespace Hlight.Debug.Hub
         {
             if (lastRow == null || withoutRowActions) return;
             AttachIcon(DebugHubIcon.Symbol.More, () => Push(ActionsPage.For(node, current, run)));
+            HideMoreUntilHover(lastRow);
+        }
+
+        /// Gọn, có chuột thật: `…` của row chỉ hiện khi rê chuột lên row (cột vẫn chừa chỗ). Không rê được (giả lập đổi chuột thành
+        /// chạm) thì `…` luôn hiện. P3g: cả khi row được chọn bằng phím.
+        private void HideMoreUntilHover(DebugHubRow row)
+        {
+            if (density != DebugHubDensity.Compact || !HubDensity.HoverAvailable) return;
+            row.MoreOnHover = true;
+            row.RefreshMore();
         }
 
         /// Nút icon cùng màu với chữ của cột `…`. Hình vẽ chứ không phải ký tự: dấu "…" nằm ở chân dòng chữ nên lệch xuống
@@ -306,6 +319,7 @@ namespace Hlight.Debug.Hub
             {
                 row.label = Ui.NewLabel("row__label");
                 row.Add(row.label);
+                WatchLabel(row);
                 var line = new VisualElement();
                 line.AddToClassList("row__line");
                 row.Add(line);
@@ -347,7 +361,7 @@ namespace Hlight.Debug.Hub
                 });
             }
 
-            row.label.text = Describe(label, description);
+            SetLabel(row, label, description);
             // Khoá chỉ có nhãn (không nối tên kiểu: tốn chuỗi mỗi nhịp). Cùng nhãn mà đổi kiểu là ô khác (bàn phím,
             // placeholder, cách parse): dựng lại.
             if (!fresh && field.type != type) patchFailed = true;
@@ -406,9 +420,10 @@ namespace Hlight.Debug.Hub
             {
                 row.button = Ui.NewButton("Main", "row__main", () => row.onClick?.Invoke());
                 Column(row.button, row);
+                WatchLabel(row);
                 row.Add(row.button);
             }
-            row.label.text = Describe(text, description);
+            SetLabel(row, text, description);
             row.onClick = onClick;
             return row;
         }
@@ -422,10 +437,6 @@ namespace Hlight.Debug.Hub
             row.column.Add(row.label);
             parent.Add(row.column);
         }
-
-        private static string Describe(string label, string description) => string.IsNullOrEmpty(description)
-            ? label
-            : $"{label}\n<size={DescriptionSize}><color={Palette.DIM}>{description}</color></size>";
 
         /// Chữ phụ: dưới nhãn (giá trị, tên object), hoặc cùng dòng bên phải khi ngắn (số command trong thư mục).
         private static void Detail(DebugHubRow row, string text, bool compact)

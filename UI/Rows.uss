@@ -76,3 +76,35 @@
     background-color: var(--hub-knob);
 }
 .hub-switch:checked .hub-switch__knob, .hub-switch .unity-toggle__input:checked .hub-switch__knob { left: 84px; }
+
+/* Khung row (P3a): rê chuột (chỉ Gọn, panel bật class — không :hover), lớp lên cò / loé dưới chữ, thụt bậc + vạch dọc, dòng phụ
+   cắt `…` (max-height do panel đo, xem DebugHubPanel.ClampLabel). */
+.row.row--lit { background-color: var(--hub-row-hover); }
+.row__armed, .row__flash {
+    position: absolute; left: 0; top: 0; right: 0; bottom: 0; border-radius: var(--hub-radius);
+}
+.row__armed { background-color: var(--hub-armed); }
+.row__flash { background-color: var(--hub-flash); }
+/* Thụt bậc: 48 mỗi bậc (INDENT_STEP). Row có nút chính: lề 28 nằm trong row__main, row chỉ thêm phần thụt. Row tự đệm 28: 28 + thụt. */
+.row.row--indent1 { padding-left: 48px; }
+.row.row--indent2 { padding-left: 96px; }
+.row.row--indent3 { padding-left: 144px; }
+.row--text.row--indent1, .row--toggle.row--indent1, .row--input.row--indent1, .row--widget.row--indent1,
+.row--widget-block.row--indent1 { padding-left: 76px; }
+.row--text.row--indent2, .row--toggle.row--indent2, .row--input.row--indent2, .row--widget.row--indent2,
+.row--widget-block.row--indent2 { padding-left: 124px; }
+.row--text.row--indent3, .row--toggle.row--indent3, .row--input.row--indent3, .row--widget.row--indent3,
+.row--widget-block.row--indent3 { padding-left: 172px; }
+.row__guide {
+    position: absolute; top: 14px; bottom: 14px; width: 5px; border-radius: 3px; background-color: var(--hub-indent-guide);
+}
+/* Dòng chữ (không nền) không có vạch: như bản uGUI, vạch chỉ ở row có nền. */
+.row--text .row__guide { display: none; }
+.row__label--clamped { overflow: hidden; text-overflow: ellipsis; }
+.row--deadpin .row__label { color: var(--hub-muted); }
+
+/* Tooltip mô tả đầy đủ (Gọn): thẻ tối trong window, cạnh row; panel đặt left/top. */
+.hub-tooltip {
+    position: absolute; padding: 24px; border-radius: 20px; white-space: normal;
+    background-color: var(--hub-tooltip); color: var(--hub-tooltip-text); font-size: 44px;
+}

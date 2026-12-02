@@ -32,7 +32,7 @@ namespace Hlight.Debug.Hub
                     existing.moreSeen = false;
                     existing.swatchSeen = false;
                     fresh = false;
-                    return lastRow = existing;
+                    return lastRow = Prepare(existing);
                 }
             }
             if (patching) patchFailed = true;
@@ -41,7 +41,23 @@ namespace Hlight.Debug.Hub
             row.key = key;
             row.fresh = true;
             fresh = true;
-            return lastRow = row;
+            return lastRow = Prepare(row);
+        }
+
+        /// Phần chung của mọi row ở mỗi lượt (dựng hay vá): chủ, bậc thụt, cờ của lượt trước về mặc định — Add* / Attach* của lượt này
+        /// gán lại.
+        private DebugHubRow Prepare(DebugHubRow row)
+        {
+            row.owner = this;
+            row.SetIndent(indentDepth);
+            row.noHover = false;
+            if (row.MoreOnHover)
+            {
+                row.MoreOnHover = false;
+                row.RefreshMore();
+            }
+            if (row.Lit && !HoverEnabled) row.Unlight();
+            return row;
         }
 
         /// Row vừa đi qua còn phần gắn thêm (`…`, ô màu) mà lượt này không gắn nữa: cấu trúc đã đổi.
