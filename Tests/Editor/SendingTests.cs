@@ -152,6 +152,37 @@ namespace Hlight.Debug.Hub.Tests
             Assert.IsNull(report.Screenshot.Result);
         }
 
+        /// Ảnh chụp báo lỗi ẩn gốc UI Toolkit của mọi hub (mọi lớp: panel, bong bóng, dock, dòng kết quả, ô FPS…) rồi hiện lại đúng
+        /// những gốc vừa ẩn; gốc đã ẩn từ trước giữ nguyên.
+        [Test]
+        public void HubCanvases_HideAndRestore_OnlyWhatWasShown()
+        {
+            var shown = TestPanel.Build();
+            var off = TestPanel.Build();
+            try
+            {
+                shown.Document.Layer(HubLayer.Panel);
+                off.Document.Layer(HubLayer.Panel);
+                var shownRoot = shown.Document.Root;
+                var offRoot = off.Document.Root;
+                Assert.IsNotNull(shownRoot);
+                offRoot.style.display = UnityEngine.UIElements.DisplayStyle.None;
+
+                var hidden = HubCanvases.HideAll();
+                Assert.IsFalse(shownRoot.Shown());
+                CollectionAssert.DoesNotContain(hidden, offRoot);
+
+                HubCanvases.Restore(hidden);
+                Assert.IsTrue(shownRoot.Shown());
+                Assert.IsFalse(offRoot.Shown(), "đã ẩn từ trước: giữ nguyên");
+            }
+            finally
+            {
+                TestPanel.Destroy(shown);
+                TestPanel.Destroy(off);
+            }
+        }
+
         [Test]
         public void MessageFromCommands_HasNoLogs()
         {

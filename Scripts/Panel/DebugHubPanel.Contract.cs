@@ -44,39 +44,13 @@ namespace Hlight.Debug.Hub
 
         #endregion
 
-        #region Dòng kết quả, bảng lệnh, tab (P3f)
-
-        /// P3f: dòng kết quả đứng cạnh bong bóng (phía ngược dock). Chưa làm: dòng kết quả ở giữa đáy như bản UI Toolkit cũ.
-        internal void SetResultAnchor(Func<UnityEngine.UIElements.VisualElement> bubble) { }
-
-        /// Hiện dòng kết quả không qua cài đặt "Tất cả" (`hub.results`): lỗi, kết quả của lệnh `.Reports()`, "Đang gửi…".
-        /// P3f: ShowResult của bản bus-go chỉ hiện lỗi trừ khi bật "Tất cả"; panel UI Toolkit hiện vẫn hiện mọi kết quả.
-        /// <paramref name="logSeq"/>: vạch log của lần chạy (bấm dòng kết quả mở log tại đó, bản UI Toolkit).
-        internal void ShowReport(string text, bool error, long logSeq = 0) => ShowResult(text, error, logSeq);
+        #region Tab, trang, menu
 
         /// DebugHub gắn: mật độ của hub, áp trước khi bảng lệnh hiện.
         internal Action Preparing { get; set; }
 
         /// DebugHub gắn: hub đang ẩn (`hub.hide`) thì hiện lại trước khi mở panel bằng phím / bảng lệnh.
         internal Action Revealing { get; set; }
-
-        /// P3f: bảng lệnh (Ctrl/Cmd+K, `/`, ô tìm của trang Lệnh). Chưa có.
-        internal bool PaletteOpen => false;
-
-        /// P3f: mở bảng lệnh. Chưa có: mở ô tìm của trang đang xem.
-        internal void OpenPalette(char typed = '\0')
-        {
-            Preparing?.Invoke();
-            if (!IsOpen)
-            {
-                Revealing?.Invoke();
-                Show(CommandsPage.Root());
-            }
-            OpenSearch();
-        }
-
-        /// P3f: đóng bảng lệnh. Chưa có bảng lệnh: không có gì để đóng.
-        internal void ClosePalette() { }
 
         /// Mở panel (nếu đang đóng) ở gốc tab <paramref name="tab"/>.
         internal void OpenTab(HubTab tab)

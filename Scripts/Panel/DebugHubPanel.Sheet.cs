@@ -112,7 +112,7 @@ namespace Hlight.Debug.Hub
         }
 
         /// Mép trên của ngăn Nửa màn neo Dưới (toạ độ thế giới của panel); null trong mọi trường hợp khác. Dòng kết quả không được
-        /// nằm dưới mép này (P3f).
+        /// nằm dưới mép này (DebugHubPanel.ShowReport).
         internal float? DockedTop()
         {
             if (!IsOpen || !SheetHalf || DockedEdge != SheetEdge.Bottom || sheet == null) return null;

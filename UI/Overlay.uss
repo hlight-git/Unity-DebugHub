@@ -1,11 +1,12 @@
-/* Ngoài panel: toast, bong bóng (entry), đích thả để ẩn, nút repeat, ô password. */
+/* Ngoài panel: dòng kết quả, bong bóng (entry), đích thả để ẩn, nút repeat, ô password, bảng lệnh, dock ghim, ô FPS, ô log nổi. */
 
-/* ---- Toast ---- */
+/* ---- Dòng kết quả (DebugHubToast) ----
+   Cạnh bong bóng: DebugHubToast.Place đặt left/top/width/height (đơn vị panel). Không nhận chạm (pickingMode Ignore trong code). */
 .hub .hub-toast {
-    position: absolute; left: 3%; right: 3%; bottom: 40px; padding: 20px 28px;
-    max-height: 230px; overflow: hidden;
-    background-color: var(--hub-toast); border-radius: 40px;
-    font-size: 50px; color: var(--hub-toast-text); -unity-text-align: upper-left;
+    position: absolute; padding: 14px 22px; overflow: hidden;
+    background-color: var(--hub-result); border-radius: 20px;
+    font-size: 48px; color: var(--hub-toast-text); -unity-text-align: middle-left; white-space: normal;
+    text-overflow: ellipsis;
 }
 .hub .hub-toast--error { color: var(--hub-invalid); }
 
@@ -38,8 +39,74 @@
 .hub-repeat .icon { width: 54px; height: 54px; color: var(--hub-repeat-icon); }
 .hub .hub-repeat__label { margin-left: 18px; font-size: 44px; color: var(--hub-repeat-text); }
 
-/* ---- Password ---- */
+/* ---- Password ----
+   Ô hiện giữa màn (bản uGUI vô hình; quyết định P0 giữ ô hiện): khung có viền ngọc, chữ gõ che `•`, con trỏ ngọc (Tokens). Không chữ
+   gợi ý nào. */
 .hub .hub-password { position: absolute; left: 10%; right: 10%; top: 30%; height: 132px; }
+.hub .hub-password .unity-base-text-field__input {
+    height: 132px; padding: 0 36px; font-size: 64px; letter-spacing: 8px;
+    border-width: 4px; border-radius: var(--hub-radius);
+    border-top-color: var(--hub-password-border); border-right-color: var(--hub-password-border);
+    border-bottom-color: var(--hub-password-border); border-left-color: var(--hub-password-border);
+}
+
+/* ---- Bảng lệnh (CommandPalette) ----
+   Lớp Palette của HubDocument, trên panel. Nền tối nhận chạm (bấm ra ngoài là đóng); hộp gần đỉnh vùng an toàn, rộng như window
+   (max-width đặt trong code theo hệ số cỡ). */
+.hub-palette { position: absolute; left: 0; top: 0; right: 0; bottom: 0; }
+.hub-palette__backdrop { position: absolute; left: 0; top: 0; right: 0; bottom: 0; background-color: var(--hub-backdrop); }
+.hub-palette__safe { position: absolute; align-items: center; padding: 0 32px; }
+.hub-palette__box {
+    width: 100%; margin-top: 48px; padding: 16px; flex-direction: column; flex-shrink: 1;
+    background-color: var(--hub-surface); border-radius: var(--hub-radius-window);
+}
+.hub .hub-palette__input .unity-base-text-field__input { height: 132px; font-size: 54px; }
+.hub .hub-palette__input .unity-base-text-field__input--placeholder { font-size: 46px; }
+.hub-palette__list { flex-shrink: 1; margin-top: 8px; }
+.hub .hub-palette__item {
+    height: 112px; margin-bottom: 4px; padding: 0 28px; flex-direction: row; align-items: center; flex-shrink: 0;
+    border-radius: var(--hub-radius);
+}
+.hub .hub-palette__item.hub-palette__item--selected { background-color: var(--hub-raised); }
+.hub .hub-palette__item.hub-palette__item--armed { background-color: var(--hub-armed); }
+.hub .hub-palette__item:active { opacity: 1; }
+.hub .hub-palette__name {
+    flex-grow: 1; flex-shrink: 1; font-size: 46px; color: var(--hub-text); white-space: nowrap; overflow: hidden;
+    text-overflow: ellipsis; -unity-text-align: middle-left;
+}
+.hub .hub-palette__detail {
+    flex-shrink: 0; max-width: 300px; margin-left: 16px; font-size: 40px; color: var(--hub-dim); white-space: nowrap;
+    overflow: hidden; text-overflow: ellipsis; -unity-text-align: middle-right;
+}
+.hub .hub-palette__group {
+    height: 60px; padding: 0 28px; font-size: 38px; color: var(--hub-muted); -unity-text-align: middle-left;
+}
+.hub .hub-palette__empty { min-height: 90px; padding: 0 28px; font-size: 38px; color: var(--hub-muted); -unity-text-align: middle-left; }
+.hub .hub-palette__footer {
+    height: 64px; padding: 0 28px; font-size: 38px; color: var(--hub-muted); white-space: nowrap; overflow: hidden;
+    text-overflow: ellipsis; -unity-text-align: middle-left;
+}
+
+/* ---- Ô FPS, ô log nổi (FpsOverlay, LogOverlay) ----
+   Lớp Overlay của HubDocument (dưới dock / bong bóng / panel). Gốc mỗi ô = vùng an toàn (lề % đặt trong code); không nhận chạm. */
+.hub-overlay-safe { position: absolute; flex-direction: column; align-items: flex-start; }
+.hub-fps {
+    margin: 12px 0 0 12px; padding: 8px 20px; flex-direction: row; align-items: center; background-color: var(--hub-overlay-fps);
+}
+.hub .hub-fps__value, .hub .hub-fps__ms { font-size: 40px; -unity-font-style: bold; color: var(--hub-on-color); }
+.hub .hub-fps__ms { margin-left: 28px; }
+.hub .hub-fps__unit { margin-left: 10px; font-size: 40px; -unity-font-style: bold; color: var(--hub-on-color); }
+.hub .hub-fps__value.hub-fps__value--good { color: var(--hub-good); }
+.hub .hub-fps__value.hub-fps__value--warn { color: var(--hub-warn); }
+.hub .hub-fps__value.hub-fps__value--bad { color: var(--hub-bad); }
+.hub-log-overlay {
+    align-self: stretch; margin: 12px 12px 0 12px; padding: 8px 20px; flex-direction: column;
+    background-color: var(--hub-overlay-log);
+}
+.hub .hub-log-overlay__line {
+    font-size: 32px; color: var(--hub-text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    -unity-text-align: middle-left;
+}
 
 /* ---- Dock ghim (P3e, PinDock) ----
    Cột chip cạnh bong bóng. Gốc dock absolute, panel đặt left/right + top/bottom; mọc lên thì đảo cột (header sát bong bóng, ghim 1

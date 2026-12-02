@@ -185,20 +185,20 @@ Mỗi dòng cần bằng chứng: **T** test, **Ả** ảnh so mốc, **M** máy
 | F4 | Node API + hàm nối (`Stays`, `HidesHub`, `Confirms`, `Reports/Silent`, `Defaults`, `Range/Step`, `Priority`, `Presets/Preset`, `Shows`, `Advanced`, `OffPage`), `GroupSummary`, `PinSet` | bus-go | T | |
 | F5 | Widget bậc 0–3, `Register<T>`, `AddWidget`, vá row tại chỗ | UITK | T | |
 | F6 | `NodeRenderer`: mọi loại row ở bảng README (switch, nút chọn ≤4, stepper, ô đối số + ▶, hàng chọn tham số cuối, nav, Inline folder, Text) | cả hai | T, Ả | đạt (P3b): T `InlineRowsTests`, `NodeRendererTests`, `CheatApiTests`; Ả 02a–02d |
-| F7 | Trang Lệnh: ô tìm → bảng lệnh, Đã ghim, Gần đây (3), nhóm thu gọn một-mở, Hệ thống cuối, Nâng cao, sao, priority, lưới 2 cột Gọn | bus-go | T, Ả | đạt phần P3c: T `CommandSectionsTests`, `CommandsFlowTests`, `BuiltinGroupTests`, `CheatApiTests` (GroupSummary / Advanced), `DensityTests` (lưới), `RegistryLintTests`; Ả 01a–01e, 04, 05b, 06. Còn: ô tìm → bảng lệnh (P3f), chip / ghim của Đã ghim (P3e). Lưới 2 cột hiện trên ảnh dọc Gọn: xong ở P3d (Ả 01b) |
+| F7 | Trang Lệnh: ô tìm → bảng lệnh, Đã ghim, Gần đây (3), nhóm thu gọn một-mở, Hệ thống cuối, Nâng cao, sao, priority, lưới 2 cột Gọn | bus-go | T, Ả | đạt phần P3c: T `CommandSectionsTests`, `CommandsFlowTests`, `BuiltinGroupTests`, `CheatApiTests` (GroupSummary / Advanced), `DensityTests` (lưới), `RegistryLintTests`; Ả 01a–01e, 04, 05b, 06. Ô tìm → bảng lệnh: xong ở P3f (T `DebugHubPanelTests.CommandPage_SearchBarOpensPalette_UnderTheTabs`); chip / ghim của Đã ghim (P3e). Lưới 2 cột hiện trên ảnh dọc Gọn: xong ở P3d (Ả 01b) |
 | F8 | Gần đây: luật ghi, ẩn lệnh chưa đăng ký, chuyển `LastCommand` cũ | bus-go | T | đạt (P3c): T `RecentsTests` (12), Ả 04, kịch bản 7.4 chạy lại từ Gần đây |
 | F9 | Ghim: biểu tượng, menu giữ/chuột phải, xếp lại, bộ ghim, copy/dán, ghim chết | bus-go | T, Ả, M | đạt T + Ả (P3e): T `PinRowsTests` (18, gồm giữ row / chuột phải / kéo tay nắm bằng sự kiện pointer), `CheatApiTests.PinSets_*`, `SheetTests.CopyPins_*` / `PastePins_*`, `RowChromeTests.DeadPin_*`; Ả 01b, 02b, 03a, 03b; kịch bản 7.4 Play mode (giữ row 0,45 s, chuột phải ở Gọn, kéo tay nắm). Shift+Enter ở bảng lệnh là P3f, `P` / Alt+↑↓ là P3g (API `TogglePin` / `MovePin` có); M chờ 7.7 (chuột phải thật, giữ bằng ngón) |
 | F10 | Dock ghim: cột chip cạnh bong bóng, thu gọn, mờ khi rảnh 90%, chip sống, `.Confirms()` hai lần, Alt+N | bus-go | T, Ả, M | đạt T + Ả (P3e): T `PinDockTests` (23); Ả 15a–15d; kịch bản 7.4 Play mode (thu / mở bằng chạm header, lên cò hai lần trên chip, tự gỡ sau 2,5 s, mờ 0,9 sau 3 s, chạm lúc mờ ăn ngay), GC nhịp 4 Hz ~110 B / 7 chip. Alt+N là P3g (API `DebugHub.RunPin` → `PinDock.Activate(i)` có, test `ConfirmPin_ByKeyWhileHidden_*`); M chờ 7.7 |
-| F11 | Bảng lệnh: tìm mờ bỏ dấu, tham số sau tên, phím Enter/Shift+Enter/Tab/↑↓/Esc, chạm = Enter | bus-go | T, Ả | |
+| F11 | Bảng lệnh: tìm mờ bỏ dấu, tham số sau tên, phím Enter/Shift+Enter/Tab/↑↓/Esc, chạm = Enter | bus-go | T, Ả | đạt T + Ả (P3f): T `CommandPaletteTests` (14: Enter mọi loại dòng, lên cò, Shift+Enter ghim, Tab, ↑↓, lệnh hub, phím trong ô gõ, chạm dòng / nền, pool), `PaletteSearchTests`, `SheetTests.Palette*`; Ả 07a–07e; kịch bản 7.4 Play mode (gõ + Enter chạy, Shift+Enter ghim / bỏ ghim, lên cò hai lần, hết hạn 2,5 s, Esc). Ctrl/Cmd+K, `/` (phím toàn cục) là P3g; M chờ 7.7 (bàn phím ảo: nút Xong chỉ rời ô) |
 | F12 | Bàn phím toàn cục + trong panel, Engage/Disengage, bỏ qua ô của game (uGUI, TMP, UITK) | bus-go | T | |
 | F13 | Ngăn kéo Nửa/Toàn, cạnh theo hướng, Đổi phía nhớ theo hướng, tay nắm, Esc hạ nấc | bus-go | T, Ả, M | đạt T + Ả (P3d): T `SheetTests` (27, gồm kéo / bấm tay nắm bằng pointer thật, `Back` hạ nấc), Ả 12 (16 ảnh dọc / ngang × Gọn / Thoáng × Đổi phía), kịch bản 7.4 Play mode; phím Esc là P3g (API `Back` có); M chờ 7.7 |
 | F14 | Mật độ Gọn/Thoáng (tự đoán, máy ảo), cỡ chữ A−/A+, sàn 15 px theo Game view / Simulator | bus-go | T, Ả | đạt (P3d): T `DensityTests`, `HubScaleTests`, `HubDocumentTests.UiScale_*`, `HubTabsTests.Menu_DensityChoice_*`; Ả 01a / 01b / 08 Gọn (lưới 2 cột ở dọc 1080), kịch bản 7.4 (Gọn ↔ Thoáng, A+ / A−: scale PanelSettings và cỡ chữ trên màn đổi đúng công thức). Ảnh ngang to hơn mốc do sàn chữ đo cửa sổ Simulator (mục 8) |
 | F15 | Header 2 tab Lệnh/Log + badge, `…` theo nhóm, Công cụ dev, Trợ giúp (gợi ý trigger) | bus-go | T, Ả | đạt (P3d): T `HubTabsTests` (8), `LogBadgeTests.LogTabBadge_*`, `DebugHubPanelTests.TabRoot_*` / `CommandPage_SearchBarSitsUnderTheTabs`, `SheetTests.Menu_*`, `BrowsePageTests.Tabs_*`, `HelpPageTests`; Ả 01a, 08a–08b, 09, 11a–11c. Ô tìm → bảng lệnh là P3f |
-| F16 | Dòng kết quả: luật hiện (Lỗi/Tất cả), cạnh bong bóng phía ngược dock, không chặn chạm, `LogText.Inert` | bus-go | T, Ả | |
+| F16 | Dòng kết quả: luật hiện (Lỗi/Tất cả), cạnh bong bóng phía ngược dock, không chặn chạm, `LogText.Inert` | bus-go | T, Ả | đạt (P3f): T `ResultLineTests` (17), `CommandsFlowTests.Result_*`, `SheetTests.ResultLine_*`, `HubDocumentTests.Toast_*`; Ả 16a–16c; kịch bản 7.4 (bong bóng nửa dưới / trên: dòng ở phía ngược dock, không đè dock / bong bóng; trên mép ngăn Nửa neo Dưới). Không bấm được (quyết định sau P2) |
 | F17 | Trang Log: ảo hoá, chip Log/Cảnh báo/Lỗi/Gộp/Unity/Báo lỗi, tìm, chi tiết + Trước/Sau/Copy, Xoá, logcat, os_log | cả hai | T, Ả, M | |
 | F18 | Bong bóng: ô đếm 3 loại, momentum, dính mép, kéo vào X, nhớ ẩn/hiện | cả hai | T, Ả, M | |
-| F19 | Ô FPS, ô log nổi | bus-go | T, Ả | |
-| F20 | Báo lỗi / message: form `Fields()`, `SendFlow`, `DeviceInfo`, ảnh chụp không có hub | bus-go | T, Ả (ảnh chụp) | |
+| F19 | Ô FPS, ô log nổi | bus-go | T, Ả | đạt (P3f): T `FpsOverlayTests` (18 case), `BuiltinGroupTests.LogOverlay_*`; Ả 17, 18a, 18b; GC ô FPS 0 B / 100 nhịp (Play mode) |
+| F20 | Báo lỗi / message: form `Fields()`, `SendFlow`, `DeviceInfo`, ảnh chụp không có hub | bus-go | T, Ả (ảnh chụp) | phần ảnh chụp đạt (P3f): T `SendingTests.HubCanvases_*`; Ả `after/p3f-anh-chup-bao-loi.jpg` (panel + dòng kết quả + dock + ô FPS / log đang hiện lúc chụp: ảnh chỉ có màn game). Form / SendFlow: T `SendFlowTests`, `SendingTests` (P2); chip Báo lỗi ở trang Log là P3h |
 | F21 | Thông tin máy, bộ nhớ, `mem.gc`, `mem.unload` | bus-go | T | |
 | F22 | Advanced: Objects, Duyệt, address, member, theo dõi | cả hai | T | |
 | F23 | SDK rows (MAX, AdMob, Proxima), `time.*`, `prefs.*`, `view.*` | bus-go | T | |
@@ -286,9 +286,11 @@ Lỗi thấy trên bản uGUI khi chụp mốc P0 (không sửa trên `feat/hub-
 - Ô password uGUI là `InputField` scale 0 (gõ mù, chỉ gọi bàn phím ảo); bản UITK có ô hiện ra. Giữ ô hiện của UITK.
 
 Tạm của P2 (hành vi UI Toolkit cũ giữ lại tới vùng P3 tương ứng; vùng đó phải gỡ / thay — đối chiếu `DebugHubPanel.Contract.cs`):
-- P3f: dòng kết quả vẫn **bấm được** (mở log tại vạch của lần chạy: `ResultClicked` → `DebugHub.OpenLog`, `LogPage.Build(focusSeq)`,
+- ~~P3f: dòng kết quả vẫn **bấm được** (mở log tại vạch của lần chạy: `ResultClicked` → `DebugHub.OpenLog`, `LogPage.Build(focusSeq)`,
   `RunEntry(…, out mark)`) và vẫn hiện **mọi** kết quả (`ShowResult` chưa lọc theo `hub.results`); bus-go: không bấm được, chỉ lỗi
-  trừ khi "Tất cả". Ảnh chụp báo lỗi còn dính hub (`HubCanvases` rỗng).
+  trừ khi "Tất cả". Ảnh chụp báo lỗi còn dính hub (`HubCanvases` rỗng).~~ — xong ở P3f (gỡ `ResultClicked` / `WireToast` / `LastResultSeq` /
+  `OpenLog` / `RunEntry(…, out mark)`; `LogPage.Build(focusSeq)` + `LogView.Open(…, focusSeq)` còn — không đường nào của hub truyền vạch, để
+  P3h quyết giữ / bỏ).
 - ~~P3d: `SheetHalf` luôn false; header giữ nút Log / Công cụ / `?` của bản UI Toolkit; cỡ / mật độ chỉ lưu~~ — xong ở P3d (ngăn kéo,
   header hai tab, `PanelSettings.scale`). Ô tìm của trang Lệnh vẫn mở ô tìm của header (`OpenPalette` tạm) tới P3f.
 - ~~P3c: mục / nhóm của trang Lệnh, Nâng cao, Gần đây dựng tạm bằng row bấm được~~ — xong ở P3c (tiêu đề thật, chevron vẽ bằng
@@ -395,7 +397,31 @@ Ghi chú P3e (ghim + dock, 2026-12-02):
 - Driver ảnh: `Shots.Run` tắt đo cửa sổ Game view / Simulator của sàn chữ (`Shot.IgnoreEditorView`). Ảnh ngang Gọn nay khớp mốc; ảnh ngang
   **Thoáng** vẫn to hơn mốc ~1,8×: mốc uGUI Thoáng-ngang cùng cỡ với mốc Gọn-ngang (chỉ khác `Ctrl K`) — nghi lượt chụp P0 áp hệ số Gọn
   cho ảnh Thoáng ngang; UITK theo đúng công thức. Cần user xác nhận (hoặc chụp lại mốc uGUI).
-- Dock ẩn khi panel mở, hub ẩn, đang kéo bong bóng, tắt `hub.pins`; **chưa** ẩn trong frame chụp ảnh báo lỗi (`HubCanvases` rỗng — P3f).
+- Dock ẩn khi panel mở, hub ẩn, đang kéo bong bóng, tắt `hub.pins`; ẩn cả trong frame chụp ảnh báo lỗi (P3f: `HubCanvases` ẩn gốc của
+  HubDocument, gồm lớp Dock).
+
+Ghi chú P3f (lớp phủ, 2026-12-02):
+- **Lớp**: HubDocument nay 7 lớp — `Overlay` (ô FPS, ô log nổi; dưới cùng như canvas 32766), `Dock`, `Bubble`, `Password`, `Panel`, `Palette`
+  (bảng lệnh: trên panel), `Toast` (dòng kết quả: trên cùng). Một UIDocument / một PanelSettings: mọi lớp phủ cùng thước (mật độ, sàn chữ,
+  A−/A+); ô FPS bật lúc bong bóng chưa hiện lần nào thì `DebugHub.OverlayLayer()` áp mật độ trước. Nhịp của bảng lệnh / ô FPS / ô log nổi
+  chạy từ `DebugHub.Update` (sống cả khi panel đóng, hub ẩn).
+- **Bảng lệnh** (`CommandPalette`, lớp thường không MonoBehaviour): nền tối 25% nhận chạm (chạm = đóng), hộp gần đỉnh vùng an toàn (lề %), rộng
+  như window (`max-width` = 1000 / hệ số cỡ như bản uGUI). Dòng là pool (closure tạo một lần theo chỉ số), `focusable = false` để chạm dòng không kéo
+  focus khỏi ô gõ; chạm dòng giữ Shift = ghim (đọc shiftKey của sự kiện pointer). Phím trong ô gõ đọc ở `KeyDownEvent` (trickle) rồi
+  `StopImmediatePropagation` + `focusController.IgnoreEvent` (Tab không chèn / không dời focus, ↑↓ không dời con trỏ); `NavigationMove/Cancel/Submit`
+  của ô bị nuốt. Danh sách về đầu mỗi lần dựng lại (lỗi bắt được ở ảnh 07: ScrollView giữ chỗ cuộn của chữ gõ trước), dòng chọn khác dòng đầu
+  (điền tên) cuộn tới ở lượt cập nhật sau của panel. Bàn phím ảo: nút Xong chỉ rời ô (như P3b) — cần 7.7. `MarkKeySubmit` của bản uGUI (chặn Enter
+  hai lần giữa HubKeyboard và onSubmit của TMP) chưa cần: P3g quyết khi phím toàn cục đọc Enter.
+- **Dòng kết quả**: Label `pickingMode = Ignore` (không Clickable). Toán chỗ đứng giữ hệ y-lên của bản uGUI (`Place`, `AvailableWidth`,
+  `PlaceAtBottom` — test port nguyên); luật hướng giống `PinDock.Place` (bong bóng nửa dưới ⇒ dock mọc lên, dòng từ đỉnh bong bóng xuống) nên
+  không đọc `PinDock.LastPlacement` — dock có thể chưa dựng (không ghim) mà dòng vẫn phải đúng phía. Cỡ: trần bề ngang theo chỗ trống, Yoga đo chữ;
+  lượt đầu ước bằng `MeasureTextSize`, `GeometryChanged` đặt lại theo cỡ thật (lỗi bắt được ở ảnh 16a: lần hiện đầu chưa có style, đo ra 0).
+  `PlacedRect` theo toạ độ panel (y xuống). Prefab: `characterLimit` 240 → 120, bỏ `duration` (1,5 s / 3 s theo `DurationOf`).
+- **Ảnh chụp báo lỗi**: `HubCanvases` đăng ký HubDocument lúc dựng lớp đầu; chụp = `display: none` trên gốc UIDocument đúng một frame (UI Toolkit
+  vẽ frame đó không có hub, `WaitForEndOfFrame` chụp), rồi trả `StyleKeyword.Null`. Gốc đã ẩn từ trước giữ nguyên.
+- **Ô password**: viền ngọc 4 px, chữ 64, `maskChar` `•` (font không có thì `*`, chỉ tra khi Play), con trỏ ngọc (token sẵn có). Không chữ gợi ý
+  (người lạ không biết ô gì). Sai: ô đóng, chỉ rung, không chữ (kịch bản 7.4: LastResult rỗng).
+- **Lệch ảnh còn lại**: chữ bảng lệnh ở Thoáng to hơn mốc ~10% (font hệ điều hành, cùng cỡ số); 19 khác mốc có chủ đích (ô hiện).
 
 Quyết định sau P2 (theo D2 — UX đích là bus-go; 2026-12-02): bỏ `RepeatButton` / `hub.repeat` / `DebugRegistry.LastCommand`
 ngay từ P2 (Gần đây thay thế); P3f làm dòng kết quả **không bấm được** như bus-go; `HelpPage` dùng chữ bus-go — phải
@@ -467,6 +493,17 @@ ngay từ P2 (Gần đây thay thế); P3f làm dòng kết quả **không bấm
   trước trên panel dùng chung). Cổng: compile sạch (package + bus-go); 812 test: 811 xanh, 1 `[Ignore]` (P3f); ảnh 01b, 02b (dọc), 03a–03b,
   15a–15d, 12 ngang ×8 ghép, điền đạt / lệch; kịch bản 7.4 Play mode Boostrap (giữ row, chuột phải, kéo tay nắm, lên cò hai lần trên chip,
   dock thu / mở / mờ khi rảnh) bằng sự kiện pointer UI Toolkit qua panel; không exception của hub.
+
+- **P3f (2026-12-02):** lớp phủ: bảng lệnh thật (`CommandPalette` ở lớp `Palette` của HubDocument: tìm mờ, tham số sau tên, lên cò, Enter / Shift+Enter
+  / Tab / ↑↓ / Esc trong ô gõ, chạm dòng = Enter, chạm nền = đóng, lệnh hub, `ClosePalette` thật); dòng kết quả cạnh bong bóng phía ngược dock, trên
+  mép ngăn Nửa neo Dưới, luật Lỗi / Tất cả (`ShowResult` lọc, `ShowReport` không), không chặn chạm, không bấm được (gỡ `ResultClicked`, vạch log);
+  ô FPS (FPS + khung chậm nhất mỗi 0,5 s, màu theo mức, chuỗi số dựng sẵn) và ô log nổi ở lớp `Overlay`; ảnh chụp báo lỗi ẩn gốc HubDocument một
+  frame (`HubCanvases`); ô password có viền + `•`. Test: port 40 test bus-go (CommandPalette, ResultLine, FpsOverlay, Toast, Sheet, Sending, BuiltinGroup,
+  CommandsFlow, DebugHubPanel), 7 test mới, bỏ 6 (toast bấm được / vạch log, SafeBottomInset, KeyHint trùng, bản Result UITK cũ, đổi tên 1); gỡ
+  `[Ignore]` cuối cùng. Cổng: compile sạch (package + bus-go); 865 test: 865 xanh, 0 `[Ignore]`; ảnh 07a–07e, 16a–16c, 17, 18a–18b, 19 (dọc × 2 mật
+  độ) ghép, điền đạt / lệch; kịch bản 7.4 Play mode Boostrap (gõ trong bảng lệnh + Enter → chạy `goto 30`, Gần đây; Shift+Enter ghim / bỏ ghim;
+  lên cò hai lần + hết hạn 2,5 s; Esc; dòng kết quả bong bóng nửa dưới / trên / ngăn Nửa; ảnh chụp báo lỗi mở ra chỉ có màn game; password sai
+  không chữ); GC ô FPS 0 B / 100 nhịp; không exception của hub.
 
 ## 9. Cách chạy (đề xuất)
 

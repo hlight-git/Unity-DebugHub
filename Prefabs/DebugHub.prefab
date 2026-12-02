@@ -98,8 +98,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Hlight.Debug.Hub::Hlight.Debug.Hub.DebugHubToast
   document: {fileID: 6001117469880271419}
-  duration: 6
-  characterLimit: 240
+  characterLimit: 120
 --- !u!1 &5376391472138824789
 GameObject:
   m_ObjectHideFlags: 0

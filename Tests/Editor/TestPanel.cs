@@ -170,8 +170,11 @@ namespace Hlight.Debug.Hub.Tests
             return labels;
         }
 
-        /// Dòng kết quả đang hiện (bật) hay không.
-        public static bool ResultShown(DebugHubPanel panel) => ToastOf(panel).activeSelf;
+        /// Dòng kết quả đang hiện (object bật và element hiện) hay không.
+        public static bool ResultShown(DebugHubPanel panel) => panel.Toast.Shown;
+
+        /// Chữ của dòng kết quả (đã cắt, còn rich text).
+        public static string ResultText(DebugHubPanel panel) => panel.Toast.View.text;
 
         /// Gõ vào ô (bắn sự kiện đổi giá trị như người gõ) rồi Enter.
         public static void Type(TextField field, string value) => field.value = value;

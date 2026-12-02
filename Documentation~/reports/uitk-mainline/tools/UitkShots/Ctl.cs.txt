@@ -99,8 +99,7 @@ public static class Ctl
 
     public static object Static(string type, string method, params object[] args) => Rx.Call(Rx.T(type), method, args);
 
-    // ----- Bảng lệnh (P3f). Hiện là stub: OpenPalette mở ô tìm của trang; gõ chữ qua Query. Khi P3f có PaletteBox thật
-    // thì nối vào đây (đổi MỘT chỗ), mọi trạng thái 07 tự theo.
+    // ----- Bảng lệnh (P3f): PaletteBox thật (CommandPalette, ô gõ `input`); gõ chữ = gán value của ô như người gõ.
 
     public static object PaletteOrNull()
     {

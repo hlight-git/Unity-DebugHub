@@ -11,8 +11,8 @@ namespace Hlight.Debug.Hub.Tests
     /// từ prefab.
     ///
     /// P3d (uitk-mainline): viết lại từ bản uGUI — rect đọc từ layout của UI Toolkit (gốc trên-trái, y xuống) sau TestPanel.Layout thay
-    /// RectTransform; tay nắm bấm / kéo bằng sự kiện pointer thật (SheetGrip) thay OnPointerClick / OnBeginDrag. Dòng kết quả trên mép ngăn
-    /// và bảng lệnh (P3f) còn ở `ugui-final`, xem reports/uitk-mainline/tests.csv.
+    /// RectTransform; tay nắm bấm / kéo bằng sự kiện pointer thật (SheetGrip) thay OnPointerClick / OnBeginDrag. P3f: dòng kết quả trên mép
+    /// ngăn (PlacedRect theo toạ độ panel, y xuống) và lệnh hub của bảng lệnh.
     public class SheetTests
     {
         private PrefsSnapshot prefs;
@@ -452,6 +452,67 @@ namespace Hlight.Debug.Hub.Tests
 
         #endregion
 
+        #region Dòng kết quả, bảng lệnh
+
+        /// Lệnh hub "Nửa màn" / "Toàn màn" của bảng lệnh: mở panel nếu đang đóng, đổi nấc; chữ phụ "đang dùng" theo nấc.
+        [Test]
+        public void PaletteCommands_SetTheDetentAndOpenThePanel()
+        {
+            var palette = panel.PaletteBox;
+            var full = palette.HubCommands.First(c => c.Name == "Toàn màn");
+            var half = palette.HubCommands.First(c => c.Name == "Nửa màn");
+            Assert.IsNull(full.Detail());
+            Assert.AreEqual("đang dùng", half.Detail());
+
+            full.Run();
+
+            Assert.IsTrue(panel.IsOpen, "bảng lệnh mở panel để thấy kết quả");
+            Assert.AreEqual(DebugHubSheet.Full, HubSheet.Detent);
+            Assert.AreEqual("đang dùng", full.Detail());
+            AssertSheet(NaturalEdge, false);
+
+            half.Run();
+            AssertSheet(NaturalEdge, true);
+        }
+
+        /// Dòng kết quả không nằm dưới mép trên của ngăn Nửa màn neo Dưới; Toàn màn hay panel đóng thì giới hạn biến mất.
+        [Test]
+        public void ResultLine_StaysAboveTheHalfSheet_AtTheBottomEdge()
+        {
+            panel.Show(CommandsPage.Root());
+            TestPanel.Layout(panel);
+            Assume.That(panel.DockedEdge == SheetEdge.Bottom, "chỉ đo được khi Game view dọc");
+            var top = panel.DockedTop();
+            Assert.IsTrue(top.HasValue);
+
+            panel.ShowReport("xin chào", false);
+            Assert.LessOrEqual(panel.Toast.PlacedRect.yMax, top.Value + 0.5f, "dòng nằm trên đỉnh ngăn");
+
+            panel.SetDetent(DebugHubSheet.Full);
+            TestPanel.Layout(panel);
+            Assert.IsNull(panel.DockedTop());
+            panel.Close();
+            Assert.IsNull(panel.DockedTop(), "panel đóng: không có ngăn nào che");
+        }
+
+        /// Bảng lệnh vẫn là lớp phủ ở đỉnh màn hình khi ngăn nằm ở cạnh: không đóng panel, không đổi nấc.
+        [Test]
+        public void Palette_StillOpensAtTheTop_WithTheSheetOpen()
+        {
+            panel.Show(CommandsPage.Root());
+
+            panel.OpenPalette();
+
+            Assert.IsTrue(panel.PaletteOpen);
+            Assert.IsTrue(panel.IsOpen, "bảng lệnh không đóng panel");
+            AssertSheet(NaturalEdge, true);
+            var area = Area();
+            var box = panel.PaletteBox.Box.worldBound;
+            Assert.Less(box.yMin, area.center.y, "hộp ở nửa trên màn hình");
+        }
+
+        #endregion
+
         #region Menu
 
         private List<string> MenuLabels()
@@ -594,6 +655,18 @@ namespace Hlight.Debug.Hub.Tests
             TestPanel.ClickRowContaining(panel, "Dán bộ ghim");
             StringAssert.Contains("không có dòng ghim hợp lệ", panel.LastResult);
             Assert.AreEqual(0, Pins.Count);
+        }
+
+        [Test]
+        public void PalettePasteCommand_UsesTheSameClipboardPath()
+        {
+            clipboard = "keep.p 1";
+            var command = panel.PaletteBox.HubCommands.First(c => c.Name == "Dán bộ ghim");
+
+            command.Run();
+
+            Assert.AreEqual(1, Pins.Count);
+            Assert.AreEqual("Đã thêm 1 ghim, bỏ 0 dòng", panel.LastResult);
         }
 
         #endregion

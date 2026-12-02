@@ -1,4 +1,5 @@
 using UnityEngine;
+using UnityEngine.UIElements;
 
 namespace Hlight.Debug.Hub
 {
@@ -11,6 +12,18 @@ namespace Hlight.Debug.Hub
     internal static class HubScreen
     {
         internal static Rect SafeArea => Clamp(Screen.safeArea, Screen.width, Screen.height);
+
+        /// Đặt lề của <paramref name="element"/> (absolute, phủ cả lớp) bằng phần màn ngoài vùng an toàn <paramref name="area"/>, tính
+        /// theo phần trăm màn — không phụ thuộc hệ số cỡ, đúng cả khi vẽ vào RenderTexture. Ô FPS, ô log nổi, bảng lệnh dùng.
+        internal static void Inset(VisualElement element, Rect area)
+        {
+            float width = Mathf.Max(1f, Screen.width), height = Mathf.Max(1f, Screen.height);
+            var style = element.style;
+            style.left = Length.Percent(area.xMin / width * 100f);
+            style.right = Length.Percent((width - area.xMax) / width * 100f);
+            style.top = Length.Percent((height - area.yMax) / height * 100f);
+            style.bottom = Length.Percent(area.yMin / height * 100f);
+        }
 
         internal static Rect Clamp(Rect safe, float width, float height)
         {

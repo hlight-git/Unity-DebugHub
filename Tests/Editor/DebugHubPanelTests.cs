@@ -812,7 +812,7 @@ namespace Hlight.Debug.Hub.Tests
                     System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic), removed + " đã thay bằng tab / ⋯");
         }
 
-        /// Trang Lệnh: ô tìm (nút) dưới tab, thay kính lúp. Bấm ô tìm mở bảng lệnh — P3f; tới đó mở ô tìm của header ngay chỗ nó.
+        /// Trang Lệnh: ô tìm (nút) dưới tab, thay kính lúp. Bấm ô tìm mở bảng lệnh (CommandPage_SearchBarOpensPalette_UnderTheTabs).
         /// Ô tìm của header vẫn mở được bằng code (trang sâu hơn dùng kính lúp); lúc đang tìm thì kính lúp hiện để đóng.
         [Test]
         public void CommandPage_SearchBarSitsUnderTheTabs()
@@ -835,6 +835,30 @@ namespace Hlight.Debug.Hub.Tests
 
             panel.CloseSearch();
             Assert.IsFalse(searchRow.Shown());
+            Assert.IsTrue(bar.Shown());
+        }
+
+        /// Bấm ô tìm của trang Lệnh mở bảng lệnh — ở lớp riêng của hub (Palette, trên panel), không trong panel; header giữ nguyên, ô tìm
+        /// của header không mở. Đóng bảng lệnh trả mọi thứ như cũ.
+        [Test]
+        public void CommandPage_SearchBarOpensPalette_UnderTheTabs()
+        {
+            panel.ShowFromRoot(CommandsPage.Root());
+            var bar = TestPanel.SearchBarOf(panel);
+            var searchRow = (VisualElement)TestPanel.Field(panel, "searchRow");
+
+            TestPanel.Click(bar);
+
+            Assert.IsTrue(panel.PaletteOpen, "ô tìm mở bảng lệnh");
+            var layer = panel.Document.Layer(HubLayer.Palette);
+            Assert.AreSame(layer, panel.PaletteBox.Root.parent, "bảng lệnh ở lớp Palette của hub, cạnh panel");
+            Assert.Greater(layer.parent.IndexOf(layer), layer.parent.IndexOf(panel.Document.Layer(HubLayer.Panel)), "vẽ trên panel");
+            Assert.IsTrue(bar.Shown(), "header giữ nguyên");
+            Assert.IsFalse(searchRow.Shown());
+            Assert.IsTrue(panel.IsOpen);
+
+            panel.ClosePalette();
+            Assert.IsFalse(panel.PaletteOpen);
             Assert.IsTrue(bar.Shown());
         }
 
@@ -878,53 +902,6 @@ namespace Hlight.Debug.Hub.Tests
             Assert.LessOrEqual(row.label.worldBound.yMax, row.more.worldBound.yMin + 0.5f, "label must not overlap its more button");
             Assert.LessOrEqual(row.input.worldBound.xMax, row.more.worldBound.xMin + 0.5f,
                 "the actions target must not intercept text editing");
-        }
-
-        /// Panel tắt sẵn trong prefab nên Awake của nó chưa chạy: dòng kết quả phải bấm được trước lần mở panel đầu.
-        [Test]
-        public void ToastClick_RaisesResultClicked_WithoutThePanelEverOpening()
-        {
-            panel.WireToast();
-            panel.WireToast();
-            var clicks = 0;
-            panel.ResultClicked += () => clicks++;
-            panel.ShowResult("x", false);
-
-            TestPanel.Click(((DebugHubToast)TestPanel.Field(panel, "toast")).View);
-
-            Assert.AreEqual(1, clicks, "gọi WireToast hai lần vẫn chỉ một listener");
-        }
-
-        /// Dòng kết quả mang vạch của chính lần chạy tạo ra nó; vạch đến sau không kéo nó đi, và dòng không do
-        /// command tạo (copy, lỗi nhập) mang 0 = mở log ở cuối.
-        [Test]
-        public void CommandResult_CarriesTheMarkOfItsOwnRun_OtherResultsCarryZero()
-        {
-            LogRecorder.Reset();
-            LogRecorder.Start();
-            var node = DebugHub.Add<int>(null, "paneltest.take", "d", (int _) => { });
-            try
-            {
-                Assert.IsTrue(DebugRegistry.Find("paneltest.take abc", out var entry));
-                CommandsPage.RunNow(panel, entry, new[] { "abc" });   // parse hỏng: vẫn có vạch, toast báo lỗi
-
-                var logs = new System.Collections.Generic.List<LogEntry>();
-                LogRecorder.CopySince(0, logs);
-                var mark = logs.Find(e => e.Kind == LogKind.Command && e.Message == "paneltest.take abc").Seq;
-                Assert.Greater(mark, 0);
-                Assert.AreEqual(mark, panel.LastResultSeq);
-
-                LogRecorder.Mark("later");
-                Assert.AreEqual(mark, panel.LastResultSeq);
-
-                panel.ShowResult("đã copy log", false);
-                Assert.AreEqual(0, panel.LastResultSeq);
-            }
-            finally
-            {
-                DebugHub.Remove(node);
-                LogRecorder.Reset();
-            }
         }
 
         /// Nút × trong ô tìm: hiện khi có chữ, bấm là xoá từ khoá (dựng lại danh sách đầy đủ) và tự ẩn.

@@ -44,16 +44,16 @@ Mỗi ảnh `X.jpg` là hai cột: trái uGUI (`../before/X.jpg`), phải UITK (
 | 05b-trang-thu-muc-game-coin-thoang.jpg | P3c (stub một phần: trang thư mục game (lưới khi đủ rộng, P3c); còn: header / cỡ Gọn (P3d)) | đạt (P3c): trang thư mục game, một cột như uGUI Thoáng. Lệch ngoài vùng: header (P3d), ghim (P3e) |
 | 06-ket-qua-tim-gon.jpg | P3c (stub một phần: kết quả tìm: nhãn full path, một cột; ô tìm vẫn là ô tìm của header (bảng lệnh P3f)) | đạt (P3c): kết quả tìm "level": nhãn full path, một cột (không ghép), đúng thứ tự. Lệch ngoài vùng: ô tìm của header thay bảng lệnh / tab (P3d, P3f), cỡ Gọn (P3d), ghim (P3e) |
 | 06-ket-qua-tim-thoang.jpg | P3c (stub một phần: kết quả tìm: nhãn full path, một cột; ô tìm vẫn là ô tìm của header (bảng lệnh P3f)) | đạt (P3c): như 06 Gọn. Lệch ngoài vùng: header / ô tìm (P3d, P3f), ghim (P3e) |
-| 07a-bang-lenh-trong-gon.jpg | P3f (stub: chưa có bảng lệnh: OpenPalette chỉ mở ô tìm của trang) | chưa xét - P3f |
-| 07a-bang-lenh-trong-thoang.jpg | P3f (stub: chưa có bảng lệnh: OpenPalette chỉ mở ô tìm của trang) | chưa xét - P3f |
-| 07b-bang-lenh-co-chu-gon.jpg | P3f (stub: gõ vào ô tìm của header thay bảng lệnh) | chưa xét - P3f |
-| 07b-bang-lenh-co-chu-thoang.jpg | P3f (stub: gõ vào ô tìm của header thay bảng lệnh) | chưa xét - P3f |
-| 07c-bang-lenh-co-tham-so-gon.jpg | P3f (stub: nt) | chưa xét - P3f |
-| 07c-bang-lenh-co-tham-so-thoang.jpg | P3f (stub: nt) | chưa xét - P3f |
-| 07d-bang-lenh-len-co-gon.jpg | P3f (stub: chưa lên cò: không có Submit) | chưa xét - P3f |
-| 07d-bang-lenh-len-co-thoang.jpg | P3f (stub: chưa lên cò: không có Submit) | chưa xét - P3f |
-| 07e-bang-lenh-panel-dong-gon.jpg | P3f (stub: panel đóng: OpenPalette mở lại panel + ô tìm) | chưa xét - P3f |
-| 07e-bang-lenh-panel-dong-thoang.jpg | P3f (stub: panel đóng: OpenPalette mở lại panel + ô tìm) | chưa xét - P3f |
+| 07a-bang-lenh-trong-gon.jpg | P3f | đạt (P3f): hộp nổi gần đỉnh, ô gõ + chữ gợi ý "Gõ tên lệnh, rồi tham số…", nhóm Gần đây rồi Đã ghim (tiêu đề mờ), dòng đầu sáng, "– đã ghim", giá trị bên phải (true, 12); chân bảng gợi ý phím chỉ ở Gọn; con trỏ trong ô. Lệch nhỏ: Thoáng chữ / dòng UITK to hơn ~10% (font hệ điều hành, cỡ 46 như uGUI nhưng x-height khác) |
+| 07a-bang-lenh-trong-thoang.jpg | P3f | đạt (P3f): hộp nổi gần đỉnh, ô gõ + chữ gợi ý "Gõ tên lệnh, rồi tham số…", nhóm Gần đây rồi Đã ghim (tiêu đề mờ), dòng đầu sáng, "– đã ghim", giá trị bên phải (true, 12); chân bảng gợi ý phím chỉ ở Gọn; con trỏ trong ô. Lệch nhỏ: Thoáng chữ / dòng UITK to hơn ~10% (font hệ điều hành, cỡ 46 như uGUI nhưng x-height khác) |
+| 07b-bang-lenh-co-chu-gon.jpg | P3f | đạt (P3f): "lev" — chữ khớp tô ngọc đậm, nhóm mờ sau tên (`Cheat › Level`), giá trị bên phải ("Level 9 (Home)", 1), dòng đầu sáng; danh sách về đầu khi gõ |
+| 07b-bang-lenh-co-chu-thoang.jpg | P3f | đạt (P3f): "lev" — chữ khớp tô ngọc đậm, nhóm mờ sau tên (`Cheat › Level`), giá trị bên phải ("Level 9 (Home)", 1), dòng đầu sáng; danh sách về đầu khi gõ |
+| 07c-bang-lenh-co-tham-so-gon.jpg | P3f | đạt (P3f): "goto 30" ra một dòng "Goto **30** Shots", tên khớp tô ngọc, đối số đậm |
+| 07c-bang-lenh-co-tham-so-thoang.jpg | P3f | đạt (P3f): "goto 30" ra một dòng "Goto **30** Shots", tên khớp tô ngọc, đối số đậm |
+| 07d-bang-lenh-len-co-gon.jpg | P3f | đạt (P3f): dòng lên cò nền đỏ "Enter lần nữa: WipeSave" (chữ đỏ), chân bảng ở Gọn. Lỗi bắt được ở lượt chụp đầu: danh sách giữ chỗ cuộn của chữ gõ trước (dòng bị che) — đã sửa (về đầu khi dựng lại) |
+| 07d-bang-lenh-len-co-thoang.jpg | P3f | đạt (P3f): dòng lên cò nền đỏ "Enter lần nữa: WipeSave" (chữ đỏ), chân bảng ở Gọn. Lỗi bắt được ở lượt chụp đầu: danh sách giữ chỗ cuộn của chữ gõ trước (dòng bị che) — đã sửa (về đầu khi dựng lại) |
+| 07e-bang-lenh-panel-dong-gon.jpg | P3f | đạt (P3f): panel đóng, bảng lệnh vẫn mở trên màn game, nền tối mờ 25%, dock ghim phía sau bảng |
+| 07e-bang-lenh-panel-dong-thoang.jpg | P3f | đạt (P3f): panel đóng, bảng lệnh vẫn mở trên màn game, nền tối mờ 25%, dock ghim phía sau bảng |
 | 08a-menu-3-cham-gon.jpg | P3d (stub một phần: HubMenu thật (logic bản bus-go), vỏ header chưa 2 tab) | đạt (P3d): trang Thêm (‹ + tiêu đề + ×), nhóm Hiển thị / Vị trí panel / Trên màn game / Bộ ghim / Khác đúng thứ tự, Cỡ chữ −/+ 100, Gọn / Lỗi / Toàn màn sáng đúng, Đổi phía tắt. Lệch: lệch nhỏ: nút `‹` không có nền vuông như uGUI, tiêu đề dùng font game đậm (kiểu header UITK có từ trước, không thuộc ngăn kéo); biểu tượng ghim cuối row cài đặt (P3e) |
 | 08a-menu-3-cham-thoang.jpg | P3d (stub một phần: HubMenu thật (logic bản bus-go), vỏ header chưa 2 tab) | đạt (P3d): như 08a Gọn ở cỡ Thoáng. Lệch: lệch nhỏ: nút `‹` không có nền vuông như uGUI, tiêu đề dùng font game đậm (kiểu header UITK có từ trước, không thuộc ngăn kéo); ghim (P3e) |
 | 08b-menu-3-cham-cuoi-gon.jpg | P3d (stub một phần: nt) | đạt (P3d): cuối trang Thêm — Bộ ghim, Khác (Công cụ dev, Trợ giúp). Lệch: lệch nhỏ: nút `‹` không có nền vuông như uGUI, tiêu đề dùng font game đậm (kiểu header UITK có từ trước, không thuộc ngăn kéo) |
@@ -114,20 +114,20 @@ Mỗi ảnh `X.jpg` là hai cột: trái uGUI (`../before/X.jpg`), phải UITK (
 | 15c-dock-thu-gon-thoang.jpg | P3e | đạt (P3e): như ảnh Gọn |
 | 15d-dock-mo-khi-ranh-gon.jpg | P3e | đạt (P3e): sau 4,5 s không chạm, cả dock opacity 0,9 (IDLE_ALPHA), chữ vẫn đọc được trên nền trời. Lệch: chỗ bong bóng (P3i) |
 | 15d-dock-mo-khi-ranh-thoang.jpg | P3e | đạt (P3e): như ảnh Gọn |
-| 16a-dong-ket-qua-bong-bong-nua-duoi-gon.jpg | P3f (stub một phần: dòng kết quả ở giữa đáy (toast cũ), chưa neo cạnh bong bóng, chưa lọc Lỗi/Tất cả) | chưa xét - P3f |
-| 16a-dong-ket-qua-bong-bong-nua-duoi-thoang.jpg | P3f (stub một phần: dòng kết quả ở giữa đáy (toast cũ), chưa neo cạnh bong bóng, chưa lọc Lỗi/Tất cả) | chưa xét - P3f |
-| 16b-dong-ket-qua-loi-bong-bong-nua-tren-gon.jpg | P3f (stub một phần: nt) | chưa xét - P3f |
-| 16b-dong-ket-qua-loi-bong-bong-nua-tren-thoang.jpg | P3f (stub một phần: nt) | chưa xét - P3f |
-| 16c-dong-ket-qua-an-gon.jpg | P3f (stub một phần: nt) | chưa xét - P3f |
-| 16c-dong-ket-qua-an-thoang.jpg | P3f (stub một phần: nt) | chưa xét - P3f |
-| 17-o-fps-gon.jpg | P3f (stub: FpsOverlay.Refresh no-op: không có ô FPS) | chưa xét - P3f |
-| 17-o-fps-thoang.jpg | P3f (stub: FpsOverlay.Refresh no-op: không có ô FPS) | chưa xét - P3f |
-| 18a-o-log-noi-gon.jpg | P3f (stub: LogOverlay.Refresh no-op: không có ô log nổi) | chưa xét - P3f |
-| 18a-o-log-noi-thoang.jpg | P3f (stub: LogOverlay.Refresh no-op: không có ô log nổi) | chưa xét - P3f |
-| 18b-o-fps-va-o-log-noi-gon.jpg | P3f (stub: nt) | chưa xét - P3f |
-| 18b-o-fps-va-o-log-noi-thoang.jpg | P3f (stub: nt) | chưa xét - P3f |
-| 19-o-password-gon.jpg | P3f | chưa xét - P3f |
-| 19-o-password-thoang.jpg | P3f | chưa xét - P3f |
+| 16a-dong-ket-qua-bong-bong-nua-duoi-gon.jpg | P3f | đạt (P3f): bong bóng nửa dưới (dock mọc lên): dòng bên trái bong bóng, đỉnh bằng đỉnh bong bóng, nền mờ, chữ xuống dòng trong 560 đơn vị, không đè dock / bong bóng. Lỗi bắt được ở lượt chụp đầu: lần hiện đầu đo cỡ chữ chưa có style (dòng hẹp 180, "Đã đ…") — sửa: Yoga lo cỡ, GeometryChanged đặt lại chỗ |
+| 16a-dong-ket-qua-bong-bong-nua-duoi-thoang.jpg | P3f | đạt (P3f): bong bóng nửa dưới (dock mọc lên): dòng bên trái bong bóng, đỉnh bằng đỉnh bong bóng, nền mờ, chữ xuống dòng trong 560 đơn vị, không đè dock / bong bóng. Lỗi bắt được ở lượt chụp đầu: lần hiện đầu đo cỡ chữ chưa có style (dòng hẹp 180, "Đã đ…") — sửa: Yoga lo cỡ, GeometryChanged đặt lại chỗ |
+| 16b-dong-ket-qua-loi-bong-bong-nua-tren-gon.jpg | P3f | đạt (P3f): bong bóng nửa trên (dock mọc xuống): đáy dòng bằng đáy bong bóng, chữ đỏ (lỗi), bên trái bong bóng |
+| 16b-dong-ket-qua-loi-bong-bong-nua-tren-thoang.jpg | P3f | đạt (P3f): bong bóng nửa trên (dock mọc xuống): đáy dòng bằng đáy bong bóng, chữ đỏ (lỗi), bên trái bong bóng |
+| 16c-dong-ket-qua-an-gon.jpg | P3f | đạt (P3f): dòng ẩn, chỉ còn bong bóng + dock |
+| 16c-dong-ket-qua-an-thoang.jpg | P3f | đạt (P3f): dòng ẩn, chỉ còn bong bóng + dock |
+| 17-o-fps-gon.jpg | P3f | đạt (P3f): góc trên trái trong vùng an toàn, nền tối gần đặc, "60 fps  22 ms", số FPS xanh theo mức, phần còn lại trắng đậm; cỡ theo PanelSettings của hub |
+| 17-o-fps-thoang.jpg | P3f | đạt (P3f): góc trên trái trong vùng an toàn, nền tối gần đặc, "60 fps  22 ms", số FPS xanh theo mức, phần còn lại trắng đậm; cỡ theo PanelSettings của hub |
+| 18a-o-log-noi-gon.jpg | P3f | đạt (P3f): ô log nổi rộng hết vùng an toàn, 5 dòng `HH:mm:ss nội dung`, màu theo loại (vàng cảnh báo, đỏ lỗi), chữ game qua Escape (`<color=green>` hiện nguyên), cắt `…` |
+| 18a-o-log-noi-thoang.jpg | P3f | đạt (P3f): ô log nổi rộng hết vùng an toàn, 5 dòng `HH:mm:ss nội dung`, màu theo loại (vàng cảnh báo, đỏ lỗi), chữ game qua Escape (`<color=green>` hiện nguyên), cắt `…` |
+| 18b-o-fps-va-o-log-noi-gon.jpg | P3f | đạt (P3f): ô FPS trên, ô log nổi ngay dưới (96 đơn vị), như uGUI |
+| 18b-o-fps-va-o-log-noi-thoang.jpg | P3f | đạt (P3f): ô FPS trên, ô log nổi ngay dưới (96 đơn vị), như uGUI |
+| 19-o-password-gon.jpg | P3f | lệch có chủ đích (quyết định P0, mục 8): uGUI vô hình; UITK hiện khung có viền ngọc giữa màn, không chữ gợi ý; gõ thì hiện `•` + con trỏ ngọc (`after/p3f-19-o-password-co-chu.jpg`); sai chỉ rung, không chữ (kịch bản 7.4) |
+| 19-o-password-thoang.jpg | P3f | lệch có chủ đích (quyết định P0, mục 8): uGUI vô hình; UITK hiện khung có viền ngọc giữa màn, không chữ gợi ý; gõ thì hiện `•` + con trỏ ngọc (`after/p3f-19-o-password-co-chu.jpg`); sai chỉ rung, không chữ (kịch bản 7.4) |
 | 20a-bong-bong-99-cong-gon.jpg | P3i (stub một phần: bong bóng UITK; chưa kiểm luật bus-go) | chưa xét - P3i |
 | 20a-bong-bong-99-cong-thoang.jpg | P3i (stub một phần: bong bóng UITK; chưa kiểm luật bus-go) | chưa xét - P3i |
 | 20b-bong-bong-0-gon.jpg | P3i (stub một phần: nt) | chưa xét - P3i |

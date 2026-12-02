@@ -148,14 +148,27 @@ namespace Hlight.Debug.Hub
 
         private bool Unlocked => unlocked;
 
+        /// Lớp của ô FPS / ô log nổi (<see cref="HubLayer.Overlay"/>), cỡ của hub đã áp (ô có thể bật trong phiên mà bong bóng chưa hiện
+        /// lần nào). null khi không có hub (EditMode test, DEBUG_HUB_DISABLE).
+        internal static VisualElement OverlayLayer()
+        {
+            if (!instance) return null;
+            instance.PrepareUi();
+            return instance.document.Layer(HubLayer.Overlay);
+        }
+
         /// Ô password ở lớp riêng của hub, dựng ở lần hỏi đầu (EditMode test không gọi Awake). Chốt = Enter hoặc rời ô,
-        /// như onEndEdit của TMP.
+        /// như onEndEdit của TMP. Bản uGUI là ô vô hình (scale 0, gõ mù); bản UI Toolkit giữ ô hiện (quyết định P0): khung có viền, chữ gõ
+        /// che `•`, con trỏ — không chữ gợi ý nào (người lạ không đọc được đây là ô gì), sai chỉ rung.
         internal TextField PasswordField
         {
             get
             {
                 if (passwordField != null) return passwordField;
-                passwordField = new TextField { name = "Password", isPasswordField = true };
+                // Font không có `•` (font game, tắt font hệ điều hành) thì `*` như mặc định của UI Toolkit. Chỉ tra font khi Play:
+                // EditMode test không đụng font thật.
+                var mask = Application.isPlaying && !HubDocument.HasGlyph('•') ? '*' : '•';
+                passwordField = new TextField { name = "Password", isPasswordField = true, maskChar = mask };
                 passwordField.AddToClassList("hub-password");
                 passwordField.Show(false);
                 Ui.OnSubmit(passwordField, OnAuthenticationInputFieldSubmitted);
@@ -221,12 +234,9 @@ namespace Hlight.Debug.Hub
             commands.Initialize();
             Sending.Initialize(reporter, messenger, ShowSent);
             entry.Clicked += OpenCommandTree;
-            // Kết quả dài bị cắt ở dòng nổi; toàn văn kèm stack nằm ở trang log, tại vạch của chính lần chạy
-            // đã tạo dòng đó. Gắn từ đây: Panel tắt sẵn trong prefab, Awake của nó chưa chạy tới lần mở đầu.
-            // P3f: bản bus-go đặt dòng kết quả cạnh bong bóng (SetResultAnchor) và không cho bấm — đổi cùng lúc với toast.
-            panel.WireToast();
-            panel.ResultClicked += () => OpenLog(panel.LastResultSeq);
-            panel.SetResultAnchor(() => entry.Bubble ? entry.View : null);
+            // Dòng kết quả đứng cạnh bong bóng (bong bóng ẩn thì giữa đáy). Gắn từ đây: Panel tắt sẵn trong prefab, Awake của nó chưa chạy
+            // tới lần mở đầu. Hỏi Activating trước View: View dựng bong bóng, máy chưa hiện hub không dựng gì.
+            panel.SetResultAnchor(() => entry.Activating && entry.Bubble ? entry.View : null);
             // Mở panel / bảng lệnh mở trang bằng phím khi hub đang ẩn (`hub.hide`): hiện lại như cử chỉ gọi lại.
             panel.Revealing = Reveal;
             panel.Preparing = PrepareUi;
@@ -304,6 +314,10 @@ namespace Hlight.Debug.Hub
             document.KeepAttached();
             // Dock ghim: luật ẩn, bám bong bóng, mờ khi rảnh, đọc giá trị 4 lần/giây (chỉ khi hiện). Chưa có ghim thì chưa có dock.
             dock?.Tick(DebugHubPanel.Clock());
+            // Bảng lệnh, ô FPS, ô log nổi sống cả khi panel đóng / hub ẩn: nhịp của chúng chạy từ đây. Chưa dựng thì một phép so null.
+            panel.TickPalette(DebugHubPanel.Clock());
+            FpsOverlay.Tick(Time.unscaledDeltaTime);
+            LogOverlay.Tick();
             // Trước EventSystem (thứ tự -100): nhả nút đang giữ selection kịp trước khi Enter / mũi tên tới nó.
             keyboard?.Tick(Time.unscaledTime);
 
@@ -516,17 +530,6 @@ namespace Hlight.Debug.Hub
         private void OpenCommandTree()
         {
             panel.Show(CommandsPage.Root());
-        }
-
-        /// Bấm dòng kết quả (bản UI Toolkit): mở trang log tại vạch của lần chạy đó; focusSeq 0 = mở ở cuối, bám log mới.
-        /// P3f: bus-go cho dòng kết quả không bấm được — bỏ hàm này cùng lúc viết lại dòng kết quả.
-        private void OpenLog(long focusSeq)
-        {
-            // Chặn cả khi chưa mở khoá: bấm vào dòng kết quả không được là cửa vào hub.
-            if (!Unlocked) return;
-            if (!panel.IsOpen) panel.Show(CommandsPage.Root());
-            if (panel.TopIsLog) panel.Replace(LogPage.Build(focusSeq));
-            else panel.Push(LogPage.Build(focusSeq));
         }
 
         /// Kết quả gửi về sau khi panel đã đóng. Hub đang ẩn (QA ẩn để quay màn hình) thì chỉ còn log, không chèn dòng

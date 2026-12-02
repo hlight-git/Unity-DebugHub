@@ -425,14 +425,8 @@ namespace Hlight.Debug.Hub
         /// Một đường chạy duy nhất cho node đã đăng ký — panel, Gần đây và Execute đều qua đây nên luật ghi vào
         /// Gần đây chỉ có một bản: ActionNode chạy xong là ghi (kể cả 0 tham số), ValueNode chỉ ghi khi gán, đọc
         /// thì không (xem <see cref="Record"/>).
-        internal static bool RunEntry(Entry entry, string[] values, out string message) =>
-            RunEntry(entry, values, out message, out _);
-
-        /// Như trên, kèm <paramref name="mark"/>: vạch log của chính lần chạy (0 khi không ghi vạch). Panel UI Toolkit giữ nó
-        /// để bấm dòng kết quả mở log tại đó. P3f: bus-go cho dòng kết quả không bấm được — bỏ cùng lúc.
-        internal static bool RunEntry(Entry entry, string[] values, out string message, out long mark)
+        internal static bool RunEntry(Entry entry, string[] values, out string message)
         {
-            mark = 0;
             // Trang Params/Xác nhận giữ entry qua lần đóng panel; owner bị Destroy (đổi scene) trong lúc
             // đó thì delegate trỏ vào object đã chết — ném MissingReference, hoặc tệ hơn, ghi vào state
             // của scope cũ rồi báo thành công.
@@ -450,7 +444,7 @@ namespace Hlight.Debug.Hub
             // Vạch trong trang log: log nào in ra sau thao tác nào. Cùng luật với Record bên dưới — đọc một
             // ValueNode không phải thao tác.
             if (entry.Node is ActionNode || values.Length > 0)
-                mark = LogRecorder.Mark(values.Length == 0 ? entry.Path : $"{entry.Path} {string.Join(" ", values)}");
+                LogRecorder.Mark(values.Length == 0 ? entry.Path : $"{entry.Path} {string.Join(" ", values)}");
             var ok = Run(entry.Node, values, out message);
             if (ok && (entry.Node is ActionNode || values.Length > 0)) Record(entry, values);
             return ok;

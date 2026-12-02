@@ -14,7 +14,7 @@ namespace Hlight.Debug.Hub
     public partial class DebugHubPanel : MonoBehaviour
     {
         [SerializeField] private HubDocument document;
-        [Tooltip("Dòng kết quả nổi ở đáy màn hình. Nằm ngoài panel nên vẫn thấy sau khi panel đóng.")]
+        [Tooltip("Dòng kết quả nổi cạnh bong bóng. Nằm ngoài panel nên vẫn thấy sau khi panel đóng.")]
         [SerializeField] private DebugHubToast toast;
 
         private string query = string.Empty;
@@ -41,18 +41,11 @@ namespace Hlight.Debug.Hub
 
         public bool IsOpen => gameObject.activeSelf;
 
-        /// Trang trên cùng là danh sách log (không tính trang chi tiết): bấm dòng kết quả thì thay nó, khỏi chồng thêm một tầng log.
+        /// Trang trên cùng là danh sách log (không tính trang chi tiết).
         internal bool TopIsLog => stack.Count > 0 && stack.Peek().Page.IsLog;
 
-        /// Bấm vào dòng kết quả. DebugHub nối vào đây để mở trang log tại <see cref="LastResultSeq"/>.
-        public event Action ResultClicked;
-
-        /// Nội dung dòng kết quả lần cuối. Test đọc cái này thay vì bới vào toast.
-        public string LastResult { get; private set; }
-
-        /// Vạch log của chính lần chạy đã tạo dòng kết quả đang hiện; 0 = không do command (copy, lỗi nhập,
-        /// inspect) — bấm vào thì mở log ở cuối.
-        internal long LastResultSeq { get; private set; }
+        /// Nội dung dòng kết quả lần cuối (rỗng khi đã ẩn / chưa hiện gì). Test đọc cái này thay vì bới vào toast.
+        public string LastResult { get; private set; } = string.Empty;
 
         /// Số tầng đang mở. Test dùng để biết một cú bấm đã pop hay chưa.
         internal int StackDepth => stack.Count;
@@ -189,22 +182,32 @@ namespace Hlight.Debug.Hub
             Show(root);
         }
 
-        /// Gọi tường minh từ DebugHub.Awake: panel tắt sẵn trong prefab nên không có Awake của panel để dựa vào.
-        internal void WireToast() => toast.Wire(() => ResultClicked?.Invoke());
+        /// Cho dòng kết quả biết bong bóng ở đâu để đứng cạnh nó (DebugHub gọi một lần lúc Awake; hỏi mỗi lần hiện, bong bóng ẩn thì
+        /// dòng về giữa đáy). Không gọi thì luôn ở giữa đáy.
+        internal void SetResultAnchor(Func<VisualElement> bubble) => toast.SetBubble(bubble);
 
-        /// Hiện kết quả (hoặc lỗi) của command vừa chạy. <paramref name="logSeq"/>: vạch log của chính lần chạy
-        /// đó (chỉ CommandsPage.RunNow có), để bấm vào là tới đúng chỗ.
-        public void ShowResult(string text, bool error, long logSeq = 0)
+        /// Dòng kết quả (test, bộ chụp).
+        internal DebugHubToast Toast => toast;
+
+        /// Báo một việc vừa làm (copy, ghim, theo dõi…). **Lỗi luôn hiện**; còn lại chỉ hiện khi người dùng bật "Tất cả" (`hub.results`) —
+        /// row / chip loé lên đã là phản hồi. Muốn hiện bất kể cài đặt (kết quả mà người ta xin đọc) thì <see cref="ShowReport"/>.
+        public void ShowResult(string text, bool error)
         {
-            LastResult = text;
-            LastResultSeq = logSeq;
+            if (error || ResultLine.All) ShowReport(text, error);
+        }
+
+        /// Hiện dòng kết quả không qua cài đặt "Tất cả": lỗi, kết quả của lệnh `.Reports()`, "Đang gửi…". Tự ẩn sau 1,5 s (3 s với lỗi);
+        /// không chặn chạm, không bấm được. Ngăn Nửa màn neo Dưới đang mở thì dòng đứng trên mép ngăn.
+        internal void ShowReport(string text, bool error)
+        {
+            LastResult = text ?? string.Empty;
+            toast.SetFloor(DockedTop);
             toast.Show(text, error);
         }
 
         public void HideResult()
         {
             LastResult = string.Empty;
-            LastResultSeq = 0;
             toast.Hide();
         }
 

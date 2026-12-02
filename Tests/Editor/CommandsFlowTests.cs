@@ -184,29 +184,32 @@ namespace Hlight.Debug.Hub.Tests
             Assert.IsFalse(panel.IsOpen);
         }
 
-        /// Dòng kết quả chỉ dành cho node đọc dữ liệu (Dismiss = Stay) và có in ra gì. Node đổi
-        /// state của game thì im, kể cả khi luồng bên trong nó có log — đó là ca của level.*.
-        [Test, Ignore("P3f: bus-go đổi luật (.Stays() không tự báo, cần .Reports()); bản bus-go Result_ShowsOnlyForReportingCommandsThatLogged chờ P3f")]
-        public void Result_ShowsOnlyForReadingCommandsThatLogged()
+        /// Dòng kết quả mặc định im khi chạy được (row loé là đủ); chỉ hiện cho node xin `.Reports()` mà có in ra gì. `.Stays()` không còn
+        /// tự hiện, node đổi state của game thì im kể cả khi luồng bên trong nó có log — đó là ca của level.*.
+        [Test]
+        public void Result_ShowsOnlyForReportingCommandsThatLogged()
         {
-            var toast = instance.transform.Find("Toast").gameObject;
-            Track(DebugHub.Add(null, "flowtest.quiet", "Không in gì", NoArg).Stays());
+            Track(DebugHub.Add(null, "flowtest.quiet", "Không in gì", NoArg).Stays().Reports());
             Track(DebugHub.Add(null, "flowtest.reads", "Đọc dữ liệu",
-                () => UnityEngine.Debug.Log("coins: 120")).Stays());
+                () => UnityEngine.Debug.Log("coins: 120")).Stays().Reports());
+            Track(DebugHub.Add(null, "flowtest.staysonly", "Ở lại nhưng không xin báo",
+                () => UnityEngine.Debug.Log("coins: 7")).Stays());
             Track(DebugHub.Add(null, "flowtest.changes", "Đổi state, luồng bên trong có log",
                 () => UnityEngine.Debug.Log("[Flow] loading level 5")));
 
             panel.Show(CommandsPage.Root());
-            TestPanel.ClickRowContaining(panel, "flowtest");
-            TestPanel.ClickRowContaining(panel, "quiet");
-            Assert.IsFalse(toast.activeSelf, "không in gì thì không hiện dòng kết quả");
+            TestPanel.ClickRowInSection(panel, "flowtest", "quiet");
+            Assert.IsFalse(TestPanel.ResultShown(panel), "không in gì thì không hiện dòng kết quả");
 
-            TestPanel.ClickRowContaining(panel, "reads");
-            Assert.IsTrue(toast.activeSelf);
-            StringAssert.Contains("coins: 120", toast.GetComponent<DebugHubToast>().View.text);
+            TestPanel.ClickRowInSection(panel, "flowtest", "reads");
+            Assert.IsTrue(TestPanel.ResultShown(panel));
+            StringAssert.Contains("coins: 120", TestPanel.ResultText(panel));
 
-            TestPanel.ClickRowContaining(panel, "changes");
-            Assert.IsFalse(toast.activeSelf, "command đổi state thì im, dù trong lúc chạy có log");
+            TestPanel.ClickRowInSection(panel, "flowtest", "staysonly");
+            Assert.IsFalse(TestPanel.ResultShown(panel), "Stays() không xin báo thì im");
+
+            TestPanel.ClickRowInSection(panel, "flowtest", "changes");
+            Assert.IsFalse(TestPanel.ResultShown(panel), "command đổi state thì im, dù trong lúc chạy có log");
         }
 
         [Test]

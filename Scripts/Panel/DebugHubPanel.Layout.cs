@@ -115,7 +115,7 @@ namespace Hlight.Debug.Hub
             // Dòng address dưới tiêu đề: drill 4 tầng thì tiêu đề chỉ còn tên lá, dòng này nói mình đang ở đâu. Bấm là copy.
             header.Add(subtitle = Ui.NewButton("Subtitle", "hub-header__subtitle", CopySubtitle));
 
-            // Ô tìm của trang Lệnh: một nút trông như ô tìm, bấm là mở bảng lệnh (P3f; tới đó mở ô tìm của header). Ô tìm thật của
+            // Ô tìm của trang Lệnh: một nút trông như ô tìm, bấm là mở bảng lệnh (DebugHubPanel.Palette). Ô tìm thật của
             // header nằm cùng chỗ, cho trang sâu hơn (kính lúp) và lúc đang tìm.
             searchBar = Ui.NewButton("SearchBar", "hub-header__bar", () => OpenPalette());
             var lens = new DebugHubIcon(DebugHubIcon.Symbol.Search);

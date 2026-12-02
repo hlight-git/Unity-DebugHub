@@ -6,8 +6,8 @@ namespace Hlight.Debug.Hub
     /// qua các lần mở. Tìm dùng ô tìm của header như mọi trang khác; thao tác của cả trang nằm trong `⋯`.
     internal static class LogPage
     {
-        /// <paramref name="focusSeq"/>: vạch log để nhảy tới lần dựng đầu (bấm dòng kết quả của bản UI Toolkit); 0 = mở ở cuối.
-        /// P3f: bus-go không cho bấm dòng kết quả — bỏ tham số này cùng lúc.
+        /// <paramref name="focusSeq"/>: vạch log để nhảy tới lần dựng đầu; 0 = mở ở cuối. Dòng kết quả không còn bấm được (P3f), nên hiện
+        /// không đường nào của hub truyền vạch — giữ cho trang Log (P3h) quyết.
         internal static DebugPage Build(long focusSeq = 0)
         {
             var model = LogModel.Shared;

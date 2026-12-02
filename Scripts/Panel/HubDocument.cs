@@ -6,20 +6,22 @@ using UnityEngine.UIElements;
 
 namespace Hlight.Debug.Hub
 {
-    /// Thứ tự vẽ của hub, dưới lên trên. UI Toolkit không có z-index: thứ tự con trong cây là thứ tự vẽ. Toast trên
-    /// cùng như Canvas bản uGUI: nó hiện cả lúc panel mở (copy, lỗi nhập, kết quả `Stay`) — nằm dưới thì nền tối che, và
-    /// bấm vào trúng nền là đóng panel. Dock ghim (PinDock) dưới bong bóng như canvas 32766 của bản uGUI (ngay dưới canvas hub): chip
-    /// không đè bong bóng, và dock vốn ẩn khi panel mở.
+    /// Thứ tự vẽ của hub, dưới lên trên. UI Toolkit không có z-index: thứ tự con trong cây là thứ tự vẽ. Dòng kết quả (Toast) trên
+    /// cùng như bản uGUI: nó hiện cả lúc panel / bảng lệnh mở (copy, lỗi nhập, ghim từ bảng lệnh). Bảng lệnh ngay dưới nó, trên panel
+    /// (mở được cả khi panel đóng, nằm đè panel khi panel mở). Ô FPS / ô log nổi (Overlay) và dock ghim (PinDock) dưới bong bóng như
+    /// canvas 32766 của bản uGUI (ngay dưới canvas hub): panel mở thì che chúng, chip không đè bong bóng.
     internal enum HubLayer
     {
+        Overlay,
         Dock,
         Bubble,
         Password,
         Panel,
+        Palette,
         Toast,
     }
 
-    /// Cây element chung của cả hub: một UIDocument, năm lớp theo HubLayer. Dựng lười ở lần hỏi đầu chứ không ở Awake:
+    /// Cây element chung của cả hub: một UIDocument, các lớp theo HubLayer. Dựng lười ở lần hỏi đầu chứ không ở Awake:
     /// EditMode test instantiate prefab không gọi Awake, và component nào hỏi trước thì thứ tự lớp vẫn đúng.
     [RequireComponent(typeof(UIDocument))]
     public class HubDocument : MonoBehaviour
@@ -48,7 +50,7 @@ namespace Hlight.Debug.Hub
         /// Font chữ nội dung đang vẽ (font OS hoặc font game) — HasGlyph tra đúng font này.
         private static FontAsset activeFont;
 
-        private readonly VisualElement[] layers = new VisualElement[5];
+        private readonly VisualElement[] layers = new VisualElement[7];
         private PanelSettings shared;
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
@@ -63,6 +65,9 @@ namespace Hlight.Debug.Hub
 
         /// Font game cho tiêu đề (header). null = TMP không giữ TTF, dùng font của theme.
         internal static FontAsset TitleFont => Font();
+
+        /// Gốc của cả hub (mọi lớp); null khi UIDocument đang tắt hoặc chưa dựng lớp nào. HubCanvases ẩn nó khi chụp ảnh báo lỗi.
+        internal VisualElement Root => layers[0] != null && document ? document.rootVisualElement : null;
 
         internal VisualElement Layer(HubLayer layer)
         {
@@ -106,6 +111,8 @@ namespace Hlight.Debug.Hub
                     layers[i] = new VisualElement { name = ((HubLayer)i).ToString(), pickingMode = PickingMode.Ignore };
                     layers[i].AddToClassList("hub-layer");
                 }
+                // Ảnh chụp báo lỗi ẩn gốc của hub một frame: chỉ hub đã dựng lớp (máy đã mở khoá) mới có gì để ẩn.
+                HubCanvases.Add(this);
             }
 
             // UIDocument tắt (component hay cả object) là bỏ gốc, bật lại dựng gốc rỗng mới: gắn lại đúng các lớp cũ, element

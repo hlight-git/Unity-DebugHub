@@ -19,9 +19,9 @@ namespace Hlight.Debug.Hub.Tests
         public void TearDown() => Object.DestroyImmediate(instance);
 
         private const BindingFlags PRIVATE = BindingFlags.Instance | BindingFlags.NonPublic;
-        private static readonly string[] DrawOrder = { "Dock", "Bubble", "Password", "Panel", "Toast" };
+        private static readonly string[] DrawOrder = { "Overlay", "Dock", "Bubble", "Password", "Panel", "Palette", "Toast" };
 
-        /// Thứ tự con = thứ tự vẽ: bubble dưới cùng, toast trên cùng. Chỗ trống không nuốt chạm của game.
+        /// Thứ tự con = thứ tự vẽ: ô FPS / ô log nổi dưới cùng, bảng lệnh trên panel, dòng kết quả trên cùng. Chỗ trống không nuốt chạm của game.
         [Test]
         public void Layers_StackInDrawOrder_AndLetTouchesThrough()
         {
@@ -31,19 +31,21 @@ namespace Hlight.Debug.Hub.Tests
             Assert.IsTrue(root.Children().All(c => c.pickingMode == PickingMode.Ignore));
         }
 
-        /// Toast hiện cả lúc panel mở (copy, lỗi nhập, kết quả `Stay`): nó phải nằm trên ngăn kéo — bấm vào là mở log,
-        /// không phải trúng row bên dưới.
+        /// Dòng kết quả hiện cả lúc panel mở (copy, lỗi nhập): nó vẽ trên ngăn kéo (lớp trên cùng), nhưng không bấm được và không chặn
+        /// chạm — chạm vào chỗ nó đứng trúng thứ bên dưới (P3f, như bản uGUI).
         [Test]
-        public void Toast_WhilePanelIsOpen_IsDrawnAndPickedAboveTheBackdrop()
+        public void Toast_WhilePanelIsOpen_IsDrawnAboveThePanel_AndLetsTouchesThrough()
         {
             var panel = instance.GetComponentInChildren<DebugHubPanel>(true);
             panel.Show(new DebugPage("Mở", p => p.AddText("nội dung")));
-            panel.ShowResult("đã copy address", false);
+            panel.ShowReport("đã copy address", false);
             TestPanel.Layout(panel);
 
             var toast = ((DebugHubToast)TestPanel.Field(panel, "toast")).View;
+            var root = toast.parent.parent;
+            Assert.AreEqual(root.childCount - 1, root.IndexOf(toast.parent), "lớp trên cùng");
             var picked = toast.panel.Pick(toast.worldBound.center);
-            Assert.IsTrue(picked == toast || toast.Contains(picked), $"chạm vào toast trúng {picked?.name}");
+            Assert.IsFalse(picked == toast || toast.Contains(picked), "dòng kết quả không nhận chạm");
         }
 
         /// Máy người chơi chưa mở khoá: DebugHub.Update mỗi frame và DebugHub.Visible = false (ẩn hub) không được dựng

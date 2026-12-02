@@ -18,6 +18,7 @@ namespace Hlight.Debug.Hub
         private const string DEFAULT_MUTED = "#8A9AB0";
         private const string DEFAULT_ENGINE_FRAME = "#7A8AA0";
         private const string DEFAULT_MARK = "#F0B44C66";
+        private const string DEFAULT_ACCENT = "#7FD8CB";
 
         private static readonly CustomStyleProperty<Color> GoodProperty = new("--hub-good");
         private static readonly CustomStyleProperty<Color> WarnProperty = new("--hub-warn");
@@ -27,6 +28,7 @@ namespace Hlight.Debug.Hub
         private static readonly CustomStyleProperty<Color> MutedProperty = new("--hub-muted");
         private static readonly CustomStyleProperty<Color> EngineFrameProperty = new("--hub-engine-frame");
         private static readonly CustomStyleProperty<Color> MarkProperty = new("--hub-mark");
+        private static readonly CustomStyleProperty<Color> AccentProperty = new("--hub-accent");
 
         public static string GOOD { get; private set; } = DEFAULT_GOOD;
         public static string WARN { get; private set; } = DEFAULT_WARN;
@@ -41,6 +43,9 @@ namespace Hlight.Debug.Hub
 
         /// Nền tô đoạn khớp tìm kiếm trong log — có alpha.
         internal static string MARK { get; private set; } = DEFAULT_MARK;
+
+        /// Xanh ngọc của hub: chữ khớp trong bảng lệnh.
+        internal static string ACCENT { get; private set; } = DEFAULT_ACCENT;
 
         /// Màu vừa đổi so với lần trước: chuỗi rich text đã dựng mang màu cũ, panel đang mở dựng lại.
         internal static event Action Changed;
@@ -63,6 +68,7 @@ namespace Hlight.Debug.Hub
             MUTED = DEFAULT_MUTED;
             ENGINE_FRAME = DEFAULT_ENGINE_FRAME;
             MARK = DEFAULT_MARK;
+            ACCENT = DEFAULT_ACCENT;
         }
 
         public static string Wrap(string text, TextStyle style) => style switch
@@ -93,6 +99,7 @@ namespace Hlight.Debug.Hub
             MUTED = Read(style, MutedProperty, DEFAULT_MUTED, MUTED, ref changed);
             ENGINE_FRAME = Read(style, EngineFrameProperty, DEFAULT_ENGINE_FRAME, ENGINE_FRAME, ref changed);
             MARK = Read(style, MarkProperty, DEFAULT_MARK, MARK, ref changed);
+            ACCENT = Read(style, AccentProperty, DEFAULT_ACCENT, ACCENT, ref changed);
             if (changed) Changed?.Invoke();
         }
 

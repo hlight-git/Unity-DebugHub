@@ -6,8 +6,9 @@ using Object = UnityEngine.Object;
 
 namespace Hlight.Debug.Hub
 {
-    /// Ảnh màn game cho báo lỗi: tắt mọi canvas của hub (<see cref="HubCanvases"/>) ngay lúc gọi, chụp ở cuối frame đó, bật lại —
-    /// hub biến mất đúng một frame. Kết quả là PNG cỡ màn hình, null khi không chụp được (EditMode, hub chưa có, lỗi chụp).
+    /// Ảnh màn game cho báo lỗi: ẩn gốc UI Toolkit của hub (<see cref="HubCanvases"/>: mọi lớp — panel, bong bóng, dock, dòng kết
+    /// quả, ô FPS, ô log nổi) ngay lúc gọi, chụp ở cuối frame đó (UI Toolkit đã vẽ frame này không có hub), hiện lại — hub biến mất
+    /// đúng một frame. Kết quả là PNG cỡ màn hình, null khi không chụp được (EditMode, hub chưa có, lỗi chụp).
     internal static class HubScreenshot
     {
         internal static Task<byte[]> Capture()

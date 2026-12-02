@@ -161,5 +161,26 @@ namespace Hlight.Debug.Hub.Tests
             StringAssert.Contains("×0.25", TestPanel.SectionHeaderRow(panel, CommandsPage.SYSTEM_SECTION).label.text,
                 "tóm tắt của nhóm");
         }
+
+        /// Ô log nổi: mỗi log Unity một dòng, giờ + dòng đầu, chữ game qua Escape; log native bỏ qua; vạch lệnh có `›`.
+        [Test]
+        public void LogOverlay_FormatsUnityLogsOnly_OneLineEach()
+        {
+            var time = new System.DateTime(2026, 12, 2, 9, 5, 7);
+            var text = LogOverlay.Format(new[]
+            {
+                new LogEntry(1, time, LogType.Error, "hỏng <b>x</b>\nstack", null, LogKind.Log, LogSource.Unity),
+                new LogEntry(2, time, LogType.Log, "từ SDK", null, LogKind.Log, LogSource.Native, "AppLovin"),
+                new LogEntry(3, time, LogType.Log, "coin.add 100", null, LogKind.Command, LogSource.Unity),
+            });
+            var lines = text.Split('\n');
+            Assert.AreEqual(2, lines.Length);
+            StringAssert.Contains("09:05:07", lines[0]);
+            StringAssert.Contains(LogText.Escape("hỏng <b>x</b>"), lines[0]);
+            StringAssert.DoesNotContain("stack", text);
+            StringAssert.DoesNotContain("từ SDK", text);
+            StringAssert.Contains("› ", lines[1]);
+            Assert.AreEqual(string.Empty, LogOverlay.Format(new LogEntry[0]));
+        }
     }
 }
