@@ -80,7 +80,7 @@ namespace Hlight.Debug.Hub
         /// Icon đầu dòng (dòng Gần đây: chạy lại); null ở row khác.
         internal DebugHubIcon lead;
 
-        /// Biểu tượng ghim cuối row (P3e, DebugHubPanel.AttachPin); null ở row không ghim được (thư mục, chữ, tiêu đề mục).
+        /// Biểu tượng ghim cuối row (DebugHubPanel.AttachPin); null ở row không ghim được (thư mục, chữ, tiêu đề mục).
         internal RowPin Pin { get; set; }
 
         /// Tay nắm kéo xếp ở đầu row của mục Đã ghim (DebugHubPanel.AttachPinOrder); null ở row khác.

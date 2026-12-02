@@ -3,7 +3,7 @@ using UnityEngine.UIElements;
 
 namespace Hlight.Debug.Hub
 {
-    /// Biểu tượng ghim cuối một row (P3e): chưa ghim thì rỗng và mờ (row sáng khi rê chuột thì rõ hơn), đã ghim thì đặc màu ngọc; lệnh
+    /// Biểu tượng ghim cuối một row: chưa ghim thì rỗng và mờ (row sáng khi rê chuột thì rõ hơn), đã ghim thì đặc màu ngọc; lệnh
     /// đã ghim với đối số khác thì rỗng màu ngọc. Bấm là ghim / bỏ ghim (DebugHubPanel.TogglePin). Luôn hiện ở cả hai mật độ.
     ///
     /// Một cột riêng ở mép phải row (sau `…`, sau cột sao chừa trống): là một vùng bấm riêng như `…`, không vô tình chạy row. Màu theo

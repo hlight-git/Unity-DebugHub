@@ -5,7 +5,7 @@ using UnityEngine.UIElements;
 
 namespace Hlight.Debug.Hub
 {
-    /// Ghim trong panel (P3e): biểu tượng ghim cuối row (<see cref="RowPin"/>), giữ row (Thoáng) / chuột phải (cả hai mật độ) mở menu
+    /// Ghim trong panel: biểu tượng ghim cuối row (<see cref="RowPin"/>), giữ row (Thoáng) / chuột phải (cả hai mật độ) mở menu
     /// ghim (PinMenu), mục Đã ghim (tay nắm kéo để xếp, số 1–9 ở Gọn, ghim chết mờ và gạch ngang). Bộ ghim nằm ở <see cref="Pins"/>;
     /// dock trên màn game là PinDock.
     ///

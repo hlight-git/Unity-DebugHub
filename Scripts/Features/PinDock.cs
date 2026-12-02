@@ -67,7 +67,7 @@ namespace Hlight.Debug.Hub
         }
     }
 
-    /// Dock ghim trên màn game (P3e): cột chip cạnh bong bóng, cùng mép với bong bóng; bong bóng ở nửa dưới thì mọc lên, nửa trên thì
+    /// Dock ghim trên màn game: cột chip cạnh bong bóng, cùng mép với bong bóng; bong bóng ở nửa dưới thì mọc lên, nửa trên thì
     /// mọc xuống. Cao tối đa tới mép vùng an toàn, quá thì cuộn. Đầu dock là nút bật/tắt: icon ghim + mũi tên (chỉ về phía danh sách mở ra
     /// khi đang thu gọn, ngược lại khi đang mở) — bấm để thu gọn còn "N ghim" (nhớ qua phiên). Ghim số 1 luôn nằm sát bong bóng.
     ///

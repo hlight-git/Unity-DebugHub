@@ -3,7 +3,7 @@ using UnityEngine.UIElements;
 
 namespace Hlight.Debug.Hub
 {
-    /// Lưới hai cột của mật độ Gọn (P3c): trên trang lưới (trang Lệnh, trang thư mục, trang của FolderNode — không phải kết quả tìm),
+    /// Lưới hai cột của mật độ Gọn: trên trang lưới (trang Lệnh, trang thư mục, trang của FolderNode — không phải kết quả tìm),
     /// mỗi cặp row hẹp **liền nhau** (NodeRenderer.IsNarrow: lệnh chạy ngay, công tắc) vào một hàng chung, chia đôi bề ngang. Row hẹp lẻ
     /// giữ cả hàng; tiêu đề mục và row rộng cắt mạch. Chỉ khi window rộng ≥ <see cref="GRID_MIN_WINDOW_WIDTH"/> đơn vị panel.
     ///

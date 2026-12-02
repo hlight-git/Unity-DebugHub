@@ -149,7 +149,7 @@ Thứ tự theo phụ thuộc. Mỗi mục: port test của nó → làm → tes
 | P3i | Bong bóng | ô đếm 3 loại, `momentum`, dính mép, kéo vào X, ẩn/hiện nhớ qua phiên | UITK đã có bubble; ghép luật bus-go |
 
 Cổng chung của P3: test của vùng xanh; ảnh của vùng khớp mốc theo checklist so ảnh (mục 7.3); không có `NotImplemented`
-nào của vùng còn lại.
+nào của vùng còn lại. **Đạt 2026-12-03** (xem mục 10 "Cổng chung P3").
 
 ### P4 — Hoà giải tính năng chỉ UITK có (M)
 
@@ -591,6 +591,15 @@ ngay từ P2 (Gần đây thay thế); P3f làm dòng kết quả **không bấm
   nay khớp mốc); kịch bản 7.4 Play mode Boostrap (sự kiện pointer UI Toolkit, thời gian thật): kéo chậm 300 sang trái → về mép phải, hất nhanh 300 → mép trái
   (lưu Edge 0, along 0,74), hất lên-phải → mép phải kẹp đỉnh (along 1); kéo vào X (X phóng 1,12, captured) → thả: hub ẩn, `EntryVisible` 0; `` ` `` → hiện +
   mở panel, lưu 1; ẩn lại bằng X → thoát / vào lại Play: vẫn ẩn; `` ` `` → hiện → thoát / vào lại Play: hiện; không exception của hub.
+
+- **Cổng chung P3 (2026-12-03):** `rg "// P3" Scripts` rỗng; comment ghi vùng lịch sử (`(P3e)`…) ở Scripts / UI bỏ nhãn vùng, đầu
+  `DebugHubPanel.Contract.cs` viết lại (không còn member tạm); gỡ USS + token chết của nút repeat (`.hub-repeat*`, `--hub-repeat*`, bỏ từ P2).
+  `tests.csv`: 908 dòng, không còn `chờ P3x` (status: giữ 681, viết lại 173, bỏ 46, helper 8; ghi chú lịch sử "chờ P3x" đổi thành "để P3x (đã xong)").
+  Test: 890 case xanh / 0 `[Ignore]` (~855 method) ≥ bus-go 766 case / 738 method; 14 test bus-go `bỏ`, đều có lý do (pool row / RectTransform /
+  CanvasScaler / TMP `HubFont` / DockWake của uGUI, 2 trùng thân). Ảnh: chụp lại **cả 128** (6 lượt `Shots.Run`: 01–03, 04–07, 08–11, 12–14,
+  15–20 dọc; ngang) + chụp lại 07e / 12 sau khi driver `Data.Clean` trả bong bóng về chỗ mặc định (kịch bản 7.4 của P3i đã lưu mép / độ cao), ghép,
+  điền lại cột "đạt / lệch" mọi dòng: 117 đạt, 9 đạt bố cục (Thoáng-ngang to hơn mốc ~1,8× — nghi mốc, chờ user), 2 lệch có chủ đích (ô password).
+  Play mode Boostrap không exception của hub.
 
 ## 9. Cách chạy (đề xuất)
 

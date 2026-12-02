@@ -115,5 +115,19 @@ public static class Data
         });
         Issues.Try("Clean.overlays", () => { Rx.Call(Rx.T("FpsOverlay"), "Refresh"); Rx.Call(Rx.T("LogOverlay"), "Refresh"); });
         Issues.Try("Clean.demo", () => Demo.Reset());
+        // Bong bóng về chỗ mặc định (mép phải, 0,65 chiều cao như mốc): kịch bản kéo / hất của 7.4 lưu mép và độ cao vào HubStore,
+        // không trả thì ảnh 12 (Nửa màn, thấy game) có bong bóng ở chỗ khác mốc.
+        Issues.Try("Clean.bubble", () =>
+        {
+            Rx.Call(hubStore, "DeleteKey", "DebugHub.BubbleEdge");
+            Rx.Call(hubStore, "DeleteKey", "DebugHub.BubbleAlong");
+            var bubble = Rx.Get(Ctl.Entry, "Bubble");
+            var edge = Enum.ToObject(typeof(FloatingBubble.Edge), (int)FloatingBubble.Edge.Right);
+            var home = (Vector2)Rx.Call(bubble, "Dock", edge, 0.65f);
+            Rx.Set(bubble, "dockedEdge", edge);
+            Rx.Set(bubble, "target", home);
+            Rx.Set(bubble, "springVelocity", Vector2.zero);
+            Rx.Set(bubble, "Position", home);
+        });
     }
 }

@@ -1,4 +1,4 @@
-/* Ngoài panel: dòng kết quả, bong bóng (entry), đích thả để ẩn, nút repeat, ô password, bảng lệnh, dock ghim, ô FPS, ô log nổi. */
+/* Ngoài panel: dòng kết quả, bong bóng (entry), đích thả để ẩn, ô password, bảng lệnh, dock ghim, ô FPS, ô log nổi. */
 
 /* ---- Dòng kết quả (DebugHubToast) ----
    Cạnh bong bóng: DebugHubToast.Place đặt left/top/width/height (đơn vị panel). Không nhận chạm (pickingMode Ignore trong code). */
@@ -27,18 +27,6 @@
     background-color: var(--hub-dismiss); justify-content: center; align-items: center;
 }
 .hub-dismiss .icon { width: 80px; height: 80px; color: var(--hub-on-color); }
-
-.hub .hub-repeat {
-    position: absolute; left: 0; top: 0; height: 92px; flex-direction: row; align-items: center;
-    padding: 0 28px 0 18px; background-color: var(--hub-repeat);
-    /* uGUI vẽ bằng UISprite có sẵn × 0.25 PPU: góc ~14 px, viền tối. */
-    border-radius: 14px; border-width: 3px;
-    /* border-color là shorthand: var() phải đi từng cạnh. */
-    border-top-color: var(--hub-repeat-border); border-right-color: var(--hub-repeat-border);
-    border-bottom-color: var(--hub-repeat-border); border-left-color: var(--hub-repeat-border);
-}
-.hub-repeat .icon { width: 54px; height: 54px; color: var(--hub-repeat-icon); }
-.hub .hub-repeat__label { margin-left: 18px; font-size: 44px; color: var(--hub-repeat-text); }
 
 /* ---- Password ----
    Ô hiện giữa màn (bản uGUI vô hình; quyết định P0 giữ ô hiện): khung có viền ngọc, chữ gõ che `•`, con trỏ ngọc (Tokens). Không chữ
@@ -109,7 +97,7 @@
     -unity-text-align: middle-left;
 }
 
-/* ---- Dock ghim (P3e, PinDock) ----
+/* ---- Dock ghim (PinDock) ----
    Cột chip cạnh bong bóng. Gốc dock absolute, panel đặt left/right + top/bottom; mọc lên thì đảo cột (header sát bong bóng, ghim 1
    ngay trên nó). Chip rộng theo chữ (Yoga), cùng mép với bong bóng. Gọn thu chiều cao / đệm / −/+ / header 10% (COMPACT_TIGHTEN). */
 .hub-dock { position: absolute; flex-direction: column; align-items: flex-start; }

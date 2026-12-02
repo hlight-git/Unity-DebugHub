@@ -5,7 +5,7 @@ using UnityEngine.UIElements;
 
 namespace Hlight.Debug.Hub
 {
-    /// Trang Lệnh (P3c): tiêu đề mục thu gọn được (Đã ghim, Gần đây — chữ mờ không nền; nhóm lệnh — dòng có nền như một row, mỗi lúc
+    /// Trang Lệnh: tiêu đề mục thu gọn được (Đã ghim, Gần đây — chữ mờ không nền; nhóm lệnh — dòng có nền như một row, mỗi lúc
     /// một nhóm mở), khối **Nâng cao (n)**, dòng Gần đây có icon chạy lại. Bấm một tiêu đề thì nó đứng yên dưới ngón tay
     /// (<see cref="ToggleKeeping"/>).
     ///

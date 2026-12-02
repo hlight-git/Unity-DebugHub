@@ -77,7 +77,7 @@
 }
 .hub-switch:checked .hub-switch__knob, .hub-switch .unity-toggle__input:checked .hub-switch__knob { left: 84px; }
 
-/* Khung row (P3a): rê chuột (chỉ Gọn, panel bật class — không :hover), lớp lên cò / loé dưới chữ, thụt bậc + vạch dọc, dòng phụ
+/* Khung row: rê chuột (chỉ Gọn, panel bật class — không :hover), lớp lên cò / loé dưới chữ, thụt bậc + vạch dọc, dòng phụ
    cắt `…` (max-height do panel đo, xem DebugHubPanel.ClampLabel). */
 .row.row--lit { background-color: var(--hub-row-hover); }
 .row__armed, .row__flash {
@@ -103,7 +103,7 @@
 .row__label--clamped { overflow: hidden; text-overflow: ellipsis; }
 .row--deadpin .row__label { color: var(--hub-muted); }
 
-/* Row nhập tại chỗ (P3b). Hàng flex-wrap: cột chữ (bề ngang tối thiểu = tên, panel đặt flex-basis) + khối điều khiển; không đủ
+/* Row nhập tại chỗ. Hàng flex-wrap: cột chữ (bề ngang tối thiểu = tên, panel đặt flex-basis) + khối điều khiển; không đủ
    chỗ thì khối xuống dòng, sát phải. Dải chip chiếm cả một dòng dưới nhãn. `…` nằm ngoài hàng, mép phải row.
    Thoáng: điều khiển cao đúng bằng row (132 = 44 px ở viewport 360); Gọn nhỏ hơn, cho chuột. */
 .row--inline { padding: 8px 0 8px 28px; }
@@ -152,7 +152,7 @@
     background-color: var(--hub-tooltip); color: var(--hub-tooltip-text); font-size: 44px;
 }
 
-/* Trang Lệnh (P3c). Tiêu đề mục: nhóm lệnh có nền như row (row--group), mục cố định / Nâng cao chữ mờ không nền (row--heading);
+/* Trang Lệnh. Tiêu đề mục: nhóm lệnh có nền như row (row--group), mục cố định / Nâng cao chữ mờ không nền (row--heading);
    số lệnh cùng dòng, chevron là icon vẽ (⌄ mở, xoay thành › khi thu). Dòng Gần đây: icon chạy lại đầu dòng. */
 .row--heading { background-color: rgba(0, 0, 0, 0); }
 .row__chevron-icon { width: 40px; height: 40px; flex-shrink: 0; margin-left: 4px; color: var(--hub-muted); }
@@ -166,7 +166,7 @@
 .row-pair > .row { flex-grow: 0; flex-shrink: 1; flex-basis: 50%; min-width: 0; }
 .row-pair > .row--pair-left { margin-right: 10px; }
 
-/* Ghim (P3e). Biểu tượng ghim: cột riêng ở mép phải row (sau `…`), cả ô là vùng bấm. Chưa ghim: mờ (màu đặc trộn sẵn), rê chuột vào
+/* Ghim. Biểu tượng ghim: cột riêng ở mép phải row (sau `…`), cả ô là vùng bấm. Chưa ghim: mờ (màu đặc trộn sẵn), rê chuột vào
    row (Gọn) thì rõ; đã ghim / ghim đối số khác: ngọc. Row ô nhập: ghim nằm cạnh ô như `…`. */
 .hub .row__pin {
     width: 104px; align-self: stretch; flex-shrink: 0; justify-content: center; align-items: center; margin-right: 8px;
@@ -188,7 +188,7 @@
 .row--widget-block.row--grip { padding-left: 104px; }
 .row.row--drop { background-color: var(--hub-accent-wash); }
 
-/* Dòng chọn bằng bàn phím (P3g, DebugHubPanel.Keys): viền ngọc bốn cạnh phủ cả row (cả cột ghim, tay nắm), dày 5 đơn vị Thoáng —
+/* Dòng chọn bằng bàn phím (DebugHubPanel.Keys): viền ngọc bốn cạnh phủ cả row (cả cột ghim, tay nắm), dày 5 đơn vị Thoáng —
    Gọn nhỏ theo hệ số cỡ của PanelSettings như mọi thứ khác. Cùng tồn tại với hover của Gọn. */
 .row__focus {
     position: absolute; left: 0; top: 0; right: 0; bottom: 0; border-radius: var(--hub-radius);

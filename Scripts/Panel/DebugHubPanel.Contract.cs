@@ -5,9 +5,8 @@ using UnityEngine;
 namespace Hlight.Debug.Hub
 {
     /// Hợp đồng giữa phần logic mang từ bản uGUI (CommandsPage, HubMenu, PinMenu, NodeRenderer, DebugHub…) và panel UI Toolkit
-    /// (plan 2026-12-02-uitk-mainline, P2). Mỗi member có đủ chữ ký; cái nào cần lớp vẽ mới thì tạm dựng bằng row sẵn có của
-    /// panel hoặc không làm gì, ghi `P3x` = vùng sẽ viết lại ở bảng P3 của plan. Phần không vẽ gì (ghim, xác nhận, mục thu gọn,
-    /// bộ ghim qua clipboard) làm thật ở đây.
+    /// (plan 2026-12-02-uitk-mainline: chữ ký thêm ở P2, phần vẽ làm thật ở P3 — không còn member tạm). File này giữ phần không vẽ
+    /// gì: cỡ / mật độ, mở tab / trang / menu, row không có `…`, bộ ghim qua clipboard; phần vẽ nằm ở các file DebugHubPanel.* theo vùng.
     public partial class DebugHubPanel
     {
         #region Cỡ, mật độ
