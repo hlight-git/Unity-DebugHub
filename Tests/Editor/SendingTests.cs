@@ -127,6 +127,55 @@ namespace Hlight.Debug.Hub.Tests
             StringAssert.Contains("sau", reporter.Last.Logs);
         }
 
+        /// Báo lỗi mang thông tin máy; ảnh chụp là Task luôn có (EditMode không chụp được: xong ngay, null).
+        [Test]
+        public void Report_CarriesDeviceInfo_AndAScreenshotTask()
+        {
+            Sending.Initialize(reporter, null, Show);
+            var nodes = Sending.ReportNodes().ToList();
+            Assert.IsTrue(Tap(nodes[nodes.Count - 1], out _));
+
+            StringAssert.Contains("Version: " + Application.version, reporter.Last.DeviceInfo);
+            Assert.IsNotNull(reporter.Last.Screenshot);
+            Assert.IsTrue(reporter.Last.Screenshot.IsCompleted);
+            Assert.IsNull(reporter.Last.Screenshot.Result);
+        }
+
+        /// Class con cũ tạo BugReport(logs) vẫn chạy: không có thông tin máy, ảnh là Task null đã xong.
+        [Test]
+        public void OldConstructor_HasNoDeviceInfo_AndANullScreenshot()
+        {
+            var report = new BugReport("log");
+            Assert.AreEqual("log", report.Logs);
+            Assert.IsNull(report.DeviceInfo);
+            Assert.IsTrue(report.Screenshot.IsCompleted);
+            Assert.IsNull(report.Screenshot.Result);
+        }
+
+        /// Ảnh chụp tắt đúng những canvas đang bật rồi bật lại đúng chúng; canvas đang tắt giữ nguyên tắt.
+        [Test]
+        public void HubCanvases_HideAndRestore_OnlyWhatWasShown()
+        {
+            var shown = new GameObject("shown").AddComponent<Canvas>();
+            var off = new GameObject("off").AddComponent<Canvas>();
+            off.enabled = false;
+            try
+            {
+                HubCanvases.Add(shown);
+                HubCanvases.Add(off);
+                var hidden = HubCanvases.HideAll();
+                Assert.IsFalse(shown.enabled);
+                HubCanvases.Restore(hidden);
+                Assert.IsTrue(shown.enabled);
+                Assert.IsFalse(off.enabled);
+            }
+            finally
+            {
+                Object.DestroyImmediate(shown.gameObject);
+                Object.DestroyImmediate(off.gameObject);
+            }
+        }
+
         [Test]
         public void MessageFromCommands_HasNoLogs()
         {

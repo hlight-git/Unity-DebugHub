@@ -63,6 +63,7 @@ namespace Hlight.Debug.Hub
             var root = new GameObject("DebugHub FPS", typeof(RectTransform));
             DontDestroyOnLoad(root);
             var canvas = root.AddComponent<Canvas>();
+            HubCanvases.Add(canvas);
             canvas.renderMode = RenderMode.ScreenSpaceOverlay;
             canvas.sortingOrder = SORTING_ORDER;
             // Cùng thước với prefab hub: chữ ô này to bằng chữ trong panel trên mọi màn hình, kể cả theo mật độ.

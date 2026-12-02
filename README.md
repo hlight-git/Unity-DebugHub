@@ -189,7 +189,7 @@ Một panel duy nhất điều hướng theo stack, dạng ngăn kéo neo cạnh
 - Entry bubble (như chat head Messenger): thả tay là bubble trôi theo đà rồi dính mép trái/phải gần điểm dừng — điểm dừng = chỗ nhấc tay + vận tốc × `momentum` (mặc định 0.18s, chỉnh ở Inspector). Thả nhẹ về mép gần, hất mạnh sang mép kia; dừng tay rồi mới nhấc thì không trôi. Kéo vào nút X ở đáy là bị hút vào, thả ra để ẩn hub. Bấm bubble mở panel (tab Lệnh, hoặc trang đang xem lúc đóng).
 - Header ở gốc: hai tab **Lệnh / Log**, rồi nút nấc, `…` và `×`. Đổi tab = thay gốc stack; tab Lệnh nhớ chỗ đang cuộn. Mở sâu hơn gốc (trang thư mục, nhập tham số, member…) thì header là `‹` + tiêu đề như cũ, kính lúp khi trang tìm được. Tiêu đề tự co tới 80% cỡ chữ khi hẹp chỗ.
 - Tab **Log**: trang log (xem **Trang Log**), trên tab là số lỗi + cảnh báo Unity chưa xem.
-- **Công cụ dev** (`…` › Công cụ dev, bảng lệnh **Mở Công cụ dev**; không còn là tab): Objects, Duyệt (xem **Advanced**), Báo lỗi / Gửi message (khi có kênh, xem **Báo lỗi và message**), Trợ giúp.
+- **Công cụ dev** (`…` › Công cụ dev, bảng lệnh **Mở Công cụ dev**; không còn là tab): Objects, Duyệt (xem **Advanced**), **Thông tin máy** (xem dưới), Báo lỗi / Gửi message (khi có kênh, xem **Báo lỗi và message**), Trợ giúp.
 - Tab **Log** có chip **Báo lỗi** cuối thanh lọc khi project có kênh báo lỗi: mở form `hub.report` chồng lên trang log.
 - `…` ở gốc tab: thao tác của trang đang xem (Log: Copy tất cả, Gửi qua message, Xoá), rồi mục của hub, chia nhóm bằng tiêu đề mờ: *Hiển thị* (**Cỡ chữ (%)**, **Mật độ** `[Gọn][Thoáng]`, **Dòng kết quả** `[Lỗi][Tất cả]`), *Vị trí panel* (**Cỡ panel** `[Nửa màn][Toàn màn]`, **Đổi phía**), *Trên màn game* (**Dock ghim**, **Bong bóng**, **Ẩn hub**), *Bộ ghim* (**Copy bộ ghim (N)**, **Dán bộ ghim**), *Khác* (**Công cụ dev**, Trợ giúp). Cài đặt hai lựa chọn là hai nút chọn, không phải công tắc (công tắc phải kèm dòng "Tắt: …" mới hiểu). Row cài đặt không có nút `…` (copy / gán giá trị một cài đặt chẳng để làm gì), vẫn ghim được. Trang sâu hơn chỉ có `…` khi trang có thao tác riêng. Thêm mục: thêm một hàm vào `HubMenu.Items`.
 - Trợ giúp: ghi chú của game (`DebugHub.Notes.Add(...)`, chỉ hiện khi có), hai trang tra **Tất cả lệnh** (cùng thứ tự cây lệnh, kèm kiểu tham số và mô tả; không gọi getter) và **Cú pháp address** (bấm một dòng là copy ví dụ), rồi cách mở / ẩn hub, cách đọc một dòng, tab và header, bảng lệnh, bàn phím. Cách mở hub đọc từ chính các trigger đang gắn: trigger tự viết override `Hint` để có dòng của mình (null = không nhắc).
@@ -490,17 +490,22 @@ public class ApiBugReporter : BugReporter
 | | `hub.report` | `hub.message` | Log › `…` › **Gửi qua message** |
 |---|---|---|---|
 | Form | `Fields()` + Gửi | `Fields()` + Gửi | "Kèm N log (theo bộ lọc)." + `Fields()` + Gửi |
-| Hub đưa | `BugReport.Logs`: mọi log sau mốc Xoá, bỏ qua lọc / tìm / Gộp, chụp lúc bấm Gửi | `DebugMessage.Logs = null` | `DebugMessage.Logs`: theo bộ lọc như Copy tất cả, chụp lúc mở form |
+| Hub đưa | `BugReport.Logs`: mọi log sau mốc Xoá, bỏ qua lọc / tìm / Gộp, chụp lúc bấm Gửi; `BugReport.DeviceInfo`: chữ của trang Thông tin máy lúc bấm Gửi; `BugReport.Screenshot`: ảnh màn game (PNG) | `DebugMessage.Logs = null` | `DebugMessage.Logs`: theo bộ lọc như Copy tất cả, chụp lúc mở form |
 
 - `Fields()`: mọi ô của form — `Node.Value`, `Node.Choice` (danh sách lấy lúc dựng trang: người nhận, assignee), `Node.Text`. Gọi lại mỗi lần trang dựng lại: rẻ, không side effect. `Node.Choice` đọc danh sách ngay lúc dựng trang nên danh sách từ API phải được class con tải/cache sẵn (ví dụ trong `Start`/`OnEnable`) — `Fields()` tự nó không có side effect. Giá trị do class con giữ, tự quyết giữ hay xoá sau khi gửi.
 - `Send`: đọc field trước `await` đầu tiên; xoá field sau `await` thì chỉ xoá khi nó vẫn là giá trị vừa gửi (QA mở lại form gõ tiếp được trong lúc chờ). Trả chữ cho dòng kết quả (null = "Đã gửi báo lỗi." / "Đã gửi."). Ném = lỗi: hỏng ngay (validate) thì form còn mở; hỏng sau thì dòng kết quả đỏ, mở lại form vẫn còn giá trị. Phải tự có timeout.
 - Log › `…` › **Gửi qua message** chỉ hiện khi đã gán Messenger **và** bộ lọc hiện tại còn ít nhất 1 log.
 - Bấm Gửi: panel đóng, dòng kết quả "Đang gửi…" rồi kết quả. Mỗi kênh một lần gửi một lúc. Không vào Gần đây. Hub đang ẩn thì kết quả chỉ vào log.
-- API thêm trường: sửa payload / `Fields()` / `Send` của class con. Package chỉ đổi khi API cần thứ chỉ hub có (ảnh/video) — lúc đó thêm field vào `BugReport`, class con cũ không vỡ.
+- **Ảnh chụp** (`BugReport.Screenshot`, `Task<byte[]>`): bấm Gửi là mọi canvas của hub (panel, bong bóng, dock ghim, ô FPS, ô log nổi) tắt đúng một frame, ảnh chụp ở cuối frame đó nên chỉ có màn game. `Send` vẫn được gọi ngay (lỗi validate giữ form mở như trước); ảnh có ở frame sau: `var png = await report.Screenshot;` — null khi không chụp được (EditMode, lỗi chụp). PNG cỡ màn hình thật (vài trăm KB tới vài MB): thu nhỏ trước khi gửi nếu API giới hạn. Không cần ảnh thì bỏ qua, không phải chờ.
+- API thêm trường: sửa payload / `Fields()` / `Send` của class con. Package chỉ đổi khi API cần thứ chỉ hub có (video…) — lúc đó thêm field vào `BugReport`, class con cũ không vỡ (`new BugReport(logs)` vẫn còn).
 
 ## Advanced
 
-Ở `…` › Công cụ dev: **Objects** (address đang theo dõi + biến `$`) và **Duyệt** (Assembly → Type → Instance → member).
+Ở `…` › Công cụ dev: **Objects** (address đang theo dõi + biến `$`), **Duyệt** (Assembly → Type → Instance → member) và **Thông tin máy**.
+
+### Thông tin máy
+
+Đọc lúc mở trang (`DeviceInfo`): **App** (tên, bundle id, version, Unity, build GUID, nền tảng, kiểu cài, IL2CPP / Mono, development build, ngôn ngữ máy, target FPS), **Máy** (model, loại, hệ điều hành, CPU, RAM, pin, mạng), **Đồ hoạ** (GPU, API, VRAM, shader level, texture tối đa, mức chất lượng), **Màn hình** (độ phân giải, tần số quét, DPI, hướng, vùng an toàn, vSync). Mỗi dòng bấm là copy; **Copy tất cả** đưa cả trang vào clipboard. Cùng chữ đó đi vào `BugReport.DeviceInfo`. Không đọc `SystemInfo.deviceName` (thường là tên chủ máy).
 
 ### Address
 

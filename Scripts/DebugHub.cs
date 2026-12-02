@@ -200,6 +200,8 @@ namespace Hlight.Debug.Hub
 
             DontDestroyOnLoad(this);
             instance = this;
+            // Ảnh chụp cho báo lỗi tắt mọi canvas của hub trong một frame (HubScreenshot).
+            foreach (var canvas in GetComponentsInChildren<Canvas>(true)) HubCanvases.Add(canvas);
             // Đăng ký command từ đây chứ không từ Awake của BuiltinCommands: bản trùng bị huỷ ngay trên kia thì
             // không đăng ký gì.
             commands.Initialize();
@@ -668,6 +670,14 @@ namespace Hlight.Debug.Hub
                 if (error != null) UnityEngine.Debug.LogError($"{label}: {error.Message}");
                 else UnityEngine.Debug.Log($"{label} xong: {DebugValues.ToText(result)}");
             }));
+        }
+
+        /// Chạy một coroutine trên hub (sống suốt phiên). false khi chưa có hub (EditMode, DEBUG_HUB_DISABLE): không có gì chạy.
+        internal static bool Run(IEnumerator routine)
+        {
+            if (!instance || !instance.isActiveAndEnabled) return false;
+            instance.StartCoroutine(routine);
+            return true;
         }
 
         /// Chờ Task của một kênh gửi (spec ④ §3): cùng vòng chờ với Await, nhưng **không trần thời gian** — hết giờ báo

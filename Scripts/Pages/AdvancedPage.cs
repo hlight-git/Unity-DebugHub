@@ -12,6 +12,7 @@ namespace Hlight.Debug.Hub
                 panel.AddNavigation("Objects", ObjectsPage.Root(), "Object và giá trị đang theo dõi.",
                     (Watches.All.Count + Vars.All.Count).ToString());
                 panel.AddNavigation("Duyệt", BrowsePage.Assemblies(), "Tìm type/instance rồi mở ra.");
+                panel.AddNavigation("Thông tin máy", DeviceInfo.Page(), "App, máy, đồ hoạ, màn hình. Copy để dán vào báo lỗi.");
                 // Kênh gửi của project (Sending) chỉ có khi đã gán Reporter / Messenger. Vẫn là lệnh đã đăng ký (OffPage):
                 // chạy qua đúng luồng của trang Lệnh.
                 AddRegistered(panel, "hub.report", "Báo lỗi");

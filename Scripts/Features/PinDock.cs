@@ -271,6 +271,7 @@ namespace Hlight.Debug.Hub
             go.layer = panel.gameObject.layer;
             if (Application.isPlaying) DontDestroyOnLoad(go);
             var canvas = go.AddComponent<Canvas>();
+            HubCanvases.Add(canvas);
             canvas.renderMode = RenderMode.ScreenSpaceOverlay;
             canvas.sortingOrder = SORTING_ORDER;
             var scaler = go.AddComponent<CanvasScaler>();
