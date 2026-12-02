@@ -10,7 +10,7 @@ namespace Hlight.Debug.Hub
 
         internal bool PaletteOpen => palette != null && palette.IsOpen;
 
-        /// Mở bảng lệnh (ô tìm của trang Lệnh; Ctrl/Cmd+K, `/` ở P3g). <paramref name="typed"/>: phím vừa mở nó (`/`, `k`), để không
+        /// Mở bảng lệnh (ô tìm của trang Lệnh; Ctrl/Cmd+K, `/` của HubKeyboard). <paramref name="typed"/>: phím vừa mở nó (`/`, `k`), để không
         /// lọt vào ô gõ. Mật độ / cỡ của hub áp trước (bong bóng có thể chưa hiện lần nào trong phiên). Panel giữ nguyên (đóng thì vẫn đóng).
         internal void OpenPalette(char typed = '\0')
         {

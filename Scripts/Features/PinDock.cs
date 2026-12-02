@@ -658,7 +658,7 @@ namespace Hlight.Debug.Hub
 
         #region Chạy
 
-        /// Bấm chip <paramref name="index"/> (0 = ghim 1) như bấm bằng tay. Bàn phím (Alt+1–9, P3g) gọi qua DebugHub.RunPin.
+        /// Bấm chip <paramref name="index"/> (0 = ghim 1) như bấm bằng tay. Bàn phím (Alt+1–9, HubKeyboard) gọi qua DebugHub.RunPin.
         internal bool Activate(int index)
         {
             Wake();

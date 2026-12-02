@@ -187,3 +187,10 @@
 .row--toggle.row--grip, .row--inline.row--grip, .row--input.row--grip, .row--widget.row--grip,
 .row--widget-block.row--grip { padding-left: 104px; }
 .row.row--drop { background-color: var(--hub-accent-wash); }
+
+/* Dòng chọn bằng bàn phím (P3g, DebugHubPanel.Keys): viền ngọc bốn cạnh phủ cả row (cả cột ghim, tay nắm), dày 5 đơn vị Thoáng —
+   Gọn nhỏ theo hệ số cỡ của PanelSettings như mọi thứ khác. Cùng tồn tại với hover của Gọn. */
+.row__focus {
+    position: absolute; left: 0; top: 0; right: 0; bottom: 0; border-radius: var(--hub-radius);
+    border-width: 5px; border-color: var(--hub-accent);
+}

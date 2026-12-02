@@ -187,6 +187,21 @@ namespace Hlight.Debug.Hub.Tests
             field.SendEvent(enter);
         }
 
+        /// Một phím trong ô / element đang giữ focus (KeyDownEvent gửi thẳng tới nó, như PanelEventHandler gửi cho element có focus).
+        public static void Key(VisualElement target, KeyCode code, EventModifiers modifiers = EventModifiers.None)
+        {
+            using var down = KeyDownEvent.GetPooled(default(char), code, modifiers);
+            down.target = target;
+            target.SendEvent(down);
+        }
+
+        /// Ô rời focus (FocusOut tới ô như khi người dùng chạm ra chỗ khác) mà không cần ô đang giữ focus thật.
+        public static void FocusOut(TextField field)
+        {
+            using var e = FocusOutEvent.GetPooled(field, null, FocusChangeDirection.unspecified, field.focusController);
+            field.SendEvent(e);
+        }
+
         /// Đọc một field private của panel mà không mở nó ra public chỉ vì test.
         public static object Field(DebugHubPanel panel, string name) =>
             typeof(DebugHubPanel).GetField(name, ANY).GetValue(panel);

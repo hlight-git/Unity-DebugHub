@@ -227,6 +227,7 @@ namespace Hlight.Debug.Hub
             if (stack.Count == 0)
             {
                 ForgetSheetDrag();
+                ForgetFocus();
                 loweredByBack = false;
                 Clear();
                 ReleaseWidgets();
@@ -260,6 +261,7 @@ namespace Hlight.Debug.Hub
             // dựng cả panel chỉ để ẩn nó.
             if (!built) return;
             ForgetSheetDrag();
+            ForgetFocus();
             loweredByBack = false;
             if (IsOpen) SavePageState();
             Clear();
@@ -302,6 +304,8 @@ namespace Hlight.Debug.Hub
         private void SetOpen(bool open)
         {
             Build();
+            // display:none không lấy focus đi: ô tìm của header còn giữ focus thì HubKeyboard tưởng đang gõ, phím toàn cục chết.
+            if (!open && overlay.focusController?.focusedElement is VisualElement focused && overlay.Contains(focused)) focused.Blur();
             gameObject.SetActive(open);
             overlay.Show(open);
         }
@@ -380,6 +384,8 @@ namespace Hlight.Debug.Hub
             EndWidgets();
             builtHalf = SheetHalf;
             Builds++;
+            // Dòng chọn bằng phím: element mới, khoá cũ (DebugHubPanel.Keys).
+            ReapplyFocus();
         }
 
         /// Trang Live làm mới 4 lần/giây: cùng một lỗi chỉ log một lần. Chung cho lượt vá và dựng lại.

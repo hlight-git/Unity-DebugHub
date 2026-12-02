@@ -165,7 +165,9 @@ namespace Hlight.Debug.Hub.Tests
             row.Unlight();
             TestPanel.Layout(panel);
             Assert.AreEqual(Visibility.Hidden, row.more.resolvedStyle.visibility);
-            // P3g: chọn bằng phím (FocusRow) cũng hiện — chờ vùng bàn phím.
+            panel.FocusRow(row);
+            TestPanel.Layout(panel);
+            Assert.AreEqual(Visibility.Visible, row.more.resolvedStyle.visibility, "chọn bằng phím cũng hiện");
 
             Show(DebugHubDensity.Comfy, "chrome");
             row = Row("chrome", "count");

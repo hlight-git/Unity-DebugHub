@@ -166,11 +166,40 @@ namespace Hlight.Debug.Hub
             owner?.HoverRow(this, false);
         }
 
-        /// `…` của row MoreOnHover: hiện khi rê. visibility chứ không display: cột vẫn chừa chỗ, row không nhảy khi rê.
+        /// `…` của row MoreOnHover: hiện khi rê hoặc khi là dòng chọn bằng phím. visibility chứ không display: cột vẫn chừa chỗ, row
+        /// không nhảy khi rê.
         internal void RefreshMore()
         {
             if (more == null) return;
-            more.style.visibility = MoreOnHover && !Lit ? Visibility.Hidden : StyleKeyword.Null;
+            more.style.visibility = MoreOnHover && !Lit && !KeyFocused ? Visibility.Hidden : StyleKeyword.Null;
+        }
+
+        /// Dòng đang chọn bằng bàn phím (DebugHubPanel.Keys): viền accent bốn cạnh.
+        internal bool KeyFocused { get; private set; }
+
+        private VisualElement ring;
+
+        /// Viền chọn đang hiện (test).
+        internal bool RingShown => ring != null && ring.Shown() && ring.parent == this;
+
+        /// Bật / tắt viền chọn: lớp con riêng phủ cả row (absolute, không nhận chạm, không phải ô của hàng flex), luôn là con cuối để
+        /// nằm trên nền row, lớp lên cò / loé, tay nắm. Tạo lần đầu, lần sau bật / tắt.
+        internal void SetKeyFocus(bool on)
+        {
+            KeyFocused = on;
+            if (on)
+            {
+                if (ring == null)
+                {
+                    ring = new VisualElement { name = DebugHubPanel.FOCUS_RING, pickingMode = PickingMode.Ignore };
+                    ring.AddToClassList("row__focus");
+                    Add(ring);
+                }
+                ring.Show(true);
+                ring.BringToFront();
+            }
+            else ring?.Show(false);
+            RefreshMore();
         }
 
         /// Thụt <paramref name="depth"/> bậc: nội dung dời vào, nền giữ cả hàng; vạch dọc mờ ở bậc sâu nhất để mắt thấy row thuộc

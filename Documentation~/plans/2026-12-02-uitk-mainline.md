@@ -187,11 +187,11 @@ Mỗi dòng cần bằng chứng: **T** test, **Ả** ảnh so mốc, **M** máy
 | F6 | `NodeRenderer`: mọi loại row ở bảng README (switch, nút chọn ≤4, stepper, ô đối số + ▶, hàng chọn tham số cuối, nav, Inline folder, Text) | cả hai | T, Ả | đạt (P3b): T `InlineRowsTests`, `NodeRendererTests`, `CheatApiTests`; Ả 02a–02d |
 | F7 | Trang Lệnh: ô tìm → bảng lệnh, Đã ghim, Gần đây (3), nhóm thu gọn một-mở, Hệ thống cuối, Nâng cao, sao, priority, lưới 2 cột Gọn | bus-go | T, Ả | đạt phần P3c: T `CommandSectionsTests`, `CommandsFlowTests`, `BuiltinGroupTests`, `CheatApiTests` (GroupSummary / Advanced), `DensityTests` (lưới), `RegistryLintTests`; Ả 01a–01e, 04, 05b, 06. Ô tìm → bảng lệnh: xong ở P3f (T `DebugHubPanelTests.CommandPage_SearchBarOpensPalette_UnderTheTabs`); chip / ghim của Đã ghim (P3e). Lưới 2 cột hiện trên ảnh dọc Gọn: xong ở P3d (Ả 01b) |
 | F8 | Gần đây: luật ghi, ẩn lệnh chưa đăng ký, chuyển `LastCommand` cũ | bus-go | T | đạt (P3c): T `RecentsTests` (12), Ả 04, kịch bản 7.4 chạy lại từ Gần đây |
-| F9 | Ghim: biểu tượng, menu giữ/chuột phải, xếp lại, bộ ghim, copy/dán, ghim chết | bus-go | T, Ả, M | đạt T + Ả (P3e): T `PinRowsTests` (18, gồm giữ row / chuột phải / kéo tay nắm bằng sự kiện pointer), `CheatApiTests.PinSets_*`, `SheetTests.CopyPins_*` / `PastePins_*`, `RowChromeTests.DeadPin_*`; Ả 01b, 02b, 03a, 03b; kịch bản 7.4 Play mode (giữ row 0,45 s, chuột phải ở Gọn, kéo tay nắm). Shift+Enter ở bảng lệnh là P3f, `P` / Alt+↑↓ là P3g (API `TogglePin` / `MovePin` có); M chờ 7.7 (chuột phải thật, giữ bằng ngón) |
-| F10 | Dock ghim: cột chip cạnh bong bóng, thu gọn, mờ khi rảnh 90%, chip sống, `.Confirms()` hai lần, Alt+N | bus-go | T, Ả, M | đạt T + Ả (P3e): T `PinDockTests` (23); Ả 15a–15d; kịch bản 7.4 Play mode (thu / mở bằng chạm header, lên cò hai lần trên chip, tự gỡ sau 2,5 s, mờ 0,9 sau 3 s, chạm lúc mờ ăn ngay), GC nhịp 4 Hz ~110 B / 7 chip. Alt+N là P3g (API `DebugHub.RunPin` → `PinDock.Activate(i)` có, test `ConfirmPin_ByKeyWhileHidden_*`); M chờ 7.7 |
-| F11 | Bảng lệnh: tìm mờ bỏ dấu, tham số sau tên, phím Enter/Shift+Enter/Tab/↑↓/Esc, chạm = Enter | bus-go | T, Ả | đạt T + Ả (P3f): T `CommandPaletteTests` (14: Enter mọi loại dòng, lên cò, Shift+Enter ghim, Tab, ↑↓, lệnh hub, phím trong ô gõ, chạm dòng / nền, pool), `PaletteSearchTests`, `SheetTests.Palette*`; Ả 07a–07e; kịch bản 7.4 Play mode (gõ + Enter chạy, Shift+Enter ghim / bỏ ghim, lên cò hai lần, hết hạn 2,5 s, Esc). Ctrl/Cmd+K, `/` (phím toàn cục) là P3g; M chờ 7.7 (bàn phím ảo: nút Xong chỉ rời ô) |
-| F12 | Bàn phím toàn cục + trong panel, Engage/Disengage, bỏ qua ô của game (uGUI, TMP, UITK) | bus-go | T | |
-| F13 | Ngăn kéo Nửa/Toàn, cạnh theo hướng, Đổi phía nhớ theo hướng, tay nắm, Esc hạ nấc | bus-go | T, Ả, M | đạt T + Ả (P3d): T `SheetTests` (27, gồm kéo / bấm tay nắm bằng pointer thật, `Back` hạ nấc), Ả 12 (16 ảnh dọc / ngang × Gọn / Thoáng × Đổi phía), kịch bản 7.4 Play mode; phím Esc là P3g (API `Back` có); M chờ 7.7 |
+| F9 | Ghim: biểu tượng, menu giữ/chuột phải, xếp lại, bộ ghim, copy/dán, ghim chết | bus-go | T, Ả, M | đạt T + Ả (P3e): T `PinRowsTests` (18, gồm giữ row / chuột phải / kéo tay nắm bằng sự kiện pointer), `CheatApiTests.PinSets_*`, `SheetTests.CopyPins_*` / `PastePins_*`, `RowChromeTests.DeadPin_*`; Ả 01b, 02b, 03a, 03b; kịch bản 7.4 Play mode (giữ row 0,45 s, chuột phải ở Gọn, kéo tay nắm). Shift+Enter ở bảng lệnh là P3f, `P` / Alt+↑↓ xong ở P3g (T `HubKeyboardTests.P_*` / `AltArrows_*`, 7.4); M chờ 7.7 (chuột phải thật, giữ bằng ngón) |
+| F10 | Dock ghim: cột chip cạnh bong bóng, thu gọn, mờ khi rảnh 90%, chip sống, `.Confirms()` hai lần, Alt+N | bus-go | T, Ả, M | đạt T + Ả (P3e): T `PinDockTests` (23); Ả 15a–15d; kịch bản 7.4 Play mode (thu / mở bằng chạm header, lên cò hai lần trên chip, tự gỡ sau 2,5 s, mờ 0,9 sau 3 s, chạm lúc mờ ăn ngay), GC nhịp 4 Hz ~110 B / 7 chip. Alt+N xong ở P3g (T `HubKeyboardTests.AltDigit_RunsPinN`, 7.4: Alt+1 lúc panel đóng chạy ghim 1); M chờ 7.7 |
+| F11 | Bảng lệnh: tìm mờ bỏ dấu, tham số sau tên, phím Enter/Shift+Enter/Tab/↑↓/Esc, chạm = Enter | bus-go | T, Ả | đạt T + Ả (P3f): T `CommandPaletteTests` (14: Enter mọi loại dòng, lên cò, Shift+Enter ghim, Tab, ↑↓, lệnh hub, phím trong ô gõ, chạm dòng / nền, pool), `PaletteSearchTests`, `SheetTests.Palette*`; Ả 07a–07e; kịch bản 7.4 Play mode (gõ + Enter chạy, Shift+Enter ghim / bỏ ghim, lên cò hai lần, hết hạn 2,5 s, Esc). Ctrl/Cmd+K, `/` (phím toàn cục) xong ở P3g (T `HubKeyboardTests.CtrlKAndSlash_*`, 7.4); M chờ 7.7 (bàn phím ảo: nút Xong chỉ rời ô) |
+| F12 | Bàn phím toàn cục + trong panel, Engage/Disengage, bỏ qua ô của game (uGUI, TMP, UITK) | bus-go | T | đạt T (P3g): T `HubKeyboardTests` (23: 17 port + 6 mới — phím toàn cục, Esc theo tầng, ↑↓ / Enter / Space / ←→ / P / Alt+↑↓, lặp khi giữ, ô hub Esc / ↑↓ / Enter, Engage / Disengage, dò ô UITK của game, chặn đọc phím hai lần), `RowChromeTests.MoreButton_*` (dòng chọn hiện `…`); kịch bản 7.4 Play mode Boostrap (HubKeyboard thật, nguồn phím giả); ảnh `after/p3g-vien-dong-chon-{gon,thoang}.jpg`. Phím thật qua Input System / bàn phím cứng: user kiểm tay (mục 8) |
+| F13 | Ngăn kéo Nửa/Toàn, cạnh theo hướng, Đổi phía nhớ theo hướng, tay nắm, Esc hạ nấc | bus-go | T, Ả, M | đạt T + Ả (P3d): T `SheetTests` (27, gồm kéo / bấm tay nắm bằng pointer thật, `Back` hạ nấc), Ả 12 (16 ảnh dọc / ngang × Gọn / Thoáng × Đổi phía), kịch bản 7.4 Play mode; phím Esc xong ở P3g (T `HubKeyboardTests.Escape_*`, 7.4); M chờ 7.7 |
 | F14 | Mật độ Gọn/Thoáng (tự đoán, máy ảo), cỡ chữ A−/A+, sàn 15 px theo Game view / Simulator | bus-go | T, Ả | đạt (P3d): T `DensityTests`, `HubScaleTests`, `HubDocumentTests.UiScale_*`, `HubTabsTests.Menu_DensityChoice_*`; Ả 01a / 01b / 08 Gọn (lưới 2 cột ở dọc 1080), kịch bản 7.4 (Gọn ↔ Thoáng, A+ / A−: scale PanelSettings và cỡ chữ trên màn đổi đúng công thức). Ảnh ngang to hơn mốc do sàn chữ đo cửa sổ Simulator (mục 8) |
 | F15 | Header 2 tab Lệnh/Log + badge, `…` theo nhóm, Công cụ dev, Trợ giúp (gợi ý trigger) | bus-go | T, Ả | đạt (P3d): T `HubTabsTests` (8), `LogBadgeTests.LogTabBadge_*`, `DebugHubPanelTests.TabRoot_*` / `CommandPage_SearchBarSitsUnderTheTabs`, `SheetTests.Menu_*`, `BrowsePageTests.Tabs_*`, `HelpPageTests`; Ả 01a, 08a–08b, 09, 11a–11c. Ô tìm → bảng lệnh là P3f |
 | F16 | Dòng kết quả: luật hiện (Lỗi/Tất cả), cạnh bong bóng phía ngược dock, không chặn chạm, `LogText.Inert` | bus-go | T, Ả | đạt (P3f): T `ResultLineTests` (17), `CommandsFlowTests.Result_*`, `SheetTests.ResultLine_*`, `HubDocumentTests.Toast_*`; Ả 16a–16c; kịch bản 7.4 (bong bóng nửa dưới / trên: dòng ở phía ngược dock, không đè dock / bong bóng; trên mép ngăn Nửa neo Dưới). Không bấm được (quyết định sau P2) |
@@ -423,6 +423,35 @@ Ghi chú P3f (lớp phủ, 2026-12-02):
   (người lạ không biết ô gì). Sai: ô đóng, chỉ rung, không chữ (kịch bản 7.4: LastResult rỗng).
 - **Lệch ảnh còn lại**: chữ bảng lệnh ở Thoáng to hơn mốc ~10% (font hệ điều hành, cùng cỡ số); 19 khác mốc có chủ đích (ô hiện).
 
+Ghi chú P3g (bàn phím, 2026-12-02):
+- **Hai đường phím.** Phím toàn cục và phím dòng đọc ở `HubKeyboard.Tick` (DebugHub.Update, thứ tự −100) qua `IHubKeyReader` như bản uGUI (Input
+  System → `Keyboard.current`, còn lại `Input` cũ — cùng define với `KeyPressDebuggerAuthenticationTrigger`). Ô nhập của hub là TextField: lúc giữ focus
+  UI Toolkit gửi KeyDownEvent cho nó, nên **ô tự đọc phím của nó** — ô gõ của bảng lệnh (P3f, `CommandPalette.OnKeyDown`), ô số / ô đối số / ô giá trị
+  / ô tìm của panel (`DebugHubPanel.OnFieldKey`, một callback trickle ở window, không theo từng row: vá / dựng lại không phải đăng ký lại). HubKeyboard
+  thấy một ô chữ của hub đang giữ focus thì bỏ qua (`Typing`), bảng lệnh có ô giữ focus thì chỉ còn Ctrl/Cmd+K (`PaletteTyping`).
+- **Chặn đọc hai lần** (thay `MarkKeySubmit`): ô nào xử lý phím thì đánh dấu frame (`DebugHubPanel.TookKey`), HubKeyboard bỏ cả frame đó
+  (`KeyTakenThisFrame`). Cần vì thứ tự trong frame không cố định: có EventSystem thì PanelEventHandler.Update (thứ tự 0) gửi KeyDown **sau** HubKeyboard
+  (ô còn focus → `Typing` chặn); không có EventSystem thì DefaultEventSystem của UI Toolkit có thể chạy trước, và ô đã rời focus (Esc, Enter đóng bảng lệnh)
+  → không có dấu thì Esc lùi panel / Enter bấm dòng chọn thêm lần nữa. Kịch bản 7.4 gửi KeyDownEvent rồi gọi HubKeyboard cùng frame: một lần.
+- **Dòng chọn không phải focus của UI Toolkit**: chỉ là viền (`DebugHubRow.SetKeyFocus`, element `Focus` absolute phủ cả row — cả cột ghim và tay nắm, con
+  cuối, `pickingMode` Ignore, `.row__focus` viền 5 đơn vị `--hub-accent`) + cờ `KeyFocused` (hiện `…` ở Gọn như rê chuột). Nhớ theo khoá (ghim: path +
+  đối số; còn lại kind + khoá vá — không theo chữ đang hiện vì lên cò / số 1–9 đổi chữ); lượt vá giữ element nên giữ viền, dựng lại thì `ReapplyFocus`
+  (chỉ khi đã dùng phím: không cấp phát ở nhịp Live). Cuộn cho dòng vào khung tính bằng worldBound (chưa layout thì thôi).
+- **Nút của hub giữ focus** (UI Toolkit cho Button focus khi bấm): `ReleaseButtonSelection` Blur element đó và bỏ chọn PanelEventHandler của panel hub
+  trong EventSystem khi HubKeyboard dùng Enter / Space / mũi tên — không thì NavigationSubmit / Move của UI Toolkit bấm hộ nút / dời focus. Ô chữ thì giữ.
+- **Engage / Disengage**: lớp phủ panel không nhận chạm (P3d) nên không nghe được cú bấm ngoài ngăn bằng sự kiện UI Toolkit → giữ cách bản uGUI: cú bấm của
+  `IHubKeyReader.PointerPressed` + `OverWindow` (màn → panel bằng `RuntimePanelUtils.ScreenToPanel`, đổi gốc dưới-trái → trên-trái, so `worldBound` của
+  **Sheet** = window + tay nắm). 7.4 (1080×2340, Nửa Dưới): điểm 25% chiều cao từ đáy → trong, 85% → ngoài, tâm tay nắm → trong.
+- **Ô của game**: uGUI `InputField` / `TMP_InputField` qua EventSystem (như bản uGUI); UI Toolkit: UIDocument khác panel hub có ô chữ sửa được giữ focus.
+  Focus có thể nằm ở **chính TextField** (không phải phần chữ bên trong như bản uGUI giả định) — dò theo class `unity-base-text-field` rồi đọc cờ chỉ đọc của
+  TextElement bên trong (lỗi bắt được ở test mới). Define `DEBUG_HUB_UITK` của bản uGUI không cần (package luôn có UI Toolkit).
+- **Kiểm tay (user, Editor / máy có bàn phím)**: kịch bản 7.4 lái HubKeyboard thật bằng nguồn phím giả (`FakeKeys` của assembly test) và KeyDownEvent gửi
+  tới ô có focus — **không** bơm Input System / IMGUI (quy tắc memory). Cần user bấm phím thật một lượt: `` ` `` / F1, Ctrl+K rồi gõ + Enter (chữ `k` / `/`
+  không lọt vào ô), `/`, ↑↓ Enter Space ←→ P Alt+↑↓ trong panel, Alt+1, Esc theo tầng, Esc / ↑↓ / Enter trong ô số, Nửa màn bấm ra game rồi WASD / mũi tên
+  của game vẫn chạy (hub chỉ đọc trạng thái phím, không nuốt sự kiện), và Tab / mũi tên sau khi bấm chuột vào nút của hub không dời focus lung tung.
+- Esc trong ô của trang tham số (ParamsPage) / ô đối số về chữ lúc vào ô (`typingText`, nhớ ở FocusIn) — có code, chưa có test riêng (EditMode không có
+  focus thật cho FocusIn).
+
 Quyết định sau P2 (theo D2 — UX đích là bus-go; 2026-12-02): bỏ `RepeatButton` / `hub.repeat` / `DebugRegistry.LastCommand`
 ngay từ P2 (Gần đây thay thế); P3f làm dòng kết quả **không bấm được** như bus-go; `HelpPage` dùng chữ bus-go — phải
 đúng với UI thật khi xong P3.
@@ -504,6 +533,21 @@ ngay từ P2 (Gần đây thay thế); P3f làm dòng kết quả **không bấm
   độ) ghép, điền đạt / lệch; kịch bản 7.4 Play mode Boostrap (gõ trong bảng lệnh + Enter → chạy `goto 30`, Gần đây; Shift+Enter ghim / bỏ ghim;
   lên cò hai lần + hết hạn 2,5 s; Esc; dòng kết quả bong bóng nửa dưới / trên / ngăn Nửa; ảnh chụp báo lỗi mở ra chỉ có màn game; password sai
   không chữ); GC ô FPS 0 B / 100 nhịp; không exception của hub.
+
+- **P3g (2026-12-02):** bàn phím: `HubKeyboard` thật (`IHubKeyReader` / `HubKeyReader` / `HubKey` như bản uGUI; `` ` `` / F1, Ctrl/Cmd+K, `/`, Alt+1–9, Esc
+  theo tầng — bảng lệnh → trang → ô tìm → Toàn hạ Nửa → đóng, ↑↓ lặp khi giữ, Enter / Space, ←→, P, Alt+↑↓), `DebugHubPanel.Keys` (dòng chọn theo khoá +
+  viền `row__focus`, `FocusRow` / `MoveFocus` / `ActivateFocused` / `StepFocused` / `PinFocused` / `MoveFocusedPin`, Engage / Disengage + `OverWindow` theo
+  Sheet, phím trong ô số / ô đối số / ô giá trị / ô tìm ở KeyDownEvent, `ReleaseButtonSelection`), dấu "ô đã dùng phím" thay `MarkKeySubmit`, Enter của bảng
+  lệnh Engage, `…` hiện trên dòng chọn ở Gọn. Test: port 17 `HubKeyboardTests` (11 giữ, 6 viết lại: ô hub qua KeyDownEvent, "đang gõ" đưa vào), 6 test mới,
+  thêm lại phần FocusRow của `RowChromeTests.MoreButton_*`. Cổng: compile sạch (package + bus-go); 888 test: 888 xanh, 0 `[Ignore]`; ảnh
+  `after/p3g-vien-dong-chon-{thoang,gon}.jpg` (dọc 1080×1920, viền ngọc trên Level, Gọn có `…`); kịch bản 7.4 Play mode Boostrap (HubKeyboard thật, nguồn
+  phím giả): `` ` `` / F1 mở đóng + Engage; Ctrl+K lúc panel đóng → gõ `goto 7` + Enter (KeyDownEvent tới ô) chạy `Shots.Goto 7`, Enter đọc lại cùng frame
+  không làm gì; `/`, ↓ khi ô giữ focus để cho ô, Esc của ô + Esc toàn cục cùng frame chỉ đóng bảng; Ctrl+K hai lần; ↓ tới Run + Enter chạy (loé), Space / → / ←
+  trên công tắc, → / Shift+→ trên Level 12 → 23, → / Enter trên nút chọn; Esc: menu → gốc → Nửa → đóng; Alt+1 lúc panel đóng chạy ghim 1, số trơn không; Alt+↓ /
+  Alt+↑ xếp ghim (dòng chọn theo), P bỏ ghim; Nửa: mở bằng code chưa Engage (↓ Enter bỏ qua), bấm trong ngăn / tay nắm Engage, bấm ra game Disengage (↓ Space
+  Enter P bỏ qua); ô UITK của game và `TMP_InputField` đang gõ → bỏ qua `` ` `` / Ctrl+K / Alt+2 / Esc; Enter trên Level vào ô số (focus thật), `` ` `` bỏ qua,
+  ↑ bước, gõ 50 + Esc trả 24 về dòng (Esc toàn cục cùng frame không hạ nấc); nút có focus + ↓ → nhả focus và selection của EventSystem; không exception của hub.
+  Phím thật (Input System) chờ user kiểm tay (mục 8).
 
 ## 9. Cách chạy (đề xuất)
 

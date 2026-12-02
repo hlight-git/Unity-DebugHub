@@ -7,11 +7,11 @@ using UnityEngine.UIElements;
 namespace Hlight.Debug.Hub
 {
     /// Bảng lệnh: ô gõ ở gần đỉnh màn hình, danh sách lệnh khớp bên dưới. Gõ tên (tìm mờ, bỏ dấu), gõ luôn đối số sau tên
-    /// (`goto 30`, `fps off`), Enter là chạy. Mở bằng ô tìm của trang Lệnh (và Ctrl/Cmd+K, `/` — P3g), kể cả khi panel đóng: bảng nằm ở
+    /// (`goto 30`, `fps off`), Enter là chạy. Mở bằng ô tìm của trang Lệnh (và Ctrl/Cmd+K, `/` — HubKeyboard), kể cả khi panel đóng: bảng nằm ở
     /// lớp riêng của HubDocument (<see cref="HubLayer.Palette"/>, trên panel, dưới dòng kết quả), không trong panel.
     ///
     /// Phím trong ô gõ (đang có focus): Enter / Shift+Enter (ghim), Tab, ↑↓, Esc — ô tự đọc (KeyDownEvent); phím toàn cục là việc của
-    /// HubKeyboard (P3g), gọi cùng <see cref="Move"/>, <see cref="Submit"/>, <see cref="Complete"/>, <see cref="Close"/>. Chạm vào một
+    /// HubKeyboard, gọi cùng <see cref="Move"/>, <see cref="Submit"/>, <see cref="Complete"/>, <see cref="Close"/>. Chạm vào một
     /// dòng = Enter trên dòng đó; chạm ra ngoài hộp = đóng. Tìm và tách đối số ở <see cref="PaletteSearch"/>.
     ///
     /// Dựng bằng code lần đầu mở (DebugHubPanel.PaletteBox), máy chưa mở khoá không có element nào. Dòng là pool: gõ thêm chữ chỉ gán
@@ -237,7 +237,8 @@ namespace Hlight.Debug.Hub
             root.Show(false);
         }
 
-        private bool InputFocused
+        /// Ô gõ đang giữ focus: phím Enter / Tab / ↑↓ / Esc tới đây (OnKeyDown), HubKeyboard không đọc lại.
+        internal bool InputFocused
         {
             get
             {
@@ -326,6 +327,8 @@ namespace Hlight.Debug.Hub
                 case KeyCode.Return:
                 case KeyCode.KeypadEnter:
                     Submit(evt.shiftKey);
+                    // Chạy / mở trang bằng Enter của bảng lệnh: người dùng đang ở bàn phím (Nửa màn: phím dòng về panel).
+                    if (!IsOpen && panel.IsOpen) panel.Engage();
                     break;
                 case KeyCode.Tab:
                     Complete();
@@ -344,6 +347,8 @@ namespace Hlight.Debug.Hub
                     if (evt.keyCode == KeyCode.None && evt.character is '\n' or '\r' or '\t' or (char)27) break;
                     return;
             }
+            // HubKeyboard bỏ qua phím của frame này: không chạy / đóng hai lần (ô vừa đóng thì "ô đang focus" thôi chưa đủ).
+            panel.TookKey();
             evt.StopImmediatePropagation();
             input.focusController?.IgnoreEvent(evt);
         }

@@ -56,6 +56,8 @@ namespace Hlight.Debug.Hub
             window = new VisualElement { name = "Window" };
             window.AddToClassList("hub-window");
             window.RegisterCallback<GeometryChangedEvent>(OnWindowSized);
+            // Phím của ô nhập trong window (ô tìm, ô của row): DebugHubPanel.Keys.
+            WireFieldKeys(window);
             sheet.Add(window);
             window.Add(BuildHeader());
 

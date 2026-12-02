@@ -12,7 +12,7 @@ namespace Hlight.Debug.Hub
     /// RenderTexture, và không phụ thuộc hệ số cỡ của PanelSettings.
     ///
     /// Nửa màn giữ luật của "giữ mở khi chơi": lệnh đóng panel coi như ở lại (NodeRenderer, CommandsPage đọc <see cref="SheetHalf"/>);
-    /// phím dòng chỉ ăn khi bàn phím thuộc panel (P3g).
+    /// phím dòng chỉ ăn khi bàn phím thuộc panel (DebugHubPanel.Engaged).
     public partial class DebugHubPanel
     {
         /// Dải tay nắm, đơn vị panel: dày chừng này ở phía game của window.
@@ -81,7 +81,7 @@ namespace Hlight.Debug.Hub
             PlaceSheet();
         }
 
-        /// Esc trong panel (P3g gọi): lùi một trang (menu `⋯`, menu ghim, trang sâu hơn), đóng ô tìm, rồi hạ một nấc: Toàn màn →
+        /// Esc trong panel (HubKeyboard gọi): lùi một trang (menu `⋯`, menu ghim, trang sâu hơn), đóng ô tìm, rồi hạ một nấc: Toàn màn →
         /// Nửa màn → đóng (còn dock ghim cạnh bong bóng).
         internal void Back()
         {

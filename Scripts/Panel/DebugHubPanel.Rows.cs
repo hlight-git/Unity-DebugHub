@@ -234,7 +234,7 @@ namespace Hlight.Debug.Hub
         }
 
         /// Gọn, có chuột thật: `…` của row chỉ hiện khi rê chuột lên row (cột vẫn chừa chỗ). Không rê được (giả lập đổi chuột thành
-        /// chạm) thì `…` luôn hiện. P3g: cả khi row được chọn bằng phím.
+        /// chạm) thì `…` luôn hiện. Dòng chọn bằng phím cũng hiện (DebugHubRow.KeyFocused).
         private void HideMoreUntilHover(DebugHubRow row)
         {
             if (density != DebugHubDensity.Compact || !HubDensity.HoverAvailable) return;

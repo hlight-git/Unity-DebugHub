@@ -302,23 +302,23 @@ HubFontTests.Apply_GrowsAClippedSingleLine_SoItIsStillDrawn,Tests/Editor/HubFont
 HubFontTests.Apply_InALayoutRowShorterThanALine_StillDrawsAfterLayout,Tests/Editor/HubFontTests.cs,ugui,1,,ui,P3d,bỏ,"có thể bỏ: kiểm sizeDelta của uGUI (ứng viên, cần đọc lại)",còn ở ugui-final,P3d: như trên (LayoutElement.minHeight của uGUI)
 HubFontTests.Apply_LeavesTallEnough_Wrapped_AndOverflowingTextAlone,Tests/Editor/HubFontTests.cs,ugui,1,,ui,P3d,bỏ,"có thể bỏ: kiểm chữ TMP bị cắt/hết chỗ cho dòng (TMP_Text, RectTransform) của uGUI",còn ở ugui-final,P3d: như trên
 HubFontTests.Prefab_EveryClippedSingleLine_HasRoomForOneLineOfTheHubFont,Tests/Editor/HubFontTests.cs,ugui,1,,ui,P3d,bỏ,"có thể bỏ: kiểm overflowMode/prefab của uGUI (ứng viên, cần đọc lại)",còn ở ugui-final,P3d: prefab uGUI (TMP overflowMode); prefab UITK không có chữ
-HubKeyboardTests.BackquoteAndF1_TogglePanel,Tests/Editor/HubKeyboardTests.cs,ugui,1,,ui,P3g,chờ P3g,,còn ở ugui-final,
-HubKeyboardTests.CtrlKAndSlash_OpenThePalette_EvenWithThePanelClosed,Tests/Editor/HubKeyboardTests.cs,ugui,1,,ui,P3g,chờ P3g,,còn ở ugui-final,
-HubKeyboardTests.PaletteKeys_MoveCompleteAndRun,Tests/Editor/HubKeyboardTests.cs,ugui,1,,ui,P3g,chờ P3g,,còn ở ugui-final,
-HubKeyboardTests.AltDigit_RunsPinN,Tests/Editor/HubKeyboardTests.cs,ugui,1,,ui,P3g,chờ P3g,,còn ở ugui-final,
-HubKeyboardTests.Escape_ClosesPaletteThenPage_ThenLowersTheSheet_ThenCloses,Tests/Editor/HubKeyboardTests.cs,ugui,1,,ui,P3g,chờ P3g,,còn ở ugui-final,
-HubKeyboardTests.Locked_IgnoresEveryKey,Tests/Editor/HubKeyboardTests.cs,ugui,1,,ui,P3g,chờ P3g,,còn ở ugui-final,
-HubKeyboardTests.GameInputField_IgnoresEveryKey,Tests/Editor/HubKeyboardTests.cs,ugui,1,,ui,P3g,chờ P3g,,còn ở ugui-final,
-HubKeyboardTests.Arrows_MoveFocus_EnterAndSpaceActivate,Tests/Editor/HubKeyboardTests.cs,ugui,1,,ui,P3g,chờ P3g,,còn ở ugui-final,
-HubKeyboardTests.HoldingDown_Repeats,Tests/Editor/HubKeyboardTests.cs,ugui,1,,ui,P3g,chờ P3g,,còn ở ugui-final,
-HubKeyboardTests.LeftRight_StepNumbers_AndMoveSegments,Tests/Editor/HubKeyboardTests.cs,ugui,1,,ui,P3g,chờ P3g,,còn ở ugui-final,
-HubKeyboardTests.P_PinsTheFocusedRow_AndFocusStaysPut,Tests/Editor/HubKeyboardTests.cs,ugui,1,,ui,P3g,chờ P3g,,còn ở ugui-final,
-HubKeyboardTests.AltArrows_ReorderPins,Tests/Editor/HubKeyboardTests.cs,ugui,1,,ui,P3g,chờ P3g,,còn ở ugui-final,
-HubKeyboardTests.HubFields_StepCommitAndLeave,Tests/Editor/HubKeyboardTests.cs,ugui,1,,ui,P3g,chờ P3g,,còn ở ugui-final,
-HubKeyboardTests.EscapeInANumberField_RestoresTheValue_AndAssignsNothing,Tests/Editor/HubKeyboardTests.cs,ugui,1,,ui,P3g,chờ P3g,,còn ở ugui-final,
-HubKeyboardTests.EscapeInAValueField_RestoresTheCommittedText_AndAssignsNothing,Tests/Editor/HubKeyboardTests.cs,ugui,1,,ui,P3g,chờ P3g,,còn ở ugui-final,
-HubKeyboardTests.KeepOpen_RowKeysWaitUntilTheUserEngagesThePanel,Tests/Editor/HubKeyboardTests.cs,ugui,1,,ui,P3g,chờ P3g,,còn ở ugui-final,
-HubKeyboardTests.Modal_RowKeysWorkWithoutEngaging,Tests/Editor/HubKeyboardTests.cs,ugui,1,,ui,P3g,chờ P3g,,còn ở ugui-final,
+HubKeyboardTests.BackquoteAndF1_TogglePanel,Tests/Editor/HubKeyboardTests.cs,ugui,1,,ui,P3g,giữ,,còn ở ugui-final,"P3g: port từ ugui-final, thân giữ nguyên"
+HubKeyboardTests.CtrlKAndSlash_OpenThePalette_EvenWithThePanelClosed,Tests/Editor/HubKeyboardTests.cs,ugui,1,,ui,P3g,giữ,,còn ở ugui-final,"P3g: port từ ugui-final, thân giữ nguyên (ô gõ không focus: PaletteTyping giả)"
+HubKeyboardTests.PaletteKeys_MoveCompleteAndRun,Tests/Editor/HubKeyboardTests.cs,ugui,1,,ui,P3g,giữ,,còn ở ugui-final,P3g: port từ ugui-final; phím qua HubKeyboard khi ô gõ của bảng lệnh không giữ focus (PaletteTyping giả = false)
+HubKeyboardTests.AltDigit_RunsPinN,Tests/Editor/HubKeyboardTests.cs,ugui,1,,ui,P3g,giữ,,còn ở ugui-final,"P3g: port từ ugui-final, thân giữ nguyên"
+HubKeyboardTests.Escape_ClosesPaletteThenPage_ThenLowersTheSheet_ThenCloses,Tests/Editor/HubKeyboardTests.cs,ugui,1,,ui,P3g,giữ,,còn ở ugui-final,"P3g: port từ ugui-final, thân giữ nguyên"
+HubKeyboardTests.Locked_IgnoresEveryKey,Tests/Editor/HubKeyboardTests.cs,ugui,1,,ui,P3g,giữ,,còn ở ugui-final,"P3g: port từ ugui-final, thân giữ nguyên"
+HubKeyboardTests.GameInputField_IgnoresEveryKey,Tests/Editor/HubKeyboardTests.cs,ugui,1,,ui,P3g,viết lại,,còn ở ugui-final,"P3g: đổi tên Typing_IgnoresEveryKey — ""đang gõ"" đưa vào bằng Typing (ô game uGUI/TMP không focus được ở EditMode); phần dò ô thật ở test mới FocusedInputField_SeesTheGamesToolkitField_AndTheHubsOwn"
+HubKeyboardTests.Arrows_MoveFocus_EnterAndSpaceActivate,Tests/Editor/HubKeyboardTests.cs,ugui,1,,ui,P3g,viết lại,,còn ở ugui-final,P3g: viền đọc DebugHubRow.RingShown thay transform.Find; thêm assert một viền + giữ dòng khi đổi mật độ
+HubKeyboardTests.HoldingDown_Repeats,Tests/Editor/HubKeyboardTests.cs,ugui,1,,ui,P3g,giữ,,còn ở ugui-final,"P3g: port từ ugui-final, thân giữ nguyên"
+HubKeyboardTests.LeftRight_StepNumbers_AndMoveSegments,Tests/Editor/HubKeyboardTests.cs,ugui,1,,ui,P3g,giữ,,còn ở ugui-final,P3g: port từ ugui-final (EnteredField là TextField)
+HubKeyboardTests.P_PinsTheFocusedRow_AndFocusStaysPut,Tests/Editor/HubKeyboardTests.cs,ugui,1,,ui,P3g,giữ,,còn ở ugui-final,"P3g: port từ ugui-final, thân giữ nguyên"
+HubKeyboardTests.AltArrows_ReorderPins,Tests/Editor/HubKeyboardTests.cs,ugui,1,,ui,P3g,giữ,,còn ở ugui-final,"P3g: port từ ugui-final, thân giữ nguyên"
+HubKeyboardTests.HubFields_StepCommitAndLeave,Tests/Editor/HubKeyboardTests.cs,ugui,1,,ui,P3g,viết lại,,còn ở ugui-final,"P3g: phím trong ô hub gửi KeyDownEvent tới TextField (ô tự đọc phím, DebugHubPanel.OnFieldKey) thay FakeKeys + focused TMP"
+HubKeyboardTests.EscapeInANumberField_RestoresTheValue_AndAssignsNothing,Tests/Editor/HubKeyboardTests.cs,ugui,1,,ui,P3g,viết lại,,còn ở ugui-final,P3g: Esc là KeyDownEvent tới ô; onEndEdit muộn của TMP = FocusOut tới ô (Ui.OnSubmit)
+HubKeyboardTests.EscapeInAValueField_RestoresTheCommittedText_AndAssignsNothing,Tests/Editor/HubKeyboardTests.cs,ugui,1,,ui,P3g,viết lại,,còn ở ugui-final,P3g: như trên; chốt bằng TestPanel.Submit (Enter)
+HubKeyboardTests.KeepOpen_RowKeysWaitUntilTheUserEngagesThePanel,Tests/Editor/HubKeyboardTests.cs,ugui,1,,ui,P3g,giữ,,còn ở ugui-final,"P3g: port từ ugui-final, thân giữ nguyên (OverWindow giả)"
+HubKeyboardTests.Modal_RowKeysWorkWithoutEngaging,Tests/Editor/HubKeyboardTests.cs,ugui,1,,ui,P3g,giữ,,còn ở ugui-final,"P3g: port từ ugui-final, thân giữ nguyên"
 HubPrefsTests.Save_WhenNotDeferred_WritesWithoutRecursing,Tests/Editor/HubPrefsTests.cs,ugui,1,,logic,P2,giữ,,P2: mang sang từ ugui-final,
 HubScaleTests.Compute_PhoneAtFullSize_KeepsDensityScale,Tests/Editor/HubScaleTests.cs,ugui,1,,logic,P2,giữ,,P2: mang sang từ ugui-final,
 HubScaleTests.Compute_ShrunkenGameView_LiftsLabelToFloor,Tests/Editor/HubScaleTests.cs,ugui,1,,logic,P2,giữ,,P2: mang sang từ ugui-final,
@@ -627,7 +627,7 @@ RowChromeTests.Compact_LongDescription_IsOneLine_WithEllipsis,Tests/Editor/RowCh
 RowChromeTests.Comfy_LongDescription_IsAtMostTwoLines,Tests/Editor/RowChromeTests.cs,ugui,1,,ui,P3a,viết lại,"có thể bỏ: kiểm overflowMode của uGUI (ứng viên, cần đọc lại)",còn ở ugui-final,"P3a: như trên, hai dòng"
 RowChromeTests.Tooltip_ShowsAfterTheHoverDelay_AndHidesOnExit,Tests/Editor/RowChromeTests.cs,ugui,1,,ui,P3a,viết lại,,còn ở ugui-final,P3a: rê = row.Light(); cuộn = verticalScroller.value
 RowChromeTests.Tooltip_ShowsTheDescription_WhenShowsReplacedIt,Tests/Editor/RowChromeTests.cs,ugui,1,,ui,P3a,viết lại,,còn ở ugui-final,P3a: rê = row.Light()
-RowChromeTests.MoreButton_Compact_OnlyWhileHovered_ComfyAlways,Tests/Editor/RowChromeTests.cs,ugui,1,,ui,P3a,viết lại,,còn ở ugui-final,P3a: `…` ẩn bằng visibility (giữ chỗ); phần FocusRow (chọn bằng phím) chờ P3g
+RowChromeTests.MoreButton_Compact_OnlyWhileHovered_ComfyAlways,Tests/Editor/RowChromeTests.cs,ugui,1,,ui,P3a,viết lại,,còn ở ugui-final,P3a: `…` ẩn bằng visibility (giữ chỗ); P3g: phần FocusRow (chọn bằng phím cũng hiện) đã thêm lại
 RowChromeTests.PinMenu_StartsWithTheFullDescription,Tests/Editor/RowChromeTests.cs,ugui,1,,ui,P3a,viết lại,,còn ở ugui-final,P3a: dòng chữ = row không có button
 ScribbleTriggerTests.Completed_ScalesWithTheScreen,Tests/Editor/ScribbleTriggerTests.cs,both,1,yes,logic,P2,giữ,,,
 SearchTests.EmptyQuery_BuildsThePageNormally,Tests/Editor/SearchTests.cs,both,1,yes,ui,P3c,giữ,,,
@@ -897,3 +897,10 @@ CommandPaletteTests.Typing_ReusesTheRowElements,Tests/Editor/CommandPaletteTests
 FpsOverlayTests.Overlay_SitsUnderTheHub_BlocksNoTouches_AndColorsTheNumber,Tests/Editor/FpsOverlayTests.cs,uitk-mainline (P3f),1,,ui,P3f,giữ,,,"P3f: test mới — ô FPS ở lớp Overlay (dưới cùng), không nhận chạm, màu số theo class"
 FpsOverlayTests.NumberText_IsCached,Tests/Editor/FpsOverlayTests.cs,uitk-mainline (P3f),1,,ui,P3f,giữ,,,P3f: test mới — chuỗi số dựng sẵn (không cấp phát mỗi nhịp)
 FpsOverlayTests.LogOverlay_SitsInTheOverlayLayer_AndBlocksNoTouches,Tests/Editor/FpsOverlayTests.cs,uitk-mainline (P3f),1,,ui,P3f,giữ,,,"P3f: test mới — ô log nổi ở lớp Overlay, không nhận chạm"
+HubKeyboardTests.Typing_IgnoresEveryKey,Tests/Editor/HubKeyboardTests.cs,uitk-mainline (P3g),1,,ui,P3g,viết lại,,,P3g: bản đổi tên của GameInputField_IgnoresEveryKey (ô game hay ô hub đang gõ: bỏ qua mọi phím)
+HubKeyboardTests.PaletteField_HasFocus_KeysAreLeftToTheField,Tests/Editor/HubKeyboardTests.cs,uitk-mainline (P3g),1,,ui,P3g,giữ,,,"P3g: test mới — ô gõ của bảng lệnh giữ focus thì Esc/Enter/↑↓ là của ô, Ctrl+K vẫn đóng"
+HubKeyboardTests.PaletteEnter_InTheField_IsNotReadTwice,Tests/Editor/HubKeyboardTests.cs,uitk-mainline (P3g),1,,ui,P3g,giữ,,,"P3g: test mới — Enter của ô bảng lệnh không bấm thêm dòng chọn cùng frame (thay MarkKeySubmit), Engage"
+HubKeyboardTests.FocusedInputField_SeesTheGamesToolkitField_AndTheHubsOwn,Tests/Editor/HubKeyboardTests.cs,uitk-mainline (P3g),1,,ui,P3g,giữ,,,"P3g: test mới — dò ô chữ UI Toolkit của game (panel riêng), ô chỉ đọc / nút không tính, ô tìm của hub"
+HubKeyboardTests.FocusRing_CoversTheRow_AndIsForgottenOnClose,Tests/Editor/HubKeyboardTests.cs,uitk-mainline (P3g),1,,ui,P3g,giữ,,,"P3g: test mới — viền chọn là con cuối absolute phủ cả row, không nhận chạm; đóng panel là quên"
+HubKeyboardTests.FieldKey_TakenByTheHub_IsNotReadAgainThisFrame,Tests/Editor/HubKeyboardTests.cs,uitk-mainline (P3g),1,,ui,P3g,giữ,,,P3g: test mới — Esc của ô hub (rời ô) không lùi panel cùng frame (KeyTakenThisFrame)
+HubKeyboardTests.OverSheet_IsTheWindowAndTheHandle,Tests/Editor/HubKeyboardTests.cs,uitk-mainline (P3g),1,,ui,P3g,giữ,,,"P3g: test mới — ""trong ngăn"" của Engage/Disengage = window + tay nắm"
