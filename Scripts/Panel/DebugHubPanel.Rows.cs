@@ -31,7 +31,7 @@ namespace Hlight.Debug.Hub
             try { scroll.Clear(); }
             finally { clearing = false; }
             spawnedRows.Clear();
-            sectionIds.Clear();
+            ClearSectionMarks();
             lastRow = null;
         }
 
@@ -103,12 +103,13 @@ namespace Hlight.Debug.Hub
         /// Row tối, tên màu accent: bấm là chạy ngay. Không tô nền accent — một page toàn row nền accent thì thành tường
         /// màu, và description trên nền đó đọc không nổi.
         ///
-        /// <paramref name="narrow"/>: row hẹp (NodeRenderer.IsNarrow), P3c ghép hai cột ở Gọn. <paramref name="confirm"/> (node
+        /// <paramref name="narrow"/>: row hẹp (NodeRenderer.IsNarrow), ghép hai cột ở Gọn. <paramref name="confirm"/> (node
         /// `.Confirms()`): bấm lần đầu chỉ lên cò row, lần hai mới chạy (xem ArmOrRun).
         internal void AddAction(string label, Action onClick, string description = null, bool narrow = false,
             bool confirm = false)
         {
             DebugHubRow row = null;
+            nextNarrow = narrow;
             row = Clickable("action", null, label, label, description, () => ArmOrRun(row, confirm, onClick), out _);
             row.label.AddToClassList("row__label--accent");
         }
@@ -138,10 +139,11 @@ namespace Hlight.Debug.Hub
             }
         }
 
-        /// <paramref name="narrow"/>: row hẹp (NodeRenderer.IsNarrow), P3c ghép hai cột ở Gọn.
+        /// <paramref name="narrow"/>: row hẹp (NodeRenderer.IsNarrow), ghép hai cột ở Gọn (xem PairNarrowRows).
         internal void AddToggle(string label, bool value, Action<bool> onChanged, string description = null,
             bool narrow = false)
         {
+            nextNarrow = narrow;
             var row = Acquire("toggle", "toggle", label, out var fresh);
             if (fresh)
             {

@@ -24,7 +24,8 @@ namespace Hlight.Debug.Hub
         }
 
         /// Mật độ của panel. Mặc định Thoáng; DebugHub gán giá trị thật (<see cref="HubDensity"/>) lúc hub hiện và mỗi lần nó
-        /// đổi. Đổi lúc panel mở thì dựng lại trang đang xem. P3d: Gọn / Thoáng đổi cỡ row, lưới 2 cột (P3c).
+        /// đổi. Đổi lúc panel mở thì dựng lại trang đang xem (Gọn: lưới hai cột, xem DebugHubPanel.Grid). P3d: Gọn / Thoáng đổi cỡ
+        /// cả panel.
         internal DebugHubDensity Density
         {
             get => density;
@@ -138,83 +139,7 @@ namespace Hlight.Debug.Hub
 
         #endregion
 
-        #region Mục thu gọn của trang Lệnh (P3c)
-
-        /// Tiêu đề một mục của trang lệnh. Trả true khi mục đang mở — người gọi dựng row bên trong ngay sau đó.
-        /// Mục cố định (Đã ghim, Gần đây) thu gọn nhớ theo máy (CollapsedSections); nhóm lệnh (<paramref name="group"/>) mỗi lúc
-        /// một nhóm mở (OpenGroup). P3c: tạm là một row bấm được (tên, trạng thái ngắn, số mục, sao), chưa giữ tiêu đề đứng yên
-        /// khi mở / thu.
-        internal bool AddSection(string id, string title, int count, bool? favorite = null, Action toggleFavorite = null,
-            bool group = false, string summary = null, bool muted = false, bool reserveStar = false)
-        {
-            var collapsed = group ? !OpenGroup.Is(id) : CollapsedSections.Contains(id);
-            var name = muted ? $"<color={Palette.MUTED}>{title}</color>" : $"<b>{title}</b>";
-            var text = group
-                ? name + (string.IsNullOrEmpty(summary)
-                    ? string.Empty
-                    : $"  <size=85%><color={Palette.MUTED}>{LogText.Escape(summary)}</color></size>")
-                : $"<color={Palette.MUTED}><b>{title}</b></color>";
-            var row = Clickable("section", "nav", "section:" + id, text, null, () =>
-            {
-                if (group) OpenGroup.Toggle(id);
-                else CollapsedSections.Toggle(id);
-                Refresh();
-            }, out var fresh);
-            var detail = (collapsed ? "› " : "⌄ ") + count;
-            if (fresh) Detail(row, detail, true);
-            else if (row.detail != null) row.detail.text = detail;
-            if (favorite != null)
-            {
-                var starColor = Palette.ToColor(favorite.Value ? Palette.FAVORITE : Palette.MUTED);
-                AttachTrailingAction(favorite.Value ? DebugHubIcon.Symbol.StarFilled : DebugHubIcon.Symbol.Star, starColor,
-                    toggleFavorite);
-            }
-            sectionIds.Add(id);
-            return !collapsed;
-        }
-
-        /// Tiêu đề khối **Nâng cao (n)** cuối một nhóm / trang thư mục. Mặc định thu gọn; mở thì nhớ theo máy
-        /// (CollapsedSections). Trả true khi đang mở. P3c: tạm là một row bấm được.
-        internal bool AddAdvanced(string id, int count)
-        {
-            var open = !CollapsedSections.Collapsed(id, true);
-            var row = Clickable("advanced", "nav", "advanced:" + id, $"<color={Palette.MUTED}>Nâng cao ({count})</color>", null,
-                () =>
-                {
-                    CollapsedSections.Toggle(id);
-                    Refresh();
-                }, out var fresh);
-            var detail = open ? "⌄" : "›";
-            if (fresh) Detail(row, detail, true);
-            else if (row.detail != null) row.detail.text = detail;
-            return open;
-        }
-
-        /// Id các mục của trang vừa dựng, theo thứ tự.
-        private readonly List<string> sectionIds = new();
-
-        internal List<string> SectionIds => new(sectionIds);
-
-        /// Mở nhóm có id này nếu nó đang thu gọn (mỗi lúc một nhóm). false khi không có nhóm đó trên trang.
-        internal bool OpenSection(string key)
-        {
-            foreach (var id in sectionIds)
-            {
-                if (!string.Equals(id, key, StringComparison.OrdinalIgnoreCase)) continue;
-                if (OpenGroup.Is(id)) return true;
-                OpenGroup.Open(id);
-                Refresh();
-                return true;
-            }
-            return false;
-        }
-
-        /// Dòng Gần đây. P3c: tạm là row chạy ngay (chưa có icon chạy lại ở đầu). <paramref name="confirm"/>: xem ArmOrRun.
-        internal void AddRecent(string label, Action onClick, string description = null, bool confirm = false) =>
-            AddAction(label, onClick, description, confirm: confirm);
-
-        /// P3c: dựng <paramref name="build"/> mà không ghép row hẹp thành hai cột. Chưa có lưới 2 cột.
-        internal void WithoutGrid(Action build) => build?.Invoke();
+        #region Row không có `…`
 
         /// Đang dựng row không có nút `…` (xem <see cref="WithoutRowActions"/>).
         private bool withoutRowActions;

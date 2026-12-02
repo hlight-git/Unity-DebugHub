@@ -8,7 +8,7 @@ namespace Hlight.Debug.Hub
     /// thẳng). Hình do <see cref="Parts"/> mô tả trong ô [-0.5, 0.5], y hướng lên — nguyên toạ độ của bản uGUI.
     public sealed class DebugHubIcon : VisualElement
     {
-        public enum Symbol { Search, Tools, Close, Star, Disc, Replay, StarFilled, Log, More, Info, Warning, Error, Collapse, Down, Check, Plus, Minus, Play }
+        public enum Symbol { Search, Tools, Close, Star, Disc, Replay, StarFilled, Log, More, Info, Warning, Error, Collapse, Down, Check, Plus, Minus, Play, ChevronUp, ChevronDown }
 
         /// Bản uGUI vẽ nét dày 2 × 0.032 cạnh ô.
         private const float STROKE = 0.064f;
@@ -161,6 +161,13 @@ namespace Hlight.Debug.Hub
                         new Vector2(-0.34f, 0.10f));
                     Path(false, new Vector2(-0.18f, 0.10f), new Vector2(-0.18f, 0.26f), new Vector2(0.30f, 0.26f),
                         new Vector2(0.30f, -0.18f), new Vector2(0.14f, -0.18f));
+                    break;
+                case Symbol.ChevronDown:
+                case Symbol.ChevronUp:
+                    // Chevron của tiêu đề mục (⌄ mở; xoay -90° thành › khi thu): hình vẽ, font hệ thống có thể thiếu glyph ⌄.
+                    var apex = symbol == Symbol.ChevronDown ? -0.14f : 0.14f;
+                    Line(new Vector2(-0.28f, -apex), new Vector2(0f, apex));
+                    Line(new Vector2(0.28f, -apex), new Vector2(0f, apex));
                     break;
                 case Symbol.Down:
                     Line(new Vector2(0f, 0.32f), new Vector2(0f, -0.30f));

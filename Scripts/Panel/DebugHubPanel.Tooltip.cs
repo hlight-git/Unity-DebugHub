@@ -47,7 +47,11 @@ namespace Hlight.Debug.Hub
             row.LabelOnly = label;
             row.Secondary = description;
             row.Tooltip = description;
-            var text = Describe(label, description);
+            // Row hẹp của lưới hai cột: nửa bề ngang, nên tên và mô tả chung **một dòng** cắt `…` — wrap trong nửa row là tên vỡ giữa
+            // từ và hàng cao lệch với row bên cạnh.
+            // Cờ hẹp không đổi trên một row (đổi là lượt vá lệch, dựng lại), nên chỉ cần bật.
+            if (row.Narrow) row.label.AddToClassList("row__label--single");
+            var text = row.Narrow ? DescribeInline(label, description) : Describe(label, description);
             if (ReferenceEquals(rowArming?.Armed, row))
             {
                 armedLabel = text;
@@ -63,6 +67,10 @@ namespace Hlight.Debug.Hub
         private static string Describe(string label, string description) => string.IsNullOrEmpty(description)
             ? label
             : $"{label}\n<size={DescriptionSize}><color={Palette.DIM}>{description}</color></size>";
+
+        private static string DescribeInline(string label, string description) => string.IsNullOrEmpty(description)
+            ? label
+            : $"{label}  <size={DescriptionSize}><color={Palette.DIM}>{description}</color></size>";
 
         /// Đuôi mẫu để đo chiều cao "nhãn + n dòng phụ" (cùng cỡ chữ với dòng phụ thật). Chữ mẫu có dấu chồng trên và chân dưới: dòng
         /// cao theo chữ cao nhất, mẫu thấp hơn chữ thật thì mô tả ngắn có dấu cũng bị coi là tràn.
@@ -85,6 +93,14 @@ namespace Hlight.Debug.Hub
             var label = row.label;
             if (label == null) return;
             var width = label.contentRect.width;
+            if (row.Narrow)
+            {
+                // Một dòng (nowrap + `…` của USS): chỉ cần biết có bị cắt không, cho tooltip.
+                if (width > 1f && !string.IsNullOrEmpty(row.Secondary))
+                    row.Clamped = label.MeasureTextSize(label.text, 0f, VisualElement.MeasureMode.Undefined, 0f,
+                        VisualElement.MeasureMode.Undefined).x > width + 1f;
+                return;
+            }
             var clamp = false;
             var limit = 0f;
             if (!string.IsNullOrEmpty(row.Secondary) && row.LabelOnly != null && width > 1f)

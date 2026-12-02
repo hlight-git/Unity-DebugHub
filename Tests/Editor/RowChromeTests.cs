@@ -30,6 +30,8 @@ namespace Hlight.Debug.Hub.Tests
             DebugHubPanel.Clock = () => now;
             HubDensity.HoverAvailable = true;
             panel = TestPanel.Build();
+            // Một cột: row hẹp ở Gọn không ghép đôi (lưới có test riêng ở DensityTests).
+            panel.GridMinWindowWidth = float.MaxValue;
         }
 
         [TearDown]

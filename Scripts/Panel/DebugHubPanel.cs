@@ -264,7 +264,11 @@ namespace Hlight.Debug.Hub
         internal void Refresh()
         {
             if (stack.Count == 0 || !IsOpen) return;
-            if (TryPatch()) return;
+            if (TryPatch())
+            {
+                keepAnchor = null;
+                return;
+            }
             var offset = VisibleScroll.scrollOffset.y;
             // Đang kéo lố / lò xo đang kéo về (ngoài [0, cuối]): giữ nguyên, không kẹp. RestoreScroll kẹp về biên, nên trang Live
             // giật nội dung về biên giữa cú kéo lố rồi nhảy lại mỗi nhịp (đo trên trang demo: −156 → 0 mỗi 0.25 s).
@@ -275,6 +279,7 @@ namespace Hlight.Debug.Hub
                 RestoreScroll(offset);
                 return;
             }
+            keepAnchor = null;
             scroll.contentContainer.UnregisterCallback<GeometryChangedEvent>(OnContentSized);
             scroll.scrollOffset = new Vector2(0f, offset);
         }
@@ -323,6 +328,8 @@ namespace Hlight.Debug.Hub
         private void OnContentSized(GeometryChangedEvent _)
         {
             scroll.contentContainer.UnregisterCallback<GeometryChangedEvent>(OnContentSized);
+            // Vừa mở / thu một tiêu đề: giữ tiêu đề đó đứng yên thay vì giữ số px đã cuộn (xem ToggleKeeping).
+            if (KeepAnchor()) return;
             scroll.ScrollClamped(restoreTo);
         }
 
@@ -339,6 +346,7 @@ namespace Hlight.Debug.Hub
             BeginWidgets();
             var page = stack.Peek().Page;
             ApplyHeader(page);
+            gridBuilt = buildingGrid = GridWanted(page);
 
             // Chỗ duy nhất mọi trang đi qua, nên cũng là chỗ duy nhất bắt lỗi: folder của game ném (chưa load
             // level, service chưa có) thì trang hiện một dòng lỗi, không dừng giữa chừng.
@@ -352,6 +360,13 @@ namespace Hlight.Debug.Hub
                 LogBuildError(exception);
                 AddError("Trang này bị lỗi", lastBuildError);
             }
+            finally
+            {
+                buildingGrid = false;
+                nextNarrow = false;
+            }
+            // Ghép sau khi trang dựng xong: Attach* còn sửa row vừa dựng, và chỉ lúc hết trang mới biết row hẹp cuối có bạn không.
+            if (gridBuilt) PairNarrowRows();
 
             // Sau cả lỗi trang: widget của row đã dựng vẫn cần Update, row đã mất vẫn cần Release.
             EndWidgets();

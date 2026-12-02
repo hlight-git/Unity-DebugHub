@@ -8,7 +8,7 @@ namespace Hlight.Debug.Hub.Tests
     /// Lệnh có sẵn của hub trên trang chủ: tên tiếng Việt (Label) mà path giữ nguyên, một nhóm **Hệ thống** cuối trang (PlayerPrefs,
     /// SDK ở Nâng cao), Tua nhanh có +1 phút / +10 phút, Tốc độ game chọn ×0.5 ×1 ×2 ×5.
     ///
-    /// P2 (uitk-mainline): mới mang phần không vẽ; test cần lớp UI còn ở `ugui-final` (xem reports/uitk-mainline/tests.csv).
+    /// P3c (uitk-mainline): phần trang Lệnh port từ `ugui-final` — dải chip đọc row.Chips (thay component ChipStrip).
     public class BuiltinGroupTests
     {
         private PrefsSnapshot prefs;
@@ -100,6 +100,66 @@ namespace Hlight.Debug.Hub.Tests
         {
             var items = PaletteSearch.Build("tốc độ", null);
             Assert.IsTrue(items.Exists(item => item.Entry != null && item.Entry.Path == "time.scale"));
+        }
+
+        [Test]
+        public void HomePage_HasOneSystemGroup_Last_WithAMutedTitle()
+        {
+            panel.ShowFromRoot(CommandsPage.Root());
+
+            var ids = panel.SectionIds;
+            Assert.AreEqual(CommandsPage.SYSTEM_SECTION, ids.Last());
+            foreach (var old in new[] { "time", "prefs", "view", "sdk", "console", "set" })
+                Assert.IsFalse(ids.Contains(old), $"không còn nhóm \"{old}\"");
+            var header = TestPanel.SectionHeaderRow(panel, CommandsPage.SYSTEM_SECTION).label.text;
+            StringAssert.Contains($"<color={Palette.MUTED}>Hệ thống</color>", header);
+
+            var labels = TestPanel.SectionLabels(panel, CommandsPage.SYSTEM_SECTION).Select(TestPanel.Plain).ToList();
+            StringAssert.StartsWith("Tốc độ game", labels[0]);
+            StringAssert.StartsWith("Tua nhanh", labels[1]);
+            StringAssert.StartsWith("Ô FPS", labels[2]);
+            StringAssert.StartsWith("Ô log nổi", labels[3]);
+            StringAssert.StartsWith("Bộ nhớ", labels[4]);
+            StringAssert.Contains("Nâng cao (", labels[5]);
+            Assert.AreEqual(6, labels.Count, "PlayerPrefs / SDK / dọn bộ nhớ nằm trong Nâng cao, thu gọn");
+        }
+
+        [Test]
+        public void TimeSkip_HasMinutePresets_AndSaneDefaults()
+        {
+            panel.ShowFromRoot(CommandsPage.Root());
+            var row = TestPanel.SectionRows(panel, CommandsPage.SYSTEM_SECTION)
+                .First(r => TestPanel.Plain(r.label.text).StartsWith("Tua nhanh"));
+
+            Assert.IsNotNull(row.Chips);
+            CollectionAssert.AreEqual(new[] { "+1 phút", "+10 phút" }, TestPanel.ChipLabels(row));
+            Assert.AreEqual("60", row.Inline.Args[0].value);
+            Assert.AreEqual("10", row.Inline.Args[1].value);
+        }
+
+        /// Tốc độ game: ô số (−/+, gõ tốc độ bất kỳ) và nút đặt sẵn ×0.5 ×1 ×2 ×5 dưới nhãn. Số âm / quá trần báo lỗi, không đổi gì.
+        [Test]
+        public void TimeScale_IsANumberRow_WithMultiplierPresets_AndTakesAnySpeed()
+        {
+            panel.ShowFromRoot(CommandsPage.Root());
+            DebugHubRow Row() => TestPanel.SectionRows(panel, CommandsPage.SYSTEM_SECTION)
+                .First(r => TestPanel.Plain(r.label.text).StartsWith("Tốc độ game"));
+            Assert.IsNotNull(Row().Inline.Value, "ô số gõ tay được");
+            Assert.IsNotNull(Row().Chips);
+            CollectionAssert.AreEqual(new[] { "×0.5", "×1", "×2", "×5" }, TestPanel.ChipLabels(Row()));
+
+            TestPanel.Click(Row().Chips.Chips[2]);
+            Assert.AreEqual(2f, Time.timeScale);
+
+            Assert.IsTrue(DebugHub.Execute("time.scale 0.25"));
+            Assert.AreEqual(0.25f, Time.timeScale);
+            LogAssert.Expect(LogType.Exception, new System.Text.RegularExpressions.Regex("Tốc độ phải từ 0"));
+            Assert.IsFalse(DebugHub.Execute("time.scale -1", out _));
+            Assert.AreEqual(0.25f, Time.timeScale);
+
+            panel.Refresh();
+            StringAssert.Contains("×0.25", TestPanel.SectionHeaderRow(panel, CommandsPage.SYSTEM_SECTION).label.text,
+                "tóm tắt của nhóm");
         }
     }
 }

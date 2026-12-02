@@ -60,20 +60,12 @@ namespace Hlight.Debug.Hub.Tests
         public static string Plain(string label) =>
             label.Replace("<noparse>", string.Empty).Replace("</noparse>", string.Empty).Replace("​", string.Empty);
 
-        /// Row tiêu đề của mục có id hoặc tên này. P3c: tiêu đề mục là row tạm (kind "section", khoá "section:id") — khi trang Lệnh
-        /// có tiêu đề thật (DebugHubPanel.SectionHeaderRow) thì đổi một chỗ này.
+        /// Row tiêu đề của mục có id hoặc tên này (DebugHubPanel.SectionHeaderRow); test hỏng khi trang không có mục đó.
         public static DebugHubRow SectionHeaderRow(DebugHubPanel panel, string title)
         {
-            foreach (var row in Rows(panel))
-            {
-                if (row.kind != "section") continue;
-                var id = row.key.Substring("section:".Length);
-                if (string.Equals(id, title, System.StringComparison.OrdinalIgnoreCase) ||
-                    (row.label != null && Plain(row.label.text).Contains(title)))
-                    return row;
-            }
-            Assert.Fail($"không có mục \"{title}\"");
-            return null;
+            var row = panel.SectionHeaderRow(title);
+            if (row == null) Assert.Fail($"không có mục \"{title}\"");
+            return row;
         }
 
         /// Row nằm trong một mục: sau tiêu đề của nó, trước tiêu đề mục kế tiếp. Trang Lệnh có lệnh của mọi nhóm (kể cả của test
@@ -89,11 +81,17 @@ namespace Hlight.Debug.Hub.Tests
             {
                 if (row == header) { inside = true; continue; }
                 if (!inside || row.label == null) continue;
-                if (row.kind == "section") break;
+                if (panel.IsSectionHeader(row)) break;
                 rows.Add(row);
             }
             return rows;
         }
+
+        /// Hàng hai cột chứa row (lưới Gọn); null khi row giữ cả hàng.
+        public static VisualElement PairOf(DebugHubRow row) => DebugHubPanel.PairOf(row);
+
+        /// Chevron của tiêu đề mục đang chỉ xuống (mục mở).
+        public static bool ChevronOpen(DebugHubRow row) => DebugHubPanel.ChevronOpen(row);
 
         public static List<string> SectionLabels(DebugHubPanel panel, string title, bool open = true) =>
             SectionRows(panel, title, open).ConvertAll(row => row.label.text);

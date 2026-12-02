@@ -68,6 +68,18 @@ namespace Hlight.Debug.Hub
         /// Row không sáng khi rê (dòng chữ, hàng chip bộ ghim): không phải một dòng bấm được.
         internal bool noHover;
 
+        /// Row hẹp của lưới hai cột (Gọn, trang lưới): nhãn và mô tả chung một dòng cắt `…`. Gán lúc lấy row, đổi là cấu trúc đổi.
+        internal bool Narrow { get; set; }
+
+        /// Row phải của một cặp hai cột: không thụt (đã nằm nửa bên phải, thêm lề chỉ làm nhãn ngắn đi).
+        internal bool PairRight { get; set; }
+
+        /// Chevron của tiêu đề mục / khối Nâng cao (icon vẽ: ⌄ mở, xoay thành › khi thu); null ở row khác.
+        internal DebugHubIcon chevron;
+
+        /// Icon đầu dòng (dòng Gần đây: chạy lại); null ở row khác.
+        internal DebugHubIcon lead;
+
         /// Tooltip có gì để nói: dòng phụ bị cắt, hoặc khác mô tả (trạng thái `.Shows()`).
         internal bool TooltipNeeded =>
             !string.IsNullOrEmpty(Tooltip) && (Clamped || Tooltip != Secondary);

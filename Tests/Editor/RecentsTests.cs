@@ -8,7 +8,7 @@ namespace Hlight.Debug.Hub.Tests
     /// Mục Gần đây của trang Lệnh (thay nút repeat): luật ghi, khử trùng, giới hạn 6, nhớ qua phiên, chuyển khoá cũ,
     /// ẩn khi lệnh chưa đăng ký, chạy lại qua đúng luồng của trang Lệnh.
     ///
-    /// P2 (uitk-mainline): mới mang phần không vẽ; test cần lớp UI còn ở `ugui-final` (xem reports/uitk-mainline/tests.csv).
+    /// P3c (uitk-mainline): dòng Gần đây trên trang Lệnh port từ `ugui-final`; icon chạy lại đọc row.lead.
     public class RecentsTests
     {
         private readonly List<DebugNode> registered = new();
@@ -194,5 +194,62 @@ namespace Hlight.Debug.Hub.Tests
             CollectionAssert.AreEqual(new[] { "recent.goto 7", "recent.next" }, Lines(), "đã lưu theo định dạng mới");
         }
 
+        /// Dòng Gần đây: `tên đối số`, value là `tên = giá trị`, dòng phụ là nhóm; mục ẩn không có dòng. Icon chạy lại ở đầu dòng.
+        [Test]
+        public void RecentRows_ShowNameAndArguments_OnTheCommandPage()
+        {
+            var scale = 1f;
+            Track(DebugHub.Add<int>(null, "recent.goto", "d", _ => { }));
+            Track(DebugHub.AddValue(null, "recent.scale", "d", () => scale, v => scale = v));
+            DebugHub.Execute("recent.goto 5", out _);
+            DebugHub.Execute("recent.scale 2", out _);
+            Recents.Record("recent.gone", string.Empty, false);   // lệnh không đăng ký
+
+            panel = TestPanel.Build();
+            panel.Show(CommandsPage.Root());
+
+            var rows = TestPanel.SectionRows(panel, "Gần đây");
+            var labels = rows.ConvertAll(row => TestPanel.Plain(row.label.text));
+            Assert.AreEqual(2, labels.Count);
+            StringAssert.StartsWith("scale = 2", labels[0]);
+            StringAssert.StartsWith("goto 5", labels[1]);
+            StringAssert.Contains("recent", labels[1], "dòng phụ là nhóm của lệnh");
+            Assert.AreEqual("2", TestPanel.SectionHeaderRow(panel, "Gần đây").detail.text, "số mục chỉ đếm mục đang hiện");
+            Assert.IsNotNull(rows[0].lead, "icon chạy lại đầu dòng");
+            Assert.AreEqual(DebugHubIcon.Symbol.Replay, rows[0].lead.symbol);
+        }
+
+        [Test]
+        public void EmptyRecents_HaveNoSection()
+        {
+            Track(DebugHub.Add(null, "recent.next", "d", () => { }));
+            panel = TestPanel.Build();
+            panel.Show(CommandsPage.Root());
+
+            Assert.IsFalse(panel.SectionIds.Contains(CommandsPage.RECENT_SECTION), "chưa chạy gì: không tốn tiêu đề cho chỗ trống");
+        }
+
+        /// Bấm một dòng Gần đây: chạy lại đúng đối số, qua luồng của trang Lệnh — `.Confirms()` thì bấm hai lần ngay trên dòng
+        /// (lần đầu lên cò, lần hai chạy), không qua trang xác nhận.
+        [Test]
+        public void ClickingARecentRow_RunsItAgain_AfterAnInlineConfirm()
+        {
+            var got = 0;
+            Track(DebugHub.Add<int>(null, "recent.wipe", "d", v => got = v).Confirms().Stays());
+            DebugHub.Execute("recent.wipe 3", out _);
+            got = 0;
+
+            panel = TestPanel.Build();
+            panel.Show(CommandsPage.Root());
+            TestPanel.ClickRowInSection(panel, "Gần đây", "wipe 3");
+
+            Assert.AreEqual(0, got, "bấm lần đầu chỉ lên cò");
+            Assert.AreEqual(1, panel.StackDepth, "không mở trang xác nhận");
+            StringAssert.StartsWith("Bấm lần nữa: ", panel.ArmedRow.label.text);
+
+            TestPanel.ClickRowInSection(panel, "Gần đây", "wipe 3");
+            Assert.AreEqual(3, got);
+            Assert.IsNull(panel.ArmedRow);
+        }
     }
 }

@@ -185,8 +185,8 @@ Mỗi dòng cần bằng chứng: **T** test, **Ả** ảnh so mốc, **M** máy
 | F4 | Node API + hàm nối (`Stays`, `HidesHub`, `Confirms`, `Reports/Silent`, `Defaults`, `Range/Step`, `Priority`, `Presets/Preset`, `Shows`, `Advanced`, `OffPage`), `GroupSummary`, `PinSet` | bus-go | T | |
 | F5 | Widget bậc 0–3, `Register<T>`, `AddWidget`, vá row tại chỗ | UITK | T | |
 | F6 | `NodeRenderer`: mọi loại row ở bảng README (switch, nút chọn ≤4, stepper, ô đối số + ▶, hàng chọn tham số cuối, nav, Inline folder, Text) | cả hai | T, Ả | đạt (P3b): T `InlineRowsTests`, `NodeRendererTests`, `CheatApiTests`; Ả 02a–02d |
-| F7 | Trang Lệnh: ô tìm → bảng lệnh, Đã ghim, Gần đây (3), nhóm thu gọn một-mở, Hệ thống cuối, Nâng cao, sao, priority, lưới 2 cột Gọn | bus-go | T, Ả | |
-| F8 | Gần đây: luật ghi, ẩn lệnh chưa đăng ký, chuyển `LastCommand` cũ | bus-go | T | |
+| F7 | Trang Lệnh: ô tìm → bảng lệnh, Đã ghim, Gần đây (3), nhóm thu gọn một-mở, Hệ thống cuối, Nâng cao, sao, priority, lưới 2 cột Gọn | bus-go | T, Ả | đạt phần P3c: T `CommandSectionsTests`, `CommandsFlowTests`, `BuiltinGroupTests`, `CheatApiTests` (GroupSummary / Advanced), `DensityTests` (lưới), `RegistryLintTests`; Ả 01a–01e, 04, 05b, 06. Còn: ô tìm → bảng lệnh (P3f), chip / ghim của Đã ghim (P3e), lưới 2 cột hiện trên ảnh dọc khi Gọn thu 0,6 (P3d) |
+| F8 | Gần đây: luật ghi, ẩn lệnh chưa đăng ký, chuyển `LastCommand` cũ | bus-go | T | đạt (P3c): T `RecentsTests` (12), Ả 04, kịch bản 7.4 chạy lại từ Gần đây |
 | F9 | Ghim: biểu tượng, menu giữ/chuột phải, xếp lại, bộ ghim, copy/dán, ghim chết | bus-go | T, Ả, M | |
 | F10 | Dock ghim: cột chip cạnh bong bóng, thu gọn, mờ khi rảnh 90%, chip sống, `.Confirms()` hai lần, Alt+N | bus-go | T, Ả, M | |
 | F11 | Bảng lệnh: tìm mờ bỏ dấu, tham số sau tên, phím Enter/Shift+Enter/Tab/↑↓/Esc, chạm = Enter | bus-go | T, Ả | |
@@ -277,6 +277,12 @@ Lỗi thấy trên bản uGUI khi chụp mốc P0 (không sửa trên `feat/hub-
 - Font hệ thống "DebugHub Segoe UI" thiếu glyph ▶ (U+25B6): mỗi lần dựng row ô đối số TMP ghi warning, làm số đếm
   log trên bong bóng / tab Log tăng. Bản UITK: nút ▶ dùng `DebugHubIcon`, không dùng ký tự.
 - Gọn trên màn dọc 1080 px bật lưới 2 cột (canvas tham chiếu rộng 1800) — đối chiếu README mục Mật độ ở P3c.
+  **Kết luận P3c: không phải lỗi, đúng README.** Ngưỡng là "window ≥ 1400 đơn vị canvas" (≈ 2 × 18 ký tự + công tắc), đo theo
+  đơn vị chứ không theo pixel: Gọn thu cả hub 0,6 nên màn 1080 px rộng 1800 đơn vị → hai cột là đúng luật. Câu "khung điện thoại
+  của Game view / giả lập là một cột" đúng nhờ **sàn chữ** (`HubScale`): khung bị thu nhỏ trên PC thì sàn 15 px đẩy hệ số lên,
+  bề ngang tính theo đơn vị co lại dưới 1400. Bản UITK giữ cùng luật trên bề ngang thật của window (đơn vị panel,
+  `DebugHubPanel.GRID_MIN_WINDOW_WIDTH`); hiện chưa có P3d nên window ≤ 1080 đơn vị → ảnh dọc Gọn một cột, sẽ khớp uGUI khi P3d áp 0,6
+  lên PanelSettings (và chia trần bề ngang window theo cùng hệ số).
 - Ô password uGUI là `InputField` scale 0 (gõ mù, chỉ gọi bàn phím ảo); bản UITK có ô hiện ra. Giữ ô hiện của UITK.
 
 Tạm của P2 (hành vi UI Toolkit cũ giữ lại tới vùng P3 tương ứng; vùng đó phải gỡ / thay — đối chiếu `DebugHubPanel.Contract.cs`):
@@ -285,8 +291,8 @@ Tạm của P2 (hành vi UI Toolkit cũ giữ lại tới vùng P3 tương ứng
   trừ khi "Tất cả". Ảnh chụp báo lỗi còn dính hub (`HubCanvases` rỗng).
 - P3d: `SheetHalf` luôn false (cửa sổ giữa màn như Toàn màn — lệnh đóng panel vẫn đóng); header giữ nút Log / Công cụ / `?` của bản
   UI Toolkit ở gốc trang Lệnh, thêm `⋯` (HubMenu) ở gốc tab; cỡ / mật độ chỉ lưu, chưa áp lên PanelSettings.
-- P3c: mục / nhóm của trang Lệnh, Nâng cao, Gần đây dựng tạm bằng row bấm được (tiêu đề nhóm là row "section", `⌄` thiếu glyph
-  ở font hệ thống — thành ô vuông trên ảnh 02a). P3a–b xong: lên cò trên row, stepper, nút chọn, ô đối số + ▶, chip.
+- ~~P3c: mục / nhóm của trang Lệnh, Nâng cao, Gần đây dựng tạm bằng row bấm được~~ — xong ở P3c (tiêu đề thật, chevron vẽ bằng
+  `DebugHubIcon.ChevronDown`, không còn ô vuông).
 - Nút repeat (`RepeatButton`, `hub.repeat`) đã bỏ ở P2 theo bus-go (thay bằng Gần đây): gỡ cả object trong prefab.
 
 Ghi chú P3a (khung row, 2026-12-02):
@@ -311,6 +317,21 @@ Ghi chú P3b (row nhập tại chỗ, 2026-12-02):
   `ArgsFor`), không chạy như `onSubmit` của TMP — kiểm ở 7.7, nếu cần thì bắt "Xong" (TouchScreenKeyboard.status) ở P4.
 - `AddChipRow` (hàng chip bộ ghim, P3e) làm luôn cùng `ChipStrip`; P3e chỉ còn ghim / dock.
 - Ảnh Gọn của UITK chưa thu 0,6 (P3d) nên row inline ở Gọn xuống dòng sớm hơn bản uGUI.
+
+Ghi chú P3c (trang Lệnh, 2026-12-02):
+- Tiêu đề mục là một row (kind `section` / `advanced`, khoá = id) nên vá được như mọi row: `row--group` (nhóm, nền như row) /
+  `row--heading` (Đã ghim, Gần đây, Nâng cao: chữ mờ không nền). Chevron là icon vẽ, thu = xoay −90° (`rotate` của USS) thành `›`.
+  Sao là nút `…` của row (vùng bấm riêng); Hệ thống chừa cột sao bằng nút rỗng không nhận chạm.
+- Giữ chỗ cuộn khi mở / thu (`ToggleKeeping`): nhớ khoảng từ đỉnh khung tới tiêu đề lúc bấm, sau lượt layout kế (GeometryChanged
+  của nội dung — `RestoreScroll` hẹn `OnContentSized`) cuộn để giữ khoảng đó; phần vừa mở tràn đáy thì cuộn thêm, tối đa tới khi
+  tiêu đề chạm đỉnh khung — như bản uGUI. Trang ngắn lại quá chỗ cuộn (thu nhóm cuối trang) thì vẫn bị kẹp về cuối, như uGUI.
+- Lưới 2 cột: ghép lúc dựng lại (element `Pair`, mỗi row `flex-basis: 50%`), cờ hẹp là một phần của khoá vá → trang lưới vẫn vá
+  tại chỗ; lưới bật / tắt (mật độ, ngưỡng, tìm) thì TryPatch trả false. Ngưỡng đo bề ngang thật của window; chưa đo được (panel chưa
+  layout lần nào) thì một cột, GeometryChanged của window qua ngưỡng thì hẹn một lượt dựng lại. Row phải của cặp không thụt.
+  Lỗi bắt được ở kịch bản 7.4: `flex-basis: 0` + grow làm row trái (thụt, lề trong lớn hơn) rộng hơn row phải 48 → đổi `basis 50%`.
+- Row hẹp ở Gọn (trong lưới): nhãn + mô tả một dòng cách `"  "`, `row__label--single` (nowrap + `…`); tooltip khi bị cắt.
+  Ở cỡ chưa thu (P3d) nửa row 477 đơn vị nên công tắc chỉ còn chỗ cho vài chữ ("S…" trên ảnh ngưỡng 600) — đúng sau P3d.
+- `BrowsePageTests.Tabs_*` đọc dải tab của header: dời sang P3d.
 
 Quyết định sau P2 (theo D2 — UX đích là bus-go; 2026-12-02): bỏ `RepeatButton` / `hub.repeat` / `DebugRegistry.LastCommand`
 ngay từ P2 (Gần đây thay thế); P3f làm dòng kết quả **không bấm được** như bus-go; `HelpPage` dùng chữ bus-go — phải
@@ -349,6 +370,17 @@ ngay từ P2 (Gần đây thay thế); P3f làm dòng kết quả **không bấm
   (lệch còn lại thuộc P3c/P3d/P3e); kịch bản 7.4 trong Play mode Boostrap: giữ + 1,2 s (12 → 45, nhả thì dừng, Live tạm dừng lúc
   giữ), kéo ngang 60 px (45 → 35, trang không cuộn; kéo dọc thì cuộn, giá trị đứng), ô đối số Enter / ▶ (Gần đây "Shots.Goto 7" /
   "Shots.Goto 9"), lên cò tự hạ sau 2,5 s; không exception của hub.
+- **P3c (2026-12-02):** trang Lệnh: tiêu đề mục / nhóm thật (`AddSection`, `AddAdvanced`, `SectionIds`, `SectionHeaderRow`,
+  `IsSectionHeader`, `OpenSection` theo id hoặc tên), chevron `DebugHubIcon.ChevronDown/Up`, sao + chừa cột sao, tóm tắt nhóm, Hệ
+  thống mờ cuối trang, khối Nâng cao, Gần đây có icon chạy lại (`AddRecent`), giữ chỗ cuộn khi mở / thu (`ToggleKeeping`), lưới 2
+  cột ở Gọn (`WithoutGrid`, `narrow`, `GridMinWindowWidth`, nhãn hẹp một dòng) — vá được tại chỗ. Test: port 43 test bus-go
+  (CommandSections, Density lưới, Recents, BuiltinGroup, CheatApi, AdvancedPage, Help, Search, InlineRows, RegistryLint, CommandsFlow
+  bản bus-go), 4 test mới, bỏ 3 test UITK cũ (thay bằng bản bus-go), 2 test Tabs dời P3d. Cổng: compile sạch (package + bus-go); 726
+  test: 724 xanh, 2 `[Ignore]` (P3d ×1, P3f ×1); ảnh 01a–01e (+ 01a ngang), 04, 05a, 05b, 06 ghép, điền đạt / lệch (lệch còn lại: P3d
+  header / cỡ Gọn — lưới chưa hiện trên ảnh dọc, P3e ghim); thêm ảnh `after/p3c-luoi-2-cot-gon-nguong600.jpg` (ngưỡng hạ tạm). Kịch
+  bản 7.4 Play mode Boostrap: mở Shots khi Cheat/Booster (phía trên) đang mở → Booster thu, Shots mở, tiêu đề đi từ đáy khung lên
+  đỉnh khung (phần mở tràn đáy); chạy lại "Goto 7" từ Gần đây → lên đầu Recents; sao Shots → lên ngay sau Đã ghim / Gần đây, nhóm
+  không mở / thu, bỏ sao trả lại; không exception của hub. Kết luận lệch P0 "Gọn 1080 px bật 2 cột": đúng README (mục 8).
 
 ## 9. Cách chạy (đề xuất)
 

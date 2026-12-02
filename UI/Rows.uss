@@ -151,3 +151,17 @@
     position: absolute; padding: 24px; border-radius: 20px; white-space: normal;
     background-color: var(--hub-tooltip); color: var(--hub-tooltip-text); font-size: 44px;
 }
+
+/* Trang Lệnh (P3c). Tiêu đề mục: nhóm lệnh có nền như row (row--group), mục cố định / Nâng cao chữ mờ không nền (row--heading);
+   số lệnh cùng dòng, chevron là icon vẽ (⌄ mở, xoay thành › khi thu). Dòng Gần đây: icon chạy lại đầu dòng. */
+.row--heading { background-color: rgba(0, 0, 0, 0); }
+.row__chevron-icon { width: 40px; height: 40px; flex-shrink: 0; margin-left: 4px; color: var(--hub-muted); }
+.row__chevron-icon--closed { rotate: -90deg; }
+.row__lead { width: 56px; height: 56px; flex-shrink: 0; margin-right: 20px; color: var(--hub-accent); }
+
+/* Lưới hai cột của Gọn (DebugHubPanel.Grid): hai row hẹp chung một hàng, hai cột bằng nhau bất kể chữ, cao bằng row cao hơn
+   (stretch); khoảng giữa hai cột = khoảng giữa hai hàng (10). */
+.row-pair { flex-direction: row; align-items: stretch; }
+/* Nửa bề ngang mỗi row (basis 50%, cùng co phần lề giữa): basis 0 + grow thì row trái thụt (lề trong) rộng hơn row phải. */
+.row-pair > .row { flex-grow: 0; flex-shrink: 1; flex-basis: 50%; min-width: 0; }
+.row-pair > .row--pair-left { margin-right: 10px; }

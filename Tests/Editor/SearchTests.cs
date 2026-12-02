@@ -124,5 +124,19 @@ namespace Hlight.Debug.Hub.Tests
             TestPanel.Click(TestPanel.Rows(panel)[0].button);
             Assert.IsTrue(ran);
         }
+
+        /// Kính lúp khớp cả tên hiện (Label, như "Tốc độ game" hay tên cheat của iKit) và bỏ dấu như bảng lệnh.
+        [Test]
+        public void Query_MatchesTheLabel_IgnoringVietnameseMarks()
+        {
+            var node = DebugHub.Add(null, "zzlabel.speed", null, () => { });
+            node.Label = "Tốc độ chạy";
+            registered.Add(node);
+            panel.ShowFromRoot(CommandsPage.Root());
+
+            panel.Query = "toc do";
+
+            Assert.IsTrue(TestPanel.LabelsOf(panel).Exists(l => l.Contains("zzlabel.speed")));
+        }
     }
 }

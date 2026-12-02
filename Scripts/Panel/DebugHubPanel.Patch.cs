@@ -22,10 +22,13 @@ namespace Hlight.Debug.Hub
         private DebugHubRow Acquire(string kind, string cssKind, string key, out bool fresh)
         {
             Settle(lastRow);
+            // Row hẹp chỉ là hẹp khi đang dựng lưới (Gọn, trang lưới, không phải kết quả tìm): ngoài lưới nhãn vẫn hai dòng.
+            var narrow = nextNarrow && buildingGrid;
+            nextNarrow = false;
             if (patching && !patchFailed && patchCursor < spawnedRows.Count)
             {
                 var existing = spawnedRows[patchCursor];
-                if (existing.kind == kind && existing.key == key)
+                if (existing.kind == kind && existing.key == key && existing.Narrow == narrow)
                 {
                     patchCursor++;
                     existing.fresh = false;
@@ -39,6 +42,7 @@ namespace Hlight.Debug.Hub
             var row = patching ? new DebugHubRow(cssKind) : Spawn(cssKind);
             row.kind = kind;
             row.key = key;
+            row.Narrow = narrow;
             row.fresh = true;
             fresh = true;
             return lastRow = Prepare(row);
@@ -49,7 +53,7 @@ namespace Hlight.Debug.Hub
         private DebugHubRow Prepare(DebugHubRow row)
         {
             row.owner = this;
-            row.SetIndent(indentDepth);
+            row.SetIndent(row.PairRight ? 0 : indentDepth);
             row.chipsSeen = false;
             row.noHover = false;
             if (row.MoreOnHover)
@@ -76,6 +80,8 @@ namespace Hlight.Debug.Hub
         {
             var page = stack.Peek().Page;
             if (page.IsLog || logView.IsOpen) return false;
+            // Lưới hai cột bật / tắt (đổi mật độ, qua ngưỡng bề ngang, tìm / thôi tìm): cặp row đổi, dựng lại.
+            if (GridWanted(page) != gridBuilt) return false;
             refreshLater = false;
             BeginWidgets();
             ApplyHeader(page);
@@ -84,6 +90,9 @@ namespace Hlight.Debug.Hub
             patchCursor = 0;
             footerSet = false;
             lastRow = null;
+            // Tiêu đề mục ghi lại theo lượt này (cùng row nếu vá được).
+            ClearSectionMarks();
+            buildingGrid = gridBuilt;
             try
             {
                 BuildContent(page);
@@ -101,6 +110,8 @@ namespace Hlight.Debug.Hub
             finally
             {
                 patching = false;
+                buildingGrid = false;
+                nextNarrow = false;
                 lastRow = null;
             }
             if (patchFailed) return false;

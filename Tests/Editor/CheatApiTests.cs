@@ -10,7 +10,8 @@ namespace Hlight.Debug.Hub.Tests
     /// API cho nhiều cheat mà không rối: `.Presets()`, `.Shows()`, `DebugHub.GroupSummary`, `.Advanced()`, `DebugHub.PinSet`. Dựng
     /// bằng panel thật từ prefab; thời gian đưa vào bằng tay.
     ///
-    /// P2 (uitk-mainline): mới mang phần không vẽ; test cần lớp UI còn ở `ugui-final` (xem reports/uitk-mainline/tests.csv).
+    /// P3c (uitk-mainline): GroupSummary / Advanced trên trang Lệnh port từ `ugui-final`; phần ghim / bộ ghim (P3e) còn ở đó
+    /// (xem reports/uitk-mainline/tests.csv).
     public class CheatApiTests
     {
         private readonly List<DebugNode> registered = new();
@@ -286,5 +287,110 @@ namespace Hlight.Debug.Hub.Tests
         }
 
         #endregion
+
+        [Test]
+        public void GroupSummary_FollowsTheGroupTitle()
+        {
+            var level = 7;
+            Track(DebugHub.Add(null, "capisum.win", "d", () => { }));
+            DebugHub.GroupSummary("capisum", () => $"Lv {level}");
+            panel.ShowFromRoot(CommandsPage.Root());
+
+            StringAssert.Contains("Lv 7", TestPanel.SectionHeaderRow(panel, "capisum").label.text);
+
+            level = 8;
+            panel.Refresh();
+            StringAssert.Contains("Lv 8", TestPanel.SectionHeaderRow(panel, "capisum").label.text);
+
+            DebugHub.GroupSummary("capisum", null);
+            panel.Refresh();
+            StringAssert.DoesNotContain("Lv", TestPanel.SectionHeaderRow(panel, "capisum").label.text);
+        }
+
+        [Test]
+        public void GroupSummary_OfASubfolderGroup_AndOwnerDies()
+        {
+            var owner = new GameObject("capi owner");
+            Track(DebugHub.Add(null, "capisub.inner.a", "d", () => { }));
+            Track(DebugHub.Add(null, "capisub.inner.b", "d", () => { }));
+            Track(DebugHub.Add(null, "capisub.other.c", "d", () => { }));
+            DebugHub.GroupSummary(owner, "capisub.inner", () => "bên trong");
+            panel.ShowFromRoot(CommandsPage.Root());
+
+            var id = CommandsPage.SubSectionId("capisub", "inner");
+            StringAssert.Contains("bên trong", TestPanel.SectionHeaderRow(panel, id).label.text);
+
+            Object.DestroyImmediate(owner);
+            panel.Refresh();
+            StringAssert.DoesNotContain("bên trong", TestPanel.SectionHeaderRow(panel, id).label.text);
+        }
+
+        [Test]
+        public void GroupSummary_ThatThrows_LogsOnce()
+        {
+            Track(DebugHub.Add(null, "capisum.win", "d", () => { }));
+            DebugHub.GroupSummary("capisum", () => throw new System.Exception("vỡ"));
+            LogAssert.Expect(LogType.Warning, new System.Text.RegularExpressions.Regex("GroupSummary của 'capisum' ném: vỡ"));
+
+            panel.ShowFromRoot(CommandsPage.Root());
+            panel.Refresh();
+
+            Assert.IsNotNull(TestPanel.SectionHeaderRow(panel, "capisum"));
+            LogAssert.NoUnexpectedReceived();
+        }
+
+        [Test]
+        public void Advanced_GoesIntoACollapsedBlock_AtTheEndOfTheGroup()
+        {
+            Track(DebugHub.Add(null, "capia.reset", "d", () => { }).Advanced());
+            Track(DebugHub.Add(null, "capia.win", "d", () => { }));
+            Track(DebugHub.Add(null, "capia.unlock", "d", () => { }).Advanced());
+            panel.ShowFromRoot(CommandsPage.Root());
+
+            var labels = TestPanel.SectionLabels(panel, "capia").Select(TestPanel.Plain).ToList();
+            Assert.AreEqual(2, labels.Count, string.Join(" | ", labels));
+            StringAssert.StartsWith("win", labels[0]);
+            StringAssert.Contains("Nâng cao (2)", labels[1]);
+
+            TestPanel.ClickRowInSection(panel, "capia", "Nâng cao");
+            Assert.IsTrue(CollapsedSections.Contains("capia#advanced"), "mở thì nhớ");
+            labels = TestPanel.SectionLabels(panel, "capia").Select(TestPanel.Plain).ToList();
+            Assert.AreEqual(4, labels.Count, string.Join(" | ", labels));
+            StringAssert.StartsWith("reset", labels[2]);
+            StringAssert.StartsWith("unlock", labels[3]);
+
+            CollapsedSections.Unload();
+            panel.Refresh();
+            Assert.AreEqual(4, TestPanel.SectionLabels(panel, "capia").Count, "nhớ qua lần đọc lại");
+        }
+
+        [Test]
+        public void Advanced_StillFoundByExecuteAndSearch()
+        {
+            var ran = 0;
+            Track(DebugHub.Add(null, "capix.wipe", "xoá sạch", () => ran++).Advanced());
+            Track(DebugHub.Add(null, "capix.win", "d", () => { }));
+
+            Assert.IsTrue(DebugHub.Execute("capix.wipe"));
+            Assert.AreEqual(1, ran);
+
+            panel.ShowFromRoot(CommandsPage.Root());
+            panel.Query = "capix.wipe";
+            Assert.IsTrue(TestPanel.LabelsOf(panel).Exists(l => l.StartsWith("capix.wipe")));
+        }
+
+        [Test]
+        public void Advanced_OnAFolderPage()
+        {
+            Track(DebugHub.Add(null, "capif.sub.deep.a", "d", () => { }));
+            Track(DebugHub.Add(null, "capif.sub.deep.b", "d", () => { }).Advanced());
+            panel.ShowFromRoot(CommandsPage.Root());
+            panel.Push(CommandsPage.Folder(new[] { "capif", "sub", "deep" }, "deep"));
+
+            var labels = TestPanel.LabelsOf(panel).Select(TestPanel.Plain).ToList();
+            Assert.IsTrue(labels.Exists(l => l.StartsWith("a")));
+            Assert.IsFalse(labels.Exists(l => l.StartsWith("b")));
+            Assert.IsTrue(labels.Exists(l => l.Contains("Nâng cao (1)")));
+        }
     }
 }

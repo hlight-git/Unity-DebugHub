@@ -49,6 +49,7 @@ namespace Hlight.Debug.Hub
             window.AddToClassList("hub-window");
             window.style.maxWidth = maxWindowWidth;
             window.style.maxHeight = Length.Percent(maxScreenHeight * 100f);
+            window.RegisterCallback<GeometryChangedEvent>(OnWindowSized);
             overlay.Add(window);
             window.Add(BuildHeader());
 

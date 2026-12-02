@@ -2,15 +2,20 @@ using System.Collections.Generic;
 using System.Linq;
 using NUnit.Framework;
 using UnityEngine;
+using UnityEngine.UIElements;
 
 namespace Hlight.Debug.Hub.Tests
 {
-    /// Mật độ Gọn / Thoáng: tự chọn, lưu, row hẹp. P2 chỉ mang phần không vẽ; test lưới hai cột / hover / đổi mật độ giữ stack
-    /// (P3c, P3d, P3a) còn ở `ugui-final`, xem reports/uitk-mainline/tests.csv.
+    /// Mật độ Gọn / Thoáng: tự chọn, lưu, row hẹp, lưới hai cột ở Gọn. Đổi mật độ giữ stack (P3d) còn ở `ugui-final`; hover ở
+    /// RowChromeTests. Xem reports/uitk-mainline/tests.csv.
+    ///
+    /// P3c (uitk-mainline): lưới viết lại từ bản uGUI — hàng hai cột là element "Pair" (TestPanel.PairOf) thay Transform cha; một dòng
+    /// cắt `…` đọc resolvedStyle của nhãn (nowrap + text-overflow) thay TMP textWrappingMode / overflowMode.
     public class DensityTests
     {
         private bool hadSaved;
         private string saved;
+        private DebugHubPanel panel;
 
         [SetUp]
         public void SetUp()
@@ -18,11 +23,15 @@ namespace Hlight.Debug.Hub.Tests
             hadSaved = HubStore.HasKey(HubDensity.KEY);
             saved = HubStore.GetString(HubDensity.KEY, string.Empty);
             HubDensity.Unload();
+            panel = TestPanel.Build();
+            // Bề ngang của panel EditMode theo Game view: lưới hai cột ở đây không phụ thuộc bề rộng (có test riêng cho ngưỡng).
+            panel.GridMinWindowWidth = 0f;
         }
 
         [TearDown]
         public void TearDown()
         {
+            TestPanel.Destroy(panel);
             if (hadSaved) HubStore.SetString(HubDensity.KEY, saved);
             else HubStore.DeleteKey(HubDensity.KEY);
             HubDensity.Unload();
@@ -95,11 +104,197 @@ namespace Hlight.Debug.Hub.Tests
 
         #region Lưới hai cột
 
+        [Test]
+        public void Compact_PairsConsecutiveNarrowRows_OnAGridPage()
+        {
+            panel.Density = DebugHubDensity.Compact;
+            panel.ShowFromRoot(GridPage());
+
+            var a = Row("a");
+            var b = Row("b");
+            var c = Row("c");
+            var d = Row("d");
+            var e = Row("e");
+            var f = Row("f");
+
+            Assert.IsNotNull(TestPanel.PairOf(a), "a, b liền nhau và đều hẹp: chung một hàng");
+            Assert.AreEqual(TestPanel.PairOf(a), TestPanel.PairOf(b));
+            Assert.IsNotNull(TestPanel.PairOf(c), "hai switch liền nhau: chung một hàng");
+            Assert.AreEqual(TestPanel.PairOf(c), TestPanel.PairOf(d));
+            Assert.AreNotEqual(TestPanel.PairOf(a), TestPanel.PairOf(c));
+            Assert.IsNull(TestPanel.PairOf(e), "ô số là row rộng");
+            Assert.IsNull(TestPanel.PairOf(f), "row hẹp lẻ giữ cả chiều ngang");
+
+            var content = TestPanel.ScrollOf(panel).contentContainer;
+            Assert.Less(content.IndexOf(TestPanel.PairOf(a)), content.IndexOf(TestPanel.PairOf(c)));
+            Assert.Less(content.IndexOf(TestPanel.PairOf(c)), content.IndexOf(e));
+            Assert.Less(content.IndexOf(e), content.IndexOf(f));
+
+            TestPanel.Layout(panel);
+            var width = a.layout.width;
+            Assert.AreEqual(width, b.layout.width, 1f, "hai cột bằng nhau bất kể chữ");
+            Assert.Less(width, content.layout.width * 0.6f);
+            Assert.Greater(width, content.layout.width * 0.4f);
+            Assert.AreEqual(a.layout.height, b.layout.height, 0.5f, "hai row của hàng cao bằng nhau");
+            Assert.AreEqual(a.layout.y, b.layout.y, 0.5f, "cùng một hàng");
+        }
+
+        [Test]
+        public void Compact_WindowNarrowerThanTwoColumns_KeepsOneColumn()
+        {
+            panel.GridMinWindowWidth = float.MaxValue;
+            panel.Density = DebugHubDensity.Compact;
+            panel.ShowFromRoot(GridPage());
+
+            foreach (var row in TestPanel.Rows(panel)) Assert.IsNull(TestPanel.PairOf(row));
+            Assert.IsFalse(Row("a").label.ClassListContains("row__label--single"), "một cột: mô tả xuống dòng như Thoáng");
+        }
+
+        [Test]
+        public void Compact_GridThreshold_IsReadOnEachRebuild()
+        {
+            panel.GridMinWindowWidth = float.MaxValue;
+            panel.Density = DebugHubDensity.Compact;
+            panel.ShowFromRoot(GridPage());
+            Assert.IsNull(TestPanel.PairOf(Row("a")));
+
+            panel.GridMinWindowWidth = 0f;
+            panel.Refresh();
+            Assert.IsNotNull(TestPanel.PairOf(Row("a")));
+        }
+
+        /// Ngưỡng đọc bề ngang thật của window (đơn vị panel): hẹp hơn ngưỡng thì một cột, rộng hơn thì hai.
+        [Test]
+        public void Compact_GridThreshold_FollowsTheMeasuredWindowWidth()
+        {
+            panel.Density = DebugHubDensity.Compact;
+            panel.ShowFromRoot(GridPage());
+            TestPanel.Layout(panel);
+            var width = ((VisualElement)TestPanel.Field(panel, "window")).layout.width;
+            Assume.That(width > 10f, "panel EditMode chưa có bề ngang");
+
+            panel.GridMinWindowWidth = width + 1f;
+            panel.Refresh();
+            Assert.IsNull(TestPanel.PairOf(Row("a")), "hẹp hơn ngưỡng");
+
+            panel.GridMinWindowWidth = width - 1f;
+            panel.Refresh();
+            Assert.IsNotNull(TestPanel.PairOf(Row("a")), "rộng hơn ngưỡng");
+        }
+
+        [Test]
+        public void Comfy_KeepsOneColumn()
+        {
+            panel.ShowFromRoot(GridPage());
+
+            Assert.AreEqual(DebugHubDensity.Comfy, panel.Density, "panel dựng riêng mặc định Thoáng");
+            foreach (var row in TestPanel.Rows(panel)) Assert.IsNull(TestPanel.PairOf(row));
+        }
+
+        [Test]
+        public void Compact_PagesThatAreNotGrids_AndSearchResults_KeepOneColumn()
+        {
+            panel.Density = DebugHubDensity.Compact;
+            panel.ShowFromRoot(new DebugPage("form", p => RenderAll(p, Node.Action("a", () => { }), Node.Action("b", () => { }))));
+            foreach (var row in TestPanel.Rows(panel)) Assert.IsNull(TestPanel.PairOf(row));
+
+            panel.ShowFromRoot(GridPage());
+            panel.Query = "x";
+            Assert.Greater(TestPanel.Rows(panel).Count, 1);
+            foreach (var row in TestPanel.Rows(panel)) Assert.IsNull(TestPanel.PairOf(row));
+        }
+
+        /// Nửa chiều ngang: tên dài cắt `…` trên một dòng, không wrap làm hàng cao lệch với row bên cạnh.
+        [Test]
+        public void Compact_NarrowLabel_IsOneLineWithEllipsis_AndKeepsTheRowHeight()
+        {
+            panel.Density = DebugHubDensity.Compact;
+            panel.ShowFromRoot(new DebugPage("cmd", p => RenderAll(p,
+                Node.Action("a very long command name that cannot fit in half a row at all", () => { },
+                    "and a description that is even longer than the name, so it would wrap twice"),
+                Node.Action("short", () => { })), grid: true));
+
+            var rows = TestPanel.Rows(panel);
+            Assert.IsNotNull(TestPanel.PairOf(rows[0]));
+            Assert.AreEqual(TestPanel.PairOf(rows[0]), TestPanel.PairOf(rows[1]));
+            TestPanel.Layout(panel);
+            Assert.AreEqual(WhiteSpace.NoWrap, rows[0].label.resolvedStyle.whiteSpace);
+            Assert.AreEqual(TextOverflow.Ellipsis, rows[0].label.resolvedStyle.textOverflow);
+            StringAssert.DoesNotContain("\n", rows[0].label.text, "description chung dòng với tên");
+            StringAssert.Contains("and a description", rows[0].label.text);
+            Assert.AreEqual(rows[1].layout.height, rows[0].layout.height, 0.5f);
+            Assert.AreEqual(rows[1].label.layout.height, rows[0].label.layout.height, 0.5f, "nhãn một dòng như row bên cạnh");
+        }
+
+        /// Trang thư mục của trang Lệnh là trang lưới.
+        [Test]
+        public void CommandFolder_IsAGrid()
+        {
+            var one = DebugHub.Add(null, "densitytest.one", "d", () => { });
+            var two = DebugHub.Add(null, "densitytest.two", "d", () => { });
+            try
+            {
+                panel.Density = DebugHubDensity.Compact;
+                panel.ShowFromRoot(CommandsPage.Folder(new[] { "densitytest" }, "densitytest"));
+
+                var rows = TestPanel.Rows(panel);
+                Assert.AreEqual(2, rows.Count);
+                Assert.IsNotNull(TestPanel.PairOf(rows[0]));
+                Assert.AreEqual(TestPanel.PairOf(rows[0]), TestPanel.PairOf(rows[1]));
+            }
+            finally
+            {
+                DebugHub.Remove(one);
+                DebugHub.Remove(two);
+            }
+        }
+
+        /// Trang lưới vá tại chỗ như mọi trang: lượt vá giữ nguyên cặp, không dựng lại (trang FolderNode Live).
+        [Test]
+        public void Compact_Grid_PatchesInPlace()
+        {
+            panel.Density = DebugHubDensity.Compact;
+            panel.ShowFromRoot(GridPage());
+            var a = Row("a");
+            var pair = TestPanel.PairOf(a);
+            var patches = panel.PatchCount;
+
+            panel.Refresh();
+
+            Assert.AreEqual(patches + 1, panel.PatchCount, "vá được");
+            Assert.AreSame(a, Row("a"));
+            Assert.AreSame(pair, TestPanel.PairOf(a));
+        }
+
         #endregion
 
-        #region Hover
+        /// a, b: lệnh chạy ngay; c, d: switch; e: ô số (rộng); f: lệnh chạy ngay lẻ.
+        private static DebugPage GridPage()
+        {
+            var nodes = new DebugNode[]
+            {
+                Node.Action("a", () => { }),
+                Node.Action("b", () => { }),
+                Node.Value("c", () => true, v => { }),
+                Node.Value("d", () => false, v => { }),
+                Node.Value("e", () => 1, v => { }),
+                Node.Action("f", () => { }),
+            };
+            return new DebugPage("cmd", p => RenderAll(p, nodes),
+                (p, _) => RenderAll(p, nodes),
+                grid: true);
+        }
 
-        #endregion
+        private static void RenderAll(DebugHubPanel page, params DebugNode[] nodes)
+        {
+            foreach (var node in nodes) NodeRenderer.Render(page, node, (_, _) => { });
+        }
 
+        private DebugHubRow Row(string label)
+        {
+            var row = TestPanel.Rows(panel).FirstOrDefault(r => r.label != null && r.label.text == label);
+            Assert.IsNotNull(row, $"không thấy row \"{label}\"");
+            return row;
+        }
     }
 }

@@ -798,5 +798,25 @@ namespace Hlight.Debug.Hub.Tests
         }
 
         #endregion
+
+        /// Row số / nút chọn / ô đối số rộng cả hàng: lưới hai cột của Gọn không ghép nó cạnh row hẹp.
+        [Test]
+        public void CompactGrid_NeverPairsInlineRows()
+        {
+            var count = 0;
+            var mood = Mood.Calm;
+            Track(DebugHub.Add(null, "inlgrid.a", "d", () => { }));
+            Track(DebugHub.AddValue(null, "inlgrid.count", "d", () => count, v => count = v));
+            Track(DebugHub.AddValue(null, "inlgrid.mood", "d", () => mood, v => mood = v));
+            Track(DebugHub.Add<int>(null, "inlgrid.take", "d", _ => { }));
+            Track(DebugHub.Add(null, "inlgrid.z", "d", () => { }));
+            panel.GridMinWindowWidth = 0f;
+            panel.Density = DebugHubDensity.Compact;
+            panel.ShowFromRoot(CommandsPage.Root());
+
+            foreach (var name in new[] { "count", "mood", "take" })
+                Assert.IsNull(TestPanel.PairOf(Row("inlgrid", name)), $"{name}: row inline giữ cả hàng, không trong một hàng hai cột");
+            Assert.IsNull(TestPanel.PairOf(Row("inlgrid", "a")), "a đứng trước row rộng: lẻ");
+        }
     }
 }
