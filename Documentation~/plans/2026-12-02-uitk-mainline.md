@@ -289,6 +289,10 @@ Tạm của P2 (hành vi UI Toolkit cũ giữ lại tới vùng P3 tương ứng
   trang chọn, trang nhập tham số); `.Confirms()` vẫn qua trang xác nhận (chưa lên cò trên row).
 - Nút repeat (`RepeatButton`, `hub.repeat`) đã bỏ ở P2 theo bus-go (thay bằng Gần đây): gỡ cả object trong prefab.
 
+Quyết định sau P2 (theo D2 — UX đích là bus-go; 2026-12-02): bỏ `RepeatButton` / `hub.repeat` / `DebugRegistry.LastCommand`
+ngay từ P2 (Gần đây thay thế); P3f làm dòng kết quả **không bấm được** như bus-go; `HelpPage` dùng chữ bus-go — phải
+đúng với UI thật khi xong P3.
+
 ## 10. Nhật ký thực hiện
 
 - **P0 (2026-12-02):** ảnh mốc uGUI 128 ảnh (`reports/uitk-mainline/before/`, driver `tools/UguiShots/`), `tests.csv`
