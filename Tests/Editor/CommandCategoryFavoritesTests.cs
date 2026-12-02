@@ -11,12 +11,12 @@ namespace Hlight.Debug.Hub.Tests
         [SetUp]
         public void SetUp()
         {
-            backup = PlayerPrefs.GetString(Key, string.Empty);
-            PlayerPrefs.DeleteKey(Key);
+            backup = HubStore.GetString(Key, string.Empty);
+            HubStore.DeleteKey(Key);
         }
 
         [TearDown]
-        public void TearDown() => PlayerPrefs.SetString(Key, backup);
+        public void TearDown() => HubStore.SetString(Key, backup);
 
         [Test]
         public void Toggle_PersistsRootCategoryOrder_AndRemovesAnExistingCategory()

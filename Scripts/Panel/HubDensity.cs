@@ -84,7 +84,7 @@ namespace Hlight.Debug.Hub
         {
             // Đọc trước khi ghi: đọc sau thì Load thấy chính giá trị vừa ghi và không bao giờ bắn Changed.
             var was = Current;
-            PlayerPrefs.SetString(KEY, value.ToString());
+            HubStore.SetString(KEY, value.ToString());
             HubPrefs.Save();
             current = value;
             if (was != value) Changed?.Invoke(value);
@@ -96,7 +96,7 @@ namespace Hlight.Debug.Hub
         private static void Load()
         {
             loaded = true;
-            current = Resolve(PlayerPrefs.GetString(KEY, string.Empty),
+            current = Resolve(HubStore.GetString(KEY, string.Empty),
                 () => AutoPick(Application.isMobilePlatform, MousePresent(), SystemInfo.deviceModel,
                     SystemInfo.graphicsDeviceName));
         }

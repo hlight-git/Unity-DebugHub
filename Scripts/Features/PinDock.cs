@@ -107,11 +107,11 @@ namespace Hlight.Debug.Hub
         /// `hub.pins`: dock có hiện hay không (mặc định có). Lưu PlayerPrefs `DebugHub.PinDock`, đọc lần đầu có người hỏi.
         internal static bool Enabled
         {
-            get => savedEnabled ??= PlayerPrefs.GetInt(ENABLED_KEY, 1) == 1;
+            get => savedEnabled ??= HubStore.GetInt(ENABLED_KEY, 1) == 1;
             set
             {
                 savedEnabled = value;
-                PlayerPrefs.SetInt(ENABLED_KEY, value ? 1 : 0);
+                HubStore.SetInt(ENABLED_KEY, value ? 1 : 0);
                 HubPrefs.Save();
             }
         }
@@ -119,12 +119,12 @@ namespace Hlight.Debug.Hub
         /// Dock thu gọn còn chip "N ghim". Lưu PlayerPrefs `DebugHub.PinDockCollapsed`. Ghim thêm một lệnh thì mở ra.
         internal static bool Collapsed
         {
-            get => savedCollapsed ??= PlayerPrefs.GetInt(COLLAPSED_KEY, 0) == 1;
+            get => savedCollapsed ??= HubStore.GetInt(COLLAPSED_KEY, 0) == 1;
             set
             {
                 if (Collapsed == value) return;
                 savedCollapsed = value;
-                PlayerPrefs.SetInt(COLLAPSED_KEY, value ? 1 : 0);
+                HubStore.SetInt(COLLAPSED_KEY, value ? 1 : 0);
                 HubPrefs.Save();
             }
         }

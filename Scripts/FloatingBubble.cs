@@ -104,8 +104,8 @@ namespace Hlight.Debug.Hub
             PositionDismissTarget();
 
             // Bản cũ còn lưu Top/Bottom (2/3): quy về phải.
-            dockedEdge = PlayerPrefs.GetInt(EdgeKey, (int)Edge.Right) == (int)Edge.Left ? Edge.Left : Edge.Right;
-            target = Dock(dockedEdge, PlayerPrefs.GetFloat(AlongKey, 0.65f));
+            dockedEdge = HubStore.GetInt(EdgeKey, (int)Edge.Right) == (int)Edge.Left ? Edge.Left : Edge.Right;
+            target = Dock(dockedEdge, HubStore.GetFloat(AlongKey, 0.65f));
             rectTransform.anchoredPosition = target;
             rectTransform.localScale = Vector3.one;
             springVelocity = Vector2.zero;
@@ -310,8 +310,8 @@ namespace Hlight.Debug.Hub
 
         private void Save()
         {
-            PlayerPrefs.SetInt(EdgeKey, (int)dockedEdge);
-            PlayerPrefs.SetFloat(AlongKey, Along(target));
+            HubStore.SetInt(EdgeKey, (int)dockedEdge);
+            HubStore.SetFloat(AlongKey, Along(target));
             HubPrefs.Save();
         }
 

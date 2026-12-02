@@ -11,11 +11,11 @@ namespace Hlight.Debug.Hub.Tests
         [SetUp]
         public void SetUp()
         {
-            backup = PlayerPrefs.GetString(KEY, string.Empty);
-            PlayerPrefs.DeleteKey(KEY);
+            backup = HubStore.GetString(KEY, string.Empty);
+            HubStore.DeleteKey(KEY);
         }
 
-        [TearDown] public void TearDown() => PlayerPrefs.SetString(KEY, backup);
+        [TearDown] public void TearDown() => HubStore.SetString(KEY, backup);
 
         [Test]
         public void Add_RefusesAnAddressRootedInAVariable()
@@ -34,7 +34,7 @@ namespace Hlight.Debug.Hub.Tests
         public void Load_DropsAStoredVariableAddress()
         {
             // Bản lưu từ trước khi có luật này.
-            PlayerPrefs.SetString(KEY, "A.b\n$rootScope.iapControl");
+            HubStore.SetString(KEY, "A.b\n$rootScope.iapControl");
 
             Assert.AreEqual(1, Watches.All.Count,
                 "biến $ chết theo domain reload — theo dõi nó là bảo đảm một dòng đỏ ở lần chạy sau");
@@ -70,7 +70,7 @@ namespace Hlight.Debug.Hub.Tests
         public void Load_DropsAStoredAddressThatCallsAMethod()
         {
             // Bản lưu từ lần trước, hoặc do người dùng sửa tay PlayerPrefs.
-            PlayerPrefs.SetString(KEY, "A.b\nHlight.Debug.Hub.Tests.AddressFixture.Instance.Doubled(2)");
+            HubStore.SetString(KEY, "A.b\nHlight.Debug.Hub.Tests.AddressFixture.Instance.Doubled(2)");
 
             Assert.AreEqual(1, Watches.All.Count, "address có method không được sống lại từ PlayerPrefs");
         }

@@ -145,7 +145,7 @@ namespace Hlight.Debug.Hub
         private static int ActiveIndex()
         {
             if (sets.Count == 0) return -1;
-            activeSaved ??= PlayerPrefs.GetString(SET_KEY, string.Empty);
+            activeSaved ??= HubStore.GetString(SET_KEY, string.Empty);
             if (activeSaved.Length == 0) return -1;
             return sets.FindIndex(set => string.Equals(set.Name, activeSaved, StringComparison.OrdinalIgnoreCase));
         }
@@ -155,10 +155,10 @@ namespace Hlight.Debug.Hub
         {
             if (string.Equals(name, MINE, StringComparison.Ordinal)) name = null;
             name ??= string.Empty;
-            activeSaved ??= PlayerPrefs.GetString(SET_KEY, string.Empty);
+            activeSaved ??= HubStore.GetString(SET_KEY, string.Empty);
             if (string.Equals(activeSaved, name, StringComparison.OrdinalIgnoreCase)) return;
             activeSaved = name;
-            PlayerPrefs.SetString(SET_KEY, name);
+            HubStore.SetString(SET_KEY, name);
             HubPrefs.Save();
             Changed?.Invoke();
         }
@@ -201,7 +201,7 @@ namespace Hlight.Debug.Hub
         {
             if (ActiveIndex() < 0) return false;
             activeSaved = string.Empty;
-            PlayerPrefs.SetString(SET_KEY, string.Empty);
+            HubStore.SetString(SET_KEY, string.Empty);
             return true;
         }
 
@@ -431,7 +431,7 @@ namespace Hlight.Debug.Hub
             if (loaded) return;
             loaded = true;
             items.Clear();
-            foreach (var line in PlayerPrefs.GetString(KEY, string.Empty).Split('\n'))
+            foreach (var line in HubStore.GetString(KEY, string.Empty).Split('\n'))
             {
                 if (!TryParse(line, out var pin)) continue;
                 if (IndexOf(pin.Path, pin.Arguments) < 0) items.Add(pin);
@@ -441,7 +441,7 @@ namespace Hlight.Debug.Hub
         /// Lưu ngay như các cờ khác của hub: vuốt tắt app trên Android không có OnApplicationQuit.
         private static void Save()
         {
-            PlayerPrefs.SetString(KEY, TextOf(Mine));
+            HubStore.SetString(KEY, TextOf(Mine));
             HubPrefs.Save();
             Changed?.Invoke();
         }

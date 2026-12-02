@@ -53,14 +53,14 @@ namespace Hlight.Debug.Hub
         /// Nấc mở panel lần sau. Mặc định Nửa màn.
         internal static DebugHubSheet Detent
         {
-            get => detent ??= PlayerPrefs.GetString(KEY, string.Empty) == nameof(DebugHubSheet.Full)
+            get => detent ??= HubStore.GetString(KEY, string.Empty) == nameof(DebugHubSheet.Full)
                 ? DebugHubSheet.Full
                 : DebugHubSheet.Half;
             set
             {
                 if (Detent == value) return;
                 detent = value;
-                PlayerPrefs.SetString(KEY, value.ToString());
+                HubStore.SetString(KEY, value.ToString());
                 HubPrefs.Save();
                 Changed?.Invoke();
             }
@@ -72,8 +72,8 @@ namespace Hlight.Debug.Hub
         internal static bool Flipped(bool landscape)
         {
             return landscape
-                ? flipLandscape ??= PlayerPrefs.GetInt(FLIP_LANDSCAPE_KEY, 0) == 1
-                : flipPortrait ??= PlayerPrefs.GetInt(FLIP_PORTRAIT_KEY, 0) == 1;
+                ? flipLandscape ??= HubStore.GetInt(FLIP_LANDSCAPE_KEY, 0) == 1
+                : flipPortrait ??= HubStore.GetInt(FLIP_PORTRAIT_KEY, 0) == 1;
         }
 
         internal static void SetFlipped(bool landscape, bool value)
@@ -81,7 +81,7 @@ namespace Hlight.Debug.Hub
             if (Flipped(landscape) == value) return;
             if (landscape) flipLandscape = value;
             else flipPortrait = value;
-            PlayerPrefs.SetInt(landscape ? FLIP_LANDSCAPE_KEY : FLIP_PORTRAIT_KEY, value ? 1 : 0);
+            HubStore.SetInt(landscape ? FLIP_LANDSCAPE_KEY : FLIP_PORTRAIT_KEY, value ? 1 : 0);
             HubPrefs.Save();
             Changed?.Invoke();
         }

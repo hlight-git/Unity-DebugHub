@@ -3,6 +3,7 @@
 ## Chưa phát hành
 
 ### Đổi (breaking)
+- **Mọi trạng thái của hub trong một key PlayerPrefs** `DebugHub.State` (JSON, `HubStore`) thay cho ~20 key `DebugHub.*` riêng. Lần đọc đầu chuyển các key cũ vào rồi xoá chúng. Code ngoài package đọc thẳng key `DebugHub.*` bằng PlayerPrefs sẽ không còn thấy gì.
 - **Cờ mở khoá ký theo máy và theo version** (`HubAccess`, PlayerPrefs `DebugHub.Unlock`): HMAC-SHA256 của `SystemInfo.deviceUniqueIdentifier` + `Application.version`. Sửa PlayerPrefs thành giá trị đoán được hay chép sang máy khác không mở được hub; **lên version mới là phải mở khoá lại** (Android / PC ở công ty tự mở ngầm như cũ). Cờ cũ `DebugHub.AuthenticationState = 2` không còn được tin và bị xoá khi đọc: mọi máy mở khoá lại một lần.
 - **Password lưu dạng hash** (`HubPassword`: PBKDF2-HMAC-SHA256, salt ngẫu nhiên, 20 000 vòng; field `passwordHash`). Inspector của DebugHub có ô **Password mới** + **Đặt**, không hiện lại password. Ô `password` chữ của bản cũ: mở component là đổi sang hash (lưu scene / prefab để giữ); build đổi trong bản copy của scene nên chữ không vào build; lúc chạy vẫn so được.
 

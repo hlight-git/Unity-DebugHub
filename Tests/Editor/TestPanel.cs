@@ -222,16 +222,16 @@ namespace Hlight.Debug.Hub.Tests
             foreach (var key in keys)
             {
                 var kind = Kind.Missing;
-                var text = PlayerPrefs.GetString(key, NOT_A_STRING);
+                var text = HubStore.GetString(key, NOT_A_STRING);
                 var integer = 0;
                 var real = 0f;
-                if (!PlayerPrefs.HasKey(key)) kind = Kind.Missing;
+                if (!HubStore.HasKey(key)) kind = Kind.Missing;
                 else if (text != NOT_A_STRING) kind = Kind.Text;
-                else if ((integer = PlayerPrefs.GetInt(key, int.MinValue)) != int.MinValue) kind = Kind.Integer;
+                else if ((integer = HubStore.GetInt(key, int.MinValue)) != int.MinValue) kind = Kind.Integer;
                 else
                 {
                     kind = Kind.Real;
-                    real = PlayerPrefs.GetFloat(key);
+                    real = HubStore.GetFloat(key);
                 }
                 saved.Add((key, kind, text, integer, real));
             }
@@ -240,7 +240,7 @@ namespace Hlight.Debug.Hub.Tests
         /// Xoá hết các khoá đã chụp: test bắt đầu từ máy sạch.
         public PrefsSnapshot Clear()
         {
-            foreach (var item in saved) PlayerPrefs.DeleteKey(item.Key);
+            foreach (var item in saved) HubStore.DeleteKey(item.Key);
             UnloadCaches();
             return this;
         }
@@ -251,10 +251,10 @@ namespace Hlight.Debug.Hub.Tests
             {
                 switch (kind)
                 {
-                    case Kind.Text: PlayerPrefs.SetString(key, text); break;
-                    case Kind.Integer: PlayerPrefs.SetInt(key, integer); break;
-                    case Kind.Real: PlayerPrefs.SetFloat(key, real); break;
-                    default: PlayerPrefs.DeleteKey(key); break;
+                    case Kind.Text: HubStore.SetString(key, text); break;
+                    case Kind.Integer: HubStore.SetInt(key, integer); break;
+                    case Kind.Real: HubStore.SetFloat(key, real); break;
+                    default: HubStore.DeleteKey(key); break;
                 }
             }
             UnloadCaches();

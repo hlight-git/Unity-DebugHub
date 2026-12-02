@@ -14,17 +14,17 @@ namespace Hlight.Debug.Hub.Tests
         [SetUp]
         public void SetUp()
         {
-            hadSaved = PlayerPrefs.HasKey(HubScale.KEY);
-            saved = PlayerPrefs.GetFloat(HubScale.KEY, 1f);
-            PlayerPrefs.DeleteKey(HubScale.KEY);
+            hadSaved = HubStore.HasKey(HubScale.KEY);
+            saved = HubStore.GetFloat(HubScale.KEY, 1f);
+            HubStore.DeleteKey(HubScale.KEY);
             HubScale.Unload();
         }
 
         [TearDown]
         public void TearDown()
         {
-            if (hadSaved) PlayerPrefs.SetFloat(HubScale.KEY, saved);
-            else PlayerPrefs.DeleteKey(HubScale.KEY);
+            if (hadSaved) HubStore.SetFloat(HubScale.KEY, saved);
+            else HubStore.DeleteKey(HubScale.KEY);
             HubScale.Unload();
         }
 

@@ -127,7 +127,7 @@ namespace Hlight.Debug.Hub
             if (loaded) return;
             loaded = true;
             map.Clear();
-            var json = PlayerPrefs.GetString(KEY, string.Empty);
+            var json = HubStore.GetString(KEY, string.Empty);
             if (json.Length == 0) return;
 
             Saved saved = null;
@@ -146,7 +146,7 @@ namespace Hlight.Debug.Hub
         {
             var saved = new Saved();
             foreach (var pair in map) saved.items.Add(new SavedItem { key = pair.Key, args = pair.Value });
-            PlayerPrefs.SetString(KEY, JsonUtility.ToJson(saved));
+            HubStore.SetString(KEY, JsonUtility.ToJson(saved));
             HubPrefs.Save();
         }
     }

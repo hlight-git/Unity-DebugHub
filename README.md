@@ -13,6 +13,14 @@ Thêm package vào `Packages/` (embedded) hoặc qua git URL. Không cần clone
 
 Người dùng mở hub bằng trigger (vẽ 4 góc, phím tắt…) → gõ password → máy nhớ trạng thái đã mở khoá (PlayerPrefs `DebugHub.Unlock`): chữ ký HMAC theo **máy** (`SystemInfo.deviceUniqueIdentifier`) và **version** (`Application.version`). Chép sang máy khác hay sửa tay không mở được; **cài version mới là phải mở khoá lại**, để bản sau đã vá lỗ hổng không bị mở bằng trạng thái của bản trước. Khoá ký nằm trong build: chịu dịch ngược vẫn tính ra được, đây là nâng rào chứ không phải bí mật thật.
 
+### Hub lưu gì ở đâu
+
+Mọi trạng thái của hub (cờ mở khoá, ghim, Gần đây, đối số lần trước, cài đặt, mục theo dõi…) nằm trong **một** key PlayerPrefs, `DebugHub.State`, dạng JSON (`HubStore`). Chỗ nào trong README ghi "PlayerPrefs `DebugHub.X`" là mục `DebugHub.X` trong JSON đó, không phải key riêng. Máy chạy bản ≤ 4.0 có các key riêng thì lần đọc đầu chuyển hết vào `DebugHub.State` rồi xoá chúng.
+
+- `PlayerPrefs.DeleteAll()` của game (nút "xoá save") vẫn xoá cả `DebugHub.State`: máy bị khoá lại, mất ghim và cài đặt. Muốn giữ thì xoá theo key của game thay vì `DeleteAll`.
+- JSON hỏng (sửa tay) thì hub bắt đầu lại từ trống, có cảnh báo, không làm sập game.
+- `prefs.get` / `prefs.set` vẫn đọc / ghi PlayerPrefs **của game**, không đụng `DebugHub.State`.
+
 ### Tắt hub cho một build: `DEBUG_HUB_DISABLE`
 
 Thêm Scripting Define `DEBUG_HUB_DISABLE` vào Player Settings / Build Profile của build không muốn có hub (thường là bản store). Không thêm thì hub như bình thường.

@@ -515,7 +515,7 @@ namespace Hlight.Debug.Hub.Tests
 
             oneRow.Args[0].text = "9";
             oneRow.Run.onClick.Invoke();
-            Assert.IsTrue(PlayerPrefs.HasKey(LastArgs.KEY));
+            Assert.IsTrue(HubStore.HasKey(LastArgs.KEY));
 
             // Khởi động lại: gỡ node (xoá args trong RAM), quên cache, đăng ký lại với cùng .Defaults("12").
             DebugHub.Remove(one);

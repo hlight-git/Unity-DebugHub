@@ -117,7 +117,7 @@ namespace Hlight.Debug.Hub.Tests
             PinDock.Enabled = false;
             dock.Tick(now);
             Assert.IsFalse(dock.Shown);
-            Assert.AreEqual(0, PlayerPrefs.GetInt(PinDock.ENABLED_KEY, 1), "hub.pins nhớ qua phiên");
+            Assert.AreEqual(0, HubStore.GetInt(PinDock.ENABLED_KEY, 1), "hub.pins nhớ qua phiên");
             PinDock.Enabled = true;
 
             dock.Tick(now);
@@ -178,7 +178,7 @@ namespace Hlight.Debug.Hub.Tests
             dock.Header.onClick.Invoke();
 
             Assert.IsTrue(PinDock.Collapsed);
-            Assert.AreEqual(1, PlayerPrefs.GetInt(PinDock.COLLAPSED_KEY));
+            Assert.AreEqual(1, HubStore.GetInt(PinDock.COLLAPSED_KEY));
             Assert.IsTrue(dock.HeaderLabel.gameObject.activeSelf);
             Assert.AreEqual("2 ghim", dock.HeaderLabel.text);
             Assert.AreEqual(towardsList, dock.HeaderChevron.symbol, "thu gọn: mũi tên chỉ về phía danh sách sẽ mở ra");

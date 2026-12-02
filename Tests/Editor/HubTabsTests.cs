@@ -112,7 +112,7 @@ namespace Hlight.Debug.Hub.Tests
 
             TestPanel.PickSegment(panel, "Mật độ", HubMenu.COMPACT);
             Assert.AreEqual(DebugHubDensity.Compact, DebugHub.Density);
-            Assert.AreEqual("Compact", PlayerPrefs.GetString(HubDensity.KEY));
+            Assert.AreEqual("Compact", HubStore.GetString(HubDensity.KEY));
             Assert.AreEqual(HubMenu.COMPACT, TestPanel.SelectedSegment(panel, "Mật độ"));
 
             TestPanel.PickSegment(panel, "Mật độ", HubMenu.COMFY);

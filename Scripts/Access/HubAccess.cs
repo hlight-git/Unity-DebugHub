@@ -40,7 +40,7 @@ namespace Hlight.Debug.Hub
         {
             if (HubBuild.Disabled) return false;
             if (PlayerPrefs.HasKey(LEGACY_UNLOCK_KEY)) PlayerPrefs.DeleteKey(LEGACY_UNLOCK_KEY);
-            var stored = PlayerPrefs.GetString(UNLOCK_KEY, string.Empty);
+            var stored = HubStore.GetString(UNLOCK_KEY, string.Empty);
             return stored.Length > 0 && FixedTimeEquals(stored, Token(Device(), Version()));
         }
 
@@ -48,7 +48,7 @@ namespace Hlight.Debug.Hub
         internal static void SaveUnlocked()
         {
             if (HubBuild.Disabled) return;
-            PlayerPrefs.SetString(UNLOCK_KEY, Token(Device(), Version()));
+            HubStore.SetString(UNLOCK_KEY, Token(Device(), Version()));
             HubPrefs.Save();
         }
 

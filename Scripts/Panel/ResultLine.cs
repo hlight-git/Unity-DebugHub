@@ -23,12 +23,12 @@ namespace Hlight.Debug.Hub
         /// Bật "Tất cả": lệnh thành công mà có in gì cũng hiện. Mặc định tắt.
         internal static bool All
         {
-            get => savedAll ??= PlayerPrefs.GetString(KEY, ERRORS) == ALL;
+            get => savedAll ??= HubStore.GetString(KEY, ERRORS) == ALL;
             set
             {
                 if (All == value) return;
                 savedAll = value;
-                PlayerPrefs.SetString(KEY, value ? ALL : ERRORS);
+                HubStore.SetString(KEY, value ? ALL : ERRORS);
                 HubPrefs.Save();
             }
         }

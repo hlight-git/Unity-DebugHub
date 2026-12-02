@@ -132,7 +132,7 @@ namespace Hlight.Debug.Hub
             loaded = true;
             items.Clear();
 
-            var json = PlayerPrefs.GetString(KEY, string.Empty);
+            var json = HubStore.GetString(KEY, string.Empty);
             if (json.Length > 0)
             {
                 Saved saved = null;
@@ -159,14 +159,14 @@ namespace Hlight.Debug.Hub
         /// nếu lệnh đang đăng ký, không thì coi là action (chỉ ảnh hưởng luật khử trùng).
         private static void Migrate()
         {
-            if (PlayerPrefs.HasKey(LEGACY_BUTTON_KEY))
+            if (HubStore.HasKey(LEGACY_BUTTON_KEY))
             {
-                PlayerPrefs.DeleteKey(LEGACY_BUTTON_KEY);
+                HubStore.DeleteKey(LEGACY_BUTTON_KEY);
                 HubPrefs.Save();
             }
-            if (!PlayerPrefs.HasKey(LEGACY_KEY)) return;
-            var line = PlayerPrefs.GetString(LEGACY_KEY, string.Empty);
-            PlayerPrefs.DeleteKey(LEGACY_KEY);
+            if (!HubStore.HasKey(LEGACY_KEY)) return;
+            var line = HubStore.GetString(LEGACY_KEY, string.Empty);
+            HubStore.DeleteKey(LEGACY_KEY);
 
             var split = new List<string>();
             if (line.Length > 0) DebugValues.SplitArguments(line, split);
@@ -189,7 +189,7 @@ namespace Hlight.Debug.Hub
             var saved = new Saved();
             foreach (var item in items)
                 saved.items.Add(new SavedItem { path = item.Path, args = item.Arguments, value = item.IsValue });
-            PlayerPrefs.SetString(KEY, JsonUtility.ToJson(saved));
+            HubStore.SetString(KEY, JsonUtility.ToJson(saved));
             HubPrefs.Save();
         }
     }

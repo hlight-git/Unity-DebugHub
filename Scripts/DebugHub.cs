@@ -142,7 +142,7 @@ namespace Hlight.Debug.Hub
         /// để Unity tự ghi.
         internal static void RememberEntry(bool visible)
         {
-            PlayerPrefs.SetInt(ENTRY_VISIBLE_KEY, visible ? 1 : 0);
+            HubStore.SetInt(ENTRY_VISIBLE_KEY, visible ? 1 : 0);
             HubPrefs.Save();
         }
 
@@ -221,7 +221,7 @@ namespace Hlight.Debug.Hub
                 UnityEngine.Debug.LogError("[DebugHub] Chưa điền password (Inspector của component DebugHub) — hub không mở được.");
 
             // Mở khoá rồi và lần trước để bong bóng hiện thì hiện lại, khỏi làm cử chỉ mỗi phiên.
-            if (unlocked && PlayerPrefs.GetInt(ENTRY_VISIBLE_KEY) == 1) Visible = true;
+            if (unlocked && HubStore.GetInt(ENTRY_VISIBLE_KEY) == 1) Visible = true;
             if (unlocked) EnsureKeyboard();
             // Ô FPS lần trước bật thì hiện lại, kể cả khi bong bóng ẩn. Chỉ máy đã mở khoá: lệnh chỉ chạy được từ hub.
             if (unlocked) FpsOverlay.Refresh();

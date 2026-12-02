@@ -14,8 +14,8 @@ namespace Hlight.Debug.Hub.Tests
         [SetUp]
         public void SetUp()
         {
-            watchBackup = PlayerPrefs.GetString("DebugHub.Watches", string.Empty);
-            PlayerPrefs.DeleteKey("DebugHub.Watches");
+            watchBackup = HubStore.GetString("DebugHub.Watches", string.Empty);
+            HubStore.DeleteKey("DebugHub.Watches");
             AddressFixture.Reset();
             panel = TestPanel.Build();
         }
@@ -23,7 +23,7 @@ namespace Hlight.Debug.Hub.Tests
         [TearDown]
         public void TearDown()
         {
-            PlayerPrefs.SetString("DebugHub.Watches", watchBackup);
+            HubStore.SetString("DebugHub.Watches", watchBackup);
             TestPanel.Destroy(panel);
         }
 

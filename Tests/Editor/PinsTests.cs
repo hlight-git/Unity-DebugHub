@@ -87,7 +87,7 @@ namespace Hlight.Debug.Hub.Tests
             Pins.Add("level.goto", "25");
             Pins.Add("coin.add", string.Empty);
 
-            Assert.AreEqual("level.goto 25\ncoin.add", PlayerPrefs.GetString(Pins.KEY));
+            Assert.AreEqual("level.goto 25\ncoin.add", HubStore.GetString(Pins.KEY));
             Pins.Unload();
             CollectionAssert.AreEqual(new[] { "level.goto 25", "coin.add" }, Lines());
         }

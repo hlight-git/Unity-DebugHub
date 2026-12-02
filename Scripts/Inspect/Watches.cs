@@ -19,7 +19,7 @@ namespace Hlight.Debug.Hub
             get
             {
                 var list = new List<string>();
-                foreach (var line in PlayerPrefs.GetString(KEY, string.Empty).Split('\n'))
+                foreach (var line in HubStore.GetString(KEY, string.Empty).Split('\n'))
                 {
                     if (string.IsNullOrWhiteSpace(line)) continue;
                     if (line.StartsWith("$") || Address.HasMethodStep(line)) continue;
@@ -68,7 +68,7 @@ namespace Hlight.Debug.Hub
 
         private static void Save(List<string> list)
         {
-            PlayerPrefs.SetString(KEY, string.Join("\n", list));
+            HubStore.SetString(KEY, string.Join("\n", list));
             HubPrefs.Save();
         }
     }

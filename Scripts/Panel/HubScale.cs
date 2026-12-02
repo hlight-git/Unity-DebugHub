@@ -53,14 +53,14 @@ namespace Hlight.Debug.Hub
         /// <see cref="USER_STEP"/>, lưu ngay (vuốt tắt app trên Android không có OnApplicationQuit).
         internal static float User
         {
-            get => user ??= Normalize(PlayerPrefs.GetFloat(KEY, 1f));
+            get => user ??= Normalize(HubStore.GetFloat(KEY, 1f));
             set
             {
                 var was = User;
                 var now = Normalize(value);
                 if (Mathf.Approximately(was, now)) return;
                 user = now;
-                PlayerPrefs.SetFloat(KEY, now);
+                HubStore.SetFloat(KEY, now);
                 HubPrefs.Save();
                 Changed?.Invoke();
             }

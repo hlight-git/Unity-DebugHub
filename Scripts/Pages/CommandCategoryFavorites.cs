@@ -14,7 +14,7 @@ namespace Hlight.Debug.Hub
             get
             {
                 var result = new List<string>();
-                foreach (var category in PlayerPrefs.GetString(Key, string.Empty).Split('\n'))
+                foreach (var category in HubStore.GetString(Key, string.Empty).Split('\n'))
                     if (!string.IsNullOrWhiteSpace(category) && !result.Contains(category)) result.Add(category);
                 return result;
             }
@@ -30,7 +30,7 @@ namespace Hlight.Debug.Hub
             var items = new List<string>(All);
             if (items.RemoveAll(saved => string.Equals(saved, category, System.StringComparison.OrdinalIgnoreCase)) == 0)
                 items.Add(category);
-            PlayerPrefs.SetString(Key, string.Join("\n", items));
+            HubStore.SetString(Key, string.Join("\n", items));
             HubPrefs.Save();
         }
     }

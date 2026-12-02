@@ -20,7 +20,7 @@ namespace Hlight.Debug.Hub
                 if (!loaded)
                 {
                     loaded = true;
-                    id = PlayerPrefs.GetString(KEY, string.Empty);
+                    id = HubStore.GetString(KEY, string.Empty);
                 }
                 return id;
             }
@@ -28,7 +28,7 @@ namespace Hlight.Debug.Hub
             {
                 loaded = true;
                 id = value ?? string.Empty;
-                PlayerPrefs.SetString(KEY, id);
+                HubStore.SetString(KEY, id);
                 HubPrefs.Save();
             }
         }

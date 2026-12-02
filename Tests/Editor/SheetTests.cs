@@ -102,7 +102,7 @@ namespace Hlight.Debug.Hub.Tests
 
             Assert.IsTrue(HubSheet.Flipped(false));
             Assert.IsFalse(HubSheet.Flipped(true));
-            Assert.AreEqual(1, PlayerPrefs.GetInt(HubSheet.FLIP_PORTRAIT_KEY, 0));
+            Assert.AreEqual(1, HubStore.GetInt(HubSheet.FLIP_PORTRAIT_KEY, 0));
             HubSheet.Unload();
             Assert.IsTrue(HubSheet.Flipped(false), "đọc lại từ PlayerPrefs");
         }
@@ -364,12 +364,12 @@ namespace Hlight.Debug.Hub.Tests
             panel.Show(CommandsPage.Root());
 
             panel.SetDetent(DebugHubSheet.Full);
-            Assert.AreEqual("Full", PlayerPrefs.GetString(HubSheet.KEY, string.Empty));
+            Assert.AreEqual("Full", HubStore.GetString(HubSheet.KEY, string.Empty));
             HubSheet.Unload();
             Assert.AreEqual(DebugHubSheet.Full, DebugHub.Sheet, "đọc lại từ PlayerPrefs");
 
             DebugHub.Sheet = DebugHubSheet.Half;
-            Assert.AreEqual("Half", PlayerPrefs.GetString(HubSheet.KEY, string.Empty));
+            Assert.AreEqual("Half", HubStore.GetString(HubSheet.KEY, string.Empty));
         }
 
         [Test]
@@ -385,7 +385,7 @@ namespace Hlight.Debug.Hub.Tests
                 Assert.AreEqual(true, node.Get(), "mặc định Nửa màn");
                 node.Set(false);
                 Assert.AreEqual(DebugHubSheet.Full, HubSheet.Detent);
-                Assert.AreEqual("Full", PlayerPrefs.GetString(HubSheet.KEY, string.Empty));
+                Assert.AreEqual("Full", HubStore.GetString(HubSheet.KEY, string.Empty));
 
                 Assert.IsTrue(DebugRegistry.Find("hub.flip", out var flip));
                 var flipNode = (ValueNode)flip.Node;

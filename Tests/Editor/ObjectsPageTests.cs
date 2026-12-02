@@ -15,8 +15,8 @@ namespace Hlight.Debug.Hub.Tests
         [SetUp]
         public void SetUp()
         {
-            backup = PlayerPrefs.GetString("DebugHub.Watches", string.Empty);
-            PlayerPrefs.DeleteKey("DebugHub.Watches");
+            backup = HubStore.GetString("DebugHub.Watches", string.Empty);
+            HubStore.DeleteKey("DebugHub.Watches");
             ClearVars();   // test file khác để sót biến $ thì nút "Gỡ" đầu tiên là của nó
             AddressFixture.Reset();
             panel = TestPanel.Build();
@@ -25,7 +25,7 @@ namespace Hlight.Debug.Hub.Tests
         [TearDown]
         public void TearDown()
         {
-            PlayerPrefs.SetString("DebugHub.Watches", backup);
+            HubStore.SetString("DebugHub.Watches", backup);
             ClearVars();
             TestPanel.Destroy(panel);
         }

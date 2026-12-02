@@ -18,8 +18,8 @@ namespace Hlight.Debug.Hub.Tests
         [SetUp]
         public void SetUp()
         {
-            hadSaved = PlayerPrefs.HasKey(HubDensity.KEY);
-            saved = PlayerPrefs.GetString(HubDensity.KEY, string.Empty);
+            hadSaved = HubStore.HasKey(HubDensity.KEY);
+            saved = HubStore.GetString(HubDensity.KEY, string.Empty);
             HubDensity.Unload();
             panel = TestPanel.Build();
             // Canvas EditMode theo cỡ Game view: lưới hai cột ở đây không phụ thuộc bề rộng (có test riêng cho ngưỡng).
@@ -32,8 +32,8 @@ namespace Hlight.Debug.Hub.Tests
         public void TearDown()
         {
             TestPanel.Destroy(panel);
-            if (hadSaved) PlayerPrefs.SetString(HubDensity.KEY, saved);
-            else PlayerPrefs.DeleteKey(HubDensity.KEY);
+            if (hadSaved) HubStore.SetString(HubDensity.KEY, saved);
+            else HubStore.DeleteKey(HubDensity.KEY);
             HubDensity.Unload();
         }
 
@@ -71,7 +71,7 @@ namespace Hlight.Debug.Hub.Tests
                 DebugHub.Density = DebugHubDensity.Compact;
                 DebugHub.Density = DebugHubDensity.Compact;
                 CollectionAssert.AreEqual(new[] { DebugHubDensity.Compact }, seen);
-                Assert.AreEqual("Compact", PlayerPrefs.GetString(HubDensity.KEY));
+                Assert.AreEqual("Compact", HubStore.GetString(HubDensity.KEY));
 
                 HubDensity.Unload();
                 Assert.AreEqual(DebugHubDensity.Compact, DebugHub.Density, "mở app lại đọc đúng bản đã chọn");

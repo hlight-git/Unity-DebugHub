@@ -119,8 +119,8 @@ namespace Hlight.Debug.Hub.Tests
         [Test]
         public void At_OpensTheMemberListAndCanPinTheAddress()
         {
-            var backup = PlayerPrefs.GetString("DebugHub.Watches", string.Empty);
-            PlayerPrefs.DeleteKey("DebugHub.Watches");
+            var backup = HubStore.GetString("DebugHub.Watches", string.Empty);
+            HubStore.DeleteKey("DebugHub.Watches");
             try
             {
                 panel.ShowFromRoot(BrowsePage.At("Hlight.Debug.Hub.Tests.AddressFixture.Instance", "fixture"));
@@ -129,7 +129,7 @@ namespace Hlight.Debug.Hub.Tests
                 TestPanel.ClickRowContaining(panel, "Theo dõi ở Objects");
                 Assert.AreEqual(1, Watches.All.Count);
             }
-            finally { PlayerPrefs.SetString("DebugHub.Watches", backup); }
+            finally { HubStore.SetString("DebugHub.Watches", backup); }
         }
 
         [Test]

@@ -141,7 +141,7 @@ namespace Hlight.Debug.Hub.Tests
         [Test]
         public void LegacyArguments_AreUpgradedOnLoad()
         {
-            PlayerPrefs.SetString(Recents.KEY,
+            HubStore.SetString(Recents.KEY,
                 "{\"items\":[{\"path\":\"time.scale\",\"args\":\"×2\",\"value\":true},{\"path\":\"coin.add\",\"args\":\"×2\",\"value\":false}]}");
             Recents.Unload();
 
@@ -180,13 +180,13 @@ namespace Hlight.Debug.Hub.Tests
             Track(DebugHub.Add<int>(null, "recent.goto", "d", _ => { }));
             Track(DebugHub.Add(null, "recent.next", "d", () => { }));
             DebugHub.Execute("recent.next", out _);
-            PlayerPrefs.SetString(Recents.LEGACY_KEY, "recent.goto 7");
-            PlayerPrefs.SetString(Recents.LEGACY_BUTTON_KEY, "1");
+            HubStore.SetString(Recents.LEGACY_KEY, "recent.goto 7");
+            HubStore.SetString(Recents.LEGACY_BUTTON_KEY, "1");
             Recents.Unload();
 
             CollectionAssert.AreEqual(new[] { "recent.goto 7", "recent.next" }, Lines());
-            Assert.IsFalse(PlayerPrefs.HasKey(Recents.LEGACY_KEY));
-            Assert.IsFalse(PlayerPrefs.HasKey(Recents.LEGACY_BUTTON_KEY), "cờ bật nút repeat cũ cũng xoá");
+            Assert.IsFalse(HubStore.HasKey(Recents.LEGACY_KEY));
+            Assert.IsFalse(HubStore.HasKey(Recents.LEGACY_BUTTON_KEY), "cờ bật nút repeat cũ cũng xoá");
 
             Recents.Unload();
             CollectionAssert.AreEqual(new[] { "recent.goto 7", "recent.next" }, Lines(), "đã lưu theo định dạng mới");

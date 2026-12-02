@@ -12,11 +12,11 @@ namespace Hlight.Debug.Hub.Tests
         [SetUp]
         public void SetUp()
         {
-            hadKey = PlayerPrefs.HasKey(HubAccess.UNLOCK_KEY);
-            savedValue = PlayerPrefs.GetString(HubAccess.UNLOCK_KEY);
+            hadKey = HubStore.HasKey(HubAccess.UNLOCK_KEY);
+            savedValue = HubStore.GetString(HubAccess.UNLOCK_KEY);
             hadLegacy = PlayerPrefs.HasKey(HubAccess.LEGACY_UNLOCK_KEY);
             savedLegacy = PlayerPrefs.GetInt(HubAccess.LEGACY_UNLOCK_KEY);
-            PlayerPrefs.DeleteKey(HubAccess.UNLOCK_KEY);
+            HubStore.DeleteKey(HubAccess.UNLOCK_KEY);
             PlayerPrefs.DeleteKey(HubAccess.LEGACY_UNLOCK_KEY);
             HubAccess.Device = () => "device-a";
             HubAccess.Version = () => "1.0.0";
@@ -27,8 +27,8 @@ namespace Hlight.Debug.Hub.Tests
         {
             HubAccess.Device = () => SystemInfo.deviceUniqueIdentifier;
             HubAccess.Version = () => Application.version;
-            if (hadKey) PlayerPrefs.SetString(HubAccess.UNLOCK_KEY, savedValue);
-            else PlayerPrefs.DeleteKey(HubAccess.UNLOCK_KEY);
+            if (hadKey) HubStore.SetString(HubAccess.UNLOCK_KEY, savedValue);
+            else HubStore.DeleteKey(HubAccess.UNLOCK_KEY);
             if (hadLegacy) PlayerPrefs.SetInt(HubAccess.LEGACY_UNLOCK_KEY, savedLegacy);
             else PlayerPrefs.DeleteKey(HubAccess.LEGACY_UNLOCK_KEY);
         }
@@ -72,7 +72,7 @@ namespace Hlight.Debug.Hub.Tests
         [Test]
         public void GuessedValue_IsNotUnlocked()
         {
-            PlayerPrefs.SetString(HubAccess.UNLOCK_KEY, "2");
+            HubStore.SetString(HubAccess.UNLOCK_KEY, "2");
             Assert.IsFalse(HubAccess.ReadUnlocked());
         }
 

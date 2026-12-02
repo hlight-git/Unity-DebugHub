@@ -395,7 +395,7 @@ namespace Hlight.Debug.Hub.Tests
 
             Assert.AreEqual("Test B", Pins.ActiveSet);
             CollectionAssert.AreEqual(new[] { "capips.b", "capips.a" }, Pins.All.Select(p => p.Line).ToList());
-            Assert.AreEqual("Test B", PlayerPrefs.GetString(Pins.SET_KEY));
+            Assert.AreEqual("Test B", HubStore.GetString(Pins.SET_KEY));
             Pins.Unload();
             Assert.AreEqual("Test B", Pins.ActiveSet, "nhớ qua phiên");
             Assert.IsFalse(Pins.Move(0, 1), "bộ đặt sẵn chỉ đọc");

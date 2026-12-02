@@ -37,10 +37,10 @@ namespace Hlight.Debug.Hub
         /// Lưu qua phiên như mật độ, bong bóng: đo hiệu năng thường kéo dài nhiều lần mở app.
         internal static bool Enabled
         {
-            get => PlayerPrefs.GetInt(ENABLED_KEY) == 1;
+            get => HubStore.GetInt(ENABLED_KEY) == 1;
             set
             {
-                PlayerPrefs.SetInt(ENABLED_KEY, value ? 1 : 0);
+                HubStore.SetInt(ENABLED_KEY, value ? 1 : 0);
                 HubPrefs.Save();
                 Refresh();
             }

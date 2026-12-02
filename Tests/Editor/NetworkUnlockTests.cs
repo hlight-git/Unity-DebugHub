@@ -18,12 +18,12 @@ namespace Hlight.Debug.Hub.Tests
         [SetUp]
         public void SetUp()
         {
-            hadUnlock = PlayerPrefs.HasKey(HubAccess.UNLOCK_KEY);
-            savedUnlock = PlayerPrefs.GetString(HubAccess.UNLOCK_KEY);
-            hadEntry = PlayerPrefs.HasKey(DebugHub.ENTRY_VISIBLE_KEY);
-            savedEntry = PlayerPrefs.GetInt(DebugHub.ENTRY_VISIBLE_KEY);
-            PlayerPrefs.DeleteKey(HubAccess.UNLOCK_KEY);
-            PlayerPrefs.DeleteKey(DebugHub.ENTRY_VISIBLE_KEY);
+            hadUnlock = HubStore.HasKey(HubAccess.UNLOCK_KEY);
+            savedUnlock = HubStore.GetString(HubAccess.UNLOCK_KEY);
+            hadEntry = HubStore.HasKey(DebugHub.ENTRY_VISIBLE_KEY);
+            savedEntry = HubStore.GetInt(DebugHub.ENTRY_VISIBLE_KEY);
+            HubStore.DeleteKey(HubAccess.UNLOCK_KEY);
+            HubStore.DeleteKey(DebugHub.ENTRY_VISIBLE_KEY);
             LogRecorder.Reset();
             panel = TestPanel.Build();
             hub = panel.transform.root.GetComponentInChildren<DebugHub>(true);
@@ -34,15 +34,15 @@ namespace Hlight.Debug.Hub.Tests
         {
             TestPanel.Destroy(panel);
             LogRecorder.Reset();
-            if (hadUnlock) PlayerPrefs.SetString(HubAccess.UNLOCK_KEY, savedUnlock);
-            else PlayerPrefs.DeleteKey(HubAccess.UNLOCK_KEY);
+            if (hadUnlock) HubStore.SetString(HubAccess.UNLOCK_KEY, savedUnlock);
+            else HubStore.DeleteKey(HubAccess.UNLOCK_KEY);
             Restore(DebugHub.ENTRY_VISIBLE_KEY, hadEntry, savedEntry);
         }
 
         private static void Restore(string key, bool had, int value)
         {
-            if (had) PlayerPrefs.SetInt(key, value);
-            else PlayerPrefs.DeleteKey(key);
+            if (had) HubStore.SetInt(key, value);
+            else HubStore.DeleteKey(key);
         }
 
         private void Set(string field, object value) => typeof(DebugHub).GetField(field, PRIVATE).SetValue(hub, value);
@@ -57,7 +57,7 @@ namespace Hlight.Debug.Hub.Tests
             Assert.IsTrue(LogRecorder.Recording, "mở khoá là bắt đầu ghi log");
             // Không kiểm entry.Activating: Awake không chắc chạy trong EditMode nên Visible không làm gì, assert đó không
             // bao giờ đỏ. Bong bóng tự hiện thì phải đi qua RememberEntry(true) — PlayerPrefs bắt được.
-            Assert.AreNotEqual(1, PlayerPrefs.GetInt(DebugHub.ENTRY_VISIBLE_KEY), "bong bóng chờ cử chỉ, phiên sau cũng không tự hiện");
+            Assert.AreNotEqual(1, HubStore.GetInt(DebugHub.ENTRY_VISIBLE_KEY), "bong bóng chờ cử chỉ, phiên sau cũng không tự hiện");
         }
 
         /// Ô password đang mở = người dùng vừa làm cử chỉ: khớp thì đóng ô, như gõ đúng password.

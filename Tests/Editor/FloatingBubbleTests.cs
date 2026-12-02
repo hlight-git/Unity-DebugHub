@@ -17,8 +17,8 @@ namespace Hlight.Debug.Hub.Tests
         [SetUp]
         public void SetUp()
         {
-            edgeBackup = PlayerPrefs.GetInt("DebugHub.BubbleEdge", -1);
-            alongBackup = PlayerPrefs.GetFloat("DebugHub.BubbleAlong", -1f);
+            edgeBackup = HubStore.GetInt("DebugHub.BubbleEdge", -1);
+            alongBackup = HubStore.GetFloat("DebugHub.BubbleAlong", -1f);
             events = new GameObject("events", typeof(EventSystem));
         }
 
@@ -27,10 +27,10 @@ namespace Hlight.Debug.Hub.Tests
         {
             if (instance) Object.DestroyImmediate(instance);
             Object.DestroyImmediate(events);
-            if (edgeBackup < 0) PlayerPrefs.DeleteKey("DebugHub.BubbleEdge");
-            else PlayerPrefs.SetInt("DebugHub.BubbleEdge", edgeBackup);
-            if (alongBackup < 0f) PlayerPrefs.DeleteKey("DebugHub.BubbleAlong");
-            else PlayerPrefs.SetFloat("DebugHub.BubbleAlong", alongBackup);
+            if (edgeBackup < 0) HubStore.DeleteKey("DebugHub.BubbleEdge");
+            else HubStore.SetInt("DebugHub.BubbleEdge", edgeBackup);
+            if (alongBackup < 0f) HubStore.DeleteKey("DebugHub.BubbleAlong");
+            else HubStore.SetFloat("DebugHub.BubbleAlong", alongBackup);
         }
 
         [Test]
@@ -90,8 +90,8 @@ namespace Hlight.Debug.Hub.Tests
 
         private FloatingBubble BuildBubble(FloatingBubble.Edge edge)
         {
-            PlayerPrefs.SetInt("DebugHub.BubbleEdge", (int)edge);
-            PlayerPrefs.SetFloat("DebugHub.BubbleAlong", 0.5f);
+            HubStore.SetInt("DebugHub.BubbleEdge", (int)edge);
+            HubStore.SetFloat("DebugHub.BubbleAlong", 0.5f);
             var prefab = AssetDatabase.LoadAssetAtPath<GameObject>("Packages/com.hlight.debug-hub/Prefabs/DebugHub.prefab");
             instance = Object.Instantiate(prefab);
             TestFont.Apply(instance);

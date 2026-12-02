@@ -36,7 +36,7 @@ namespace Hlight.Debug.Hub
             if (collapsed) saved.Add(id);
             else if (!removed) return;
             lookup = new HashSet<string>(saved, StringComparer.OrdinalIgnoreCase);
-            PlayerPrefs.SetString(KEY, string.Join("\n", saved));
+            HubStore.SetString(KEY, string.Join("\n", saved));
             HubPrefs.Save();
         }
 
@@ -53,7 +53,7 @@ namespace Hlight.Debug.Hub
         {
             if (saved != null) return;
             saved = new List<string>();
-            foreach (var id in PlayerPrefs.GetString(KEY, string.Empty).Split('\n'))
+            foreach (var id in HubStore.GetString(KEY, string.Empty).Split('\n'))
                 if (!string.IsNullOrWhiteSpace(id)) saved.Add(id);
             lookup = new HashSet<string>(saved, StringComparer.OrdinalIgnoreCase);
         }

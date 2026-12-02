@@ -165,13 +165,13 @@ namespace Hlight.Debug.Hub.Tests
             Assert.IsFalse(ResultLine.All);
 
             ResultLine.Mode = ResultLine.ALL;
-            Assert.AreEqual("Tất cả", PlayerPrefs.GetString(ResultLine.KEY));
+            Assert.AreEqual("Tất cả", HubStore.GetString(ResultLine.KEY));
 
             ResultLine.Unload();
             Assert.IsTrue(ResultLine.All, "đọc lại từ PlayerPrefs");
 
             ResultLine.Mode = ResultLine.ERRORS;
-            Assert.AreEqual("Lỗi", PlayerPrefs.GetString(ResultLine.KEY));
+            Assert.AreEqual("Lỗi", HubStore.GetString(ResultLine.KEY));
         }
 
         [Test]
@@ -184,7 +184,7 @@ namespace Hlight.Debug.Hub.Tests
             TestPanel.PickSegment(panel, "Dòng kết quả", ResultLine.ALL);
 
             Assert.IsTrue(ResultLine.All);
-            Assert.AreEqual("Tất cả", PlayerPrefs.GetString(ResultLine.KEY));
+            Assert.AreEqual("Tất cả", HubStore.GetString(ResultLine.KEY));
             Assert.AreEqual(ResultLine.ALL, TestPanel.SelectedSegment(panel, "Dòng kết quả"));
         }
 
