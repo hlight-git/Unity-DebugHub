@@ -24,7 +24,6 @@ namespace Hlight.Debug.Hub
             public TMP_Text label;
         }
 
-        private static readonly Color ChipOn = new(0.145f, 0.196f, 0.275f);
         private static readonly Color WarningOn = new(0.227f, 0.184f, 0.102f);
         private static readonly Color ErrorOn = new(0.227f, 0.110f, 0.133f);
 
@@ -255,15 +254,15 @@ namespace Hlight.Debug.Hub
         /// Chỉ gán chữ khi con số đổi: trang đang mở mà không có log mới thì không cấp phát gì mỗi frame.
         private void UpdateChrome()
         {
-            SetChip(chipLog, 0, model.IsShown(LogGroup.Log), ChipOn, model.Count(LogGroup.Log));
+            SetChip(chipLog, 0, model.IsShown(LogGroup.Log), Palette.Raised, model.Count(LogGroup.Log));
             SetChip(chipWarning, 1, model.IsShown(LogGroup.Warning), WarningOn, model.Count(LogGroup.Warning));
             SetChip(chipError, 2, model.IsShown(LogGroup.Error), ErrorOn, model.Count(LogGroup.Error));
-            SetLook(chipCollapse, model.Collapse, ChipOn);
+            SetLook(chipCollapse, model.Collapse, Palette.Raised);
             // Chưa có log native (Editor) thì không có gì để lọc: ẩn chip, khỏi thành nút chết. Đang bật thì luôn hiện — sau Xoá
             // chưa có log native mới mà ẩn chip thì không tắt lọc được.
             var chipShown = model.HasNative || model.UnityOnly;
             if (chipUnity.button.gameObject.activeSelf != chipShown) chipUnity.button.gameObject.SetActive(chipShown);
-            SetLook(chipUnity, model.UnityOnly, ChipOn);
+            SetLook(chipUnity, model.UnityOnly, Palette.Raised);
             // Tra registry chỉ khi nó đổi (Version), không mỗi frame.
             if (chipReport.button && reportCheckedAt != DebugRegistry.Version)
             {

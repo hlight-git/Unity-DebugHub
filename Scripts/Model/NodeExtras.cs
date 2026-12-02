@@ -11,7 +11,9 @@ namespace Hlight.Debug.Hub
         /// Nút đặt sẵn của một lệnh, khi row của nó nhập ngay trên dòng (InlineArgs) và tham số đầu là số. null = không có nút nào.
         internal static IReadOnlyList<NodePreset> PresetsOf(ActionNode node)
         {
-            if (node.presets == null || node.presets.Count == 0 || !InlineArgs.Eligible(node)) return null;
+            // Tham số cuối chọn bằng nút đã chiếm dải chip dưới nhãn: một row một dải.
+            if (node.presets == null || node.presets.Count == 0 || !InlineArgs.Eligible(node) || InlineArgs.HasChoiceTail(node))
+                return null;
             var first = Nullable.GetUnderlyingType(node.Parameters[0].Type) ?? node.Parameters[0].Type;
             return NumberStep.IsSteppable(first) ? node.presets : null;
         }

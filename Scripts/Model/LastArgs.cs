@@ -7,17 +7,32 @@ namespace Hlight.Debug.Hub
     /// Lệnh nhận đối số nào được nhập ngay trên row (ô nhập + ▶ thay cho trang nhập tham số).
     internal static class InlineArgs
     {
-        /// 1–2 tham số kiểu đơn giản (số, chuỗi, bool, enum không Flags), không awaitable: awaitable cần switch `Chờ kết quả`
-        /// của trang nhập. Nhiều tham số hơn, hoặc tham số là object Unity / vector / list, vẫn mở trang nhập.
+        /// 1–2 ô nhập kiểu đơn giản (số, chuỗi, bool, enum không Flags), không awaitable: awaitable cần switch `Chờ kết quả`
+        /// của trang nhập. Thêm được một tham số cuối là enum ít lựa chọn (<see cref="HasChoiceTail"/>): nó thành hàng nút chọn dưới
+        /// nhãn, không phải ô gõ. Nhiều tham số hơn, hoặc tham số là object Unity / vector / list, vẫn mở trang nhập.
         internal static bool Eligible(ActionNode node)
         {
-            if (node.Awaitable || node.Parameters.Length < 1 || node.Parameters.Length > 2) return false;
-            foreach (var parameter in node.Parameters)
+            var fields = FieldCount(node);
+            if (node.Awaitable || fields < 1 || fields > 2) return false;
+            for (var i = 0; i < fields; i++)
             {
-                if (!Simple(parameter.Type)) return false;
+                if (!Simple(node.Parameters[i].Type)) return false;
             }
             return true;
         }
+
+        /// Tham số cuối (sau ít nhất một ô nhập) là enum không Flags có ≤ DebugHubPanel.MAX_SEGMENTS giá trị tên ngắn: chọn bằng nút,
+        /// như `prefs.set key value String|Int|Float`.
+        internal static bool HasChoiceTail(ActionNode node)
+        {
+            var parameters = node.Parameters;
+            if (parameters.Length < 2) return false;
+            var type = parameters[parameters.Length - 1].Type;
+            return type.IsEnum && !Attribute.IsDefined(type, typeof(FlagsAttribute)) && DebugHubPanel.CanSegment(Enum.GetNames(type));
+        }
+
+        /// Số ô nhập trên row: mọi tham số, trừ tham số cuối chọn bằng nút.
+        internal static int FieldCount(ActionNode node) => node.Parameters.Length - (HasChoiceTail(node) ? 1 : 0);
 
         private static bool Simple(Type type)
         {
@@ -71,6 +86,12 @@ namespace Hlight.Debug.Hub
             Load();
             if (map.TryGetValue(node.Key, out var saved) && saved.Length == node.Parameters.Length)
                 DebugRegistry.StoreArgs(node, (string[])saved.Clone());
+        }
+
+        /// Node bị gỡ (DebugHub.Remove đã xoá đối số của nó ở registry): lần Restore sau ở cùng key đọc lại bản đã lưu.
+        internal static void Forget(string key)
+        {
+            if (key != null) restored.Remove(key);
         }
 
         /// Ghi đối số vừa chạy. Y hệt bản đã lưu thì không ghi đĩa lại.

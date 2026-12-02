@@ -69,7 +69,7 @@ namespace Hlight.Debug.Hub
             if (searchInput.placeholder is TMP_Text hint)
                 hint.text = page.CommandBar ? "Tìm tất cả lệnh…" : $"Tìm trong {page.Title}…";
             searchButton.GetComponentInChildren<DebugHubIcon>(true).color =
-                searching ? AccentColor : Palette.ToColor("#D9E4F1");
+                searching ? Palette.Accent : Palette.TextSoft;
             var viewport = (RectTransform)scrollRect.transform;
             var logBar = page.IsLog ? LogView.BAR_HEIGHT : 0f;
             viewport.offsetMax = new Vector2(viewport.offsetMax.x, -height - 12f - logBar);
@@ -126,6 +126,8 @@ namespace Hlight.Debug.Hub
             // chiều cao phụ thuộc chiều rộng (text wrap). Đo một lần thì page Help co lại còn vài dòng
             // vì text được đo ở width của template. Row cao theo label cũng phải nằm giữa hai pass đó.
             LayoutRebuilder.ForceRebuildLayoutImmediate(content);
+            // Row inline có nhãn quá hẹp: khối điều khiển xuống dòng (cần bề ngang thật, nên sau lượt layout đầu; trước dải chip).
+            StackInlineRows();
             // Dải chip xếp theo bề ngang row vừa có, trước khi đo nhãn: nhãn đo trong phần row còn lại phía trên dải.
             FlowStrips();
             GrowRowsToLabel();

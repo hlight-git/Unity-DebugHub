@@ -80,7 +80,7 @@ namespace Hlight.Debug.Hub
             box.anchoredPosition = new Vector2(12f, -12f);
             var background = box.gameObject.AddComponent<Image>();
             // Gần đặc: ô nằm trên trời / cây sáng của game, nền mờ thì chữ chìm.
-            background.color = new Color(0.05f, 0.07f, 0.1f, 0.85f);
+            background.color = Palette.Deep.WithAlpha(0.85f);
             background.raycastTarget = false;
             var layout = box.gameObject.AddComponent<HorizontalLayoutGroup>();
             layout.padding = new RectOffset(20, 20, 8, 8);

@@ -81,7 +81,7 @@ namespace Hlight.Debug.Hub
                 if (!instance) return hints;
                 foreach (var trigger in instance.triggers.OrderBy(trigger => trigger is KeyPressDebuggerAuthenticationTrigger))
                 {
-                    if (trigger.Hint != null) hints.Add(trigger.Hint);
+                    if (trigger && trigger.Hint != null) hints.Add(trigger.Hint);
                 }
                 return hints;
             }
@@ -150,6 +150,8 @@ namespace Hlight.Debug.Hub
         {
             for (var i = 0; i < triggers.Count; i++)
             {
+                // Ô trống trong Inspector (trigger bị xoá khỏi object): bỏ qua, không NullReference mỗi frame.
+                if (!triggers[i]) continue;
                 if (triggers[i].RequiresAlreadyAuthenticated && !authenticated) continue;
                 if (triggers[i].IsPerformedTriggerAction()) return true;
             }
@@ -454,7 +456,9 @@ namespace Hlight.Debug.Hub
         internal static bool RunPin(int index)
         {
             if (!instance || !instance.Unlocked) return false;
-            instance.WirePins();
+            // Dock đã có thì chạy thẳng: WirePins đánh dấu dock bẩn, Activate dựng lại mọi chip và mất cò của `.Confirms()` —
+            // Alt+N lần hai lại thành lần đầu, lệnh không bao giờ chạy. Ghim đổi thật thì Activate tự dựng lại (Count / Version).
+            if (!instance.dock) instance.WirePins();
             return instance.dock && instance.dock.Activate(index);
         }
 

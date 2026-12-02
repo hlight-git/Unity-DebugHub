@@ -7,8 +7,8 @@ namespace Hlight.Debug.Hub
 {
     /// Ghim của một row: biểu tượng ở cuối row, giữ row (Thoáng) và chuột phải (Gọn, cũng ăn ở Thoáng) mở menu ghim.
     ///
-    /// Gọn: cột ghim luôn chừa chỗ (rê vào không làm row nhảy), biểu tượng hiện khi rê chuột hoặc đã ghim (đặc). Thoáng: chỉ row
-    /// đã ghim có biểu tượng (đặc, bấm là bỏ ghim); chưa ghim thì không chiếm chỗ — ghim bằng giữ row 0,45 s.
+    /// Biểu tượng luôn hiện ở cả hai mật độ — ghim là thứ người ta phải thấy mới biết có: chưa ghim thì rỗng và mờ (rê chuột vào row
+    /// thì rõ hơn), đã ghim thì đặc màu accent; bấm là ghim / bỏ ghim. Giữ row (Thoáng) và chuột phải vẫn mở menu ghim.
     ///
     /// Chừa cột bằng cách lùi mọi con neo mép phải của row (nhãn co lại; giá trị, `…`, công tắc, khối −/+ dời sang trái) và nhớ để
     /// trả lại đúng như cũ khi row về pool (<see cref="Detach"/>): template nào cũng chạy, không phải sửa layout từng loại row.
@@ -17,6 +17,9 @@ namespace Hlight.Debug.Hub
         IPointerClickHandler
     {
         internal const string ICON = "Pin";
+
+        /// Độ rõ của biểu tượng rỗng (chưa ghim) khi không rê chuột.
+        internal const float IDLE_ALPHA = 0.45f;
 
         /// Con không lùi theo cột ghim: lớp phủ (lên cò, loé, thả) phủ cả row; icon đầu dòng và tay nắm neo mép trái.
         private static readonly HashSet<string> Fixed = new()
@@ -53,11 +56,8 @@ namespace Hlight.Debug.Hub
             compact = compactDensity;
             Pinned = target.Pinned;
             PinnedOther = target.PinnedOtherArguments;
-            if (compact || Pinned || PinnedOther)
-            {
-                ReserveColumn();
-                EnsureIcon();
-            }
+            ReserveColumn();
+            EnsureIcon();
             if (TryGetComponent<RowHover>(out var hover))
             {
                 hover.Pin = this;
@@ -181,11 +181,19 @@ namespace Hlight.Debug.Hub
         private void Paint()
         {
             if (!icon) return;
-            var show = Target != null && (Pinned || PinnedOther || (compact && hovered));
+            var show = Target != null;
             icon.gameObject.SetActive(show);
             if (!show) return;
             glyph.symbol = Pinned ? DebugHubIcon.Symbol.PinFilled : DebugHubIcon.Symbol.Pin;
-            glyph.color = Pinned || PinnedOther ? DebugHubPanel.Accent : Palette.ToColor(Palette.MUTED);
+            if (Pinned || PinnedOther)
+            {
+                glyph.color = Palette.Accent;
+                return;
+            }
+            var muted = Palette.MutedColor;
+            // Chưa ghim: đủ thấy để biết bấm được, đủ nhạt để cả cột không thành một hàng icon chói. Rê chuột vào row thì rõ.
+            muted.a = hovered ? 1f : IDLE_ALPHA;
+            glyph.color = muted;
         }
     }
 }

@@ -6,8 +6,20 @@ namespace Hlight.Debug.Hub
     /// thao tác của trang.
     internal static class HubMenu
     {
-        /// Mục của hub, theo thứ tự hiện. Thêm mục = thêm một hàm dựng row vào đây.
-        private static readonly Action<DebugHubPanel>[] Items = { Scale, Density, Results, Half, Flip, Dock, Entry, Hide, CopyPins, PastePins, Tools, Help };
+        /// Mục của hub, theo thứ tự hiện, chia nhóm bằng tiêu đề mờ: 12 mục liền một mạch (cài đặt, thao tác, trang) thì phải đọc
+        /// hết mới thấy cái cần. Thêm mục = thêm một hàm dựng row vào đúng nhóm.
+        private static readonly Action<DebugHubPanel>[] Items =
+        {
+            Heading("Hiển thị"), Scale, Density, Results,
+            Heading("Vị trí panel"), Half, Flip,
+            Heading("Trên màn game"), Dock, Entry, Hide,
+            Heading("Bộ ghim"), CopyPins, PastePins,
+            Heading("Khác"), Tools, Help,
+        };
+
+        /// Tiêu đề nhóm: chữ mờ đậm như tiêu đề mục Đã ghim / Gần đây, không nền, không bấm được.
+        private static Action<DebugHubPanel> Heading(string title) =>
+            panel => panel.AddText($"<color={Palette.MUTED}><b>{title}</b></color>");
 
         internal static DebugPage Page(DebugPage context, bool hubItems)
         {
@@ -15,7 +27,11 @@ namespace Hlight.Debug.Hub
             {
                 context.Menu?.Invoke(panel);
                 if (!hubItems) return;
-                foreach (var item in Items) item(panel);
+                // Không `…` trên row cài đặt: công tắc / ô số cùng một cột, mô tả có chỗ (ghim vẫn có).
+                panel.WithoutRowActions(() =>
+                {
+                    foreach (var item in Items) item(panel);
+                });
             }, searchable: false);
         }
 
@@ -37,28 +53,36 @@ namespace Hlight.Debug.Hub
             if (DebugRegistry.Find(path, 0, out var entry)) CommandsPage.Render(panel, entry, label);
         }
 
-        /// Một công tắc thay vì trang chọn: chỉ có hai mật độ. Đổi xong panel dựng lại trang này theo mật độ mới.
+        /// Cài đặt hai lựa chọn là **hai nút chọn** chứ không phải công tắc: công tắc "Mật độ Gọn" tắt là gì thì phải đọc dòng
+        /// "Tắt: …" mới biết, còn `[Gọn][Thoáng]` nói luôn cả hai phía.
+        internal const string COMPACT = "Gọn";
+        internal const string COMFY = "Thoáng";
+        internal const string HALF = "Nửa màn";
+        internal const string FULL = "Toàn màn";
+
+        /// Mật độ: Gọn (chuột) / Thoáng (ngón tay). Đổi xong panel dựng lại trang này theo mật độ mới.
         private static void Density(DebugHubPanel panel)
         {
-            panel.AddToggle("Mật độ Gọn", DebugHub.Density == DebugHubDensity.Compact,
-                on => DebugHub.Density = on ? DebugHubDensity.Compact : DebugHubDensity.Comfy,
-                "Bật: cho chuột. Tắt: cho ngón tay.");
+            string Now() => DebugHub.Density == DebugHubDensity.Compact ? COMPACT : COMFY;
+            panel.AddSegments("Mật độ", new[] { COMPACT, COMFY }, Now(),
+                value => DebugHub.Density = value == COMPACT ? DebugHubDensity.Compact : DebugHubDensity.Comfy, Now,
+                "Gọn cho chuột, Thoáng cho ngón tay.");
         }
 
-        /// Công tắc cho `hub.results` (Lỗi / Tất cả): bật = lệnh thành công có in gì cũng hiện ở dòng kết quả. Tắt (mặc định) = chỉ lỗi,
-        /// và lệnh `.Reports()`.
+        /// Dòng kết quả (`hub.results`): Lỗi (mặc định) = chỉ lỗi và lệnh `.Reports()`; Tất cả = lệnh thành công có in gì cũng hiện.
         private static void Results(DebugHubPanel panel)
         {
-            panel.AddToggle("Hiện mọi kết quả", ResultLine.All, on => ResultLine.All = on,
-                "Tắt: chỉ hiện lỗi.");
+            panel.AddSegments("Dòng kết quả", ResultLine.Options, ResultLine.Mode, value => ResultLine.Mode = value,
+                () => ResultLine.Mode, "Lỗi: lệnh chạy được thì im.");
         }
 
-        /// Công tắc nấc của ngăn kéo (cũng là nút ở header, bấm tay nắm, `hub.half`): bật = Nửa màn, tắt = Toàn màn.
+        /// Nấc của ngăn kéo (cũng là nút ở header, bấm tay nắm, `hub.half`).
         private static void Half(DebugHubPanel panel)
         {
-            panel.AddToggle("Nửa màn", HubSheet.Half,
-                on => panel.SetDetent(on ? DebugHubSheet.Half : DebugHubSheet.Full),
-                "Vẫn chơi được. Tắt: toàn màn.");
+            string Now() => HubSheet.Half ? HALF : FULL;
+            panel.AddSegments("Cỡ panel", new[] { HALF, FULL }, Now(),
+                value => panel.SetDetent(value == HALF ? DebugHubSheet.Half : DebugHubSheet.Full), Now,
+                "Nửa màn: vẫn chơi được.");
         }
 
         /// `hub.flip`: phía phụ của hướng màn hình đang dùng.

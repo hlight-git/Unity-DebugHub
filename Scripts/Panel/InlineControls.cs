@@ -34,6 +34,12 @@ namespace Hlight.Debug.Hub
         /// Chiều rộng khối điều khiển đang bật (panel tính lúc dựng, dùng lại khi nút `…` bật thêm).
         internal float Width { get; set; }
 
+        /// Khối điều khiển đã xuống dòng dưới nhãn (row hẹp: để cạnh nhau thì nhãn bị bẻ từng chữ). Xem DebugHubPanel.StackInlineRows.
+        internal bool Stacked { get; set; }
+
+        /// Phần row đã cao thêm khi xuống dòng.
+        internal float StackedBy { get; set; }
+
         /// Chữ đang hiện ở ô giá trị: lần gõ tay sau chỉ chạy khi khác nó (bước bằng −/+ cập nhật nó).
         internal string Shown { get; set; }
 
@@ -126,6 +132,8 @@ namespace Hlight.Debug.Hub
             }
             if (Gestures) Gestures.enabled = false;
             Width = 0f;
+            Stacked = false;
+            StackedBy = 0f;
             Shown = null;
             SegmentCount = 0;
             Selected = -1;

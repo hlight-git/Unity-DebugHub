@@ -1,6 +1,7 @@
 using System;
 using TMPro;
 using UnityEngine;
+using UnityEngine.UI;
 using Object = UnityEngine.Object;
 
 namespace Hlight.Debug.Hub
@@ -28,15 +29,56 @@ namespace Hlight.Debug.Hub
         internal static TMP_FontAsset Current => font;
 
         /// Gán font hệ thống cho mọi chữ dưới root, kể cả template đang tắt: row nhân bản từ template sau này mang
-        /// sẵn font. Không tìm được font hợp thì để nguyên (TMP dùng font mặc định).
+        /// sẵn font (và cỡ rect đã nới, xem <see cref="FitLine"/>). Không tìm được font hợp thì để nguyên (TMP dùng font mặc định).
         internal static void Apply(GameObject root)
         {
             var hubFont = Get();
             if (!hubFont) return;
             foreach (var text in root.GetComponentsInChildren<TMP_Text>(true))
             {
-                if (text.font != hubFont) text.font = hubFont;
+                if (text.font == hubFont) continue;
+                text.font = hubFont;
+                FitLine(text);
             }
+        }
+
+        /// Chữ một dòng bị cắt (NoWrap + Ellipsis / Truncate) cao ít nhất một dòng của font nó đang dùng.
+        ///
+        /// Rect trong prefab đo theo font lúc dựng prefab. Font hệ thống thay vào có ascender − descender lớn hơn thì TMP không cắt dòng
+        /// đó mà **bỏ cả dòng** (Ellipsis / Truncate chỉ giữ dòng vừa chiều cao): số trên bong bóng, dòng giờ – nơi gọi của log biến
+        /// mất. Chỉ nới, không bao giờ thu; chữ wrap nhiều dòng và AutoSize tự lo chiều cao nên bỏ qua.
+        ///
+        /// Chữ mà layout group của cha đặt chiều cao (hàng đếm của bong bóng: cao cố định 48) thì sửa sizeDelta vô ích — lượt layout kế
+        /// ghi đè. Khi đó báo cho layout một sàn: LayoutElement.minHeight = một dòng (layout group không ép con thấp hơn min của nó).
+        internal static void FitLine(TMP_Text text)
+        {
+            if (!text || !text.font || text.enableAutoSizing || text.textWrappingMode != TextWrappingModes.NoWrap) return;
+            if (text.overflowMode != TextOverflowModes.Ellipsis && text.overflowMode != TextOverflowModes.Truncate) return;
+            var line = LineHeight(text);
+            var rect = text.rectTransform;
+            if (HeightDrivenByLayout(rect))
+            {
+                if (!text.TryGetComponent<LayoutElement>(out var element)) element = text.gameObject.AddComponent<LayoutElement>();
+                if (element.minHeight < line) element.minHeight = line;
+                return;
+            }
+            var missing = line - rect.rect.height;
+            if (missing <= 0f) return;
+            rect.sizeDelta = new Vector2(rect.sizeDelta.x, rect.sizeDelta.y + missing);
+        }
+
+        /// Chiều cao của rect do layout group của cha đặt (HorizontalLayoutGroup / VerticalLayoutGroup có Control Child Size › Height).
+        internal static bool HeightDrivenByLayout(RectTransform rect) =>
+            rect.parent && rect.parent.TryGetComponent<HorizontalOrVerticalLayoutGroup>(out var group) && group.childControlHeight;
+
+        /// Chiều cao TMP cần để giữ một dòng: ascender − descender của font theo cỡ chữ, cộng lề trên / dưới của chữ.
+        internal static float LineHeight(TMP_Text text)
+        {
+            var face = text.font.faceInfo;
+            if (face.pointSize <= 0f) return 0f;
+            var scale = text.fontSize / face.pointSize * face.scale;
+            // Làm tròn lên một chút: TMP so bằng `>` với sai số 0,0001, đúng bằng thì vẫn bỏ dòng.
+            return (face.ascentLine - face.descentLine) * scale + text.margin.y + text.margin.w + 0.5f;
         }
 
         private static TMP_FontAsset Get()

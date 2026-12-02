@@ -175,17 +175,17 @@ namespace Hlight.Debug.Hub.Tests
         }
 
         [Test]
-        public void MoreMenu_HasAToggleForEveryResult()
+        public void MoreMenu_HasAChoiceForEveryResult()
         {
             panel.ShowFromRoot(HubMenu.Page(CommandsPage.Root(), true));
 
-            var row = TestPanel.Rows(panel).First(r => r.label && r.label.text.Contains("Hiện mọi kết quả"));
-            Assert.IsFalse(row.toggle.isOn);
+            Assert.AreEqual(ResultLine.ERRORS, TestPanel.SelectedSegment(panel, "Dòng kết quả"));
 
-            row.toggle.isOn = true;
+            TestPanel.PickSegment(panel, "Dòng kết quả", ResultLine.ALL);
 
             Assert.IsTrue(ResultLine.All);
             Assert.AreEqual("Tất cả", PlayerPrefs.GetString(ResultLine.KEY));
+            Assert.AreEqual(ResultLine.ALL, TestPanel.SelectedSegment(panel, "Dòng kết quả"));
         }
 
         #endregion

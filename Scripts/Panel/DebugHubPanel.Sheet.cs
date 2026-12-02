@@ -283,7 +283,9 @@ namespace Hlight.Debug.Hub
             keepButton.transform.SetSiblingIndex(moreButton.transform.GetSiblingIndex());
             keepIcon = keepButton.GetComponentInChildren<DebugHubIcon>(true);
             keepIcon.symbol = DebugHubIcon.Symbol.Keep;
-            keepOffColor = keepIcon.color;
+            // Toàn màn: mờ như chữ phụ. Màu chữ của header (gần trắng) trên một icon nửa đặc là thứ chói nhất header, trong khi nó chỉ là
+            // nút phụ; Nửa màn vẫn sáng ngọc.
+            keepOffColor = Palette.MutedColor;
             keepButton.onClick.RemoveAllListeners();
             keepButton.onClick.AddListener(ToggleDetent);
         }
@@ -292,7 +294,7 @@ namespace Hlight.Debug.Hub
         private void PaintKeep(bool shown)
         {
             keepButton.gameObject.SetActive(shown);
-            if (shown) keepIcon.color = SheetHalf ? AccentColor : keepOffColor;
+            if (shown) keepIcon.color = SheetHalf ? Palette.Accent : keepOffColor;
         }
 
         /// Chép bộ ghim vào clipboard, mỗi ghim một dòng (xem <see cref="Pins.Export"/>). Hiện dòng kết quả bất kể cài đặt: người dùng vừa xin.

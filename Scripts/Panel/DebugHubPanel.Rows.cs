@@ -9,8 +9,6 @@ namespace Hlight.Debug.Hub
     /// Row của panel: các hàm Add* mà page gọi, pool row, căn cột trong row.
     public partial class DebugHubPanel
     {
-        private static readonly Color InvalidColor = new Color(1f, 0.42f, 0.42f);
-
         private const string DescriptionColor = Palette.DIM;
 
         /// Chiều cao row một dòng / row có giá trị bên dưới, trên canvas tham chiếu 1080 — khớp prefab.
@@ -40,6 +38,7 @@ namespace Hlight.Debug.Hub
         {
             FooterShown = false;
             sectionMarks.Clear();
+            anchors.Clear();
             HideTooltip();
             // Bước −/+ đang chờ ghi Gần đây thì ghi luôn: đổi trang / đóng panel không làm mất. Row lên cò không cần gỡ: Reset trả
             // lớp đỏ và nhãn khi row tái dùng.
@@ -145,7 +144,7 @@ namespace Hlight.Debug.Hub
             bool confirm = false)
         {
             var row = Spawn(buttonTemplate, label, description, narrow);
-            row.label.color = AccentColor;
+            row.label.color = Palette.Accent;
             row.button.onClick.AddListener(() => ArmOrRun(row, confirm, onClick));
         }
 
@@ -241,6 +240,7 @@ namespace Hlight.Debug.Hub
         /// được gọi thẳng node.Set.
         internal void AttachActions(ValueNode node, object current, Action<DebugNode, string[]> run)
         {
+            if (withoutRowActions) return;
             var row = spawnedRows[spawnedRows.Count - 1];
             if (!row.more) return;
             row.more.gameObject.SetActive(true);
@@ -273,6 +273,19 @@ namespace Hlight.Debug.Hub
             row.more.onClick.RemoveAllListeners();
             row.more.onClick.AddListener(() => Push(ActionsPage.For(node, current, run)));
             HideMoreUntilHover(row);
+        }
+
+        /// Đang dựng row không có nút `…` (xem <see cref="WithoutRowActions"/>).
+        private bool withoutRowActions;
+
+        /// Dựng <paramref name="build"/> mà không gắn `…` (Thao tác: copy giá trị, gán, theo dõi) cho row giá trị: menu cài đặt của hub
+        /// — copy "true" của một công tắc cài đặt chẳng để làm gì, còn cột `…` thì đẩy công tắc lệch cột với row bên cạnh và cắt mô tả.
+        internal void WithoutRowActions(Action build)
+        {
+            var was = withoutRowActions;
+            withoutRowActions = true;
+            try { build(); }
+            finally { withoutRowActions = was; }
         }
 
         /// Mô tả đầy đủ của row vừa dựng (tooltip, dòng đầu của menu giữ dòng).
@@ -386,11 +399,11 @@ namespace Hlight.Debug.Hub
             var liveCheck = DebugValues.IsInlineValue(type);
             var validColor = input.textComponent.color;
             input.textComponent.color = !liveCheck || DebugValues.TryParse(current, type, out _, out _, allowVars)
-                ? validColor : InvalidColor;
+                ? validColor : Palette.Invalid;
             input.onValueChanged.AddListener(value =>
             {
                 if (liveCheck)
-                    input.textComponent.color = DebugValues.TryParse(value, type, out _, out _, allowVars) ? validColor : InvalidColor;
+                    input.textComponent.color = DebugValues.TryParse(value, type, out _, out _, allowVars) ? validColor : Palette.Invalid;
                 onChanged?.Invoke(value);
             });
             if (onSubmit != null)
@@ -444,6 +457,7 @@ namespace Hlight.Debug.Hub
             row.transform.SetAsLastSibling();
             row.gameObject.SetActive(true);
             row.Narrow = narrow && buildingGrid;
+            row.Indent = indentDepth;
             row.LabelOnly = label;
             row.Secondary = description;
             row.Tooltip = description;
@@ -513,7 +527,8 @@ namespace Hlight.Debug.Hub
         /// "thỉnh thoảng row cao bất thường / bấm ra hành động của page khác".
         private static void Reset(DebugHubRow row, DebugHubRow template)
         {
-            // Dải chip trước (trả phần dọc đã lùi), rồi ghim (trả cột ghim), rồi mới trả phần còn lại theo template.
+            // Thụt lề và dải chip trước (trả phần đã dời), rồi ghim (trả cột ghim), rồi mới trả phần còn lại theo template.
+            if (row.TryGetComponent<RowIndent>(out var indent)) indent.Release();
             if (row.TryGetComponent<ChipStrip>(out var strip)) strip.Release();
             if (row.TryGetComponent<RowPin>(out var pin)) pin.Detach();
             var rect = (RectTransform)row.transform;
@@ -573,6 +588,8 @@ namespace Hlight.Debug.Hub
             if (row.more)
             {
                 row.more.gameObject.SetActive(false);
+                // Cột sao chừa trống (AddSection reserveStar) tắt bấm và raycast: trả lại trước khi row thành `…` / sao thật.
+                if (template.more) row.more.interactable = template.more.interactable;
                 var label = row.more.GetComponent<TMP_Text>();
                 var sourceLabel = template.more ? template.more.GetComponent<TMP_Text>() : null;
                 if (label && sourceLabel)
@@ -580,6 +597,7 @@ namespace Hlight.Debug.Hub
                     label.enabled = true;
                     label.text = sourceLabel.text;
                     label.color = sourceLabel.color;
+                    label.raycastTarget = sourceLabel.raycastTarget;
                 }
                 var icon = row.more.GetComponentInChildren<DebugHubIcon>(true);
                 if (icon) icon.gameObject.SetActive(false);
@@ -600,6 +618,41 @@ namespace Hlight.Debug.Hub
             if (!row.input) return;
             row.input.onValueChanged.RemoveAllListeners();
             row.input.onEndEdit.RemoveAllListeners();
+        }
+
+        #endregion
+
+        #region Indent
+
+        /// Bậc thụt của row đang dựng (xem <see cref="Indented"/>).
+        private int indentDepth;
+
+        /// Dựng <paramref name="build"/> thụt vào một bậc: row của một nhóm đang mở nằm dưới tiêu đề nhóm, row Nâng cao thêm một bậc.
+        internal void Indented(Action build)
+        {
+            indentDepth++;
+            try { build(); }
+            finally { indentDepth--; }
+        }
+
+        /// Áp thụt lề sau khi trang dựng xong (AttachActions / AttachPin… còn sửa row sau Spawn) và sau khi ghép cặp: row phải của một
+        /// cặp không thụt — nó đã nằm nửa bên phải, thêm lề chỉ làm nhãn ngắn đi.
+        private void ApplyIndents()
+        {
+            foreach (var row in spawnedRows)
+            {
+                if (!row) continue;
+                var parent = row.transform.parent;
+                var rightOfPair = parent != content && row.transform.GetSiblingIndex() > 0;
+                var depth = rightOfPair ? 0 : row.Indent;
+                if (depth <= 0)
+                {
+                    if (row.TryGetComponent<RowIndent>(out var old)) old.Release();
+                    continue;
+                }
+                if (!row.TryGetComponent<RowIndent>(out var indent)) indent = row.gameObject.AddComponent<RowIndent>();
+                indent.Apply(depth);
+            }
         }
 
         #endregion

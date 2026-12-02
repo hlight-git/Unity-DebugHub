@@ -225,6 +225,8 @@ namespace Hlight.Debug.Hub
             // Khác với path "owner chết", path đó không qua đây (chỉ lọc entry chết trong Register/All)
             // nên chuyện "giữ giá trị đã gõ qua reload scene" ở Defaults() không bị ảnh hưởng.
             if (node.Key != null) argsByKey.Remove(node.Key);
+            // …và cho lần đăng ký sau ở cùng path đọc lại đối số đã lưu qua phiên, thay vì `.Defaults()` tới hết phiên.
+            LastArgs.Forget(node.Key);
         }
 
         internal static string[] ArgsFor(DebugNode node)
@@ -410,6 +412,12 @@ namespace Hlight.Debug.Hub
             if (!entry.Alive)
             {
                 message = "command đã bị gỡ (owner không còn).";
+                return false;
+            }
+            // Gỡ tay (DebugHub.Remove) khi node không có owner: Alive vẫn true, chỉ Detached nói được là nó đã rụng.
+            if (entry.Detached)
+            {
+                message = "command đã bị gỡ.";
                 return false;
             }
             // Vạch trong trang log: log nào in ra sau thao tác nào. Cùng luật với Record bên dưới — đọc một

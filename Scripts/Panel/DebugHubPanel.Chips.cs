@@ -32,8 +32,8 @@ namespace Hlight.Debug.Hub
                 var text = strip.TextOf(i);
                 text.text = labels[i];
                 text.fontStyle = FontStyles.Normal;
-                text.color = AccentColor;
-                strip.Chips[i].image.color = TabOff;
+                text.color = Palette.Accent;
+                strip.Chips[i].image.color = Palette.Sunken;
                 strip.SetWidth(i, Mathf.Max(strip.ChipHeight, text.preferredWidth + pad * 2f));
             }
             strip.Rect.SetAsLastSibling();
@@ -96,8 +96,8 @@ namespace Hlight.Debug.Hub
             {
                 var on = i == selected;
                 var text = strip.TextOf(i);
-                strip.Chips[i].image.color = on ? TabOn : TabOff;
-                text.color = on ? AccentColor : Palette.ToColor(Palette.MUTED);
+                strip.Chips[i].image.color = on ? Palette.Raised : Palette.Sunken;
+                text.color = on ? Palette.Accent : Palette.MutedColor;
                 text.fontStyle = on ? FontStyles.Bold : FontStyles.Normal;
                 var index = i;
                 strip.Chips[i].onClick.AddListener(() =>

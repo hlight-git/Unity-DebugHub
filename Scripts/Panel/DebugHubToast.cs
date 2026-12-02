@@ -33,8 +33,6 @@ namespace Hlight.Debug.Hub
         /// Khi không có bong bóng: cách đáy vùng an toàn bấy nhiêu (như dòng kết quả cũ).
         internal const float FALLBACK_BOTTOM = 40f;
 
-        private static readonly Color ErrorColor = new Color(1f, 0.42f, 0.42f);
-
         [SerializeField] private TMP_Text label;
         [Tooltip("Không dùng nữa (dòng kết quả không bấm được); giữ để prefab cũ không mất tham chiếu.")]
         [SerializeField] private Button button;
@@ -96,7 +94,7 @@ namespace Hlight.Debug.Hub
             Configure();
 
             label.text = Truncate(text, characterLimit);
-            label.color = error ? ErrorColor : normalColor;
+            label.color = error ? Palette.Invalid : normalColor;
             Place();
 
             if (hide != null) StopCoroutine(hide);

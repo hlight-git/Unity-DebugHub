@@ -51,7 +51,31 @@ Ghim ra màn hình (mục Đã ghim, dock ghim), bảng lệnh (`Ctrl/Cmd+K`, `/
 - **Nhắc trong Editor** (`RegistryLint`): lúc trang Lệnh dựng, một lần mỗi phiên bản registry, `LogWarning` một lần mỗi chỗ khi nhóm quá 12 dòng không Nâng cao, nhãn dài quá 28 ký tự, hoặc từ 3 lệnh cùng thư mục chỉ khác số (gợi ý `.Advanced()` / thư mục con / nhãn ngắn / `.Presets()`). Build thật không chạy.
 - `view.fps`: ô FPS ở góc trên trái (trong safe area) — FPS trung bình và khung chậm nhất (ms) mỗi 0,5 s, tô xanh/vàng/đỏ theo FPS game nhắm tới. Vẫn hiện khi panel đóng hay bong bóng ẩn, không chặn chạm, nhớ qua phiên.
 
+### Đổi
+- Biểu tượng ghim cuối row luôn hiện ở cả Gọn và Thoáng (rỗng, mờ khi chưa ghim; rõ khi rê chuột; đặc khi đã ghim) — trước chỉ hiện khi rê chuột (Gọn) hoặc khi đã ghim (Thoáng).
+- Row trong nhóm đang mở thụt một bậc dưới dòng nhóm, row Nâng cao thêm một bậc (vạch dọc mờ ở lề).
+- Ba lệnh Ghi PlayerPrefs gộp thành **Ghi PlayerPrefs** (`prefs.set key value String|Int|Float`): kiểu chọn bằng hàng nút dưới nhãn; đổi kiểu của key đang có thì báo kiểu cũ. `prefs.set.str/int/float` thành `OffPage` (bảng lệnh, `Execute`, ghim cũ vẫn chạy). Đọc PlayerPrefs in cả kiểu đang lưu.
+- Lệnh có **tham số cuối là enum ≤ 4 giá trị** (sau 1–2 ô nhập) vẫn nhập ngay trên row: tham số đó thành hàng nút chọn dưới nhãn thay vì ô gõ (trước: 3 tham số là mở trang nhập).
+- Row nhập ngay trên dòng ở cửa sổ hẹp: tên không vừa cạnh khối điều khiển (−/+, ô nhập + ▶, nút chọn) thì khối xuống dòng dưới nhãn — trước nhãn bị bẻ từng vài chữ (`Sele / ct / Leve / l`).
+- `…` chia nhóm bằng tiêu đề mờ (Hiển thị / Vị trí panel / Trên màn game / Bộ ghim / Khác). Ba cài đặt hai lựa chọn thành **hai nút chọn** thay cho công tắc phải kèm "Tắt: …": **Mật độ** `[Gọn][Thoáng]`, **Dòng kết quả** `[Lỗi][Tất cả]`, **Cỡ panel** `[Nửa màn][Toàn màn]` (`HubMenu.COMPACT` / `COMFY` / `HALF` / `FULL`). Row cài đặt không còn nút `…` (`DebugHubPanel.WithoutRowActions`), vẫn ghim được; mô tả rút ngắn cho khỏi bị cắt.
+- Màu dùng chung gom vào `Palette` (`Accent`, `AccentWash`, `Raised`, `Sunken`, `Surface`, `Deep`, `Text`, `TextSoft`, `Invalid`, `MutedColor`…, `WithAlpha`) thay cho bản khai lại ở từng file; chip lọc của tab Log dùng đúng màu `Raised` như tab (trước lệch chút).
+- Nút chọn / chip đang chọn có nền ngả ngọc (trước: nền gần trùng nền row, nút **không** chọn lại nổi hơn). Sao rỗng của nhóm và nút Nửa / Toàn ở header (khi Toàn màn) mờ như chữ phụ; nhóm Hệ thống chừa cột sao để số lệnh và chevron thẳng cột.
+
 ### Sửa
+- **Tốc độ game** (`time.scale`) là ô số như mọi giá trị số: −/+ bước 0,25, bấm vào số để gõ tốc độ bất kỳ (0–100), nút **×0.5 ×1 ×2 ×5** dưới nhãn (`.Preset`). Trước: bốn nút chọn, mô tả dài bị cắt `…` ("Số khác: gõ ti…") và số khác phải biết gõ lệnh ở bảng lệnh. Ghim / Gần đây / bộ ghim lưu theo cú pháp cũ `time.scale ×2` đọc lên thành `time.scale 2` (`LegacyArguments`). Số âm / quá 100 báo lỗi, không đổi.
+- Mở / thu một nhóm (hay khối Nâng cao, Đã ghim, Gần đây): tiêu đề vừa bấm đứng yên dưới ngón tay, vừa mở thì cuộn vừa đủ cho các row mới hiện. Trước: trang chưa cuộn được mà mở một nhóm là nhảy xuống đáy, tiêu đề vừa bấm mất khỏi màn hình.
+- Chữ một dòng bị cắt không còn biến mất khi đổi sang font hệ thống: số đếm trên bong bóng (trước: chỉ còn ba icon) và dòng giờ – nơi gọi dưới mỗi log (trước: hàng log còn nửa trên có chữ). Rect trong prefab thấp hơn một dòng của font mới, TMP Ellipsis bỏ cả dòng. `HubFont.Apply` nới lúc đổi font (`HubFont.FitLine`: rect, hoặc `LayoutElement.minHeight` khi layout của cha đặt chiều cao).
+- Dock ghim đọc được trên nền game sáng: mờ khi rảnh còn 90% cả dock (trước: nền 35%, chữ ngọc chỉ 1,2:1 trên nền trắng). Bỏ cơ chế mờ hai tầng (`PinDock.IDLE_TEXT_ALPHA`, `TextAlpha`, `ChipBackgroundAlpha`); `PinDock.AppliedAlpha` là alpha đang áp.
+- Lời nhắc của `RegistryLint` (Editor) không còn vào log của hub, không đếm vào ô cảnh báo trên bong bóng / tab Log (`LogRecorder.Unrecorded`); vẫn ở Console của Unity.
+- `Alt+1–9` trên ghim `.Confirms()` chạy được ở lần bấm thứ hai (trước: mỗi lần bấm dựng lại dock, mất cò, lệnh không bao giờ chạy); Alt+N không còn dựng lại mọi chip.
+- Sao trên nhóm con (`Cheat › Coin`…) và nhóm Khác đưa nhóm lên đầu (trước: lưu theo tên mà đọc theo id, bấm không ăn).
+- Gần đây / ghim chạy lại đúng chữ đã gõ khi chữ mở đầu bằng `[ ( { '` hoặc tận cùng bằng `,` (lưu có nháy); chuỗi null không còn lưu thành chữ `"null"`.
+- Kính lúp ở trang thư mục khớp cả tên hiện (`Label`) và bỏ dấu tiếng Việt như bảng lệnh.
+- Lệnh không owner đã `DebugHub.Remove` không còn chạy được từ trang nhập / xác nhận còn trong stack.
+- Gỡ rồi đăng ký lại cùng path trong một phiên: ô đối số lấy lại đối số lần chạy trước thay vì `.Defaults()`.
+- Hub bị ẩn giữa lúc kéo bong bóng: hiện lại vẫn bấm được bong bóng.
+- Ô trống trong danh sách trigger không còn NullReference mỗi frame.
+- Android: bản cài qua App Tester được nhận là bản nội bộ (trước: đọc `Application.identifier` trên thread nền, lỗi bị nuốt).
 - Duyệt › Mọi assembly (`TypeFinder.SearchAll`, cả `Search`) giữ N kết quả đầu theo tên trong lúc quét thay vì gom hết rồi sắp: chuỗi ngắn ("e") không còn mất hàng chục giây.
 - Test không còn sinh glyph vào asset font của game: một font test từ font hệ thống cho mọi chữ của panel (`HubFont.Use`); PlayerPrefs không ép ghi đĩa trong lúc test (`HubPrefs.Deferred`).
 - Chữ của hub vẽ bằng font hệ thống (Roboto, Noto Sans, Segoe UI, Helvetica Neue hoặc Arial — font đầu tiên máy có và đủ dấu tiếng Việt), không bằng font mặc định của TMP Settings (font game, thường thiếu ơ ư ự…). Tạo lúc hub hiện lần đầu; máy không có font nào hợp thì giữ font mặc định.

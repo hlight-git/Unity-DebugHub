@@ -188,6 +188,42 @@ namespace Hlight.Debug.Hub.Tests
             Assert.AreEqual(new[] { "7" }, DebugRegistry.ArgsFor(second));
         }
 
+        /// Bug đã sửa: gỡ rồi đăng ký lại cùng path trong một phiên thì ô đối số hiện `.Defaults()` tới hết phiên — LastArgs đã
+        /// đánh dấu key là "đã khôi phục" nên không đọc lại bản đã lưu.
+        [Test]
+        public void Remove_ThenRegisterAgain_RestoresTheArgsSavedThisSession()
+        {
+            LastArgs.Unload();
+            try
+            {
+                var first = DebugHub.Add<int>(null, "lastargs.go", "d", TakeLevel);
+                LastArgs.Set(first, new[] { "9" });
+                LastArgs.Restore(first);
+                DebugHub.Remove(first);
+
+                var second = Track(DebugHub.Add<int>(null, "lastargs.go", "d", TakeLevel).Defaults("12"));
+                LastArgs.Restore(second);
+
+                Assert.AreEqual(new[] { "9" }, DebugRegistry.ArgsFor(second));
+            }
+            finally { LastArgs.Unload(); }
+        }
+
+        /// Bug đã sửa: node không owner bị DebugHub.Remove vẫn chạy được qua entry còn giữ ở trang nhập / xác nhận (Alive luôn
+        /// true khi không có owner).
+        [Test]
+        public void RunEntry_RefusesARemovedNodeWithoutOwner()
+        {
+            var ran = 0;
+            var node = DebugHub.Add(null, "removed.cmd", "d", () => ran++);
+            Assert.IsTrue(DebugRegistry.Find("removed.cmd", out var entry));
+
+            DebugHub.Remove(node);
+
+            Assert.IsFalse(DebugRegistry.RunEntry(entry, new string[0], out _));
+            Assert.AreEqual(0, ran);
+        }
+
         [Test]
         public void Run_ReportsTheThrownException_NotItsCause()
         {

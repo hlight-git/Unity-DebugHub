@@ -208,9 +208,9 @@ namespace Hlight.Debug.Hub.Tests
         private static void Pointer(GameObject target, ExecuteEvents.EventFunction<IPointerEnterHandler> enter) =>
             ExecuteEvents.Execute(target, new PointerEventData(null), enter);
 
-        /// Sau 3 s không ai chạm: mờ còn 35% trong 0,25 s. Chưa đủ 3 s thì vẫn rõ. Giờ đưa vào bằng Tick (không phụ thuộc time scale).
+        /// Sau 3 s không ai chạm: mờ về IDLE_ALPHA trong 0,25 s. Chưa đủ 3 s thì vẫn rõ. Giờ đưa vào bằng Tick (không phụ thuộc time scale).
         [Test]
-        public void Dock_FadesToThirtyFivePercent_AfterThreeIdleSeconds()
+        public void Dock_FadesToIdleAlpha_AfterThreeIdleSeconds()
         {
             OnePin();
             Assert.AreEqual(1f, dock.Alpha);
@@ -232,24 +232,48 @@ namespace Hlight.Debug.Hub.Tests
             Assert.AreEqual(PinDock.IDLE_ALPHA, dock.Alpha, 0.001f, "không mờ thêm");
         }
 
-        /// Mờ khi rảnh chỉ làm nhạt nền: chữ (CanvasGroup của dock) giữ ≥ 0,85; nền chip còn đúng 35% alpha gốc.
+        /// Mờ khi rảnh áp lên cả dock (một CanvasGroup: chữ, icon, nền cùng nhạt); chạm lại là rõ hẳn.
         [Test]
-        public void IdleFade_KeepsTextReadable_OnlyBackgroundsFade()
+        public void IdleFade_AppliesToTheWholeDock_AndWakingRestoresIt()
         {
             OnePin();
-            var full = dock.ChipBackgroundAlpha(0);
 
             now = PinDock.IDLE_SECONDS + PinDock.FADE_SECONDS + 1f;
             dock.Tick(now);
             dock.Tick(now + 1f);
-
             Assert.AreEqual(PinDock.IDLE_ALPHA, dock.Alpha, 0.001f);
-            Assert.GreaterOrEqual(dock.TextAlpha, PinDock.IDLE_TEXT_ALPHA - 0.001f, "chữ vẫn rõ");
-            Assert.AreEqual(full * PinDock.IDLE_ALPHA, dock.ChipBackgroundAlpha(0) * dock.TextAlpha, 0.002f, "nền mờ đúng 35%");
+            Assert.AreEqual(PinDock.IDLE_ALPHA, dock.AppliedAlpha, 0.001f);
 
             dock.Wake();
-            Assert.AreEqual(1f, dock.TextAlpha);
-            Assert.AreEqual(full, dock.ChipBackgroundAlpha(0), 0.001f, "chạm lại: nền về như cũ");
+            Assert.AreEqual(1f, dock.AppliedAlpha);
+        }
+
+        /// Chữ chip là màu sáng trên nền chip tối nằm thẳng trên game: mờ khi rảnh làm nền game sáng lộ ra. Ở đúng mức mờ của dock, chữ
+        /// ngọc (màu nhạt nhất trên chip) phải giữ ≥ 4,5:1 trên nền trời và ≥ 3:1 trên nền trắng (WCAG, chữ thường / chữ lớn). Tính
+        /// từ đúng các hằng của dock nên đổi màu chip hay mức mờ mà làm chữ chìm là đỏ ngay.
+        [Test]
+        public void IdleFade_KeepsTextContrast_OnBrightGame()
+        {
+            var sky = new Color(0.55f, 0.80f, 0.95f);
+            Assert.GreaterOrEqual(IdleContrast(sky), 4.5f, "trên nền trời");
+            Assert.GreaterOrEqual(IdleContrast(Color.white), 3f, "trên nền trắng");
+        }
+
+        /// Độ tương phản của chữ ngọc trên chip đang mờ, chip nằm trên nền game <paramref name="game"/> (trộn alpha theo sRGB như uGUI).
+        private static float IdleContrast(Color game)
+        {
+            var chip = PinDock.ChipColor;
+            var background = Color.Lerp(game, chip.WithAlpha(1f), chip.a * PinDock.IDLE_ALPHA);
+            var text = Color.Lerp(background, Palette.Accent, PinDock.IDLE_ALPHA);
+            var (light, dark) = (Luminance(text), Luminance(background));
+            if (light < dark) (light, dark) = (dark, light);
+            return (light + 0.05f) / (dark + 0.05f);
+        }
+
+        private static float Luminance(Color color)
+        {
+            static float Linear(float c) => c <= 0.04045f ? c / 12.92f : Mathf.Pow((c + 0.055f) / 1.055f, 2.4f);
+            return 0.2126f * Linear(color.r) + 0.7152f * Linear(color.g) + 0.0722f * Linear(color.b);
         }
 
         /// Rê chuột vào / bấm xuống header hay chip: rõ ngay, đếm lại 3 s.

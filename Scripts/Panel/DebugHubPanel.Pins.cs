@@ -20,11 +20,6 @@ namespace Hlight.Debug.Hub
         internal const string GRIP = "Grip";
         internal const string DROP_OVERLAY = "Drop";
 
-        /// Màu accent (tên lệnh chạy ngay) cho thành phần ngoài panel: biểu tượng ghim, chip của dock.
-        internal static Color Accent => AccentColor;
-
-        private static readonly Color DropTint = new(0.60f, 0.87f, 0.83f, 0.22f);
-
         private RowPin pressing;
         private PointerEventData pressData;
         private Vector2 pressStart;
@@ -112,7 +107,7 @@ namespace Hlight.Debug.Hub
                 var icon = holder.gameObject.AddComponent<DebugHubIcon>();
                 icon.raycastTarget = false;
                 icon.symbol = DebugHubIcon.Symbol.Grip;
-                icon.color = Palette.ToColor(Palette.MUTED);
+                icon.color = Palette.MutedColor;
             }
             found.gameObject.SetActive(true);
             return found.GetComponent<PinGrip>();
@@ -276,7 +271,7 @@ namespace Hlight.Debug.Hub
             var row = pinRows[index];
             if (on)
             {
-                OverlayOf(row, DROP_OVERLAY, DropTint).gameObject.SetActive(true);
+                OverlayOf(row, DROP_OVERLAY, Palette.AccentWash).gameObject.SetActive(true);
                 return;
             }
             var overlay = row.transform.Find(DROP_OVERLAY);

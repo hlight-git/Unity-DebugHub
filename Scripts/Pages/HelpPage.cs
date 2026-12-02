@@ -41,7 +41,7 @@ namespace Hlight.Debug.Hub
                     "Nút …: copy giá trị, theo dõi ở Objects, lưu vào $biến.",
                     "Biểu tượng ghim cuối dòng: ghim / bỏ ghim ra màn hình (Gọn: rê chuột vào dòng mới hiện). Giữ dòng (Thoáng) hoặc chuột phải: menu Ghim, Ghim preset, Copy dòng lệnh, Copy giá trị.",
                     "Tiêu đề nhóm: bấm để thu gọn / mở (nhớ theo máy); sao đưa nhóm lên đầu trang Lệnh.",
-                    "Dòng chữ nhỏ cạnh bong bóng báo lỗi (và kết quả của lệnh đòi báo); lệnh chạy được thì im, row / chip loé lên là xong. Dòng tự ẩn sau vài giây, không chặn chạm, không bấm được — xem đủ ở tab Log. Muốn thấy mọi kết quả: ⋯ › Hiện mọi kết quả (hub.results).",
+                    "Dòng chữ nhỏ cạnh bong bóng báo lỗi (và kết quả của lệnh đòi báo); lệnh chạy được thì im, row / chip loé lên là xong. Dòng tự ẩn sau vài giây, không chặn chạm, không bấm được — xem đủ ở tab Log. Muốn thấy mọi kết quả: ⋯ › Dòng kết quả › Tất cả (hub.results).",
                 });
 
                 Section(panel, "Tab và header", new[]

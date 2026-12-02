@@ -89,7 +89,7 @@ namespace Hlight.Debug.Hub
                 background.pixelsPerUnitMultiplier = windowImage.pixelsPerUnitMultiplier;
                 background.color = windowImage.color;
             }
-            else background.color = new Color(0.09f, 0.12f, 0.17f, 0.98f);
+            else background.color = Palette.Surface.WithAlpha(0.98f);
             var column = box.gameObject.AddComponent<VerticalLayoutGroup>();
             var pad = Mathf.RoundToInt(CommandPalette.PADDING);
             column.padding = new RectOffset(pad, pad, pad, pad);
@@ -187,7 +187,7 @@ namespace Hlight.Debug.Hub
             text.enableAutoSizing = false;
             text.fontSize = PALETTE_SMALL_FONT;
             text.fontStyle = FontStyles.Normal;
-            text.color = Palette.ToColor(Palette.MUTED);
+            text.color = Palette.MutedColor;
             text.alignment = TextAlignmentOptions.MidlineLeft;
             text.textWrappingMode = TextWrappingModes.NoWrap;
             text.overflowMode = TextOverflowModes.Ellipsis;

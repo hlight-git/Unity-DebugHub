@@ -351,6 +351,7 @@ namespace Hlight.Debug.Hub
 
         /// Một dòng lệnh thành ghim: path là chữ tới dấu cách đầu tiên (như SplitArguments — path của iKit.Cheat dùng no-break
         /// space nên vẫn là một khối), phần còn lại là đối số. Path trong nháy/ngoặc thì không đọc: Execute cũng không tra được.
+        /// Mọi đường vào bộ ghim (đọc PlayerPrefs, dán, bộ đặt sẵn) qua đây, nên đối số cú pháp cũ đổi ở đây (LegacyArguments).
         internal static bool TryParse(string line, out Pin pin)
         {
             pin = default;
@@ -358,7 +359,12 @@ namespace Hlight.Debug.Hub
             line = line.Trim();
             if (line.Length == 0 || "\"'{([".IndexOf(line[0]) >= 0) return false;
             var space = line.IndexOf(' ');
-            pin = space < 0 ? new Pin(line, string.Empty) : new Pin(line.Substring(0, space), line.Substring(space + 1));
+            if (space < 0) pin = new Pin(line, string.Empty);
+            else
+            {
+                var path = line.Substring(0, space);
+                pin = new Pin(path, LegacyArguments.Upgrade(path, line.Substring(space + 1)));
+            }
             return Valid(pin);
         }
 

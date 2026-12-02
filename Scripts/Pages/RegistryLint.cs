@@ -39,7 +39,7 @@ namespace Hlight.Debug.Hub
             if (!Application.isEditor || checkedVersion == DebugRegistry.Version) return;
             checkedVersion = DebugRegistry.Version;
             try { Lint(); }
-            catch (Exception exception) { UnityEngine.Debug.LogWarning($"[DebugHub] Soát lệnh lỗi: {exception.Unwrap().Message}"); }
+            catch (Exception exception) { Log($"[DebugHub] Soát lệnh lỗi: {exception.Unwrap().Message}"); }
         }
 
         private static void Lint()
@@ -87,7 +87,10 @@ namespace Hlight.Debug.Hub
 
         private static void Warn(string key, string message)
         {
-            if (warned.Add(key)) UnityEngine.Debug.LogWarning(message);
+            if (warned.Add(key)) Log(message);
         }
+
+        /// Lời nhắc cho người viết cheat: chỉ ở Console của Unity, không vào log của hub (không đếm vào ô cảnh báo của bong bóng / tab Log).
+        private static void Log(string message) => LogRecorder.Unrecorded(() => UnityEngine.Debug.LogWarning(message));
     }
 }

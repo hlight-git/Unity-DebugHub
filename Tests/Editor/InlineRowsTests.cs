@@ -46,6 +46,36 @@ namespace Hlight.Debug.Hub.Tests
             return node;
         }
 
+        /// Bug đã sửa: ở cửa sổ hẹp khối −/+ chiếm hết bề ngang, nhãn bị bẻ từng vài chữ (`Sele / ct / Leve / l`). Tên không vừa một
+        /// dòng cạnh khối thì khối xuống dòng dưới nhãn, nhãn lấy lại cả bề ngang; đủ chỗ thì giữ một dòng.
+        [Test]
+        public void Stepper_MovesBelowTheLabel_WhenTheNameDoesNotFitBesideIt()
+        {
+            var value = 1;
+            Track(DebugHub.AddValue(null, "inlstack.Một tên rất dài cho một giá trị có nút cộng trừ ở bên phải",
+                "d", () => value, v => value = v));
+            Track(DebugHub.AddValue(null, "inlstack.n", "d", () => value, v => value = v));
+            panel.ShowFromRoot(CommandsPage.Root());
+
+            var rows = TestPanel.SectionRows(panel, "inlstack");
+            var longRow = rows.First(r => r.label.text.StartsWith("Một tên"));
+            var controls = longRow.Inline;
+            Assert.IsTrue(controls.Stacked, "tên dài: khối xuống dòng");
+            var rowWidth = ((RectTransform)longRow.transform).rect.width;
+            Assert.Greater(longRow.label.rectTransform.rect.width, rowWidth - controls.Width - 400f,
+                "nhãn của row xuống dòng lấy lại phần bề ngang của khối");
+            // Tên ngắn: chỉ xuống dòng khi khung hẹp hơn ngưỡng (khung EditMode theo cỡ Game view).
+            var shortRow = rows.First(r => r.label.text.StartsWith("n\n"));
+            var beside = shortRow.label.rectTransform.rect.width - (shortRow.Inline.Stacked ? shortRow.Inline.Width + 16f : 0f);
+            Assert.AreEqual(beside < DebugHubPanel.MIN_LABEL_WIDTH, shortRow.Inline.Stacked, $"beside={beside}");
+
+            // Dựng lại (row từ pool): không xuống dòng hai lần.
+            var height = ((RectTransform)longRow.transform).rect.height;
+            panel.Refresh();
+            longRow = TestPanel.SectionRows(panel, "inlstack").First(r => r.label.text.StartsWith("Một tên"));
+            Assert.AreEqual(height, ((RectTransform)longRow.transform).rect.height, 1f);
+        }
+
         private DebugHubRow Row(string section, string name)
         {
             var row = TestPanel.SectionRows(panel, section).FirstOrDefault(r => r.label.text.StartsWith(name));

@@ -182,9 +182,9 @@ namespace Hlight.Debug.Hub.Tests
 
         #region Pin icon
 
-        /// Gọn: cột ghim luôn chừa chỗ, biểu tượng chỉ hiện khi rê chuột; bấm là ghim, row thành đặc và lên mục Đã ghim.
+        /// Gọn: biểu tượng luôn hiện (rỗng, mờ), rê chuột vào row thì rõ hơn; bấm là ghim, row thành đặc và lên mục Đã ghim.
         [Test]
-        public void Compact_IconShowsOnHover_AndPins()
+        public void Compact_IconAlwaysShown_BrighterOnHover_AndPins()
         {
             Track(DebugHub.Add(null, "pinrow.go", "d", () => { }));
             panel.Density = DebugHubDensity.Compact;
@@ -192,12 +192,15 @@ namespace Hlight.Debug.Hub.Tests
 
             var row = Row("pinrow", "go");
             var pin = PinOf(row);
-            Assert.IsFalse(pin.IconShown);
+            Assert.IsTrue(pin.IconShown, "chưa ghim vẫn thấy biểu tượng");
+            var glyph = pin.Icon.GetComponentInChildren<DebugHubIcon>(true);
+            Assert.AreEqual(RowPin.IDLE_ALPHA, glyph.color.a, 0.001f);
             var hover = row.GetComponent<RowHover>();
             hover.Light();
-            Assert.IsTrue(pin.IconShown);
+            Assert.AreEqual(1f, glyph.color.a, 0.001f, "rê chuột: rõ hẳn");
             hover.Unlight();
-            Assert.IsFalse(pin.IconShown);
+            Assert.IsTrue(pin.IconShown);
+            Assert.AreEqual(RowPin.IDLE_ALPHA, glyph.color.a, 0.001f);
 
             hover.Light();
             ResultLine.All = true;   // lời báo "Đã ghim" chỉ hiện khi bật "Tất cả"
@@ -211,25 +214,26 @@ namespace Hlight.Debug.Hub.Tests
             Assert.AreEqual(1, TestPanel.SectionRows(panel, "Đã ghim").Count);
         }
 
-        /// Thoáng: row chưa ghim không có biểu tượng (ghim bằng giữ row); đã ghim thì có, bấm là bỏ ghim.
+        /// Thoáng: biểu tượng cũng luôn hiện (ghim không chỉ qua giữ row); bấm là ghim, bấm lần nữa là bỏ ghim.
         [Test]
-        public void Comfy_IconOnlyWhenPinned_AndClickUnpins()
+        public void Comfy_IconAlwaysShown_ClickPinsThenUnpins()
         {
             Track(DebugHub.Add(null, "pinrow.go", "d", () => { }));
             panel.ShowFromRoot(CommandsPage.Root());
             var pin = PinOf(Row("pinrow", "go"));
-            Assert.IsFalse(pin.IconShown);
+            Assert.IsTrue(pin.IconShown);
+            Assert.IsFalse(pin.Pinned);
 
-            Pins.Add("pinrow.go", string.Empty);
-            panel.Refresh();
+            pin.Icon.onClick.Invoke();
             pin = PinOf(Row("pinrow", "go"));
+            Assert.IsTrue(pin.Pinned);
             Assert.IsTrue(pin.IconShown);
 
             ResultLine.All = true;
             pin.Icon.onClick.Invoke();
             Assert.AreEqual(0, Pins.Count);
             StringAssert.Contains("Đã bỏ ghim", panel.LastResult);
-            Assert.IsFalse(PinOf(Row("pinrow", "go")).IconShown);
+            Assert.IsTrue(PinOf(Row("pinrow", "go")).IconShown, "bỏ ghim: về biểu tượng rỗng, vẫn hiện");
         }
 
         /// Row có ô đối số: biểu tượng đặc chỉ khi **đúng** đối số đang gõ đã ghim (bấm = bỏ ghim đúng cái đó); lệnh ghim với đối số

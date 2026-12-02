@@ -29,6 +29,9 @@ namespace Hlight.Debug.Hub
         /// Row hẹp được ghép cặp ở lượt dựng này (mật độ Gọn, trang lệnh). Property: không serialize, Spawn gán lại mỗi lần.
         internal bool Narrow { get; set; }
 
+        /// Số bậc thụt lề ở lượt dựng này (row trong nhóm đang mở: 1, trong khối Nâng cao của nhóm: 2). Spawn gán lại mỗi lần.
+        internal int Indent { get; set; }
+
         private InlineControls inline;
 
         /// Nhãn không kèm dòng phụ, và dòng phụ (mô tả / trạng thái) như Spawn nhận. Panel đo hai phần riêng để cắt dòng phụ còn một

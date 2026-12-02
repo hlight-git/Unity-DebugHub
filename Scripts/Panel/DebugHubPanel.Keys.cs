@@ -193,7 +193,7 @@ namespace Hlight.Debug.Hub
             edge.offsetMin = offsetMin;
             edge.offsetMax = offsetMax;
             var image = edge.gameObject.AddComponent<Image>();
-            image.color = AccentColor;
+            image.color = Palette.Accent;
             image.raycastTarget = false;
         }
 

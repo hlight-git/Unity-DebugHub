@@ -94,7 +94,7 @@ DebugHub.PinSet("Test IAP", "iap.result", "iap.restore", "coin.add 1000");
 | `.Presets(params double[])` / `.Preset(x, "nhãn")` | nút đặt sẵn dưới nhãn row, xuống dòng khi hẹp. `ActionNode` nhập ngay trên row (1–2 tham số) có **tham số đầu là số**: nút chạy lệnh với tham số đầu = giá trị đó, tham số sau giữ chữ đang có trên row; nhãn `+100`, `+1k`, `+2M`, `-5` (số âm giữ dấu). `ValueNode` số ghi được: nút gán, nhãn `= 100`. Bấm nút đi **đúng đường của nút ▶ / ô giá trị**: Gần đây, dòng kết quả, `LastArgs`, `.Confirms()` bấm hai lần trên đúng nút đó (bấm nút khác là lên cò lại cho nút đó). Ghim sống của row cũng có nút. Node khác: báo lỗi, bỏ qua |
 | `.Shows(Func<string>)` | trạng thái ngắn ("đang ở 12") ở dòng phụ của row, **thay** mô tả (mô tả vẫn đọc ở tooltip / menu giữ dòng). Đọc lúc dựng row (trang Live: mỗi lần làm mới). Getter ném: không hiện gì thêm, log cảnh báo một lần |
 | `.Advanced()` | vào khối **Nâng cao (n)** thu gọn ở cuối nhóm (trang chủ và trang thư mục; thư mục mà mọi lệnh đều `.Advanced()` cũng vào đó). Mở thì nhớ theo máy (`DebugHub.CollapsedSections`, id `<id nhóm>#advanced`). Ô tìm, bảng lệnh, ghim, Gần đây, `Execute` vẫn thấy |
-| `.OffPage()` | không hiện ở trang Lệnh (nhóm chỉ có lệnh `OffPage` thì không có mục); ô tìm, bảng lệnh, ghim, Gần đây, `Execute` vẫn thấy. Cài đặt của hub (`hub.*`) dùng cờ này: chỗ của chúng là `…` (Cỡ chữ, Mật độ Gọn, Hiện mọi kết quả, Nửa màn, Đổi phía, Dock ghim, Bong bóng, Ẩn hub); `hub.report` / `hub.message` ở `…` › Công cụ dev (Báo lỗi còn là chip ở tab Log) |
+| `.OffPage()` | không hiện ở trang Lệnh (nhóm chỉ có lệnh `OffPage` thì không có mục); ô tìm, bảng lệnh, ghim, Gần đây, `Execute` vẫn thấy. Cài đặt của hub (`hub.*`) dùng cờ này: chỗ của chúng là `…` (Cỡ chữ, Mật độ, Dòng kết quả, Cỡ panel, Đổi phía, Dock ghim, Bong bóng, Ẩn hub); `hub.report` / `hub.message` ở `…` › Công cụ dev (Báo lỗi còn là chip ở tab Log) |
 
 Mặc định: `ActionNode` → đóng panel; `ValueNode` → ở lại; node do reflection sinh → ở lại.
 
@@ -107,7 +107,7 @@ Ngoài node:
 
 ### Nhắc trong Editor
 
-Chỉ trong Editor (`Application.isEditor`), lúc trang Lệnh dựng, hub soát registry **một lần mỗi phiên bản** (`DebugRegistry.Version`, không gì mỗi frame) và `LogWarning` `[DebugHub] …` **một lần cho mỗi chỗ** (không `LogError`: test không đỏ):
+Chỉ trong Editor (`Application.isEditor`), lúc trang Lệnh dựng, hub soát registry **một lần mỗi phiên bản** (`DebugRegistry.Version`, không gì mỗi frame) và `LogWarning` `[DebugHub] …` **một lần cho mỗi chỗ** (không `LogError`: test không đỏ). Lời nhắc chỉ ra Console của Unity, **không** vào log của hub (`LogRecorder.Unrecorded`): không đếm vào ô cảnh báo của bong bóng / tab Log, vốn để báo log mới của game:
 
 - nhóm có hơn **12** dòng không Nâng cao → dồn cheat hiếm dùng vào `.Advanced()` hoặc chia thư mục con;
 - nhãn (`Label` / segment cuối) dài hơn **28** ký tự → nhãn ngắn, chi tiết để ở mô tả;
@@ -134,6 +134,7 @@ Ngưỡng: `RegistryLint.MAX_GROUP_ROWS`, `MAX_LABEL`, `MIN_NUMBERED`. Build th�
 | `ValueNode` | còn lại (object, collection, `GameObject`…) | row nav → member/phần tử |
 | `ActionNode` | không tham số | row chạy ngay |
 | `ActionNode` | 1–2 tham số đơn giản (số, `string`, `bool`, enum không `[Flags]`), không awaitable | **ô nhập + ▶** trong row; Enter trong ô cũng chạy |
+| `ActionNode` | như trên, cộng **một tham số cuối** là enum không `[Flags]` ≤ 4 giá trị tên ngắn | ô nhập + ▶, tham số cuối là **hàng nút chọn** dưới nhãn (bấm chỉ đổi lựa chọn, ▶ mới chạy; nhớ như ô nhập). Không kèm `.Presets()` |
 | `ActionNode` | còn lại (≥ 3 tham số, object Unity / vector / list, awaitable) | row nav → page nhập liệu + nút **Chạy** |
 | `FolderNode` | `Inline == false` | row nav, không gọi `Children` |
 | `FolderNode` | `Inline == true` | tiêu đề + con dựng tại chỗ |
@@ -144,6 +145,7 @@ Ngưỡng: `RegistryLint.MAX_GROUP_ROWS`, `MAX_LABEL`, `MIN_NUMBERED`. Build th�
 - **Số**: bước = `.Step` (mặc định 1 / 0,1), kẹp theo `.Range` và theo kiểu (`byte` không xuống dưới 0). Bấm = một bước ngay; giữ quá 380 ms lặp mỗi 65 ms, sau 12 lần lặp mỗi lần ×10. Shift giữ = ×10 (Input cũ hoặc `Keyboard.current` khi chỉ bật Input System). **Compact**: cuộn chuột trên row = một bước (Shift ×10), kéo ngang trên nhãn = tua (6 px một bước); kéo dọc vẫn cuộn trang. Comfy không có hai cử chỉ này (ngón tay cuộn trang). Bước ghi qua `DebugRegistry.Run` (không vạch log, không toast) rồi đọc lại giá trị setter thật sự giữ. **Gần đây** ghi **một lần** ~0,6 s sau bước cuối (hoặc ngay khi đổi trang / đóng panel), không ghi từng bước; gõ tay vào ô số ghi ngay như trước.
 - **Nút chọn**: chọn là áp ngay qua luồng của node (`Confirms()` → trang xác nhận như trước). enum có nút `…` như trước, `Node.Choice` không.
 - **Ô đối số**: đối số lần chạy trước điền sẵn, nhớ theo **path + số tham số** qua phiên (PlayerPrefs `DebugHub.LastArgs`, chỉ ghi khi chạy từ panel: ▶ / Enter / trang nhập); chưa dùng thì lấy `.Defaults()`. Tên tham số ở dòng phụ. Giá trị sai thì ô đỏ và ▶ báo lỗi, không chạy.
+- **Cửa sổ hẹp**: tên không vừa một dòng cạnh khối điều khiển (hoặc phần nhãn còn hẹp hơn `DebugHubPanel.MIN_LABEL_WIDTH` = 320 đơn vị) thì khối xuống một dòng riêng ở đáy row, nhãn lấy lại cả bề ngang; rộng lại (xoay máy, đổi nấc) thì về một dòng.
 - **Kích thước**: Comfy giữ điều khiển cao 132 đơn vị (= 44 px ở viewport 360), nút −/+/▶ vuông; Compact nhỏ hơn (96).
 - **Lên cò** (`.Confirms()` trên `ActionNode`, ▶ của ô đối số, dòng Gần đây): một row lên cò tại một thời điểm, bấm row khác thì row trước tự gỡ. Trang `live: true` (dựng lại 4 lần/giây) **bỏ nhịp dựng lại** trong lúc một row đang lên cò hoặc đang giữ −/+: cò còn nguyên cho lần bấm hai, nút đang giữ không bị nhả.
 
@@ -179,7 +181,7 @@ Một panel duy nhất điều hướng theo stack, dạng ngăn kéo neo cạnh
 - Tab **Log**: trang log (xem **Trang Log**), trên tab là số lỗi + cảnh báo Unity chưa xem.
 - **Công cụ dev** (`…` › Công cụ dev, bảng lệnh **Mở Công cụ dev**; không còn là tab): Objects, Duyệt (xem **Advanced**), Báo lỗi / Gửi message (khi có kênh, xem **Báo lỗi và message**), Trợ giúp.
 - Tab **Log** có chip **Báo lỗi** cuối thanh lọc khi project có kênh báo lỗi: mở form `hub.report` chồng lên trang log.
-- `…` ở gốc tab: thao tác của trang đang xem (Log: Copy tất cả, Gửi qua message, Xoá), rồi mục của hub, theo thứ tự: **Cỡ chữ (%)**, công tắc **Mật độ Gọn**, **Hiện mọi kết quả**, **Nửa màn**, **Đổi phía**, **Dock ghim**, **Bong bóng**, **Ẩn hub**, **Copy bộ ghim (N)**, **Dán bộ ghim**, **Công cụ dev**, Trợ giúp. Trang sâu hơn chỉ có `…` khi trang có thao tác riêng. Thêm mục: thêm một hàm vào `HubMenu.Items`.
+- `…` ở gốc tab: thao tác của trang đang xem (Log: Copy tất cả, Gửi qua message, Xoá), rồi mục của hub, chia nhóm bằng tiêu đề mờ: *Hiển thị* (**Cỡ chữ (%)**, **Mật độ** `[Gọn][Thoáng]`, **Dòng kết quả** `[Lỗi][Tất cả]`), *Vị trí panel* (**Cỡ panel** `[Nửa màn][Toàn màn]`, **Đổi phía**), *Trên màn game* (**Dock ghim**, **Bong bóng**, **Ẩn hub**), *Bộ ghim* (**Copy bộ ghim (N)**, **Dán bộ ghim**), *Khác* (**Công cụ dev**, Trợ giúp). Cài đặt hai lựa chọn là hai nút chọn, không phải công tắc (công tắc phải kèm dòng "Tắt: …" mới hiểu). Row cài đặt không có nút `…` (copy / gán giá trị một cài đặt chẳng để làm gì), vẫn ghim được. Trang sâu hơn chỉ có `…` khi trang có thao tác riêng. Thêm mục: thêm một hàm vào `HubMenu.Items`.
 - Trợ giúp: ghi chú của game (`DebugHub.Notes.Add(...)`, chỉ hiện khi có), hai trang tra **Tất cả lệnh** (cùng thứ tự cây lệnh, kèm kiểu tham số và mô tả; không gọi getter) và **Cú pháp address** (bấm một dòng là copy ví dụ), rồi cách mở / ẩn hub, cách đọc một dòng, tab và header, bảng lệnh, bàn phím. Cách mở hub đọc từ chính các trigger đang gắn: trigger tự viết override `Hint` để có dòng của mình (null = không nhắc).
 - Giá trị hiển thị là dữ liệu của game nên được bọc `<noparse>`; description do code viết thì vẫn dùng rich text của TMP (`<size=80%>`…).
 
@@ -210,10 +212,11 @@ Trang chủ ngắn: nhiều lệnh mấy cũng chỉ là một danh sách tên n
 2. **Đã ghim** (xem **Ghim**).
 3. **Gần đây** (xem dưới): chỉ khi đã chạy gì, tối đa 3 dòng (`CommandsPage.RECENT_ON_PAGE`).
 4. **Nhóm**, thu gọn sẵn, **mỗi lúc một nhóm mở** (mở nhóm này là thu nhóm kia). Nhóm = thư mục gốc; gốc có thư mục con (vd. `Cheat` chứa mọi cheat của game) thì **mỗi thư mục con là một nhóm** (`Level`, `Coin`…, id `Cheat/Level`) và lá trực tiếp của gốc là nhóm mang tên gốc. Hai nhóm trùng tên thì ghi kèm gốc (`Cheat › Time`). Node không có dấu `.` gom vào nhóm **Khác**. Nhóm có sao lên đầu.
-5. **Hệ thống**, luôn cuối trang, tên mờ (của hub, không phải của game), không sao: mọi lệnh có sẵn không phải `hub.*` — **Tốc độ game** (`time.scale`, chọn ×0.5 ×1 ×2 ×5 ngay trên dòng; dòng lệnh nhận số bất kỳ: `time.scale 0.25`), **Tua nhanh** (`time.skip`, nút **+1 phút** / **+10 phút**, tốc độ mặc định 10), **Ô FPS** (`view.fps`); trong **Nâng cao**: Đọc / Ghi PlayerPrefs (`prefs.*`), MAX debugger, AdMob inspector (`sdk.*`), Proxima (`console.proxima`). Tên hiện là `Label` tiếng Việt, path giữ nguyên (dòng lệnh, ghim, Gần đây cũ vẫn chạy). Tóm tắt sau tên nhóm: tốc độ khác ×1, `FPS` khi ô FPS bật.
+5. **Hệ thống**, luôn cuối trang, tên mờ (của hub, không phải của game), không sao: mọi lệnh có sẵn không phải `hub.*` — **Tốc độ game** (`time.scale`: ô số `[−] 1 [+]` bước 0,25 — bấm vào số để gõ tốc độ bất kỳ từ 0 tới 100 — cùng nút **×0.5 ×1 ×2 ×5** dưới nhãn; ghim / Gần đây lưu từ bản bốn nút chọn (`time.scale ×2`) tự đọc thành `time.scale 2`, xem `LegacyArguments`), **Tua nhanh** (`time.skip`, nút **+1 phút** / **+10 phút**, tốc độ mặc định 10), **Ô FPS** (`view.fps`); trong **Nâng cao**: **Đọc PlayerPrefs** (`prefs.get`, in cả kiểu đang lưu), **Ghi PlayerPrefs** (`prefs.set key value String|Int|Float`: ô key, ô value, kiểu chọn bằng hàng nút dưới nhãn; số thực nhận cả `1,5`; đổi kiểu của key đang có thì vẫn ghi nhưng dòng kết quả báo kiểu cũ. `prefs.set.str` / `.int` / `.float` cũ không ở trang Lệnh, vẫn có ở bảng lệnh, `Execute`, ghim), MAX debugger, AdMob inspector (`sdk.*`), Proxima (`console.proxima`). Tên hiện là `Label` tiếng Việt, path giữ nguyên (dòng lệnh, ghim, Gần đây cũ vẫn chạy). Tóm tắt sau tên nhóm: tốc độ khác ×1, `FPS` khi ô FPS bật.
 
 - Dòng nhóm: nền như một row, tên đậm, tóm tắt của game nếu có (`DebugHub.GroupSummary`, chữ mờ sau tên), số lệnh, chevron (`›` thu / `⌄` mở), sao khi có từ 3 nhóm (`CommandsPage.STAR_MIN_GROUPS`). Nhóm đang mở nhớ theo máy (PlayerPrefs `DebugHub.OpenGroup`). Sao đặc = yêu thích, lưu `DebugHub.CommandCategoryFavorites` (id nhóm).
 - Đã ghim / Gần đây là tiêu đề mờ, thu gọn được, nhớ riêng (PlayerPrefs `DebugHub.CollapsedSections`).
+- Row của nhóm đang mở **thụt một bậc** dưới dòng nhóm (vạch dọc mờ ở lề), row trong khối Nâng cao thêm một bậc (`RowIndent`). Row phải của một cặp hai cột không thụt.
 - Trong một nhóm: lá là row của nó (qua `NodeRenderer.Render`); thư mục sâu hơn và `FolderNode` động là row mở trang; trang thư mục có kính lúp, tìm trong nhánh đó. Lệnh `.Advanced()` dồn vào khối **Nâng cao (n)** thu gọn ở cuối nhóm / trang thư mục.
 - Thứ tự mỗi tầng, như `MenuItem` của Unity: `.Priority(n)` nhỏ lên trước; thư mục đứng ở priority nhỏ nhất trong nó; thư mục và lệnh xen nhau theo priority. Trùng priority thì thư mục trước, thư mục theo tên, lệnh theo thứ tự đăng ký. Kết quả tìm không theo priority.
 - Mật độ Gọn ghép row hẹp hai cột **trong từng nhóm** (khi window đủ rộng).
@@ -244,7 +247,7 @@ Biến bất kỳ dòng lệnh nào thành nút trên màn game (dock cạnh bon
 
 **Ghim ở đâu**
 
-- Biểu tượng ghim cuối row. **Gọn**: cột ghim luôn chừa chỗ, biểu tượng hiện khi rê chuột (đặc = đã ghim, bấm là ghim / bỏ ghim). **Thoáng**: chỉ row đã ghim có biểu tượng (đặc, bấm là bỏ ghim).
+- Biểu tượng ghim cuối row, **luôn hiện** ở cả hai mật độ: chưa ghim thì rỗng và mờ (rê chuột vào row thì rõ), đã ghim thì đặc màu ngọc. Bấm là ghim / bỏ ghim.
 - **Giữ row 0,45 s** (Thoáng; trượt quá 8 px là đang cuộn, thôi) hoặc **chuột phải** (Gọn, Thoáng cũng ăn): menu **Ghim ra màn hình** / **Bỏ ghim**, **Ghim preset "tên = giá trị"** (giá trị ghi được), **Copy dòng lệnh**, **Copy giá trị**. Menu là một trang như `…`, chọn xong tự lùi.
 - Row lệnh có tham số ghim đúng đối số đang gõ (`Ghim "goto 25"`). Biểu tượng **đặc** khi **đúng** bộ đối số đang gõ đã ghim (bấm = bỏ ghim đúng bộ đó); lệnh đã ghim với bộ khác thì biểu tượng **rỗng màu ngọc** (bấm = ghim thêm bộ đang gõ). Biểu tượng đổi theo lúc gõ.
 - Dòng **Gần đây** ghim được: ghim đúng dòng lệnh đó.
@@ -259,7 +262,7 @@ Biến bất kỳ dòng lệnh nào thành nút trên màn game (dock cạnh bon
 
 - Cột chip cạnh bong bóng, cùng mép với bong bóng; bong bóng ở nửa dưới thì mọc lên, nửa trên thì mọc xuống; ghim 1 luôn sát bong bóng. Cao tối đa tới mép vùng an toàn, quá thì cuộn.
 - Đầu dock là **nút bật/tắt**: icon ghim + mũi tên (màu ngọc, nền ngả ngọc để thấy ngay là bấm được). Đang mở: chỉ icon + mũi tên, gọn; bấm thì thu gọn còn **icon + N ghim + mũi tên** (nhớ qua phiên, `DebugHub.PinDockCollapsed`; chưa chọn bao giờ thì mở). Mũi tên chỉ về phía danh sách mở ra khi đang thu gọn, ngược lại (về phía bong bóng) khi đang mở. Ghim thêm một lệnh thì dock mở ra.
-- **Mờ khi rảnh**: 3 s không ai chạm (rê chuột / bấm xuống header hay chip, bấm chip, chạy ghim bằng phím `DebugHub.RunPin`, chip đang lên cò `.Confirms()`) thì **nền** dock mờ còn 35% trong 0,25 s, **chữ** (nhãn, giá trị, icon) giữ ≥ 85% (`PinDock.IDLE_TEXT_ALPHA`) để vẫn đọc được trên nền game; rê chuột vào hay bấm xuống là rõ ngay và đếm lại 3 s. Mờ **không chặn chạm**: chip ăn ngay ở lần bấm đầu, không cần bấm "đánh thức" trước. Dùng giờ thật (`time.scale = 0` vẫn mờ); dock ẩn thì không tính giờ, hiện lại là rõ.
+- **Mờ khi rảnh**: 3 s không ai chạm (rê chuột / bấm xuống header hay chip, bấm chip, chạy ghim bằng phím `DebugHub.RunPin`, chip đang lên cò `.Confirms()`) thì cả dock (nền, chữ, icon — một CanvasGroup) mờ còn 90% (`PinDock.IDLE_ALPHA`) trong 0,25 s. Mức này chọn theo độ tương phản chứ không theo cảm giác: chữ chip là màu sáng trên nền chip tối nằm thẳng trên game, nền nhạt hơn nữa thì nền game sáng lộ ra và chữ chìm (mức cũ 35% chỉ còn 1,2:1 trên nền trắng). Ở 90% chữ ngọc giữ ≥ 4,5:1 trên nền trời, ≥ 3:1 trên nền trắng — test `IdleFade_KeepsTextContrast_OnBrightGame` tính lại từ đúng các hằng; rê chuột vào hay bấm xuống là rõ ngay và đếm lại 3 s. Mờ **không chặn chạm**: chip ăn ngay ở lần bấm đầu, không cần bấm "đánh thức" trước. Dùng giờ thật (`time.scale = 0` vẫn mờ); dock ẩn thì không tính giờ, hiện lại là rõ.
 - Chip nhẹ hơn: nền nhạt (alpha 0,80). **Gọn** thu chiều cao chip, đệm hai bên, nút −/+ và header 10%; **Thoáng** giữ cỡ cho ngón tay (chip 112 đơn vị canvas 1080 ≈ 112 px thật ≥ 44).
 - Canvas riêng (sorting order 32766, ngay dưới canvas của hub), chép thước của hub (cả mật độ). Không có nền chặn: chạm vào khe giữa các chip đi xuống game.
 - Ẩn khi panel mở, khi đang kéo bong bóng, khi hub ẩn (`DebugHub.Visible = false`, `hub.hide`, lệnh `.HidesHub()` vừa chạy), khi tắt `hub.pins` (nhớ qua phiên) — như luật nút repeat cũ.
@@ -344,7 +347,7 @@ Hai mật độ, chọn theo cách trỏ chứ không theo kích thước màn (
 | Trang lệnh | row hẹp liền nhau xếp 2 cột khi window rộng ≥ 1400 đơn vị canvas (mỗi cột ~18 ký tự + công tắc; khung điện thoại của Game view / giả lập là một cột) | một cột |
 | Rê chuột | row sáng lên; nút `…` của row giá trị chỉ hiện lúc rê (hoặc khi row được chọn bằng phím), cột của nó vẫn chừa chỗ; **tooltip** mô tả đầy đủ sau 0,45 s | không (màn chạm sẽ sáng kẹt); `…` luôn hiện |
 | Dòng phụ (mô tả / trạng thái) | **một** dòng dưới nhãn, dài thì cắt `…` | tối đa **hai** dòng, cắt `…` |
-| Ghim | biểu tượng ghim hiện khi rê chuột; chuột phải mở menu ghim; số 1–9 ở Đã ghim và dock | giữ row 0,45 s mở menu ghim; biểu tượng chỉ ở row đã ghim |
+| Ghim | biểu tượng ghim luôn hiện (rõ hơn khi rê chuột); chuột phải mở menu ghim; số 1–9 ở Đã ghim và dock | biểu tượng ghim luôn hiện; giữ row 0,45 s mở menu ghim |
 | Gợi ý phím | `Ctrl K` trên ô tìm, chân bảng lệnh | không |
 | Vùng bắt thanh cuộn | ≥ 24 px thật | ≥ 44 px thật |
 
@@ -352,7 +355,7 @@ Hai mật độ, chọn theo cách trỏ chứ không theo kích thước màn (
 - **Row hẹp** (`NodeRenderer.IsNarrow`): `ActionNode` chạy ngay (không tham số, không awaitable) và switch `bool` ghi được. Chỉ trang lệnh (trang Lệnh — trong từng mục, trang thư mục, trang của `FolderNode`) ghép, và không ghép kết quả tìm (nhãn là full path). Hai row hẹp **liền nhau** chung một hàng, chia đôi chiều ngang; row hẹp lẻ giữ cả hàng. Row hẹp ở Gọn là một dòng: description đi sau tên, dài thì cắt `…`, row không cao thêm.
 - **Mô tả**: dòng phụ của row không bao giờ thành cả đoạn (Gọn một dòng, Thoáng hai). Mô tả đầy đủ: **tooltip** (Gọn — thẻ tối cạnh row, trong window, hiện sau 0,45 s rê chuột, ẩn khi chuột rời row / cuộn / bấm / dựng lại trang; chỉ row bị cắt hoặc có trạng thái `.Shows()` thay mô tả; lúc không rê gì không tốn gì mỗi frame) và **dòng đầu của menu giữ dòng / chuột phải** (chữ, không bấm được).
 - Tự chọn lần đầu: Editor, PC, Mac → Compact. Android/iOS → Compact khi có chuột (`Mouse.current` khi chỉ bật Input System, không thì `Input.mousePresent`) hoặc mang dấu hiệu máy ảo: `SystemInfo.deviceModel` chứa `sdk_gphone`, `Android SDK built for`, `google_sdk`, `Emulator`, `Genymotion`, `vbox86`, `BlueStacks`, `LDPlayer`, `MuMu`, hoặc `SystemInfo.graphicsDeviceName` chứa `GeForce`, `Radeon`, `Intel`, `SwiftShader`, `llvmpipe`, `Emulator`, `Translator` (GPU của PC / vẽ bằng phần mềm). Còn lại Comfy. Chỉ là mặc định: giả lập thường đổi chuột thành chạm, đoán sai thì đổi tay.
-- Đổi tay: `…` › **Mật độ Gọn** (công tắc), `hub.density` (trang chọn), hoặc code `DebugHub.Density = DebugHubDensity.Comfy;`. Lưu PlayerPrefs `DebugHub.Density` (tên giá trị); chưa chọn tay thì không lưu gì, mỗi lần mở app đoán lại. Đổi lúc panel mở: dựng lại trang đang xem, giữ stack.
+- Đổi tay: `…` › **Mật độ** (`[Gọn][Thoáng]`), `hub.density` (trang chọn), hoặc code `DebugHub.Density = DebugHubDensity.Comfy;`. Lưu PlayerPrefs `DebugHub.Density` (tên giá trị); chưa chọn tay thì không lưu gì, mỗi lần mở app đoán lại. Đổi lúc panel mở: dựng lại trang đang xem, giữ stack.
 - `DebugHub.DensityChanged` bắn sau khi đổi (không bắn khi gán lại giá trị đang dùng).
 - Chưa mở hub thì không đọc gì: mật độ được hỏi lần đầu lúc bong bóng / ô password hiện (hoặc ô FPS dựng).
 
@@ -396,14 +399,14 @@ Phản hồi chính khi chạy lệnh là row / chip **loé lên**; dòng kết 
 | Lời báo của giao diện (copy, ghim, theo dõi…) | như "chạy được": chỉ khi "Tất cả" |
 | "Đang gửi…" và kết quả báo lỗi / message | luôn (node gửi dùng `.Reports()`; kết quả về sau panel đóng đi qua `ShowReport`) |
 
-- **Cài đặt**: lệnh `hub.results` (`Lỗi` / `Tất cả`, mặc định `Lỗi`) và công tắc **Hiện mọi kết quả** trong `…`. Lưu PlayerPrefs `DebugHub.ResultLine` (`Lỗi` | `Tất cả`). `prefs.get` / `prefs.set.*` dùng `.Reports()` nên luôn hiện.
+- **Cài đặt**: lệnh `hub.results` (`Lỗi` / `Tất cả`, mặc định `Lỗi`) và **Dòng kết quả** `[Lỗi][Tất cả]` trong `…`. Lưu PlayerPrefs `DebugHub.ResultLine` (`Lỗi` | `Tất cả`). `prefs.get` / `prefs.set` (và `prefs.set.*`) dùng `.Reports()` nên luôn hiện.
 - **Chỗ đứng**: dòng nhỏ cạnh bong bóng như bóng thoại — phía trong màn hình, kẹp trong vùng an toàn, ở phía **ngược** với dock ghim (bong bóng nửa dưới: dock mọc lên, dòng nằm từ đỉnh bong bóng xuống; nửa trên thì ngược lại) nên không đè dock. Bong bóng ẩn thì về giữa đáy vùng an toàn như trước. Chữ tối đa 560 đơn vị rộng, dài quá thì cắt 120 ký tự (không cắt giữa một tag).
 - **Không chặn chạm** (không phần tử nào là raycast target — chạm xuyên xuống game) và **không bấm được**: toàn văn kèm stack xem ở tab Log (vạch `› lệnh` đánh dấu lúc chạy; số trên bong bóng và tab Log đếm lỗi).
 - **Tự ẩn**: 1,5 s với thành công, 3 s với lỗi (giờ thật). Hub ẩn (`hub.hide`) thì dòng ẩn theo.
 
 ### Font
 
-Package **không mang font**. Lúc hub hiện lần đầu, `HubFont` tạo font động từ font hệ thống đầu tiên máy có trong Roboto, Noto Sans, Segoe UI, Helvetica Neue, Arial mà vẽ được `ơưựẫđ`, rồi gán cho mọi chữ của hub (cả ô FPS). Máy không có font nào hợp thì chữ để trống font và TMP lấy `TMP_Settings.defaultFontAsset` của game; khi đó điều kiện để hiện đúng:
+Package **không mang font**. Lúc hub hiện lần đầu, `HubFont` tạo font động từ font hệ thống đầu tiên máy có trong Roboto, Noto Sans, Segoe UI, Helvetica Neue, Arial mà vẽ được `ơưựẫđ`, rồi gán cho mọi chữ của hub (cả ô FPS). Chữ một dòng bị cắt (NoWrap + Ellipsis / Truncate) được nới cho đủ một dòng của font mới (`HubFont.FitLine`): TMP bỏ **cả dòng** không vừa chiều cao rect, mà rect trong prefab đo theo font lúc dựng prefab. Chữ do layout group của cha đặt chiều cao thì nới bằng `LayoutElement.minHeight` (sửa rect sẽ bị lượt layout ghi đè). Máy không có font nào hợp thì chữ để trống font và TMP lấy `TMP_Settings.defaultFontAsset` của game; khi đó điều kiện để hiện đúng:
 
 - Font mặc định có tiếng Việt và `› ‹ … – — ×` (hub chỉ dùng đúng các ký tự này ngoài chữ cái; icon là hình vẽ vector, không phải glyph; trang log chỉ dùng thêm icon vector, không thêm glyph). Kiểm bằng `FontEngine.TryGetGlyphIndex` trên TTF/OTF nguồn, không phải `HasCharacter`.
 - Font Dynamic thì nên bật **Clear Dynamic Data On Build**: không thì glyph sinh ra trong Editor (kể cả từ chữ của hub) được lưu vào asset và đi vào mọi build.

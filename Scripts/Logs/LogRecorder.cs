@@ -105,9 +105,23 @@ namespace Hlight.Debug.Hub
             }
         }
 
+        /// Đang trong <see cref="Unrecorded"/> trên thread này. Unity gọi logMessageReceivedThreaded ngay trên thread vừa log, trong
+        /// chính lời gọi Debug.Log, nên cờ theo thread là đủ.
+        [ThreadStatic] private static int unrecorded;
+
+        /// Log ra Console của Unity mà không vào log của hub. Cho lời nhắc dành cho người viết code (RegistryLint, chỉ trong Editor):
+        /// ghi vào đây thì ô đếm trên bong bóng và tab Log phiên nào cũng sáng vì chính hub, mất tác dụng báo log mới của game.
+        internal static void Unrecorded(Action log)
+        {
+            unrecorded++;
+            try { log(); }
+            finally { unrecorded--; }
+        }
+
         /// Callback của Unity, chạy trên thread đã log. Không gọi Unity API ở đây.
         internal static void Receive(string message, string stack, LogType type)
         {
+            if (unrecorded > 0) return;
             lock (Gate)
             {
                 unityCounts[(int)LogModel.GroupOf(type)]++;

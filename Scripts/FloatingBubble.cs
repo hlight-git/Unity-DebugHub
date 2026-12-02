@@ -79,7 +79,11 @@ namespace Hlight.Debug.Hub
 
         private void OnDisable()
         {
+            // Ẩn giữa lúc kéo (hub.hide, ghim `.HidesHub()` qua Alt+N): Unity không gửi OnEndDrag cho object đã tắt, nên báo
+            // kết thúc kéo ở đây — không thì nút của bong bóng tắt mãi, hiện lại bấm không ăn.
+            var wasDragging = isDragging;
             isDragging = false;
+            if (wasDragging) DragStateChanged?.Invoke(false);
             captured = false;
             springVelocity = Vector2.zero;
             desiredScale = visualScale = 1f;

@@ -475,7 +475,7 @@ namespace Hlight.Debug.Hub.Tests
             var labels = MenuLabels();
 
             int At(string start) => labels.FindIndex(l => l.StartsWith(start));
-            var order = new[] { "Mật độ Gọn", "Hiện mọi kết quả", "Nửa màn", "Copy bộ ghim", "Dán bộ ghim", "Công cụ dev", "Trợ giúp" };
+            var order = new[] { "Mật độ", "Dòng kết quả", "Cỡ panel", "Copy bộ ghim", "Dán bộ ghim", "Công cụ dev", "Trợ giúp" };
             var indexes = order.Select(At).ToList();
             CollectionAssert.DoesNotContain(indexes, -1, string.Join(" | ", labels));
             CollectionAssert.AreEqual(indexes.OrderBy(i => i).ToList(), indexes, "đúng thứ tự");
@@ -492,7 +492,7 @@ namespace Hlight.Debug.Hub.Tests
                 var labels = MenuLabels();
                 // Row của lệnh có thể mở đầu bằng thẻ màu (tên lệnh chạy ngay tô accent): tìm theo chữ.
                 int At(string start) => labels.FindIndex(l => l.Contains(start));
-                var order = new[] { "Cỡ chữ", "Mật độ Gọn", "Hiện mọi kết quả", "Nửa màn", "Đổi phía", "Dock ghim", "Bong bóng", "Ẩn hub" };
+                var order = new[] { "Cỡ chữ", "Mật độ", "Dòng kết quả", "Cỡ panel", "Đổi phía", "Dock ghim", "Bong bóng", "Ẩn hub" };
                 var indexes = order.Select(At).ToList();
                 CollectionAssert.DoesNotContain(indexes, -1, string.Join(" | ", labels));
                 CollectionAssert.AreEqual(indexes.OrderBy(i => i).ToList(), indexes, "đúng thứ tự");
@@ -504,17 +504,35 @@ namespace Hlight.Debug.Hub.Tests
         }
 
         [Test]
-        public void Menu_HalfSwitch_TogglesTheDetent()
+        public void Menu_SheetChoice_SwitchesTheDetent()
         {
             MenuLabels();
-            DebugHubRow Switch() => TestPanel.Rows(panel).Find(row => row.label.text.StartsWith("Nửa màn"));
-            Assert.IsTrue(Switch().toggle.isOn, "mặc định Nửa màn");
+            Assert.AreEqual(HubMenu.HALF, TestPanel.SelectedSegment(panel, "Cỡ panel"), "mặc định Nửa màn");
 
-            Switch().toggle.isOn = false;
+            TestPanel.PickSegment(panel, "Cỡ panel", HubMenu.FULL);
             Assert.AreEqual(DebugHubSheet.Full, HubSheet.Detent);
+            Assert.AreEqual(HubMenu.FULL, TestPanel.SelectedSegment(panel, "Cỡ panel"), "trang dựng lại tô đúng lựa chọn");
 
-            Switch().toggle.isOn = true;
+            TestPanel.PickSegment(panel, "Cỡ panel", HubMenu.HALF);
             Assert.AreEqual(DebugHubSheet.Half, HubSheet.Detent);
+        }
+
+        /// Row cài đặt trong `⋯` không có nút `…`: công tắc cùng cột, mô tả có chỗ.
+        [Test]
+        public void Menu_SettingRows_HaveNoMoreButton()
+        {
+            var go = new GameObject("builtin");
+            try
+            {
+                go.AddComponent<BuiltinCommands>().Initialize();
+                MenuLabels();
+                foreach (var row in TestPanel.Rows(panel))
+                    Assert.IsFalse(row.more && row.more.gameObject.activeSelf, row.label ? row.label.text : row.name);
+            }
+            finally
+            {
+                Object.DestroyImmediate(go);
+            }
         }
 
         [Test]

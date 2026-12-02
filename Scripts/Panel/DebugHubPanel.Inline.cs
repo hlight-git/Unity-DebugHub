@@ -206,7 +206,7 @@ namespace Hlight.Debug.Hub
             var icon = holder.gameObject.AddComponent<DebugHubIcon>();
             icon.raycastTarget = false;
             icon.symbol = symbol;
-            icon.color = AccentColor;
+            icon.color = Palette.Accent;
             return button;
         }
 
@@ -291,9 +291,9 @@ namespace Hlight.Debug.Hub
             controls.SetValueText(current);
 
             var validColor = InlineTextColor();
-            input.textComponent.color = DebugValues.TryParse(current, type, out _, out _) ? validColor : InvalidColor;
+            input.textComponent.color = DebugValues.TryParse(current, type, out _, out _) ? validColor : Palette.Invalid;
             input.onValueChanged.AddListener(value =>
-                input.textComponent.color = DebugValues.TryParse(value, type, out _, out _) ? validColor : InvalidColor);
+                input.textComponent.color = DebugValues.TryParse(value, type, out _, out _) ? validColor : Palette.Invalid);
             input.onEndEdit.AddListener(value =>
             {
                 if (input.wasCanceled || value == controls.Shown) return;
@@ -376,9 +376,11 @@ namespace Hlight.Debug.Hub
                 for (var i = 0; i < buttons.Length; i++)
                 {
                     var on = values[i] == now;
-                    buttons[i].image.color = on ? TabOn : TabOff;
+                    // Đang chọn: nền ngả ngọc như chip bật. Palette.Raised gần trùng nền row nên nút đang chọn trông phẳng, nút không chọn (Palette.Sunken,
+                    // tối hơn) lại nổi như một nút — đọc ngược.
+                    buttons[i].image.color = on ? Palette.AccentWash : Palette.Sunken;
                     var text = buttons[i].GetComponentInChildren<TMP_Text>(true);
-                    text.color = on ? AccentColor : Palette.ToColor(Palette.MUTED);
+                    text.color = on ? Palette.Accent : Palette.MutedColor;
                     text.fontStyle = on ? FontStyles.Bold : FontStyles.Normal;
                 }
             }
@@ -391,8 +393,11 @@ namespace Hlight.Debug.Hub
                 {
                     // Node có Confirms() mở trang xác nhận: chưa gán gì thì chưa đổi chỗ sáng.
                     var depth = stack.Count;
+                    var builds = Builds;
                     onPick(picked);
-                    if (stack.Count != depth) return;
+                    // Lựa chọn dựng lại trang (mật độ, nấc ngăn kéo): nút của row này đã về pool, trang mới đã tô đúng — tô nữa là tô
+                    // nhầm row khác vừa lấy chúng.
+                    if (stack.Count != depth || Builds != builds) return;
                     string now;
                     try { now = read != null ? read() : picked; }
                     catch (Exception) { now = picked; }
@@ -414,10 +419,12 @@ namespace Hlight.Debug.Hub
             LastArgs.Restore(node);
             var values = DebugRegistry.ArgsFor(node);
             var count = node.Parameters.Length;
+            // Ô nhập cho mọi tham số trừ tham số cuối chọn bằng nút (enum ít lựa chọn, xem InlineArgs.HasChoiceTail).
+            var fields = InlineArgs.FieldCount(node);
 
-            // Ô không có nhãn riêng: tên tham số nằm ở dòng phụ của row.
-            var names = new string[count];
-            for (var i = 0; i < count; i++) names[i] = node.Parameters[i].Name;
+            // Ô không có nhãn riêng: tên tham số nằm ở dòng phụ của row (và placeholder của ô).
+            var names = new string[fields];
+            for (var i = 0; i < fields; i++) names[i] = node.Parameters[i].Name;
             var hint = string.Join(", ", names);
             var row = SpawnInline(label, string.IsNullOrEmpty(description) ? hint : $"{description} ({hint})",
                 out var controls);
@@ -425,9 +432,10 @@ namespace Hlight.Debug.Hub
             var size = InlineSizeOf();
             var x = 0f;
             Place(controls.Run, size.Button, size.Height, ref x);
-            for (var i = count - 1; i >= 0; i--) Place(controls.Args[i], size.Value, size.Height, ref x);
+            for (var i = fields - 1; i >= 0; i--) Place(controls.Args[i], size.Value, size.Height, ref x);
             controls.Width = x - CONTROL_GAP;
-            controls.ArgTypes = Array.ConvertAll(node.Parameters, parameter => parameter.Type);
+            controls.ArgTypes = new Type[fields];
+            for (var i = 0; i < fields; i++) controls.ArgTypes[i] = node.Parameters[i].Type;
 
             void RunNow(string key = null, string note = null)
             {
@@ -447,7 +455,7 @@ namespace Hlight.Debug.Hub
                 }, key, note);
             }
 
-            for (var i = 0; i < count; i++)
+            for (var i = 0; i < fields; i++)
             {
                 var index = i;
                 var type = node.Parameters[i].Type;
@@ -460,13 +468,13 @@ namespace Hlight.Debug.Hub
 
                 var validColor = InlineTextColor();
                 input.textComponent.color = DebugValues.TryParse(values[i], type, out _, out _, allowVars: true)
-                    ? validColor : InvalidColor;
+                    ? validColor : Palette.Invalid;
                 input.onValueChanged.AddListener(value =>
                 {
                     values[index] = value;
                     DebugRegistry.StoreArgs(node, values);
                     input.textComponent.color = DebugValues.TryParse(value, type, out _, out _, allowVars: true)
-                        ? validColor : InvalidColor;
+                        ? validColor : Palette.Invalid;
                     // Biểu tượng ghim theo đối số đang gõ (đặc = đúng bộ này đã ghim).
                     if (row.TryGetComponent<RowPin>(out var pin)) pin.Repaint();
                 });
@@ -474,6 +482,12 @@ namespace Hlight.Debug.Hub
             }
             controls.Run.onClick.AddListener(() => RunNow());
             PlaceControls(row, controls);
+
+            if (fields < count)
+            {
+                AttachArgChoice(row, node, values);
+                return;
+            }
 
             // Nút đặt sẵn: tham số đầu = giá trị của nút (ô đầu hiện luôn giá trị đó), rồi chạy như ▶ — đối số lần trước, lên cò.
             var presets = NodeExtras.PresetsOf(node);
@@ -488,6 +502,114 @@ namespace Hlight.Debug.Hub
                 if (row.TryGetComponent<RowPin>(out var pin)) pin.Repaint();
                 RunNow("preset:" + index, NodeExtras.LabelOf(presets[index], false));
             });
+        }
+
+        /// Tham số cuối chọn bằng nút: hàng nút dưới nhãn (`String | Int | Float`), nút đang chọn sáng. Bấm chỉ đổi lựa chọn — chạy vẫn
+        /// là ▶ / Enter. Lựa chọn nhớ như ô nhập (ArgsFor, LastArgs sau khi chạy); chưa có hoặc không đọc được thì lấy giá trị đầu.
+        private void AttachArgChoice(DebugHubRow row, ActionNode node, string[] values)
+        {
+            var last = node.Parameters.Length - 1;
+            var names = Enum.GetNames(node.Parameters[last].Type);
+            var current = Array.FindIndex(names, name => string.Equals(name, values[last], StringComparison.OrdinalIgnoreCase));
+            if (current < 0)
+            {
+                current = 0;
+                values[last] = names[0];
+                DebugRegistry.StoreArgs(node, values);
+            }
+
+            var strip = AttachChips(row, Array.ConvertAll(names, LogText.Escape), false);
+            void Paint()
+            {
+                for (var i = 0; i < names.Length; i++)
+                {
+                    var on = i == current;
+                    var text = strip.TextOf(i);
+                    strip.Chips[i].image.color = on ? Palette.AccentWash : Palette.Sunken;
+                    text.color = on ? Palette.Accent : Palette.MutedColor;
+                    text.fontStyle = on ? FontStyles.Bold : FontStyles.Normal;
+                }
+            }
+            Paint();
+            for (var i = 0; i < names.Length; i++)
+            {
+                var index = i;
+                strip.Chips[i].onClick.AddListener(() =>
+                {
+                    current = index;
+                    values[last] = names[index];
+                    DebugRegistry.StoreArgs(node, values);
+                    if (row.TryGetComponent<RowPin>(out var pin)) pin.Repaint();
+                    Paint();
+                });
+            }
+        }
+
+        #endregion
+
+        #region Stack
+
+        /// Nhãn của row inline hẹp hơn chừng này (đơn vị canvas, ~10 chữ của nhãn row) thì khối điều khiển luôn xuống dòng dưới nhãn —
+        /// để cạnh nhau ở cửa sổ hẹp là nhãn bị bẻ từng vài chữ (`Sele / ct / Leve / l`). Rộng hơn mà tên vẫn không vừa một dòng
+        /// (`Đọc / PlayerPrefs`) cũng xuống dòng.
+        internal const float MIN_LABEL_WIDTH = 320f;
+
+        private const float UNBOUNDED = 100000f;
+
+        /// Sau lượt layout đầu (biết bề ngang thật): row inline nào nhãn quá hẹp thì cho khối điều khiển xuống một dòng riêng ở đáy
+        /// row, nhãn lấy lại cả bề ngang; đủ rộng lại (xoay máy, đổi nấc) thì về một dòng. Trước khi xếp dải chip: dải lùi mọi thứ
+        /// neo đáy, kể cả khối đã xuống dòng.
+        private void StackInlineRows()
+        {
+            foreach (var row in spawnedRows)
+            {
+                if (!row || !row.label || !row.gameObject.activeInHierarchy) continue;
+                var controls = row.Inline;
+                if (!controls || controls.Width <= 0f) continue;
+                var label = row.label.rectTransform;
+                var beside = controls.Stacked ? label.rect.width - controls.Width - LABEL_GAP : label.rect.width;
+                // Bề ngang tên (dòng đầu, không mô tả) nếu không xuống hàng. Bề ngang đo phải "không giới hạn": TMP coi 0 là giới hạn
+                // 0, bẻ từng chữ và trả bề ngang của một chữ.
+                var name = string.IsNullOrEmpty(row.LabelOnly)
+                    ? 0f
+                    : row.label.GetPreferredValues(row.LabelOnly, UNBOUNDED, UNBOUNDED).x;
+                var wanted = beside < MIN_LABEL_WIDTH || name > beside + 1f;
+                if (wanted == controls.Stacked) continue;
+                // Dải chip đang lùi các con theo vị trí cũ: trả trước, FlowStrips xếp lại ngay sau.
+                if (row.TryGetComponent<ChipStrip>(out var strip)) strip.Unflow();
+                SetStacked(row, controls, wanted);
+            }
+        }
+
+        private void SetStacked(DebugHubRow row, InlineControls controls, bool stacked)
+        {
+            var group = controls.Group;
+            var label = row.label.rectTransform;
+            var rect = (RectTransform)row.transform;
+            if (stacked)
+            {
+                var line = InlineSizeOf().Height;
+                var added = line + ChipStrip.GAP;
+                // Neo hẳn đáy, cao đúng một hàng điều khiển; ngang giữ nguyên (sát mép phải, chừa `…` và ghim).
+                group.anchorMax = new Vector2(1f, 0f);
+                group.offsetMin = new Vector2(group.offsetMin.x, ChipStrip.GAP);
+                group.offsetMax = new Vector2(group.offsetMax.x, ChipStrip.GAP + line);
+                label.offsetMin += new Vector2(0f, added);
+                label.offsetMax += new Vector2(controls.Width + LABEL_GAP, 0f);
+                rect.sizeDelta += new Vector2(0f, added);
+                controls.StackedBy = added;
+            }
+            else
+            {
+                group.anchorMax = Vector2.one;
+                group.offsetMin = new Vector2(group.offsetMin.x, 0f);
+                group.offsetMax = new Vector2(group.offsetMax.x, 0f);
+                label.offsetMin -= new Vector2(0f, controls.StackedBy);
+                label.offsetMax -= new Vector2(controls.Width + LABEL_GAP, 0f);
+                rect.sizeDelta -= new Vector2(0f, controls.StackedBy);
+                controls.StackedBy = 0f;
+            }
+            controls.Stacked = stacked;
         }
 
         #endregion

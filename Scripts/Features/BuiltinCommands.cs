@@ -17,9 +17,11 @@ namespace Hlight.Debug.Hub
             // Mọi lệnh không phải `hub.*` vào nhóm Hệ thống cuối trang chủ (System). Path giữ nguyên để dòng lệnh, ghim, Gần đây
             // cũ vẫn chạy; tên hiện là Label tiếng Việt.
             //
-            // Tốc độ game: chọn nhanh ×0.5 ×1 ×2 ×5 ngay trên dòng (Node.Choice). Dòng lệnh vẫn nhận số bất kỳ: `time.scale 0.25`.
-            Builtin(DebugRegistry.Register(this, "time.scale", Node.Choice("Tốc độ game", ScaleText, SetTimeScale,
-                () => SCALE_OPTIONS, "Time.timeScale. Số khác: gõ time.scale 0.25")));
+            // Tốc độ game: ô số như mọi giá trị số (−/+ bước 0,25, bấm vào số để gõ tốc độ bất kỳ) cộng nút ×0.5 ×1 ×2 ×5 dưới nhãn.
+            // Trước là bốn nút chọn (Node.Choice): số khác phải biết gõ lệnh ở bảng lệnh — không ai đoán ra.
+            Builtin(DebugHub.AddValue(this, TIME_SCALE, "Time.timeScale, 0 = dừng hẳn.", () => Time.timeScale, SetTimeScale)
+                .Range(0f, MAX_TIME_SCALE).Step(0.25f)
+                .Preset(0.5, "×0.5").Preset(1, "×1").Preset(2, "×2").Preset(5, "×5")).Label = "Tốc độ game";
 
             // Tua nhanh: hai nút +1 phút / +10 phút trên tham số giây; tốc độ mặc định 10 (1 phút game ≈ 6 giây thật).
             Builtin(DebugHub.Add<float, float>(this, "time.skip", "Cho game chạy nhanh qua một khoảng (giây, tốc độ).",
@@ -31,14 +33,20 @@ namespace Hlight.Debug.Hub
 
             // Đọc/ghi dữ liệu thì Stays() + Reports(): người ta còn tra tiếp, và kết quả chính là thứ muốn đọc — hiện ở dòng kết quả
             // dù để chế độ "Lỗi". Hiếm dùng: Nâng cao.
-            Builtin(DebugHub.Add<string>(this, "prefs.get", "Log giá trị của một key.", GetPlayerPrefsValue)
+            Builtin(DebugHub.Add<string>(this, "prefs.get", "Log giá trị và kiểu của một key.", GetPlayerPrefsValue)
                 .Stays().Reports().Advanced()).Label = "Đọc PlayerPrefs";
+            // Một lệnh ghi thay ba: key, value, rồi chọn kiểu bằng nút String | Int | Float dưới nhãn (tham số cuối là enum ít lựa
+            // chọn → InlineArgs.HasChoiceTail). Dòng lệnh: `prefs.set coin 500 Int`.
+            Builtin(DebugHub.Add<string, string, PrefsType>(this, "prefs.set", "Ghi theo kiểu đang chọn bên dưới.",
+                (key, value, type) => UnityEngine.Debug.Log(PrefsWriter.Write(key, value, type)), "key", "value", "kiểu")
+                .Stays().Reports().Advanced()).Label = "Ghi PlayerPrefs";
+            // Ba lệnh cũ (một kiểu mỗi lệnh): không ở trang Lệnh nữa, vẫn có ở bảng lệnh, Execute, ghim và Gần đây cũ.
             Builtin(DebugHub.Add<string, string>(this, "prefs.set.str", "Ghi một key dạng chuỗi.", SetPlayerPrefsValue)
-                .Stays().Reports().Advanced()).Label = "Ghi PlayerPrefs (chuỗi)";
+                .Stays().Reports().OffPage()).Label = "Ghi PlayerPrefs (chuỗi)";
             Builtin(DebugHub.Add<string, int>(this, "prefs.set.int", "Ghi một key dạng số nguyên.", SetPlayerPrefsValue)
-                .Stays().Reports().Advanced()).Label = "Ghi PlayerPrefs (số nguyên)";
+                .Stays().Reports().OffPage()).Label = "Ghi PlayerPrefs (số nguyên)";
             Builtin(DebugHub.Add<string, float>(this, "prefs.set.float", "Ghi một key dạng số thực.", SetPlayerPrefsValue)
-                .Stays().Reports().Advanced()).Label = "Ghi PlayerPrefs (số thực)";
+                .Stays().Reports().OffPage()).Label = "Ghi PlayerPrefs (số thực)";
 
             // Debugger của SDK là UI riêng: hub còn hiện thì che mất, phải bấm được vào nó. Tra bằng tên nên
             // package không tham chiếu SDK nào — project không cài SDK đó thì không có row. FlattenHierarchy vì
@@ -71,15 +79,15 @@ namespace Hlight.Debug.Hub
             DebugHub.AddValue(this, "hub.density", "Gọn: nhỏ, 2 cột, cho chuột. Thoáng: cho ngón tay.",
                 () => DebugHub.Density, v => DebugHub.Density = v).OffPage();
             // Phần trăm nguyên cho dễ đọc và gõ; HubScale giữ hệ số. Hub tự giữ chữ đọc được, số này để chỉnh thêm.
-            DebugHub.AddValue(this, "hub.scale", "Cỡ chữ của hub, %.",
+            DebugHub.AddValue(this, "hub.scale", "Cả hub, 70–160 %.",
                     () => Mathf.RoundToInt(HubScale.User * 100f), v => HubScale.User = v / 100f)
                 .Range(HubScale.MIN_USER * 100f, HubScale.MAX_USER * 100f).Step(HubScale.USER_STEP * 100f).OffPage();
-            DebugHub.AddValue(this, "hub.pins", "Dock ghim cạnh bong bóng.",
+            DebugHub.AddValue(this, "hub.pins", "Nút lệnh đã ghim, cạnh bong bóng.",
                 () => PinDock.Enabled, v => PinDock.Enabled = v).OffPage();
             DebugHub.AddValue(this, "hub.half", "Bật: nửa màn, vẫn chơi được. Tắt: toàn màn.",
                 () => DebugHub.Sheet == DebugHubSheet.Half,
                 v => DebugHub.Sheet = v ? DebugHubSheet.Half : DebugHubSheet.Full).OffPage();
-            DebugHub.AddValue(this, "hub.flip", "Màn dọc: neo trên thay vì dưới. Màn ngang: trái thay vì phải.",
+            DebugHub.AddValue(this, "hub.flip", "Dọc: lên trên. Ngang: sang trái.",
                 () => DebugHub.SheetFlipped, v => DebugHub.SheetFlipped = v).OffPage();
             // Chọn một chuỗi (Node.Choice) chứ không enum: tên lựa chọn là tiếng Việt có dấu cách.
             DebugRegistry.Register(this, "hub.results", Node.Choice("results", () => ResultLine.Mode, v => ResultLine.Mode = v,
@@ -88,7 +96,7 @@ namespace Hlight.Debug.Hub
 
             // Root page cũ có toggle "Show entry button" — không qua Visible vì đó có side effect
             // đóng panel, chỉ set thẳng entry.
-            DebugHub.AddValue(this, "hub.entry", "Bong bóng mở hub.", () => entry.Activating, value =>
+            DebugHub.AddValue(this, "hub.entry", "Tắt: mở hub bằng ` / F1 hoặc lắc.", () => entry.Activating, value =>
             {
                 entry.Activating = value;
                 DebugHub.RememberEntry(value);
@@ -104,28 +112,24 @@ namespace Hlight.Debug.Hub
             return node;
         }
 
-        /// Lựa chọn của Tốc độ game. Chữ `×` để đọc ra ngay là hệ số; setter nhận cả số trơn (`2`, `0.25`).
-        internal static readonly string[] SCALE_OPTIONS = { "×0.5", "×1", "×2", "×5" };
+        internal const string TIME_SCALE = "time.scale";
 
+        /// Trần của Time.timeScale do Unity đặt (gán lớn hơn thì Unity báo lỗi, không đổi).
+        internal const float MAX_TIME_SCALE = 100f;
+
+        /// Tốc độ hiện tại như hiện ở tóm tắt của nhóm Hệ thống: `×2`, `×0.25`.
         internal static string ScaleText() => "×" + Time.timeScale.ToString("0.###", System.Globalization.CultureInfo.InvariantCulture);
-
-        /// `×2`, `x2`, `2` → 2. Không đọc được hoặc âm: báo lỗi ở dòng kết quả, không đổi gì.
-        internal static void SetTimeScale(string text)
-        {
-            var trimmed = (text ?? string.Empty).Trim().TrimStart('×', 'x', 'X').Trim();
-            if (!float.TryParse(trimmed, System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture,
-                    out var speed) || speed < 0f || float.IsNaN(speed) || float.IsInfinity(speed))
-                throw new ArgumentException($"\"{text}\" không phải tốc độ (số ≥ 0, vd. ×2 hoặc 0.25).");
-            SetTimeScale(speed);
-        }
 
         void GetPlayerPrefsValue(string key)
         {
             if (PlayerPrefs.HasKey(key))
             {
-                UnityEngine.Debug.Log($"- As int: {PlayerPrefs.GetInt(key)}\n" +
-                            $"- As float: {PlayerPrefs.GetFloat(key)}\n" +
-                            $"- As string: {PlayerPrefs.GetString(key)}");
+                UnityEngine.Debug.Log(PrefsWriter.KindOf(key) switch
+                {
+                    PrefsWriter.Kind.Int => $"\"{key}\" (số nguyên): {PlayerPrefs.GetInt(key)}",
+                    PrefsWriter.Kind.Float => $"\"{key}\" (số thực): {PlayerPrefs.GetFloat(key)}",
+                    _ => $"\"{key}\" (chuỗi): {PlayerPrefs.GetString(key)}",
+                });
             }
             else
             {
@@ -151,8 +155,11 @@ namespace Hlight.Debug.Hub
             UnityEngine.Debug.Log($"PlayerPrefs float \"{key}\": {value}");
         }
 
+        /// Ô gõ tay không bị `.Range` chặn: số âm / quá trần / NaN báo lỗi ở dòng kết quả, không đổi gì.
         private static void SetTimeScale(float speed)
         {
+            if (float.IsNaN(speed) || speed < 0f || speed > MAX_TIME_SCALE)
+                throw new ArgumentException($"Tốc độ phải từ 0 tới {MAX_TIME_SCALE:0} (vd. 2 hoặc 0.25), không phải {speed}.");
             Time.timeScale = speed;
             UnityEngine.Debug.Log("Time scale: " + Time.timeScale);
         }

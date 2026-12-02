@@ -95,27 +95,27 @@ namespace Hlight.Debug.Hub.Tests
 
             Assert.AreEqual(2, panel.StackDepth);
             var labels = TestPanel.LabelsOf(panel);
-            Assert.IsTrue(labels.Exists(l => l.StartsWith("Mật độ Gọn")));
+            Assert.IsTrue(labels.Exists(l => l.StartsWith("Mật độ")));
             Assert.IsTrue(labels.Exists(l => l.StartsWith("Trợ giúp")));
             TestPanel.ClickRowContaining(panel, "Trợ giúp");
             Assert.AreEqual("Trợ giúp", Title.text);
         }
 
-        /// Công tắc mật độ trong ⋯ đổi mật độ của hub (lưu như hub.density): bật = Gọn, tắt = Thoáng.
+        /// Hai nút chọn mật độ trong ⋯ đổi mật độ của hub (lưu như hub.density). Trang dựng lại theo mật độ mới, tô đúng lựa chọn.
         [Test]
-        public void Menu_DensitySwitch_ChangesTheHubDensity()
+        public void Menu_DensityChoice_ChangesTheHubDensity()
         {
             DebugHub.Density = DebugHubDensity.Comfy;
             panel.Show(CommandsPage.Root());
             panel.OpenMenu();
-            DebugHubRow Switch() => TestPanel.Rows(panel).Find(row => row.label.text.StartsWith("Mật độ Gọn"));
-            Assert.IsFalse(Switch().toggle.isOn);
+            Assert.AreEqual(HubMenu.COMFY, TestPanel.SelectedSegment(panel, "Mật độ"));
 
-            Switch().toggle.isOn = true;
+            TestPanel.PickSegment(panel, "Mật độ", HubMenu.COMPACT);
             Assert.AreEqual(DebugHubDensity.Compact, DebugHub.Density);
             Assert.AreEqual("Compact", PlayerPrefs.GetString(HubDensity.KEY));
+            Assert.AreEqual(HubMenu.COMPACT, TestPanel.SelectedSegment(panel, "Mật độ"));
 
-            Switch().toggle.isOn = false;
+            TestPanel.PickSegment(panel, "Mật độ", HubMenu.COMFY);
             Assert.AreEqual(DebugHubDensity.Comfy, DebugHub.Density);
         }
 
@@ -130,7 +130,7 @@ namespace Hlight.Debug.Hub.Tests
             var labels = TestPanel.LabelsOf(panel);
             var copy = labels.FindIndex(l => l.StartsWith("Copy tất cả"));
             Assert.GreaterOrEqual(copy, 0);
-            Assert.Less(copy, labels.FindIndex(l => l.StartsWith("Mật độ Gọn")));
+            Assert.Less(copy, labels.FindIndex(l => l.StartsWith("Mật độ")));
 
             panel.ShowFromRoot(CommandsPage.Root());
             panel.Push(CommandsPage.Folder(new[] { "info" }, "info"));
@@ -138,7 +138,7 @@ namespace Hlight.Debug.Hub.Tests
             panel.OpenMenu();
             labels = TestPanel.LabelsOf(panel);
             Assert.IsTrue(labels.Exists(l => l.StartsWith("Copy tất cả")));
-            Assert.IsFalse(labels.Exists(l => l.StartsWith("Mật độ Gọn")), "mục của hub chỉ ở gốc tab");
+            Assert.IsFalse(labels.Exists(l => l.StartsWith("Mật độ")), "mục của hub chỉ ở gốc tab");
         }
 
         /// Trang không có thao tác, không ở gốc: ⋯ không làm gì.

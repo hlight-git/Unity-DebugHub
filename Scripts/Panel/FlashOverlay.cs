@@ -12,7 +12,7 @@ namespace Hlight.Debug.Hub
         internal const float SECONDS = 0.5f;
         private const float ALPHA = 0.35f;
 
-        private static readonly Color Accent = new(0.60f, 0.87f, 0.83f, ALPHA);
+        private static readonly Color Accent = Palette.Accent.WithAlpha(ALPHA);
 
         private Image image;
         private float start;

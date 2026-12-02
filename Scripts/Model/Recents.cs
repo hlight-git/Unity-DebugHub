@@ -144,7 +144,9 @@ namespace Hlight.Debug.Hub
                     foreach (var item in saved.items)
                     {
                         if (string.IsNullOrEmpty(item?.path) || items.Count >= MAX) continue;
-                        items.Add(new Item(item.path, item.args, item.value));
+                        // Đối số cú pháp cũ của lệnh có sẵn (`time.scale ×2`) đổi sang cú pháp hiện tại; lần ghi kế tiếp lưu bản mới.
+                        var upgraded = new Item(item.path, LegacyArguments.Upgrade(item.path, item.args), item.value);
+                        if (!items.Exists(old => Same(old, upgraded))) items.Add(upgraded);
                     }
                 }
             }

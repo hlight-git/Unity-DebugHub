@@ -12,11 +12,6 @@ namespace Hlight.Debug.Hub
         /// nâu đỏ đậm gấp mấy lần mockup. Đây là 8% #E5484D trên nền panel #171F2C trộn theo sRGB.
         private static readonly Color ErrorTint = Palette.ToColor("#28222F");
         private static readonly Color ErrorText = new(1f, 0.79f, 0.80f);
-        private static readonly Color Mint = new(0.60f, 0.87f, 0.83f);
-        private static readonly Color Muted = Palette.ToColor(Palette.MUTED);
-        private static readonly Color Dim = Palette.ToColor(Palette.DIM);
-        private static readonly Color Warn = Palette.ToColor(Palette.WARN);
-        private static readonly Color Bad = Palette.ToColor(Palette.BAD);
 
         [SerializeField] internal Button button;
         [SerializeField] private Image background;
@@ -46,7 +41,7 @@ namespace Hlight.Debug.Hub
             icon.symbol = item.Group == LogGroup.Error ? DebugHubIcon.Symbol.Error
                 : item.Group == LogGroup.Warning ? DebugHubIcon.Symbol.Warning
                 : DebugHubIcon.Symbol.Info;
-            icon.color = error ? Bad : item.Group == LogGroup.Warning ? Warn : Dim;
+            icon.color = error ? Palette.BadColor : item.Group == LogGroup.Warning ? Palette.WarnColor : Palette.DimColor;
             message.color = error ? ErrorText : Color.white;
             // Không tìm: gán chuỗi đã cache ở LogItem, cuộn không cấp phát. Đang tìm thì tô cả nơi gọi —
             // log khớp chỉ nhờ nơi gọi mà không tô gì thì đọc như lọc sai.
@@ -75,7 +70,7 @@ namespace Hlight.Debug.Hub
             background.color = Color.clear;
             markerLeft.SetActive(command);
             markerRight.SetActive(command);
-            marker.color = command ? Mint : Muted;
+            marker.color = command ? Palette.Accent : Palette.MutedColor;
             marker.text = line;
             selected.SetActive(isSelected);
         }

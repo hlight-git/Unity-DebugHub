@@ -29,7 +29,16 @@ namespace Hlight.Debug.Hub
         internal RectTransform Rect;
         internal readonly List<Button> Chips = new();
         private readonly List<float> widths = new();
-        private readonly List<(RectTransform Rect, bool Centered)> shifted = new();
+        /// Con đã lùi và cách lùi: <see cref="Shift.Stretch"/> co mép dưới, <see cref="Shift.Centered"/> dời nửa phần dải,
+        /// <see cref="Shift.Moved"/> dời cả khối (khối neo hẳn đáy row, như cụm điều khiển đã xuống dòng).
+        private readonly List<(RectTransform Rect, Shift How)> shifted = new();
+
+        private enum Shift
+        {
+            Stretch,
+            Centered,
+            Moved,
+        }
 
         /// Số chip đang dùng (đầu danh sách <see cref="Chips"/>).
         internal int Count { get; private set; }
@@ -108,15 +117,20 @@ namespace Hlight.Debug.Hub
             foreach (Transform child in transform)
             {
                 if (Fixed.Contains(child.name) || child is not RectTransform rect || !child.gameObject.activeSelf) continue;
-                if (rect.anchorMin.y <= 0.001f)
+                if (rect.anchorMax.y <= 0.001f)
+                {
+                    rect.anchoredPosition += new Vector2(0f, space);
+                    shifted.Add((rect, Shift.Moved));
+                }
+                else if (rect.anchorMin.y <= 0.001f)
                 {
                     rect.offsetMin += new Vector2(0f, space);
-                    shifted.Add((rect, false));
+                    shifted.Add((rect, Shift.Stretch));
                 }
                 else if (Mathf.Approximately(rect.anchorMin.y, rect.anchorMax.y))
                 {
                     rect.anchoredPosition += new Vector2(0f, space * 0.5f);
-                    shifted.Add((rect, true));
+                    shifted.Add((rect, Shift.Centered));
                 }
             }
             Applied = space;
@@ -128,11 +142,15 @@ namespace Hlight.Debug.Hub
         {
             if (Applied == 0f && shifted.Count == 0) return;
             var space = Alone ? 0f : Applied;
-            foreach (var (rect, centered) in shifted)
+            foreach (var (rect, how) in shifted)
             {
                 if (!rect) continue;
-                if (centered) rect.anchoredPosition -= new Vector2(0f, space * 0.5f);
-                else rect.offsetMin -= new Vector2(0f, space);
+                switch (how)
+                {
+                    case Shift.Moved: rect.anchoredPosition -= new Vector2(0f, space); break;
+                    case Shift.Centered: rect.anchoredPosition -= new Vector2(0f, space * 0.5f); break;
+                    default: rect.offsetMin -= new Vector2(0f, space); break;
+                }
             }
             shifted.Clear();
             var row = (RectTransform)transform;

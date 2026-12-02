@@ -60,10 +60,14 @@ namespace Hlight.Debug.Hub
             /// Tên nhóm mờ (nhóm Hệ thống: của hub, không phải của game).
             public readonly bool Muted;
 
+            /// Không sao nhưng chừa cột sao (nhóm Hệ thống khi các nhóm khác có sao): số lệnh và chevron thẳng cột.
+            public readonly bool ReserveStar;
+
             public Section(string id, string title, int count, bool? favorite, Action<DebugHubPanel> build, bool group = false,
-                string summary = null, bool muted = false)
+                string summary = null, bool muted = false, bool reserveStar = false)
             {
                 Muted = muted;
+                ReserveStar = reserveStar;
                 Id = id;
                 Title = title;
                 Count = count;
@@ -238,14 +242,14 @@ namespace Hlight.Debug.Hub
                 if (favorites.Contains(group.Id)) sections.Add(GroupSection(group, stars ? true : null));
             foreach (var group in groups)
                 if (!favorites.Contains(group.Id)) sections.Add(GroupSection(group, stars ? false : null));
-            var system = SystemSection();
+            var system = SystemSection(stars);
             if (system != null) sections.Add(system);
             return sections;
         }
 
         /// Nhóm Hệ thống: mọi lệnh có sẵn của hub không phải `hub.*` (tốc độ game, tua nhanh, ô FPS; PlayerPrefs, SDK ở Nâng cao),
         /// phẳng theo tên tiếng Việt (Label), luôn cuối trang, tên mờ, không sao. null khi hub chưa đăng ký gì (panel dựng riêng, test).
-        private static Section SystemSection()
+        private static Section SystemSection(bool stars)
         {
             var entries = new List<DebugRegistry.Entry>();
             foreach (var entry in DebugRegistry.All)
@@ -257,7 +261,7 @@ namespace Hlight.Debug.Hub
                 ? a.Node.priority.CompareTo(b.Node.priority)
                 : order[a].CompareTo(order[b]));
             return new Section(SYSTEM_SECTION, SYSTEM_TITLE, entries.Count, null, panel => AddLeaves(panel, entries, SYSTEM_SECTION),
-                true, SystemSummary(), true);
+                true, SystemSummary(), true, stars);
         }
 
         /// Tóm tắt của nhóm Hệ thống: tốc độ game khác 1, ô FPS đang bật ("×2 · FPS").
@@ -289,13 +293,18 @@ namespace Hlight.Debug.Hub
             {
                 toggleFavorite = () =>
                 {
-                    CommandCategoryFavorites.Toggle(section.Title);
+                    // Theo Id như Sections() đọc lại: nhóm con có Id `Cheat/Coin` mà tên chỉ là `Coin` (hoặc `Cheat › Coin`),
+                    // lưu theo tên là bấm sao không ăn. Nhóm gốc Id = tên nên sao cũ vẫn còn.
+                    CommandCategoryFavorites.Toggle(section.Id);
                     panel.Refresh();
                 };
             }
-            if (panel.AddSection(section.Id, section.Title, section.Count, section.Favorite, toggleFavorite, section.Group,
-                    section.Summary, section.Muted))
-                section.Build(panel);
+            if (!panel.AddSection(section.Id, section.Title, section.Count, section.Favorite, toggleFavorite, section.Group,
+                    section.Summary, section.Muted, section.ReserveStar)) return;
+            // Nhóm lệnh: row bên trong thụt một bậc dưới dòng nhóm (nền như row, nên không thụt thì không biết row thuộc nhóm nào).
+            // Đã ghim / Gần đây có tiêu đề chữ mờ không nền — đọc như đầu mục, giữ sát lề.
+            if (section.Group) panel.Indented(() => section.Build(panel));
+            else section.Build(panel);
         }
 
         /// Đã ghim: mọi ghim theo thứ tự (số 1–9 ở Gọn), tay nắm để kéo xếp. Ghim sống dựng qua NodeRenderer như row thường; ghim
@@ -336,8 +345,8 @@ namespace Hlight.Debug.Hub
 
         /// Gợi ý khi chưa ghim gì, theo cách ghim của mật độ.
         internal static string EmptyPinsHint(DebugHubDensity density) => density == DebugHubDensity.Compact
-            ? "Chưa ghim gì. Rê chuột vào một dòng rồi bấm biểu tượng ghim ở cuối dòng, hoặc chuột phải vào dòng."
-            : "Chưa ghim gì. Giữ một dòng rồi chọn \"Ghim ra màn hình\".";
+            ? "Chưa ghim gì. Bấm biểu tượng ghim ở cuối một dòng (hoặc chuột phải vào dòng) để lệnh có nút ngay trên màn game."
+            : "Chưa ghim gì. Bấm biểu tượng ghim ở cuối một dòng (hoặc giữ dòng) để lệnh có nút ngay trên màn game.";
 
         private static void AddPinRow(DebugHubPanel panel, Pins.Pin pin, int index)
         {
@@ -426,8 +435,11 @@ namespace Hlight.Debug.Hub
                 else Add(row);
             }
             if (advanced == 0 || !panel.AddAdvanced(AdvancedId(id), advanced)) return;
-            foreach (var row in rows)
-                if (row.Advanced) Add(row);
+            panel.Indented(() =>
+            {
+                foreach (var row in rows)
+                    if (row.Advanced) Add(row);
+            });
         }
 
         /// Lá của một nhóm (nhóm Khác, lá trực tiếp của một gốc có thư mục con), lá `.Advanced()` vào khối Nâng cao cuối nhóm.
@@ -440,8 +452,11 @@ namespace Hlight.Debug.Hub
                 else Render(panel, entry, LabelOf(entry, leaves));
             }
             if (advanced == 0 || !panel.AddAdvanced(AdvancedId(id), advanced)) return;
-            foreach (var entry in leaves)
-                if (entry.Node.advanced) Render(panel, entry, LabelOf(entry, leaves));
+            panel.Indented(() =>
+            {
+                foreach (var entry in leaves)
+                    if (entry.Node.advanced) Render(panel, entry, LabelOf(entry, leaves));
+            });
         }
 
         /// Id nhớ khối Nâng cao của một nhóm / trang thư mục (CollapsedSections, mặc định thu gọn).
@@ -588,14 +603,23 @@ namespace Hlight.Debug.Hub
 
         #region Search
 
+        /// Khớp path, tên hiện (`Label`: "Tốc độ game", tên cheat của iKit) và mô tả; không phân biệt hoa thường, bỏ dấu tiếng Việt
+        /// như bảng lệnh (`toc do` ra "Tốc độ game"), dấu cách không ngắt (path của iKit) coi như dấu cách.
         internal static bool Matches(DebugRegistry.Entry entry, string query)
         {
             if (string.IsNullOrEmpty(query)) return true;
             if (entry.Path.IndexOf(query, StringComparison.OrdinalIgnoreCase) >= 0) return true;
-            var description = entry.Node.Description;
-            return !string.IsNullOrEmpty(description) &&
-                   description.IndexOf(query, StringComparison.OrdinalIgnoreCase) >= 0;
+            var folded = Folded(query);
+            if (folded.Length == 0) return false;
+            return Folded(entry.Path).Contains(folded) || Folded(entry.Node.Label).Contains(folded) ||
+                   Folded(entry.Node.Description).Contains(folded);
         }
+
+        private static string Folded(string text) =>
+            PaletteSearch.Fold(text).Replace("\0", string.Empty).Replace(NO_BREAK_SPACE, ' ');
+
+        /// Path của iKit thay dấu cách bằng dấu cách không ngắt (giữ path một token): so như dấu cách thường.
+        private const char NO_BREAK_SPACE = (char)0xA0;
 
         #endregion
 

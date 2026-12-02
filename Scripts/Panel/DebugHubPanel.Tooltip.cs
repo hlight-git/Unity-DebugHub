@@ -14,7 +14,7 @@ namespace Hlight.Debug.Hub
         private const float TOOLTIP_PAD = 24f;
         private const float TOOLTIP_GAP = 8f;
         private const float TOOLTIP_MAX_WIDTH = 1100f;
-        private static readonly Color TooltipColor = new(0.05f, 0.07f, 0.10f, 0.97f);
+        private static readonly Color TooltipColor = Palette.Deep.WithAlpha(0.97f);
 
         private RectTransform tooltip;
         private TMP_Text tooltipText;
@@ -115,7 +115,7 @@ namespace Hlight.Debug.Hub
             tooltipText.overflowMode = TextOverflowModes.Overflow;
             tooltipText.alignment = TextAlignmentOptions.TopLeft;
             tooltipText.fontSize = CHIP_FONT;
-            tooltipText.color = Palette.ToColor("#D9E4F1");
+            tooltipText.color = Palette.TextSoft;
             var textRect = tooltipText.rectTransform;
             textRect.anchorMin = Vector2.zero;
             textRect.anchorMax = Vector2.one;

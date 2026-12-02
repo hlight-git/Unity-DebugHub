@@ -65,6 +65,42 @@ namespace Hlight.Debug.Hub.Tests
             Assert.Fail($"không thấy row nào chứa \"{fragment}\"");
         }
 
+        /// Row nút chọn có nhãn mở đầu bằng <paramref name="label"/>: lựa chọn đang sáng (null khi không có row đó).
+        public static string SelectedSegment(DebugHubPanel panel, string label)
+        {
+            var inline = SegmentsRow(panel, label);
+            if (!inline || inline.Selected < 0) return null;
+            return SegmentText(inline.Segments[inline.Selected]);
+        }
+
+        /// Bấm lựa chọn <paramref name="option"/> của row nút chọn có nhãn mở đầu bằng <paramref name="label"/>.
+        public static void PickSegment(DebugHubPanel panel, string label, string option)
+        {
+            var inline = SegmentsRow(panel, label);
+            Assert.IsTrue(inline, $"không thấy row nút chọn \"{label}\"");
+            for (var i = 0; i < inline.SegmentCount; i++)
+            {
+                if (SegmentText(inline.Segments[i]) != option) continue;
+                inline.Segments[i].onClick.Invoke();
+                return;
+            }
+            Assert.Fail($"row \"{label}\" không có lựa chọn \"{option}\"");
+        }
+
+        /// Chữ của một nút chọn, bỏ lớp `<noparse>` mà panel bọc quanh dữ liệu.
+        private static string SegmentText(UnityEngine.UI.Button segment) =>
+            segment.GetComponentInChildren<TMPro.TMP_Text>(true).text.Replace("<noparse>", string.Empty).Replace("</noparse>", string.Empty);
+
+        private static InlineControls SegmentsRow(DebugHubPanel panel, string label)
+        {
+            foreach (var row in Rows(panel))
+            {
+                if (row && row.label && row.label.text.StartsWith(label) && row.Inline && row.Inline.SegmentCount > 0)
+                    return row.Inline;
+            }
+            return null;
+        }
+
         /// Đọc một field private của panel. Test về layout phải xem được `window`/`scrollRect` mà không
         /// mở chúng ra public chỉ vì test.
         public static object Field(DebugHubPanel panel, string name) => Field(name).GetValue(panel);

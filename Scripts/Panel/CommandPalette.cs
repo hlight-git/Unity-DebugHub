@@ -35,7 +35,6 @@ namespace Hlight.Debug.Hub
         internal const float FOOTER_HEIGHT = 64f;
         internal const float SPACING = 4f;
 
-        private static readonly Color SelectedColor = new(0.157f, 0.208f, 0.282f);
         private const string ARMED_TEXT = "#FFB3B5";
 
         private DebugHubPanel panel;
@@ -528,7 +527,7 @@ namespace Hlight.Debug.Hub
             for (var i = 0; i < items.Count && i < rows.Count; i++)
             {
                 var armed = items[i].Entry != null && ArmedEntry == items[i].Entry;
-                rows[i].Button.image.color = armed ? Arming.Tint : i == selected ? SelectedColor : Color.clear;
+                rows[i].Button.image.color = armed ? Arming.Tint : i == selected ? Palette.Raised : Color.clear;
             }
         }
 
@@ -584,7 +583,7 @@ namespace Hlight.Debug.Hub
         {
             name ??= string.Empty;
             if (marks == null || marks.Count == 0) return LogText.Escape(name);
-            var accent = "#" + ColorUtility.ToHtmlStringRGB(DebugHubPanel.Accent);
+            var accent = "#" + ColorUtility.ToHtmlStringRGB(Palette.Accent);
             var hit = new bool[name.Length];
             foreach (var mark in marks)
             {

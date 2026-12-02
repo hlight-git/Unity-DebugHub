@@ -38,7 +38,7 @@ namespace Hlight.Debug.Hub
             var y = rect.center.y;
             var left = new Vector2(rect.xMin + radius, y);
             var right = new Vector2(rect.xMax - radius, y);
-            var track = on ? DebugHubPanel.Accent : TrackOff;
+            var track = on ? Palette.Accent : TrackOff;
 
             // Rãnh: thân chữ nhật giữa hai tâm + hai nửa tròn.
             Quad(mesh, new Vector2(left.x, y - radius), new Vector2(right.x, y + radius), track);

@@ -137,6 +137,17 @@ namespace Hlight.Debug.Hub.Tests
             Assert.AreEqual(100, coins);
         }
 
+        /// Mục lưu từ bản Tốc độ game là bốn nút chọn (`time.scale ×2`) đọc lên theo cú pháp hiện tại (`2`), các mục khác giữ nguyên.
+        [Test]
+        public void LegacyArguments_AreUpgradedOnLoad()
+        {
+            PlayerPrefs.SetString(Recents.KEY,
+                "{\"items\":[{\"path\":\"time.scale\",\"args\":\"×2\",\"value\":true},{\"path\":\"coin.add\",\"args\":\"×2\",\"value\":false}]}");
+            Recents.Unload();
+
+            CollectionAssert.AreEqual(new[] { "time.scale 2", "coin.add ×2" }, Lines());
+        }
+
         /// Lệnh của scene đã rời (owner bị huỷ): mục ẩn, không xoá; đăng ký lại là hiện lại.
         [Test]
         public void EntriesOfUnregisteredCommands_AreHidden_NotDeleted()

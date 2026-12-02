@@ -92,6 +92,56 @@ namespace Hlight.Debug.Hub.Tests
             Assert.AreEqual(CommandsPage.RECENT_SECTION, panel.SectionIds[1], "đã chạy: Gần đây ngay sau Đã ghim");
         }
 
+        /// Row của nhóm đang mở thụt một bậc dưới dòng nhóm; row trong khối Nâng cao thêm một bậc; dòng nhóm và tiêu đề Đã ghim
+        /// không thụt.
+        [Test]
+        public void OpenGroup_IndentsItsRows_AdvancedOneMoreLevel()
+        {
+            Add("secind.plain");
+            registered.Add(DebugHub.Add(null, "secind.rare", "d", () => { }).Advanced());
+            OpenGroup.Open("secind");
+            CollapsedSections.Toggle(CommandsPage.AdvancedId("secind"));
+            panel.ShowFromRoot(CommandsPage.Root());
+
+            int DepthOf(DebugHubRow row) => row.TryGetComponent<RowIndent>(out var indent) ? indent.Depth : 0;
+            var rows = TestPanel.SectionRows(panel, "secind");
+            DebugHubRow Find(string start)
+            {
+                var found = rows.FirstOrDefault(r => r.label.text.StartsWith(start) || r.label.text.Contains(">" + start));
+                Assert.IsNotNull(found, $"không có row \"{start}\": " +
+                                        string.Join(" | ", rows.Select(r => TestPanel.Plain(r.label.text))));
+                return found;
+            }
+            Assert.AreEqual(1, DepthOf(Find("plain")));
+            Assert.AreEqual(1, DepthOf(Find("Nâng cao")));
+            Assert.AreEqual(2, DepthOf(Find("rare")));
+            Assert.AreEqual(0, DepthOf(TestPanel.SectionHeaderRow(panel, "secind")));
+            Assert.AreEqual(0, DepthOf(TestPanel.SectionHeaderRow(panel, CommandsPage.PINS_SECTION)));
+
+            // Thu nhóm rồi mở lại: row từ pool không mang bậc cũ sang chỗ khác.
+            OpenGroup.Toggle("secind");
+            panel.Refresh();
+            Assert.IsTrue(TestPanel.Rows(panel).All(r => DepthOf(r) == 0), "nhóm thu gọn: không row nào thụt");
+        }
+
+        /// Bug đã sửa: sao lưu theo tên nhóm (`Coin`) mà trang đọc theo id (`secg/Coin`), nên bấm sao trên nhóm con (mọi cheat
+        /// của iKit nằm dưới một gốc) không đổi gì.
+        [Test]
+        public void Star_OnASubfolderGroup_MovesItToTheTop()
+        {
+            Add("secg.Coin.add");
+            Add("secg.Level.next");
+            Add("secg.Time.skip");
+            var id = CommandsPage.SubSectionId("secg", "Time");
+            panel.ShowFromRoot(CommandsPage.Root());
+            Assert.Greater(panel.SectionIds.IndexOf(id), panel.SectionIds.IndexOf(CommandsPage.SubSectionId("secg", "Coin")));
+
+            TestPanel.SectionHeaderRow(panel, id).more.onClick.Invoke();
+
+            Assert.IsTrue(CommandCategoryFavorites.Contains(id));
+            Assert.AreEqual(id, panel.SectionIds[1], "nhóm con có sao lên ngay sau Đã ghim");
+        }
+
         /// Sao chỉ khi có từ STAR_MIN_GROUPS nhóm: hai nhóm thì thứ tự chẳng cần đổi.
         [Test]
         public void Stars_OnlyWithEnoughGroups()

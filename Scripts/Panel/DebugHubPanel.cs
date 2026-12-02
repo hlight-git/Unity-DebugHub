@@ -15,9 +15,6 @@ namespace Hlight.Debug.Hub
     /// row nền accent = hành động chính của page (một cái mỗi page), row tối + switch = bật/tắt.
     public partial class DebugHubPanel : MonoBehaviour
     {
-        /// Tên của command chạy ngay. Đủ để đọc ra "bấm là chạy" mà không phải tô nền cả row.
-        private static readonly Color AccentColor = new Color(0.60f, 0.87f, 0.83f);
-
         [SerializeField] private Button backgroundButton;
         [SerializeField] private Button backButton;
         [SerializeField] private TMP_Text title;
@@ -413,6 +410,8 @@ namespace Hlight.Debug.Hub
             }
             if (buildingGrid) PairNarrowRows();
             buildingGrid = false;
+            indentDepth = 0;
+            ApplyIndents();
 
             FitWindowToContent();
             ReapplyFocus();

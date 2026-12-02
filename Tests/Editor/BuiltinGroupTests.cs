@@ -46,10 +46,14 @@ namespace Hlight.Debug.Hub.Tests
             Assert.AreEqual("Tua nhanh", NodeAt("time.skip 60 10").Label);
             Assert.AreEqual("Ô FPS", NodeAt("view.fps").Label);
             Assert.AreEqual("Đọc PlayerPrefs", NodeAt("prefs.get k").Label);
+            Assert.AreEqual("Ghi PlayerPrefs", NodeAt("prefs.set k v Int").Label);
+            // Ba lệnh ép kiểu cũ: vẫn chạy (dòng lệnh, ghim, Gần đây cũ) nhưng không chiếm trang Lệnh — `prefs.set` thay cả ba.
             Assert.AreEqual("Ghi PlayerPrefs (chuỗi)", NodeAt("prefs.set.str k v").Label);
             Assert.AreEqual("Ghi PlayerPrefs (số nguyên)", NodeAt("prefs.set.int k 1").Label);
             Assert.AreEqual("Ghi PlayerPrefs (số thực)", NodeAt("prefs.set.float k 1").Label);
-            foreach (var path in new[] { "time.scale", "time.skip 1 2", "view.fps", "prefs.get k" })
+            foreach (var path in new[] { "prefs.set.str k v", "prefs.set.int k 1", "prefs.set.float k 1" })
+                Assert.IsTrue(NodeAt(path).offPage, path);
+            foreach (var path in new[] { "time.scale", "time.skip 1 2", "view.fps", "prefs.get k", "prefs.set k v Int" })
                 Assert.LessOrEqual(NodeAt(path).Description.Length, 60, path);
         }
 
@@ -87,26 +91,47 @@ namespace Hlight.Debug.Hub.Tests
             Assert.AreEqual("10", row.Inline.Args[1].text);
         }
 
+        /// Tốc độ game: ô số (−/+, gõ tốc độ bất kỳ) và nút đặt sẵn ×0.5 ×1 ×2 ×5 dưới nhãn. Số âm / quá trần báo lỗi, không đổi gì.
         [Test]
-        public void TimeScale_IsAChoice_AndTheCommandLineTakesAnyNumber()
+        public void TimeScale_IsANumberRow_WithMultiplierPresets_AndTakesAnySpeed()
         {
             panel.ShowFromRoot(CommandsPage.Root());
-            var row = TestPanel.SectionRows(panel, CommandsPage.SYSTEM_SECTION)
+            DebugHubRow Row() => TestPanel.SectionRows(panel, CommandsPage.SYSTEM_SECTION)
                 .First(r => TestPanel.Plain(r.label.text).StartsWith("Tốc độ game"));
-            Assert.AreEqual(4, row.Inline.SegmentCount);
+            Assert.IsNotNull(Row().Inline.Value, "ô số gõ tay được");
+            Assert.IsTrue(Row().TryGetComponent<ChipStrip>(out var strip));
+            CollectionAssert.AreEqual(new[] { "×0.5", "×1", "×2", "×5" },
+                Enumerable.Range(0, strip.Chips.Count).Select(i => strip.TextOf(i).text).ToArray());
 
-            row.Inline.Segments[2].onClick.Invoke();
+            strip.Chips[2].onClick.Invoke();
             Assert.AreEqual(2f, Time.timeScale);
 
             Assert.IsTrue(DebugHub.Execute("time.scale 0.25"));
             Assert.AreEqual(0.25f, Time.timeScale);
-            LogAssert.Expect(LogType.Exception, new System.Text.RegularExpressions.Regex("không phải tốc độ"));
-            Assert.IsFalse(DebugHub.Execute("time.scale abc", out _));
+            LogAssert.Expect(LogType.Exception, new System.Text.RegularExpressions.Regex("Tốc độ phải từ 0"));
+            Assert.IsFalse(DebugHub.Execute("time.scale -1", out _));
             Assert.AreEqual(0.25f, Time.timeScale);
 
             panel.Refresh();
             StringAssert.Contains("×0.25", TestPanel.SectionHeaderRow(panel, CommandsPage.SYSTEM_SECTION).label.text,
                 "tóm tắt của nhóm");
+        }
+
+        /// Ghim / dòng Gần đây lưu từ bản Tốc độ game là bốn nút chọn (`time.scale ×2`) vẫn chạy: đọc lên là `time.scale 2`.
+        [Test]
+        public void TimeScale_LegacyMultiplierArguments_UpgradeOnLoad()
+        {
+            Assert.AreEqual("2", LegacyArguments.Upgrade("time.scale", "×2"));
+            Assert.AreEqual("0.5", LegacyArguments.Upgrade("Time.Scale", "x0.5"));
+            Assert.AreEqual("0.25", LegacyArguments.Upgrade("time.scale", "0.25"), "đã là số: để nguyên");
+            Assert.AreEqual("×abc", LegacyArguments.Upgrade("time.scale", "×abc"), "không phải số: để parse báo lỗi");
+            Assert.AreEqual("×2", LegacyArguments.Upgrade("coin.add", "×2"), "lệnh khác không đụng");
+
+            Assert.IsTrue(Pins.TryParse("time.scale ×2", out var pin));
+            Assert.AreEqual("2", pin.Arguments);
+            Assert.IsTrue(Pins.TryResolve(pin, out var entry));
+            Assert.IsTrue(DebugRegistry.RunEntry(entry, pin.Values(), out var message), message);
+            Assert.AreEqual(2f, Time.timeScale);
         }
 
         [Test]

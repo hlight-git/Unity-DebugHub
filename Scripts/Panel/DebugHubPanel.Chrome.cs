@@ -24,11 +24,6 @@ namespace Hlight.Debug.Hub
         /// Tên con của row mang icon đầu dòng (Gần đây). Reset tắt nó khi row về pool.
         internal const string LEAD_ICON = "Lead";
 
-        private static readonly Color TabOn = new(0.157f, 0.208f, 0.282f);
-        private static readonly Color TabOff = new(0.11f, 0.15f, 0.21f);
-        private static readonly Color TabText = new(0.949f, 0.961f, 0.98f);
-        private static readonly Color ChipOn = new(0.60f, 0.87f, 0.83f, 0.2f);
-
         private RectTransform tabStrip;
         private readonly Button[] tabs = new Button[HubTabs.Names.Length];
         private Button searchBar;
@@ -152,13 +147,13 @@ namespace Hlight.Debug.Hub
             searchBar = CloneBack("SearchBar", header, "Tìm lệnh…", TAB_FONT);
             var hint = searchBar.GetComponentInChildren<TMP_Text>(true);
             hint.alignment = TextAlignmentOptions.MidlineLeft;
-            hint.color = Palette.ToColor(Palette.MUTED);
+            hint.color = Palette.MutedColor;
             hint.rectTransform.offsetMin = new Vector2(104f, 0f);
             hint.rectTransform.offsetMax = new Vector2(-INSET, 0f);
             var lens = Instantiate(searchButton.GetComponentInChildren<DebugHubIcon>(true), searchBar.transform, false);
             lens.gameObject.SetActive(true);
             lens.raycastTarget = false;
-            lens.color = Palette.ToColor(Palette.MUTED);
+            lens.color = Palette.MutedColor;
             var lensRect = lens.rectTransform;
             lensRect.anchorMin = lensRect.anchorMax = new Vector2(0f, 0.5f);
             lensRect.pivot = new Vector2(0.5f, 0.5f);
@@ -220,9 +215,9 @@ namespace Hlight.Debug.Hub
             for (var i = 0; i < tabs.Length; i++)
             {
                 var on = i == (int)current;
-                tabs[i].image.color = on ? TabOn : TabOff;
+                tabs[i].image.color = on ? Palette.Raised : Palette.Sunken;
                 var label = tabs[i].GetComponentInChildren<TMP_Text>(true);
-                label.color = on ? TabText : Palette.ToColor(Palette.MUTED);
+                label.color = on ? Palette.Text : Palette.MutedColor;
                 label.fontStyle = on ? FontStyles.Bold : FontStyles.Normal;
             }
         }
@@ -291,7 +286,7 @@ namespace Hlight.Debug.Hub
         ///
         /// <paramref name="muted"/>: tên nhóm mờ, không đậm (nhóm Hệ thống — của hub, không phải của game).
         internal bool AddSection(string id, string title, int count, bool? favorite = null, Action toggleFavorite = null,
-            bool group = false, string summary = null, bool muted = false)
+            bool group = false, string summary = null, bool muted = false, bool reserveStar = false)
         {
             var collapsed = group ? !OpenGroup.Is(id) : CollapsedSections.Contains(id);
             var name = muted ? $"<color={Palette.MUTED}>{title}</color>" : $"<b>{title}</b>";
@@ -306,7 +301,7 @@ namespace Hlight.Debug.Hub
             if (row.detail)
             {
                 row.detail.text = count.ToString();
-                row.detail.color = Palette.ToColor(Palette.MUTED);
+                row.detail.color = Palette.MutedColor;
             }
             // Mục cố định là tiêu đề, không phải một dòng: không nền (Image alpha 0 vẫn nhận chạm). Nhóm giữ nền của row: danh sách
             // nhóm thu gọn đọc như một danh sách bấm được.
@@ -315,20 +310,35 @@ namespace Hlight.Debug.Hub
             if (chevron)
             {
                 chevron.localRotation = Quaternion.Euler(0f, 0f, collapsed ? 0f : -90f);
-                if (chevron.TryGetComponent<TMP_Text>(out var arrow)) arrow.color = Palette.ToColor(Palette.MUTED);
+                if (chevron.TryGetComponent<TMP_Text>(out var arrow)) arrow.color = Palette.MutedColor;
             }
             FitRowColumns(row, true, true);
-            row.button.onClick.AddListener(() =>
+            anchors[id] = (RectTransform)row.transform;
+            row.button.onClick.AddListener(() => ToggleKeeping(id, () =>
             {
                 if (group) OpenGroup.Toggle(id);
                 else CollapsedSections.Toggle(id);
-                Refresh();
-            });
+            }));
+            if (favorite == null && group && reserveStar && row.more)
+            {
+                // Nhóm không sao (Hệ thống) giữa các nhóm có sao: chừa đúng cột sao để số lệnh và chevron thẳng cột với dòng trên.
+                row.more.gameObject.SetActive(true);
+                row.more.interactable = false;
+                if (row.more.TryGetComponent<TMP_Text>(out var blank))
+                {
+                    blank.text = string.Empty;
+                    blank.raycastTarget = false;
+                }
+                FitRowColumns(row, true, true);
+            }
             if (favorite != null)
             {
                 // Đặc/rỗng chứ không chỉ khác màu: phân biệt được cả khi không nhìn ra màu.
-                AttachTrailingAction(favorite.Value ? DebugHubIcon.Symbol.StarFilled : DebugHubIcon.Symbol.Star,
-                    Palette.ToColor(favorite.Value ? Palette.FAVORITE : Palette.MUTED), toggleFavorite);
+                // Sao rỗng nhạt như ghim chưa ghim: mỗi dòng nhóm một sao rỗng sáng là cả cột icon chói mà chẳng nói gì.
+                var starColor = favorite.Value ? Palette.FavoriteColor : Palette.MutedColor;
+                if (!favorite.Value) starColor.a = RowPin.IDLE_ALPHA;
+                AttachTrailingAction(favorite.Value ? DebugHubIcon.Symbol.StarFilled : DebugHubIcon.Symbol.Star, starColor,
+                    toggleFavorite);
             }
             sectionMarks.Add(new SectionMark(id, title, (RectTransform)row.transform, group));
             return !collapsed;
@@ -348,14 +358,66 @@ namespace Hlight.Debug.Hub
             if (chevron)
             {
                 chevron.localRotation = Quaternion.Euler(0f, 0f, open ? -90f : 0f);
-                if (chevron.TryGetComponent<TMP_Text>(out var arrow)) arrow.color = Palette.ToColor(Palette.MUTED);
+                if (chevron.TryGetComponent<TMP_Text>(out var arrow)) arrow.color = Palette.MutedColor;
             }
-            row.button.onClick.AddListener(() =>
-            {
-                CollapsedSections.Toggle(id);
-                Refresh();
-            });
+            anchors[id] = (RectTransform)row.transform;
+            row.button.onClick.AddListener(() => ToggleKeeping(id, () => CollapsedSections.Toggle(id)));
             return open;
+        }
+
+        /// Tiêu đề thu gọn được (mục, nhóm, Nâng cao) của trang đang dựng, theo id: bấm một cái thì nó đứng yên dưới ngón tay.
+        private readonly Dictionary<string, RectTransform> anchors = new();
+
+        /// Mở / thu một tiêu đề rồi dựng lại, **giữ tiêu đề đó đứng yên** trên màn hình; vừa mở thì cuộn thêm vừa đủ cho các row mới
+        /// hiện (tiêu đề không trôi lên quá đỉnh). Refresh trơn giữ vị trí cuộn chuẩn hoá: trang chưa cuộn được thì vị trí đọc là 0
+        /// (= đáy), mở một nhóm cho trang dài ra là nhảy xuống đáy, tiêu đề vừa bấm mất khỏi màn hình; nhóm phía trên thu lại cũng
+        /// kéo tiêu đề đi.
+        private void ToggleKeeping(string id, Action toggle)
+        {
+            var content = scrollRect.content;
+            var had = anchors.TryGetValue(id, out var header) && header;
+            var before = had ? LocalTop(header) : 0f;
+            var offset = content.anchoredPosition.y;
+            toggle();
+            Refresh();
+            if (!had || !anchors.TryGetValue(id, out header) || !header) return;
+
+            var viewport = scrollRect.viewport ? scrollRect.viewport : (RectTransform)scrollRect.transform;
+            var max = Mathf.Max(0f, content.rect.height - viewport.rect.height);
+            var top = LocalTop(header);
+            // Content neo đỉnh: anchoredPosition.y = số đơn vị đã cuộn. Tiêu đề đứng yên khi khoảng từ đỉnh khung tới nó không đổi.
+            var y = offset + before - top;
+            var span = ExpandedSpan(id, header);
+            if (span > 0f)
+            {
+                // Khoảng cách từ đỉnh khung tới tiêu đề, và tới đáy phần vừa mở: đáy lọt khỏi khung thì cuộn lên đúng phần thiếu, tối đa
+                // tới khi tiêu đề chạm đỉnh khung.
+                var headerFromTop = -top - y;
+                var overflow = headerFromTop + span - viewport.rect.height;
+                if (overflow > 0f) y += Mathf.Min(overflow, Mathf.Max(0f, headerFromTop));
+            }
+            scrollRect.StopMovement();
+            content.anchoredPosition = new Vector2(content.anchoredPosition.x, Mathf.Clamp(y, 0f, max));
+            SyncScrollbar();
+        }
+
+        /// Chiều cao từ đỉnh tiêu đề tới hết phần nó vừa mở: tới tiêu đề mục kế tiếp bên dưới (khối Nâng cao: tới nhóm kế tiếp), hoặc
+        /// hết trang. 0 khi nó đang thu.
+        private float ExpandedSpan(string id, RectTransform header)
+        {
+            var index = sectionMarks.FindIndex(mark => mark.Id == id);
+            var open = index < 0 ? !CollapsedSections.Collapsed(id, true)
+                : sectionMarks[index].Group ? OpenGroup.Is(id) : !CollapsedSections.Contains(id);
+            if (!open) return 0f;
+            var top = LocalTop(header);
+            var end = -scrollRect.content.rect.height;
+            foreach (var mark in sectionMarks)
+            {
+                if (!mark.Header) continue;
+                var markTop = LocalTop(mark.Header);
+                if (markTop < top - 1f && markTop > end) end = markTop;
+            }
+            return Mathf.Max(0f, top - end);
         }
 
         /// Dòng Gần đây: icon chạy lại ở đầu, tên màu accent như row chạy ngay. Luôn rộng cả hàng (nhãn kèm đối số).
@@ -363,7 +425,7 @@ namespace Hlight.Debug.Hub
         internal void AddRecent(string label, Action onClick, string description = null, bool confirm = false)
         {
             var row = Spawn(buttonTemplate, label, description);
-            row.label.color = AccentColor;
+            row.label.color = Palette.Accent;
             AttachLeadingIcon(row, DebugHubIcon.Symbol.Replay);
             row.button.onClick.AddListener(() => ArmOrRun(row, confirm, onClick));
         }
@@ -385,7 +447,7 @@ namespace Hlight.Debug.Hub
             else icon = lead.GetComponent<DebugHubIcon>();
             lead.gameObject.SetActive(true);
             icon.symbol = symbol;
-            icon.color = AccentColor;
+            icon.color = Palette.Accent;
             var labelRect = row.label.rectTransform;
             labelRect.offsetMin = new Vector2(INSET + 76f, labelRect.offsetMin.y);
         }
