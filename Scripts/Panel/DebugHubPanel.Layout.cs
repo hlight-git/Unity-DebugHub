@@ -84,9 +84,7 @@ namespace Hlight.Debug.Hub
             top.Add(backButton = Ui.NewButton("Back", "hub-header__back", Pop, "‹"));
             top.Add(title = Ui.NewLabel("hub-header__title"));
             title.name = "Title";
-            // Tiêu đề giữ font game (nhận diện của game), chữ nội dung có thể là font OS (HubDocument).
-            var titleFont = HubDocument.TitleFont;
-            if (titleFont) title.style.unityFontDefinition = FontDefinition.FromSDFFont(titleFont);
+            // Tiêu đề dùng font của cả hub (font OS khi có, HubDocument) như bản uGUI — font game đậm của bản UI Toolkit cũ lệch mốc.
 
             // Hai tab chiếm đúng chỗ của tiêu đề (gốc tab thì tiêu đề ẩn).
             tabStrip = new VisualElement { name = "Tabs" };

@@ -27,10 +27,10 @@ namespace Hlight.Debug.Hub.Tests
             LogModel.ResetShared();
         }
 
-        private void Open(long focusSeq = 0)
+        private void Open()
         {
             panel.Show(CommandsPage.Root());
-            panel.Push(LogPage.Build(focusSeq));
+            panel.Push(LogPage.Build());
             view.Tick();
         }
 
@@ -81,6 +81,31 @@ namespace Hlight.Debug.Hub.Tests
             Assert.AreEqual(LogModel.Shared.RowCount * LogView.ROW_HEIGHT, view.ScrollView.contentContainer.layout.height, 0.5f);
             Assert.Greater(view.ActiveRowCount, 0);
             Assert.Less(view.ActiveRowCount, 30);
+        }
+
+        /// Chip Báo lỗi cuối thanh lọc: chỉ khi project có kênh báo lỗi (`hub.report`); bấm là mở form chồng lên trang log.
+        [Test]
+        public void ReportChip_ShowsOnlyWithAReportChannel_AndOpensItsForm()
+        {
+            Open();
+            Assert.IsFalse(view.ReportButton.Shown(), "chưa có kênh: không có chip");
+
+            var report = DebugHub.AddFolder(null, LogView.REPORT_PATH, "d", () => new DebugNode[] { Node.Text("form báo lỗi") });
+            try
+            {
+                view.Tick();
+                Assert.IsTrue(view.ReportButton.Shown());
+                Assert.AreSame(TestPanel.Find<VisualElement>(panel, "LogBar"), view.ReportButton.parent, "chip nằm trên thanh lọc");
+
+                var depth = panel.StackDepth;
+                TestPanel.Click(view.ReportButton);
+                Assert.AreEqual(depth + 1, panel.StackDepth);
+                Assert.IsTrue(TestPanel.LabelsOf(panel).Exists(l => l.Contains("form báo lỗi")));
+            }
+            finally
+            {
+                DebugHub.Remove(report);
+            }
         }
 
         [Test]
@@ -284,6 +309,26 @@ namespace Hlight.Debug.Hub.Tests
             Assert.AreEqual(1 + 3, LogModel.Shared.RowCount);
         }
 
+        /// Vạch lệnh không bị lọc: bộ lọc ẩn hết log mà còn vạch thì vẫn là "không có log khớp" + Bỏ lọc (README; bản uGUI coi vạch
+        /// là một hàng nên mất nút — ảnh mốc 13d).
+        [Test]
+        public void FilterHidingEveryLog_StillOffersReset_WhenACommandMarkerRemains()
+        {
+            LogRecorder.Start();   // không ghi thì Mark không đánh dấu
+            Logs(2);
+            LogRecorder.Mark("level.goto 5");
+            Logs(2);
+            Open();
+            panel.Query = "zzz";
+            view.Tick();
+
+            Assert.AreEqual(2, LogModel.Shared.RowCount, "dòng ghi chú + vạch lệnh");
+            var empty = TestPanel.Find<VisualElement>(panel, "LogEmpty");
+            Assert.IsTrue(empty.Shown());
+            Assert.AreEqual("Không có log khớp bộ lọc", empty.Q<Label>().text);
+            Assert.IsTrue(TestPanel.Find<Button>(panel, "Reset").Shown());
+        }
+
         [Test]
         public void AfterClear_TheEmptyStateSaysSo_WithoutAResetButton()
         {
@@ -295,21 +340,6 @@ namespace Hlight.Debug.Hub.Tests
             Assert.IsTrue(empty.Shown());
             Assert.AreEqual("Đã xoá – chưa có log mới", empty.Q<Label>().text);
             Assert.IsFalse(TestPanel.Find<Button>(panel, "Reset").Shown());
-        }
-
-        [Test]
-        public void MissingFocusMarker_FallsBackToFollowingTheBottom()
-        {
-            LogRecorder.Start();
-            Logs(100);
-            var seq = LogRecorder.Mark("level.goto 5");
-            LogModel.Shared.Clear();
-            Logs(100);
-            Open(seq);
-            Frame();
-            Assert.Greater(Bar.highValue, 0f);
-            Assert.AreEqual(Bar.highValue, view.ScrollView.scrollOffset.y, 1f);
-            Assert.IsTrue(LogModel.Shared.Follow);
         }
 
         [Test]
@@ -419,22 +449,6 @@ namespace Hlight.Debug.Hub.Tests
             Frame();
             Assert.IsFalse(LogModel.Shared.Follow, "cuộn lên giữa danh sách phải tắt Follow");
             Assert.AreEqual(100 * LogView.ROW_HEIGHT, view.ScrollView.scrollOffset.y, 1f);
-        }
-
-        [Test]
-        public void FocusSeq_ScrollsTheMarkerToTheTop_AndSelectsIt()
-        {
-            LogRecorder.Start();
-            Logs(100);
-            var seq = LogRecorder.Mark("level.goto 5");
-            Logs(100);
-            Open(seq);
-            Frame();
-            var index = LogModel.Shared.IndexOfSeq(seq);
-            Assert.AreEqual(index * LogView.ROW_HEIGHT, view.ScrollView.scrollOffset.y, 1f);
-            Assert.AreEqual(seq, LogModel.Shared.SelectedSeq);
-            Assert.IsFalse(LogModel.Shared.Follow);
-            Assert.IsTrue(RowShowing(index).Selected);
         }
     }
 }

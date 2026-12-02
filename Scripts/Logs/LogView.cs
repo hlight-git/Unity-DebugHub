@@ -26,13 +26,17 @@ namespace Hlight.Debug.Hub
         private Button chipError;
         private Button chipCollapse;
         private Button chipUnity;
+
+        /// "Báo lỗi" cuối thanh lọc: chỉ hiện khi project có kênh báo lỗi (`hub.report`). Báo lỗi là việc chính của tester khi đọc
+        /// log, nên nằm ngay đây chứ không chìm trong Công cụ dev.
+        private Button chipReport;
+        private int reportCheckedAt = -1;
         private Button pill;
         private Label pillLabel;
         private VisualElement empty;
         private Label emptyLabel;
         private Button emptyReset;
         private bool pendingBottom;
-        private long pendingFocus;
         private int newRows;
         private int seenVersion = -1;
         private int shownNewRows = -1;
@@ -47,6 +51,11 @@ namespace Hlight.Debug.Hub
         internal bool PillVisible => pill.Shown();
         internal int NewRows => newRows;
         internal ScrollView ScrollView => listScroll;
+
+        internal const string REPORT_PATH = "hub.report";
+
+        /// Chip "Báo lỗi" (test).
+        internal Button ReportButton => chipReport;
 
         /// Số hàng UI đang gắn dữ liệu — để kiểm ảo hoá giữ ít hàng thật.
         internal int ActiveRowCount
@@ -73,12 +82,15 @@ namespace Hlight.Debug.Hub
             spacer.AddToClassList("log-bar__spacer");
             chipUnity = Chip("ChipUnity", null, null, () => model.UnityOnly = !model.UnityOnly, "Unity");
             chipCollapse = Chip("ChipCollapse", DebugHubIcon.Symbol.Collapse, null, () => model.Collapse = !model.Collapse, "Gộp");
+            chipReport = Chip("ChipReport", null, "chip--report", OpenReport, "Báo lỗi");
+            chipReport.Show(false);
             bar.Add(chipLog);
             bar.Add(chipWarning);
             bar.Add(chipError);
             bar.Add(spacer);
             bar.Add(chipUnity);
             bar.Add(chipCollapse);
+            bar.Add(chipReport);
             bar.Show(false);
             window.Insert(window.IndexOf(scroll), bar);
 
@@ -121,7 +133,7 @@ namespace Hlight.Debug.Hub
         }
 
         /// Panel gọi từ Build của trang log. Không cuộn ở đây: Tick (LateUpdate) cuộn sau khi đã kéo log mới.
-        internal void Open(LogModel logModel, long focusSeq)
+        internal void Open(LogModel logModel)
         {
             model = logModel;
             if (!IsOpen)
@@ -130,16 +142,10 @@ namespace Hlight.Debug.Hub
                 panelScroll.Show(false);
                 list.Show(true);
                 bar.Show(true);
-                seenVersion = shownNewRows = shownEmpty = -1;
+                seenVersion = shownNewRows = shownEmpty = reportCheckedAt = -1;
                 for (var i = 0; i < shownCounts.Length; i++) shownCounts[i] = -1;
             }
-            if (focusSeq > 0)
-            {
-                pendingFocus = focusSeq;
-                model.SelectedSeq = focusSeq;
-                model.Follow = false;
-            }
-            else if (model.Follow) pendingBottom = true;
+            if (model.Follow) pendingBottom = true;
         }
 
         internal void Close()
@@ -168,17 +174,7 @@ namespace Hlight.Debug.Hub
                 list.RefreshItems();
             }
 
-            if (pendingFocus > 0)
-            {
-                var index = model.IndexOfSeq(pendingFocus);
-                // Vạch đã bị Xoá hoặc bị bỏ vì cũ: không nhảy được thì về đáy, đừng đứng ở đầu với Follow tắt.
-                if (index > 0) ScrollTo(index * ROW_HEIGHT);
-                else ScrollToBottom();
-                pendingFocus = 0;
-                pendingBottom = false;
-                newRows = 0;
-            }
-            else if (pendingBottom || (changed && model.Follow))
+            if (pendingBottom || (changed && model.Follow))
             {
                 ScrollToBottom();
                 pendingBottom = false;
@@ -244,10 +240,10 @@ namespace Hlight.Debug.Hub
         private bool AtBottom => listScroll.verticalScroller.value >= listScroll.verticalScroller.highValue - ROW_HEIGHT * 0.5f;
 
         /// Panel trả lại chỗ đang đọc khi quay về trang log (lùi từ chi tiết, mở lại panel): danh sách vừa ẩn nên vị
-        /// trí đã bị kẹp về 0, đặt lại khi nó có chiều cao. Bám đáy hay chờ nhảy tới vạch thì Tick lo.
+        /// trí đã bị kẹp về 0, đặt lại khi nó có chiều cao. Bám đáy thì Tick lo.
         internal void Restore(float offset)
         {
-            if (!model.Follow && pendingFocus == 0) ScrollTo(offset);
+            if (!model.Follow) ScrollTo(offset);
         }
 
         private void OnScrolled()
@@ -301,6 +297,12 @@ namespace Hlight.Debug.Hub
             var chipShown = model.HasNative || model.UnityOnly;
             if (chipUnity.Shown() != chipShown) chipUnity.Show(chipShown);
             chipUnity.EnableInClassList("chip--off", !model.UnityOnly);
+            // Tra registry chỉ khi nó đổi (Version), không mỗi frame.
+            if (reportCheckedAt != DebugRegistry.Version)
+            {
+                reportCheckedAt = DebugRegistry.Version;
+                chipReport.Show(DebugRegistry.Find(REPORT_PATH, 0, out _));
+            }
 
             var showPill = newRows > 0 && !model.Follow;
             if (pill.Shown() != showPill) pill.Show(showPill);
@@ -310,13 +312,22 @@ namespace Hlight.Debug.Hub
                 pillLabel.text = $"{LogText.Count(newRows)} log mới";
             }
 
-            // 0 = có hàng, 1 = chưa có log nào, 2 = có log nhưng bộ lọc ẩn hết, 3 = đã Xoá, chưa có log mới.
-            var state = model.RowCount > 1 ? 0 : model.Total > 0 ? 2 : model.Cleared ? 3 : 1;
+            // 0 = có hàng log, 1 = chưa có log nào, 2 = có log nhưng bộ lọc ẩn hết, 3 = đã Xoá, chưa có log mới (Total không đếm log
+            // đã ẩn). Đếm hàng log chứ không RowCount: vạch lệnh không bị lọc, còn một vạch là bản uGUI coi như "có hàng" và mất nút
+            // Bỏ lọc (ảnh mốc 13d). Ca 3 không có Bỏ lọc: dòng ghi chú đầu danh sách đã có "hiện lại".
+            var state = model.EntryRowCount > 0 ? 0 : model.Total > 0 ? 2 : model.Cleared ? 3 : 1;
             if (state == shownEmpty) return;
             shownEmpty = state;
             empty.Show(state != 0);
             emptyLabel.text = state == 1 ? "Chưa có log" : state == 3 ? "Đã xoá – chưa có log mới" : "Không có log khớp bộ lọc";
             emptyReset.Show(state == 2);
+        }
+
+        /// Form báo lỗi (thư mục `hub.report` của project), chồng lên trang log: ‹ là về log.
+        private void OpenReport()
+        {
+            if (!DebugRegistry.Find(REPORT_PATH, 0, out var entry) || entry.Node is not FolderNode folder) return;
+            panel.Push(NodeRenderer.FolderPage(folder, (node, values) => NodeRenderer.RunInspect(panel, node, values)));
         }
 
         private void SetChip(Button chip, int slot, bool on, int count)

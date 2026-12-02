@@ -131,7 +131,7 @@ namespace Hlight.Debug.Hub.Tests
             var root = document.Layer(HubLayer.Panel).parent;
 
             Assert.IsFalse(root.ClassListContains("hub--system-font"));
-            Assert.AreSame(HubDocument.TitleFont, root.style.unityFontDefinition.value.fontAsset);
+            Assert.AreSame(HubDocument.GameFont, root.style.unityFontDefinition.value.fontAsset);
         }
 
         private void Update() =>

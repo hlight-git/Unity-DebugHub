@@ -251,7 +251,7 @@ namespace Hlight.Debug.Hub
         }
 
         /// Trang log gọi từ Build của nó: danh sách log thay vùng cuộn của row.
-        internal void ShowLog(LogModel model, long focusSeq = 0) => logView.Open(model, focusSeq);
+        internal void ShowLog(LogModel model) => logView.Open(model);
 
         /// Bấm ra ngoài panel: đóng hẳn bất kể đang ở page nào, khác với Pop() (lùi từng bước qua nút back).
         /// Giữ nguyên stack: mở lại là về đúng page đang xem.

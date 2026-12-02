@@ -377,7 +377,7 @@ LogDetailPageTests.Next_ReplacesThePage_AndSkipsMarkers,Tests/Editor/LogDetailPa
 LogDetailPageTests.FirstLog_HasNoPrevious,Tests/Editor/LogDetailPageTests.cs,both,1,no,ui,P3h,giữ,,P2: bản UI Toolkit (bus-go không đổi test này),
 LogDetailPageTests.Copy_PutsMessageAndStackOnTheClipboard,Tests/Editor/LogDetailPageTests.cs,both,1,no,ui,P3h,giữ,,P2: bản UI Toolkit (bus-go không đổi test này),
 LogDetailPageTests.CollapsedRepeat_KeepsTheFullTimeAndTheCount_InTheSubtitle,Tests/Editor/LogDetailPageTests.cs,both,1,yes,ui,P3h,giữ,,,
-LogDetailPageTests.Footer_StaysPinned_AndTheWindowKeepsItsMaxHeight_WhenNavigating,Tests/Editor/LogDetailPageTests.cs,both,1,no,ui,P3h,chờ P3h,,P2: giữ bản UI Toolkit (xanh); phần đổi của bus-go cần UI mới,P3d: bản UITK đổi trần cao → ngăn kéo trừ tay nắm (xanh)
+LogDetailPageTests.Footer_StaysPinned_AndTheWindowKeepsItsMaxHeight_WhenNavigating,Tests/Editor/LogDetailPageTests.cs,both,1,no,ui,P3h,viết lại,,P2: giữ bản UI Toolkit (xanh); phần đổi của bus-go cần UI mới,"P3d: bản UITK đổi trần cao → ngăn kéo trừ tay nắm (xanh); P3h: gỡ chờ — bản UITK đã đủ phần bus-go (footer ngoài vùng cuộn, ghim đáy window, window cao theo ngăn kéo, Trước/Sau không làm footer nhảy)"
 LogDetailPageTests.NativeLog_ShowsItsFollowingLinesVerbatim,Tests/Editor/LogDetailPageTests.cs,both,1,yes,ui,P3h,giữ,,,
 LogDetailPageTests.LongStack_ShowsTheFirstFramesAndARemainderRow_CopyKeepsEveryFrame,Tests/Editor/LogDetailPageTests.cs,both,1,no,ui,P3h,giữ,,P2: bản UI Toolkit (bus-go không đổi test này),
 LogDetailPageTests.Title_ColorsOnlyWarningsAndErrors,Tests/Editor/LogDetailPageTests.cs,both,1,yes,ui,P3h,giữ,,,
@@ -429,7 +429,7 @@ LogTextTests.Count_GroupsThousandsWithDots,Tests/Editor/LogTextTests.cs,both,1,y
 LogTextTests.Badge_CapsAt99,Tests/Editor/LogTextTests.cs,both,1,yes,logic,P2,giữ,,,
 LogViewTests.LogPage_SwapsTheScrollContent_AndBackRestoresIt,Tests/Editor/LogViewTests.cs,both,1,no,ui,P3h,giữ,,P2: bản UI Toolkit (bus-go không đổi test này),
 LogViewTests.ThousandsOfLogs_OnlyBuildTheVisibleRows,Tests/Editor/LogViewTests.cs,both,1,no,ui,P3h,giữ,,P2: bản UI Toolkit (bus-go không đổi test này),
-LogViewTests.ReportChip_ShowsOnlyWithAReportChannel_AndOpensItsForm,Tests/Editor/LogViewTests.cs,ugui,1,,ui,P3h,chờ P3h,,còn ở ugui-final,
+LogViewTests.ReportChip_ShowsOnlyWithAReportChannel_AndOpensItsForm,Tests/Editor/LogViewTests.cs,ugui,1,,ui,P3h,viết lại,,còn ở ugui-final,"P3h: port — chip Báo lỗi trên thanh lọc (LogView.ReportButton, Shown(), TestPanel.Click), mở form hub.report chồng lên trang log"
 LogViewTests.LogPage_UsesTheFullPanelHeight_EvenWhenEmpty,Tests/Editor/LogViewTests.cs,both,1,no,ui,P3h,viết lại,,P2: giữ bản UI Toolkit (xanh); phần đổi của bus-go cần UI mới,P3d: cao = ngăn kéo trừ tay nắm (không còn maxScreenHeight)
 LogViewTests.Header_ShowsLogTabOnRoot_AndMoreOnTheLogPage,Tests/Editor/LogViewTests.cs,ugui,1,,ui,P3h,viết lại,có thể là bản đổi tên của uitk Header_ShowsLogOnRoot_AndMoreOnTheLogPage,còn ở ugui-final,"P3d: TabOf / MoreButtonOf, Shown()"
 LogViewTests.UnityChip_ShowsWithNativeLogs_AndStaysWhileOn,Tests/Editor/LogViewTests.cs,both,1,no,ui,P3h,giữ,,P2: bản UI Toolkit (bus-go không đổi test này),
@@ -807,12 +807,12 @@ LogViewTests.Header_ShowsLogOnRoot_AndMoreOnTheLogPage,Tests/Editor/LogViewTests
 LogViewTests.RowIcons_TakeTheColorOfTheirGroup,Tests/Editor/LogViewTests.cs,uitk,1,,ui,P3h,giữ,,,
 LogViewTests.CommandMarker_IsAccent_TheNoteIsNot,Tests/Editor/LogViewTests.cs,uitk,1,,ui,P3h,giữ,,,
 LogViewTests.NoteRow_IsCentered_WithoutTheRules,Tests/Editor/LogViewTests.cs,uitk,1,,ui,P3h,giữ,,,
-LogViewTests.MissingFocusMarker_FallsBackToFollowingTheBottom,Tests/Editor/LogViewTests.cs,uitk,1,,ui,P3h,giữ,,,
+LogViewTests.MissingFocusMarker_FallsBackToFollowingTheBottom,Tests/Editor/LogViewTests.cs,uitk,1,,ui,P3h,bỏ,,,P3h: như FocusSeq_ScrollsTheMarkerToTheTop_AndSelectsIt (bỏ focusSeq theo bus-go)
 LogViewTests.BackFromTheDetail_KeepsTheReadingPosition,Tests/Editor/LogViewTests.cs,uitk,1,,ui,P3h,giữ,,,
 LogViewTests.ReopeningThePanel_KeepsTheReadingPosition,Tests/Editor/LogViewTests.cs,uitk,1,,ui,P3h,giữ,,,
 LogViewTests.ModelShrinkingWhileHidden_ReopensWithoutThrowing,Tests/Editor/LogViewTests.cs,uitk,1,,ui,P3h,giữ,,,
 LogViewTests.ShrinkingTheList_WhileScrolledUp_ClampsBackIntoRange,Tests/Editor/LogViewTests.cs,uitk,1,,ui,P3h,giữ,,,
-LogViewTests.FocusSeq_ScrollsTheMarkerToTheTop_AndSelectsIt,Tests/Editor/LogViewTests.cs,uitk,1,,ui,P3h,giữ,,,
+LogViewTests.FocusSeq_ScrollsTheMarkerToTheTop_AndSelectsIt,Tests/Editor/LogViewTests.cs,uitk,1,,ui,P3h,bỏ,,,"P3h: bỏ cùng LogPage.Build(focusSeq) / LogView.Open(…, focusSeq) — ugui-final không có tham số này, dòng kết quả không bấm được (P3f) nên không đường nào truyền vạch"
 NetworkUnlockTests.WrongPassword_ClosesTheBox_AndReportsOnce,Tests/Editor/NetworkUnlockTests.cs,uitk,1,,ui,P3f,bỏ,,bỏ: đổi tên ở P1 (merge 3.1.1: sai password chỉ rung) thành WrongPassword_ClosesTheBox_WithoutShowingAnything,
 NodeRendererTests.SilentSuccessfulEdit_OnAMembersPage_DoesNotPopAToast,Tests/Editor/NodeRendererTests.cs,uitk,1,,ui,P3a,giữ,có thể là bản đổi tên của ugui SilentSuccessfulEdit_OnAMembersPage_DoesNotShowAResultLine,,
 NodeRendererTests.Choice_IsAPickerRow_AndPickingSetsTheValue,Tests/Editor/NodeRendererTests.cs,uitk,1,,ui,P3a,bỏ,có thể là bản đổi tên của ugui Choice_WithMoreThanFourOptions_IsAPickerRow_AndPickingSetsTheValue,,P3a/P3b: 2 lựa chọn giờ là nút chọn trong row; thay bằng bản bus-go Choice_WithMoreThanFourOptions_…
@@ -861,7 +861,7 @@ WidgetTests.LeavingThePage_DetachesTheRowsBeforeReleasingTheWidgets,Tests/Editor
 WidgetTests.InlineWidget_WithLongText_ShrinksInsideTheRow,Tests/Editor/WidgetTests.cs,uitk,1,,ui,P4,giữ,tính năng chỉ UITK (widget/live patch/HubDocument),,
 WidgetTests.RawLabelInCustom_InheritsTheHubTextLook,Tests/Editor/WidgetTests.cs,uitk,1,,ui,P4,giữ,tính năng chỉ UITK (widget/live patch/HubDocument),,
 WidgetTests.Custom_InlineSitsBesideTheLabel_BlockSitsBelow,Tests/Editor/WidgetTests.cs,uitk,1,,ui,P4,giữ,tính năng chỉ UITK (widget/live patch/HubDocument),,
-HubDocumentTests.SystemFontOff_FallsBackToTheGameFontAndItsSizes,Tests/Editor/HubDocumentTests.cs,uitk (P1),1,,logic,P2,giữ,,P1: redesign P7 / theme,
+HubDocumentTests.SystemFontOff_FallsBackToTheGameFontAndItsSizes,Tests/Editor/HubDocumentTests.cs,uitk (P1),1,,logic,P2,giữ,,P1: redesign P7 / theme,P3h: HubDocument.TitleFont đổi tên GameFont (tiêu đề trang không còn font game riêng)
 HubDocumentTests.ThemeOverride_AlsoRecolorsRichText,Tests/Editor/HubDocumentTests.cs,uitk (P1),1,,logic,P2,giữ,,P1: redesign P7 / theme,
 HubStoreTests.UitkKeys_MoveIntoTheState_AndAreDeleted,Tests/Editor/HubStoreTests.cs,uitk-mainline (P2),1,,logic,P2,giữ,,P2: test mới — chuyển key của bản 4.0.0 UI Toolkit,
 RowChromeTests.GroupRows_AreIndented_AdvancedOneMore,Tests/Editor/RowChromeTests.cs,uitk-mainline (P3a),1,,ui,P3a,giữ,,,P3a: test mới — thụt bậc (RowIndent của uGUI chưa có test)
@@ -904,3 +904,4 @@ HubKeyboardTests.FocusedInputField_SeesTheGamesToolkitField_AndTheHubsOwn,Tests/
 HubKeyboardTests.FocusRing_CoversTheRow_AndIsForgottenOnClose,Tests/Editor/HubKeyboardTests.cs,uitk-mainline (P3g),1,,ui,P3g,giữ,,,"P3g: test mới — viền chọn là con cuối absolute phủ cả row, không nhận chạm; đóng panel là quên"
 HubKeyboardTests.FieldKey_TakenByTheHub_IsNotReadAgainThisFrame,Tests/Editor/HubKeyboardTests.cs,uitk-mainline (P3g),1,,ui,P3g,giữ,,,P3g: test mới — Esc của ô hub (rời ô) không lùi panel cùng frame (KeyTakenThisFrame)
 HubKeyboardTests.OverSheet_IsTheWindowAndTheHandle,Tests/Editor/HubKeyboardTests.cs,uitk-mainline (P3g),1,,ui,P3g,giữ,,,"P3g: test mới — ""trong ngăn"" của Engage/Disengage = window + tay nắm"
+LogViewTests.FilterHidingEveryLog_StillOffersReset_WhenACommandMarkerRemains,Tests/Editor/LogViewTests.cs,uitk-mainline (P3h),1,,ui,P3h,giữ,,,"P3h: test mới — bộ lọc ẩn hết log mà còn vạch lệnh vẫn hiện ""Không có log khớp bộ lọc"" + Bỏ lọc (README; lỗi của uGUI ở ảnh mốc 13d)"

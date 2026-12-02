@@ -195,11 +195,11 @@ Mỗi dòng cần bằng chứng: **T** test, **Ả** ảnh so mốc, **M** máy
 | F14 | Mật độ Gọn/Thoáng (tự đoán, máy ảo), cỡ chữ A−/A+, sàn 15 px theo Game view / Simulator | bus-go | T, Ả | đạt (P3d): T `DensityTests`, `HubScaleTests`, `HubDocumentTests.UiScale_*`, `HubTabsTests.Menu_DensityChoice_*`; Ả 01a / 01b / 08 Gọn (lưới 2 cột ở dọc 1080), kịch bản 7.4 (Gọn ↔ Thoáng, A+ / A−: scale PanelSettings và cỡ chữ trên màn đổi đúng công thức). Ảnh ngang to hơn mốc do sàn chữ đo cửa sổ Simulator (mục 8) |
 | F15 | Header 2 tab Lệnh/Log + badge, `…` theo nhóm, Công cụ dev, Trợ giúp (gợi ý trigger) | bus-go | T, Ả | đạt (P3d): T `HubTabsTests` (8), `LogBadgeTests.LogTabBadge_*`, `DebugHubPanelTests.TabRoot_*` / `CommandPage_SearchBarSitsUnderTheTabs`, `SheetTests.Menu_*`, `BrowsePageTests.Tabs_*`, `HelpPageTests`; Ả 01a, 08a–08b, 09, 11a–11c. Ô tìm → bảng lệnh là P3f |
 | F16 | Dòng kết quả: luật hiện (Lỗi/Tất cả), cạnh bong bóng phía ngược dock, không chặn chạm, `LogText.Inert` | bus-go | T, Ả | đạt (P3f): T `ResultLineTests` (17), `CommandsFlowTests.Result_*`, `SheetTests.ResultLine_*`, `HubDocumentTests.Toast_*`; Ả 16a–16c; kịch bản 7.4 (bong bóng nửa dưới / trên: dòng ở phía ngược dock, không đè dock / bong bóng; trên mép ngăn Nửa neo Dưới). Không bấm được (quyết định sau P2) |
-| F17 | Trang Log: ảo hoá, chip Log/Cảnh báo/Lỗi/Gộp/Unity/Báo lỗi, tìm, chi tiết + Trước/Sau/Copy, Xoá, logcat, os_log | cả hai | T, Ả, M | |
+| F17 | Trang Log: ảo hoá, chip Log/Cảnh báo/Lỗi/Gộp/Unity/Báo lỗi, tìm, chi tiết + Trước/Sau/Copy, Xoá, logcat, os_log | cả hai | T, Ả, M | đạt T + Ả (P3h): T `LogViewTests` (23, gồm chip Báo lỗi, Bỏ lọc khi còn vạch lệnh), `LogDetailPageTests`, `LogModelTests`, `LogBadgeTests`, `SendingTests.MessageFromLogPage_*`; Ả 13a–13f, 14a–14c (+ `after/p3h-chip-bao-loi-{thoang,gon}.jpg`); kịch bản 7.4 Play mode (chạm chip Lỗi tắt / bật, tìm, Bỏ lọc, chi tiết Trước / Sau / Copy, Báo lỗi tới form, Xoá + chạm dòng đầu hiện lại). logcat / os_log: logic P2 (T `LogcatTests`, `OsLogTests`), M chờ 7.7 |
 | F18 | Bong bóng: ô đếm 3 loại, momentum, dính mép, kéo vào X, nhớ ẩn/hiện | cả hai | T, Ả, M | |
 | F19 | Ô FPS, ô log nổi | bus-go | T, Ả | đạt (P3f): T `FpsOverlayTests` (18 case), `BuiltinGroupTests.LogOverlay_*`; Ả 17, 18a, 18b; GC ô FPS 0 B / 100 nhịp (Play mode) |
-| F20 | Báo lỗi / message: form `Fields()`, `SendFlow`, `DeviceInfo`, ảnh chụp không có hub | bus-go | T, Ả (ảnh chụp) | phần ảnh chụp đạt (P3f): T `SendingTests.HubCanvases_*`; Ả `after/p3f-anh-chup-bao-loi.jpg` (panel + dòng kết quả + dock + ô FPS / log đang hiện lúc chụp: ảnh chỉ có màn game). Form / SendFlow: T `SendFlowTests`, `SendingTests` (P2); chip Báo lỗi ở trang Log là P3h |
-| F21 | Thông tin máy, bộ nhớ, `mem.gc`, `mem.unload` | bus-go | T | |
+| F20 | Báo lỗi / message: form `Fields()`, `SendFlow`, `DeviceInfo`, ảnh chụp không có hub | bus-go | T, Ả (ảnh chụp) | phần ảnh chụp đạt (P3f): T `SendingTests.HubCanvases_*`; Ả `after/p3f-anh-chup-bao-loi.jpg` (panel + dòng kết quả + dock + ô FPS / log đang hiện lúc chụp: ảnh chỉ có màn game). Form / SendFlow: T `SendFlowTests`, `SendingTests` (P2); chip Báo lỗi ở trang Log xong ở P3h (T `LogViewTests.ReportChip_*`, 7.4: chạm chip → form `hub.report`, ‹ về log, không gửi thật) |
+| F21 | Thông tin máy, bộ nhớ, `mem.gc`, `mem.unload` | bus-go | T | đạt T (P3h): T `AdvancedPageTests.DeviceInfo_ShowsGroups_AndCopiesAll`, `BuiltinGroupTests.Memory_ReadsASummary_AndGcReports`, `SendingTests.Report_CarriesDeviceInfo_*`; Ả 10a–10b (trang dựng bằng `AddCopyRow`: nhóm App / Máy / Đồ hoạ / Màn hình / Bộ nhớ, Copy tất cả) |
 | F22 | Advanced: Objects, Duyệt, address, member, theo dõi | cả hai | T | |
 | F23 | SDK rows (MAX, AdMob, Proxima), `time.*`, `prefs.*`, `view.*` | bus-go | T | |
 | F24 | Font: chữ tiếng Việt đủ dấu, không sinh glyph vào asset game | cả hai | T, M | |
@@ -290,7 +290,7 @@ Tạm của P2 (hành vi UI Toolkit cũ giữ lại tới vùng P3 tương ứng
   `RunEntry(…, out mark)`) và vẫn hiện **mọi** kết quả (`ShowResult` chưa lọc theo `hub.results`); bus-go: không bấm được, chỉ lỗi
   trừ khi "Tất cả". Ảnh chụp báo lỗi còn dính hub (`HubCanvases` rỗng).~~ — xong ở P3f (gỡ `ResultClicked` / `WireToast` / `LastResultSeq` /
   `OpenLog` / `RunEntry(…, out mark)`; `LogPage.Build(focusSeq)` + `LogView.Open(…, focusSeq)` còn — không đường nào của hub truyền vạch, để
-  P3h quyết giữ / bỏ).
+  P3h quyết giữ / bỏ). → P3h **bỏ** (như `ugui-final`: `LogPage.Build()` không tham số), cùng 2 test `LogViewTests.FocusSeq_*` / `MissingFocusMarker_*`.
 - ~~P3d: `SheetHalf` luôn false; header giữ nút Log / Công cụ / `?` của bản UI Toolkit; cỡ / mật độ chỉ lưu~~ — xong ở P3d (ngăn kéo,
   header hai tab, `PanelSettings.scale`). Ô tìm của trang Lệnh vẫn mở ô tìm của header (`OpenPalette` tạm) tới P3f.
 - ~~P3c: mục / nhóm của trang Lệnh, Nâng cao, Gần đây dựng tạm bằng row bấm được~~ — xong ở P3c (tiêu đề thật, chevron vẽ bằng
@@ -363,7 +363,8 @@ Ghi chú P3d (khung panel, 2026-12-02):
   tab. Nút `?` / Công cụ / Log của header UITK cũ bỏ (Trợ giúp, Công cụ dev ở `⋯`). Ô tìm của trang Lệnh là nút dưới tab (kính lúp, "Tìm
   lệnh…", `Ctrl K` / `Cmd K` chỉ ở Gọn); kính lúp chỉ hiện lúc đang tìm. `tabScroll` nhớ px từ đầu của tab Lệnh.
 - Lệch nhỏ còn lại ở ảnh: nút `‹` không có nền vuông, tiêu đề trang dùng font game đậm — kiểu header UI Toolkit có từ trước (không thuộc
-  ngăn kéo), để user quyết có theo uGUI không.
+  ngăn kéo), để user quyết có theo uGUI không. → **Xong ở P3h** (quyết định điều phối, D2): `‹` nền `--hub-row` bo góc, tiêu đề dùng font của
+  cả hub (font OS khi có) như bản uGUI.
 - Bẫy test: `HubDocumentTests.Font_DestroyedByUnity_IsMadeAgain` huỷ font của hub lúc còn glyph chờ trong hàng cập nhật atlas của TextCore
   thì mọi lần sinh chữ sau đó ném `MissingReferenceException` (Texture2D) tới khi reload domain — test mới vẽ chữ trong lớp đó phải chạy
   sau nó theo tên (`UiScale_*`). Đây cũng là nguồn "3 test gõ chữ đỏ ở batchmode" trong memory đợt port 10/2026.
@@ -451,6 +452,20 @@ Ghi chú P3g (bàn phím, 2026-12-02):
   của game vẫn chạy (hub chỉ đọc trạng thái phím, không nuốt sự kiện), và Tab / mũi tên sau khi bấm chuột vào nút của hub không dời focus lung tung.
 - Esc trong ô của trang tham số (ParamsPage) / ô đối số về chữ lúc vào ô (`typingText`, nhớ ở FocusIn) — có code, chưa có test riêng (EditMode không có
   focus thật cho FocusIn).
+
+Ghi chú P3h (trang Log + trang mới, 2026-12-02):
+- **Hai lỗi của mốc uGUI không mắc lại**: dòng ghi chú ("Ghi từ…", "đã bỏ N log cũ nhất", "đã ẩn N log, bấm để hiện lại") và vạch lệnh có chữ
+  (ảnh 13a2 / 13d / 13f). Ảnh 13d thiếu "Bỏ lọc" **không** do TMP như ghi ở P0 mà do luật trạng thái rỗng: vạch lệnh không bị lọc, uGUI
+  coi `RowCount > 1` (ghi chú + vạch) là "có hàng". Bản UITK đếm hàng log (`LogModel.EntryRowCount`, đếm lúc nạp hàng — không quét mỗi frame):
+  bộ lọc ẩn hết log mà còn vạch thì vẫn "Không có log khớp bộ lọc" + Bỏ lọc như README (test mới). Khác mốc có chủ đích.
+- **Chip Báo lỗi**: nút cuối thanh lọc (sau Gộp), nền ngọc đặc `--hub-row-primary` + chữ trắng — nút hành động, không có trạng thái tắt; chỉ hiện
+  khi registry có `hub.report` (tra lại khi `DebugRegistry.Version` đổi). Bấm = đẩy `FolderPage` của form lên trên trang log (‹ về log).
+- **focusSeq bỏ** (xem "Tạm của P2"). **Header trang**: `‹` nền vuông, tiêu đề font của hub; `HubDocument.TitleFont` → `GameFont` (chỉ còn là
+  font fallback / khi tắt font OS).
+- Item của ListView (danh sách log): theme mặc định tô xám sáng khi rê / chạm (thấy ở ảnh thử sau cú chạm dòng đầu) — USS trang log ép item
+  trong suốt; hàng log tự vẽ nền.
+- Trang Thông tin máy (`DeviceInfo.Page`, `AddCopyRow`) và menu ghim (`PinMenu`, 7.4: chuột phải lên "Run" → trang "Run": mô tả, Ghim ra màn hình,
+  Copy dòng lệnh; `after/p3h-menu-ghim-thoang.jpg`) không phải sửa. Hàng log: nội dung tối đa 2 dòng như README (uGUI cắt 1 dòng) — giữ.
 
 Quyết định sau P2 (theo D2 — UX đích là bus-go; 2026-12-02): bỏ `RepeatButton` / `hub.repeat` / `DebugRegistry.LastCommand`
 ngay từ P2 (Gần đây thay thế); P3f làm dòng kết quả **không bấm được** như bus-go; `HelpPage` dùng chữ bus-go — phải
@@ -548,6 +563,16 @@ ngay từ P2 (Gần đây thay thế); P3f làm dòng kết quả **không bấm
   Enter P bỏ qua); ô UITK của game và `TMP_InputField` đang gõ → bỏ qua `` ` `` / Ctrl+K / Alt+2 / Esc; Enter trên Level vào ô số (focus thật), `` ` `` bỏ qua,
   ↑ bước, gõ 50 + Esc trả 24 về dòng (Esc toàn cục cùng frame không hạ nấc); nút có focus + ↓ → nhả focus và selection của EventSystem; không exception của hub.
   Phím thật (Input System) chờ user kiểm tay (mục 8).
+
+- **P3h (2026-12-02):** trang Log + trang mới: chip Báo lỗi cuối thanh lọc (`LogView.ReportButton`, mở form `hub.report` chồng lên log), trạng thái rỗng
+  đếm hàng log (`LogModel.EntryRowCount`) nên bộ lọc ẩn hết mà còn vạch lệnh vẫn có Bỏ lọc, bỏ `focusSeq` (`LogPage.Build()` như bus-go), item ListView
+  trong suốt; header trang như uGUI (`‹` nền vuông, tiêu đề font của hub, `TitleFont` → `GameFont`). Test: port `LogViewTests.ReportChip_*`, 1 test mới
+  (Bỏ lọc còn vạch), gỡ chờ `LogDetailPageTests.Footer_*`, bỏ 2 (`FocusSeq_*`, `MissingFocusMarker_*`). Cổng: compile sạch (package + bus-go); 890 test
+  (gồm 2 test P3i cùng lượt): 890 xanh, 0 `[Ignore]`; ảnh 05a–05b, 10a–10b, 13a–13f (+ 13a2), 14a–14c ghép, điền đạt / lệch (dòng ghi chú / vạch có
+  chữ, 13d có Bỏ lọc — hơn mốc); kịch bản 7.4 Play mode Boostrap: chạm chip Lỗi tắt / bật (17 → 15 → 17 hàng, số vẫn 2), tìm "ads" (5 log), tìm hết →
+  "Không có log khớp bộ lọc" + Bỏ lọc → chạm: bỏ lọc + đóng ô tìm, chạm hàng lỗi → chi tiết, Sau / Trước (seq 9 → 10 → 9), Copy (nội dung + stack),
+  chip Báo lỗi ẩn khi chưa có kênh → đăng ký `hub.report` giả → chạm: form (title, Gửi; không gửi) → ‹ về log, `⋯` › Xoá → "Đã xoá – chưa có log
+  mới", chạm dòng đầu hiện lại 21 log; chuột phải "Run" mở menu ghim; không exception của hub.
 
 ## 9. Cách chạy (đề xuất)
 

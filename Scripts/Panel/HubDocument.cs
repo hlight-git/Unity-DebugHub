@@ -36,8 +36,8 @@ namespace Hlight.Debug.Hub
                  "không có họ font nào trong danh sách, thì mọi chữ dùng font game như trước.")]
         [SerializeField] private bool systemFont = true;
 
-        /// Một FontAsset cho cả phiên, tạo từ TTF của font TMP mặc định (font game): package không mang font. Tiêu đề luôn
-        /// dùng font này; chữ nội dung dùng nó khi không có font OS.
+        /// Một FontAsset cho cả phiên, tạo từ TTF của font TMP mặc định (font game): package không mang font. Mọi chữ của hub (kể
+        /// cả tiêu đề trang) dùng font OS khi có, font này khi không có và làm fallback cho glyph font OS thiếu.
         private static FontAsset font;
         private static bool fontLoaded;
 
@@ -63,8 +63,8 @@ namespace Hlight.Debug.Hub
             activeFont = null;
         }
 
-        /// Font game cho tiêu đề (header). null = TMP không giữ TTF, dùng font của theme.
-        internal static FontAsset TitleFont => Font();
+        /// Font game (tạo từ TTF của font TMP mặc định). null = TMP không giữ TTF, dùng font của theme.
+        internal static FontAsset GameFont => Font();
 
         /// Gốc của cả hub (mọi lớp); null khi UIDocument đang tắt hoặc chưa dựng lớp nào. HubCanvases ẩn nó khi chụp ảnh báo lỗi.
         internal VisualElement Root => layers[0] != null && document ? document.rootVisualElement : null;

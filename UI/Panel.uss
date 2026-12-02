@@ -26,7 +26,7 @@
    cắt `…` (uGUI tự co chữ). */
 .hub .hub-header__back {
     width: 132px; height: 132px; margin: 0 18px 0 10px; border-radius: var(--hub-radius); font-size: 68px;
-    color: var(--hub-nav-icon);
+    background-color: var(--hub-row); color: var(--hub-nav-icon);
 }
 .hub .hub-header__title {
     flex-grow: 1; flex-shrink: 1; font-size: 58px; -unity-font-style: bold;

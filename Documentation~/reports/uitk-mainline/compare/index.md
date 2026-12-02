@@ -38,10 +38,10 @@ Mỗi ảnh `X.jpg` là hai cột: trái uGUI (`../before/X.jpg`), phải UITK (
 | 03b-da-ghim-bo-dat-san-thoang.jpg | P3e | đạt (P3e): như ảnh Gọn ở Thoáng (không số) |
 | 04-gan-day-gon.jpg | P3c (stub một phần: Gần đây có icon chạy lại (P3c); còn: ghim cuối row (P3e), header (P3d)) | đạt (P3c): Gần đây mở, 3 dòng, icon chạy lại đầu dòng, tên accent, dòng phụ là nhóm. Lệch: Đã ghim đếm 7 (uGUI 5) — dữ liệu ghim seed của lượt chụp (P3e kiểm); "Wipe Save" uGUI tách chữ (mục 8 P3a); header / cỡ Gọn (P3d); ghim (P3e) |
 | 04-gan-day-thoang.jpg | P3c (stub một phần: Gần đây có icon chạy lại (P3c); còn: ghim cuối row (P3e), header (P3d)) | đạt (P3c): như 04 Gọn. Lệch: số Đã ghim (dữ liệu, P3e), header (P3d), ghim (P3e) |
-| 05a-trang-thu-muc-more-tools-gon.jpg | P3c, P3a (stub một phần: row của trang thư mục xong (P3a/P3b); còn: header / cỡ Gọn (P3d)) | đạt (P3a/P3b/P3c): trang FolderNode là trang lưới (một cột vì window hẹp hơn ngưỡng, P3d). Lệch ngoài vùng: header ‹ + tiêu đề + nút tìm của bản UITK, cỡ Gọn chưa thu (P3d) |
-| 05a-trang-thu-muc-more-tools-thoang.jpg | P3c, P3a (stub một phần: row của trang thư mục xong (P3a/P3b); còn: header / cỡ Gọn (P3d)) | đạt (P3a/P3b): ghi chú, công tắc, lệnh, stepper trong trang thư mục. Lệch ngoài vùng: header ‹ + tiêu đề + nút tìm của bản UITK, cỡ Gọn chưa thu (P3d) |
-| 05b-trang-thu-muc-game-coin-gon.jpg | P3c (stub một phần: trang thư mục game (lưới khi đủ rộng, P3c); còn: header / cỡ Gọn (P3d)) | đạt (P3c) phần nội dung: dòng địa chỉ "Lệnh › Cheat › Coin", giá trị + 4 lệnh. Lệch: uGUI ghép 4 lệnh thành 2 hàng 2 cột — UITK một cột vì window 1016 < 1400 (Gọn chưa thu 0,6, P3d); header / ghim (P3d, P3e) |
-| 05b-trang-thu-muc-game-coin-thoang.jpg | P3c (stub một phần: trang thư mục game (lưới khi đủ rộng, P3c); còn: header / cỡ Gọn (P3d)) | đạt (P3c): trang thư mục game, một cột như uGUI Thoáng. Lệch ngoài vùng: header (P3d), ghim (P3e) |
+| 05a-trang-thu-muc-more-tools-gon.jpg | P3c, P3a, P3h | đạt (P3h): header trang như uGUI (P3h): nút ‹ nền vuông, tiêu đề font hệ thống (không còn font game đậm); trang thư mục lưới hai cột (Inner Switch + Inner Action) như uGUI |
+| 05a-trang-thu-muc-more-tools-thoang.jpg | P3c, P3a, P3h | đạt (P3h): header trang như uGUI (P3h): nút ‹ nền vuông, tiêu đề font hệ thống (không còn font game đậm); ghi chú, công tắc, lệnh, stepper |
+| 05b-trang-thu-muc-game-coin-gon.jpg | P3c, P3h | đạt (P3h): header trang như uGUI (P3h): nút ‹ nền vuông, tiêu đề font hệ thống (không còn font game đậm); dòng địa chỉ "Lệnh › Cheat › Coin", giá trị + 4 lệnh lưới 2 × 2, ghim cuối row như uGUI |
+| 05b-trang-thu-muc-game-coin-thoang.jpg | P3c, P3h | đạt (P3h): header trang như uGUI (P3h): nút ‹ nền vuông, tiêu đề font hệ thống (không còn font game đậm); một cột như uGUI Thoáng |
 | 06-ket-qua-tim-gon.jpg | P3c (stub một phần: kết quả tìm: nhãn full path, một cột; ô tìm vẫn là ô tìm của header (bảng lệnh P3f)) | đạt (P3c): kết quả tìm "level": nhãn full path, một cột (không ghép), đúng thứ tự. Lệch ngoài vùng: ô tìm của header thay bảng lệnh / tab (P3d, P3f), cỡ Gọn (P3d), ghim (P3e) |
 | 06-ket-qua-tim-thoang.jpg | P3c (stub một phần: kết quả tìm: nhãn full path, một cột; ô tìm vẫn là ô tìm của header (bảng lệnh P3f)) | đạt (P3c): như 06 Gọn. Lệch ngoài vùng: header / ô tìm (P3d, P3f), ghim (P3e) |
 | 07a-bang-lenh-trong-gon.jpg | P3f | đạt (P3f): hộp nổi gần đỉnh, ô gõ + chữ gợi ý "Gõ tên lệnh, rồi tham số…", nhóm Gần đây rồi Đã ghim (tiêu đề mờ), dòng đầu sáng, "– đã ghim", giá trị bên phải (true, 12); chân bảng gợi ý phím chỉ ở Gọn; con trỏ trong ô. Lệch nhỏ: Thoáng chữ / dòng UITK to hơn ~10% (font hệ điều hành, cỡ 46 như uGUI nhưng x-height khác) |
@@ -60,10 +60,10 @@ Mỗi ảnh `X.jpg` là hai cột: trái uGUI (`../before/X.jpg`), phải UITK (
 | 08b-menu-3-cham-cuoi-thoang.jpg | P3d (stub một phần: nt) | đạt (P3d): như 08b Gọn. Lệch: lệch nhỏ: nút `‹` không có nền vuông như uGUI, tiêu đề dùng font game đậm (kiểu header UITK có từ trước, không thuộc ngăn kéo) |
 | 09-cong-cu-dev-gon.jpg | P3d | đạt (P3d): Objects (0), Duyệt, Thông tin máy, Trợ giúp, mô tả hai dòng. Lệch: lệch nhỏ: nút `‹` không có nền vuông như uGUI, tiêu đề dùng font game đậm (kiểu header UITK có từ trước, không thuộc ngăn kéo) |
 | 09-cong-cu-dev-thoang.jpg | P3d | đạt (P3d): như 09 Gọn. Lệch: lệch nhỏ: nút `‹` không có nền vuông như uGUI, tiêu đề dùng font game đậm (kiểu header UITK có từ trước, không thuộc ngăn kéo) |
-| 10a-thong-tin-may-gon.jpg | P3h | chưa xét - P3h |
-| 10a-thong-tin-may-thoang.jpg | P3h | chưa xét - P3h |
-| 10b-thong-tin-may-cuoi-gon.jpg | P3h | chưa xét - P3h |
-| 10b-thong-tin-may-cuoi-thoang.jpg | P3h | chưa xét - P3h |
+| 10a-thong-tin-may-gon.jpg | P3h | đạt (P3h): Copy tất cả, nhóm App (Tên, Bundle id, Version, Unity, Build GUID…), mỗi dòng nhãn + giá trị + `…`, header trang như uGUI. Số liệu theo máy / lượt chạy |
+| 10a-thong-tin-may-thoang.jpg | P3h | đạt (P3h): như ảnh Gọn; GUID dài hiện đủ (uGUI cắt `…`) — cùng dữ liệu, khác chỗ xuống dòng |
+| 10b-thong-tin-may-cuoi-gon.jpg | P3h | đạt (P3h): cuối trang — Đồ hoạ, Màn hình, Bộ nhớ (Hệ thống, Unity cấp phát / giữ, GC dùng / heap, Số lần GC) như uGUI; số đo khác lượt chạy |
+| 10b-thong-tin-may-cuoi-thoang.jpg | P3h | đạt (P3h): như ảnh Gọn |
 | 11a-tro-giup-gon.jpg | P3d | đạt (P3d): Tất cả lệnh (86 — thêm một lệnh demo của UITK), Cú pháp address, Mở / ẩn hub với gợi ý của từng trigger (4 góc, nguệch ngoạc, lắc, F12, Backquote), Đọc một dòng, Tab và header. Lệch: lệch nhỏ: nút `‹` không có nền vuông như uGUI, tiêu đề dùng font game đậm (kiểu header UITK có từ trước, không thuộc ngăn kéo) |
 | 11a-tro-giup-thoang.jpg | P3d | đạt (P3d): như 11a Gọn. Lệch: lệch nhỏ: nút `‹` không có nền vuông như uGUI, tiêu đề dùng font game đậm (kiểu header UITK có từ trước, không thuộc ngăn kéo) |
 | 11b-tro-giup-giua-gon.jpg | P3d | đạt (P3d): giữa trang Trợ giúp (ngăn kéo, bảng lệnh, bàn phím) chữ bus-go. Lệch: lệch nhỏ: nút `‹` không có nền vuông như uGUI, tiêu đề dùng font game đậm (kiểu header UITK có từ trước, không thuộc ngăn kéo) |
@@ -86,26 +86,26 @@ Mỗi ảnh `X.jpg` là hai cột: trái uGUI (`../before/X.jpg`), phải UITK (
 | 12-ngan-keo-toan-gon.jpg | P3d | đạt (P3d): ngăn neo Dưới, Toàn màn: hết vùng an toàn, tay nắm ngang phía game (trên ngăn), nút nấc mờ, cỡ Gọn + lưới như uGUI |
 | 12-ngan-keo-toan-thoang-ngang.jpg | P3d | đạt bố cục (P3d, chụp lại P3e): ngăn neo Phải, Toàn màn, tay nắm dọc phía game. Ảnh ngang chụp lại ở P3e với driver tắt đo cửa sổ Game view / Simulator (Shot.IgnoreEditorView): hệ số không còn theo cỡ cửa sổ editor. Lệch còn lại: UITK Thoáng to hơn mốc ~1,8× — mốc uGUI Thoáng-ngang cùng cỡ đúng với mốc Gọn-ngang (chỉ khác `Ctrl K`), trong khi Thoáng phải to hơn Gọn 1/0,6: nghi lượt chụp P0 áp nhầm hệ số Gọn cho ảnh Thoáng ngang. UITK đúng công thức (căn(W·H/1080·1920) × 1) |
 | 12-ngan-keo-toan-thoang.jpg | P3d | đạt (P3d): ngăn neo Dưới, Toàn màn: hết vùng an toàn, tay nắm ngang phía game (trên ngăn), nút nấc mờ |
-| 13a-log-day-du-gon.jpg | P3h (stub một phần: LogView UITK cũ; chưa chip Báo lỗi / Unity / Gộp của bus-go) | chưa xét - P3h |
-| 13a-log-day-du-thoang.jpg | P3h (stub một phần: LogView UITK cũ; chưa chip Báo lỗi / Unity / Gộp của bus-go) | chưa xét - P3h |
-| 13a2-log-dau-danh-sach-gon.jpg | P3h (stub một phần: nt) | chưa xét - P3h |
-| 13a2-log-dau-danh-sach-thoang.jpg | P3h (stub một phần: nt) | chưa xét - P3h |
-| 13b-log-co-loc-canh-bao-loi-gon.jpg | P3h (stub một phần: nt) | chưa xét - P3h |
-| 13b-log-co-loc-canh-bao-loi-thoang.jpg | P3h (stub một phần: nt) | chưa xét - P3h |
-| 13c-log-co-loc-tim-ads-gon.jpg | P3h (stub một phần: nt) | chưa xét - P3h |
-| 13c-log-co-loc-tim-ads-thoang.jpg | P3h (stub một phần: nt) | chưa xét - P3h |
-| 13d-log-loc-an-het-gon.jpg | P3h (stub một phần: nt) | chưa xét - P3h |
-| 13d-log-loc-an-het-thoang.jpg | P3h (stub một phần: nt) | chưa xét - P3h |
-| 13e-log-n-log-moi-gop-gon.jpg | P3h (stub một phần: nt) | chưa xét - P3h |
-| 13e-log-n-log-moi-gop-thoang.jpg | P3h (stub một phần: nt) | chưa xét - P3h |
-| 13f-log-rong-sau-xoa-gon.jpg | P3h (stub một phần: nt) | chưa xét - P3h |
-| 13f-log-rong-sau-xoa-thoang.jpg | P3h (stub một phần: nt) | chưa xét - P3h |
-| 14a-chi-tiet-log-loi-gon.jpg | P3h (stub một phần: LogDetailPage) | chưa xét - P3h |
-| 14a-chi-tiet-log-loi-thoang.jpg | P3h (stub một phần: LogDetailPage) | chưa xét - P3h |
-| 14b-chi-tiet-log-cuoi-gon.jpg | P3h (stub một phần: nt) | chưa xét - P3h |
-| 14b-chi-tiet-log-cuoi-thoang.jpg | P3h (stub một phần: nt) | chưa xét - P3h |
-| 14c-chi-tiet-log-stack-dai-x123-gon.jpg | P3h (stub một phần: nt) | chưa xét - P3h |
-| 14c-chi-tiet-log-stack-dai-x123-thoang.jpg | P3h (stub một phần: nt) | chưa xét - P3h |
+| 13a-log-day-du-gon.jpg | P3h (stub một phần: LogView UITK cũ; chưa chip Báo lỗi / Unity / Gộp của bus-go) | đạt (P3h): header hai tab (Log nổi), thanh lọc chip Log / Cảnh báo / Lỗi có số + Unity + Gộp, hàng icon theo loại, hàng lỗi nền đỏ nhạt, dòng `HH:mm:ss.fff – nơi gọi`, bám đáy. Khác nhỏ: nội dung xuống tối đa 2 dòng (README "2 dòng nội dung"; uGUI cắt 1 dòng `…`), dòng phụ không cắt |
+| 13a-log-day-du-thoang.jpg | P3h (stub một phần: LogView UITK cũ; chưa chip Báo lỗi / Unity / Gộp của bus-go) | đạt (P3h): như ảnh Gọn |
+| 13a2-log-dau-danh-sach-gon.jpg | P3h (stub một phần: nt) | đạt (P3h), **hơn mốc**: dòng ghi chú "Ghi từ HH:mm:ss" và vạch lệnh "› level.goto 5" (ngọc, hai đường kẻ) hiện chữ — uGUI vẽ hai dòng này thành khoảng trống (lỗi TMP, mục 8) |
+| 13a2-log-dau-danh-sach-thoang.jpg | P3h (stub một phần: nt) | đạt (P3h), hơn mốc: như ảnh Gọn |
+| 13b-log-co-loc-canh-bao-loi-gon.jpg | P3h (stub một phần: nt) | đạt (P3h): chip Log tắt (mờ, không nền), số vẫn đếm; chỉ còn cảnh báo + lỗi + vạch lệnh (có chữ) |
+| 13b-log-co-loc-canh-bao-loi-thoang.jpg | P3h (stub một phần: nt) | đạt (P3h): như ảnh Gọn |
+| 13c-log-co-loc-tim-ads-gon.jpg | P3h (stub một phần: nt) | đạt (P3h): ô tìm của header ("ads" + ×), phần khớp tô nền ở nội dung và nơi gọi, số chip không đổi theo tìm |
+| 13c-log-co-loc-tim-ads-thoang.jpg | P3h (stub một phần: nt) | đạt (P3h): như ảnh Gọn |
+| 13d-log-loc-an-het-gon.jpg | P3h (stub một phần: nt) | đạt (P3h), **khác mốc có chủ đích**: "Không có log khớp bộ lọc" + nút **Bỏ lọc** như README — uGUI đếm vạch lệnh là một hàng nên không hiện (mục 8). Dòng ghi chú + vạch lệnh vẫn có chữ |
+| 13d-log-loc-an-het-thoang.jpg | P3h (stub một phần: nt) | đạt (P3h), khác mốc có chủ đích: như ảnh Gọn |
+| 13e-log-n-log-moi-gop-gon.jpg | P3h (stub một phần: nt) | đạt (P3h): Gộp bật (chip nổi), hàng cảnh báo lặp mang `×4`, 3 log mới cuối danh sách. Viên "N log mới" không hiện ở cả hai (danh sách vừa khung nên vẫn bám đáy) |
+| 13e-log-n-log-moi-gop-thoang.jpg | P3h (stub một phần: nt) | đạt (P3h): như ảnh Gọn |
+| 13f-log-rong-sau-xoa-gon.jpg | P3h (stub một phần: nt) | đạt (P3h): số đếm 0, "Đã xoá – chưa có log mới" không nút Bỏ lọc; dòng đầu "Ghi từ … – đã ẩn N log, bấm để hiện lại" có chữ (uGUI trống, mục 8). Chữ trạng thái rỗng ở 40% chiều cao (uGUI ~giữa) |
+| 13f-log-rong-sau-xoa-thoang.jpg | P3h (stub một phần: nt) | đạt (P3h): như ảnh Gọn |
+| 14a-chi-tiet-log-loi-gon.jpg | P3h (stub một phần: LogDetailPage) | đạt (P3h): header trang như uGUI (P3h): nút ‹ nền vuông, tiêu đề font hệ thống (không còn font game đậm); tiêu đề "Lỗi" đỏ, giờ, khối nội dung, Stack trace (frame game sáng + file:dòng, engine mờ), thanh ‹ Trước / Copy / Sau › ghim đáy |
+| 14a-chi-tiet-log-loi-thoang.jpg | P3h (stub một phần: LogDetailPage) | đạt (P3h): như ảnh Gọn |
+| 14b-chi-tiet-log-cuoi-gon.jpg | P3h (stub một phần: nt) | đạt (P3h): log cuối không stack: "Không có stack trace.", Sau › mờ |
+| 14b-chi-tiet-log-cuoi-thoang.jpg | P3h (stub một phần: nt) | đạt (P3h): như ảnh Gọn |
+| 14c-chi-tiet-log-stack-dai-x123-gon.jpg | P3h (stub một phần: nt) | đạt (P3h): dòng phụ "HH:mm:ss.fff – ×123, cuối HH:mm:ss", stack dài cuộn trong vùng giữa, footer ghim đáy |
+| 14c-chi-tiet-log-stack-dai-x123-thoang.jpg | P3h (stub một phần: nt) | đạt (P3h): như ảnh Gọn |
 | 15a-dock-mo-bong-bong-nua-duoi-gon.jpg | P3e | đạt (P3e): cột chip trên bong bóng, cùng mép phải, header (icon ghim + mũi tên) sát bong bóng, ghim 1 ngay trên header; số 1–7, chip sống (công tắc, − 12 +, ReadOnly 4096), ghim chết mờ gạch ngang, lệnh màu ngọc. Lệch: chỗ bong bóng hơi khác (BubbleAt theo cỡ panel, P3i) |
 | 15a-dock-mo-bong-bong-nua-duoi-thoang.jpg | P3e | đạt (P3e): như uGUI — cột chip mọc lên từ bong bóng, chip Thoáng 112 đơn vị, chữ ngọc / trắng trên nền tối 80% |
 | 15b-dock-mo-bong-bong-nua-tren-gon.jpg | P3e | đạt (P3e): bong bóng nửa trên → dock mọc xuống, header sát dưới bong bóng, mũi tên chỉ lên (về bong bóng), ghim 1 trên cùng |

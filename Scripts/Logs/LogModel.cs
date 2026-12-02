@@ -59,6 +59,7 @@ namespace Hlight.Debug.Hub
 
         private readonly List<LogItem> items = new();
         private readonly List<LogItem> rows = new();
+        private int entryRows;
         private readonly Dictionary<(LogType, string, string, string), LogItem> firsts = new();
         private readonly List<LogEntry> incoming = new();
         private readonly bool[] shown = { true, true, true };
@@ -93,18 +94,9 @@ namespace Hlight.Debug.Hub
         public bool IsShown(LogGroup group) => shown[(int)group];
         public bool Cleared => clearedAt > 0;
 
-        public int EntryRowCount
-        {
-            get
-            {
-                var n = 0;
-                foreach (var row in rows)
-                {
-                    if (!row.IsMarker) n++;
-                }
-                return n;
-            }
-        }
+        /// Số hàng log (không tính vạch lệnh, dòng ghi chú). Đếm lúc nạp hàng: trang log hỏi mỗi frame để biết bộ lọc có ẩn hết
+        /// log không — vạch lệnh luôn hiện nên RowCount không nói được điều đó.
+        public int EntryRowCount => entryRows;
 
         public bool Collapse
         {
@@ -293,6 +285,7 @@ namespace Hlight.Debug.Hub
         private void Rebuild()
         {
             rows.Clear();
+            entryRows = 0;
             firsts.Clear();
             Array.Clear(counts, 0, counts.Length);
             HasNative = false;
@@ -333,6 +326,7 @@ namespace Hlight.Debug.Hub
                 firsts[key] = item;
             }
             rows.Add(item);
+            entryRows++;
         }
 
         private bool Matches(LogItem item)

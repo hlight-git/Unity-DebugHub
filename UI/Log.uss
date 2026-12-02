@@ -17,7 +17,17 @@
 .hub .chip--warning { background-color: var(--hub-warn-soft); }
 .hub .chip--error { background-color: var(--hub-bad-soft); }
 .hub .chip--off { background-color: rgba(0, 0, 0, 0); opacity: 0.45; }
+/* Báo lỗi: nút hành động (mở form), không phải bộ lọc — nền ngọc đặc như nút chính, không bao giờ "tắt". */
+.hub .chip--report { margin-right: 0; background-color: var(--hub-row-primary); }
+.chip--report .chip__label { color: var(--hub-on-color); }
 .log-list { flex-grow: 1; }
+/* Theme mặc định tô item của ListView khi rê / chọn / focus (xám sáng, kẹt lại sau cú chạm cuối trên Editor): hàng log tự vẽ nền
+   (lỗi đỏ nhạt, vạch chọn), item của ListView luôn trong suốt. */
+.hub .log-list .unity-collection-view__item,
+.hub .log-list .unity-collection-view__item:hover,
+.hub .log-list .unity-collection-view__item:checked,
+.hub .log-list .unity-collection-view__item:focus,
+.hub .log-list .unity-collection-view__item:active { background-color: rgba(0, 0, 0, 0); }
 .log-row { flex-grow: 1; }
 .hub .log-row__main { flex-grow: 1; align-items: stretch; -unity-text-align: upper-left; }
 .log-row--error { background-color: var(--hub-log-bad-row); }
