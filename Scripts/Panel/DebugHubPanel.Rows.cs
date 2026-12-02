@@ -32,6 +32,7 @@ namespace Hlight.Debug.Hub
             finally { clearing = false; }
             spawnedRows.Clear();
             ClearSectionMarks();
+            ForgetPinRows();
             lastRow = null;
         }
 

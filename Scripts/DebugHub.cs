@@ -302,6 +302,8 @@ namespace Hlight.Debug.Hub
         private void Update()
         {
             document.KeepAttached();
+            // Dock ghim: luật ẩn, bám bong bóng, mờ khi rảnh, đọc giá trị 4 lần/giây (chỉ khi hiện). Chưa có ghim thì chưa có dock.
+            dock?.Tick(DebugHubPanel.Clock());
             // Trước EventSystem (thứ tự -100): nhả nút đang giữ selection kịp trước khi Enter / mũi tên tới nó.
             keyboard?.Tick(Time.unscaledTime);
 
@@ -482,7 +484,7 @@ namespace Hlight.Debug.Hub
         /// Dock chỉ dựng khi có ít nhất một ghim (EditMode test không dựng UI thật); đã có thì dựng lại chip ở nhịp kế.
         ///
         /// Dựng lúc nào cũng chuẩn bị UI trước (mật độ — <see cref="PrepareUi"/>): Alt+N trước khi hub hiện lần nào đi thẳng tới
-        /// đây. P3e: PinDock của UI Toolkit chưa dựng gì (Create trả null) — ghim vẫn lưu, dock chưa hiện.
+        /// đây. Dock là một lớp trong HubDocument của hub (PinDock), cùng PanelSettings nên cùng thước.
         private void RefreshDock()
         {
             if (dock == null)
@@ -490,7 +492,8 @@ namespace Hlight.Debug.Hub
                 if (!Application.isPlaying || Pins.Count == 0) return;
                 PrepareUi();
                 var bubble = entry.Bubble;
-                dock = PinDock.Create(panel, () => entry.Activating, () => bubble && bubble.IsDragging);
+                dock = PinDock.Create(panel, () => bubble ? entry.View : null, () => entry.Activating,
+                    () => bubble && bubble.IsDragging);
                 if (dock == null) return;
             }
             dock.MarkDirty();

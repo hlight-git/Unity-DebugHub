@@ -187,8 +187,8 @@ Mỗi dòng cần bằng chứng: **T** test, **Ả** ảnh so mốc, **M** máy
 | F6 | `NodeRenderer`: mọi loại row ở bảng README (switch, nút chọn ≤4, stepper, ô đối số + ▶, hàng chọn tham số cuối, nav, Inline folder, Text) | cả hai | T, Ả | đạt (P3b): T `InlineRowsTests`, `NodeRendererTests`, `CheatApiTests`; Ả 02a–02d |
 | F7 | Trang Lệnh: ô tìm → bảng lệnh, Đã ghim, Gần đây (3), nhóm thu gọn một-mở, Hệ thống cuối, Nâng cao, sao, priority, lưới 2 cột Gọn | bus-go | T, Ả | đạt phần P3c: T `CommandSectionsTests`, `CommandsFlowTests`, `BuiltinGroupTests`, `CheatApiTests` (GroupSummary / Advanced), `DensityTests` (lưới), `RegistryLintTests`; Ả 01a–01e, 04, 05b, 06. Còn: ô tìm → bảng lệnh (P3f), chip / ghim của Đã ghim (P3e). Lưới 2 cột hiện trên ảnh dọc Gọn: xong ở P3d (Ả 01b) |
 | F8 | Gần đây: luật ghi, ẩn lệnh chưa đăng ký, chuyển `LastCommand` cũ | bus-go | T | đạt (P3c): T `RecentsTests` (12), Ả 04, kịch bản 7.4 chạy lại từ Gần đây |
-| F9 | Ghim: biểu tượng, menu giữ/chuột phải, xếp lại, bộ ghim, copy/dán, ghim chết | bus-go | T, Ả, M | |
-| F10 | Dock ghim: cột chip cạnh bong bóng, thu gọn, mờ khi rảnh 90%, chip sống, `.Confirms()` hai lần, Alt+N | bus-go | T, Ả, M | |
+| F9 | Ghim: biểu tượng, menu giữ/chuột phải, xếp lại, bộ ghim, copy/dán, ghim chết | bus-go | T, Ả, M | đạt T + Ả (P3e): T `PinRowsTests` (18, gồm giữ row / chuột phải / kéo tay nắm bằng sự kiện pointer), `CheatApiTests.PinSets_*`, `SheetTests.CopyPins_*` / `PastePins_*`, `RowChromeTests.DeadPin_*`; Ả 01b, 02b, 03a, 03b; kịch bản 7.4 Play mode (giữ row 0,45 s, chuột phải ở Gọn, kéo tay nắm). Shift+Enter ở bảng lệnh là P3f, `P` / Alt+↑↓ là P3g (API `TogglePin` / `MovePin` có); M chờ 7.7 (chuột phải thật, giữ bằng ngón) |
+| F10 | Dock ghim: cột chip cạnh bong bóng, thu gọn, mờ khi rảnh 90%, chip sống, `.Confirms()` hai lần, Alt+N | bus-go | T, Ả, M | đạt T + Ả (P3e): T `PinDockTests` (23); Ả 15a–15d; kịch bản 7.4 Play mode (thu / mở bằng chạm header, lên cò hai lần trên chip, tự gỡ sau 2,5 s, mờ 0,9 sau 3 s, chạm lúc mờ ăn ngay), GC nhịp 4 Hz ~110 B / 7 chip. Alt+N là P3g (API `DebugHub.RunPin` → `PinDock.Activate(i)` có, test `ConfirmPin_ByKeyWhileHidden_*`); M chờ 7.7 |
 | F11 | Bảng lệnh: tìm mờ bỏ dấu, tham số sau tên, phím Enter/Shift+Enter/Tab/↑↓/Esc, chạm = Enter | bus-go | T, Ả | |
 | F12 | Bàn phím toàn cục + trong panel, Engage/Disengage, bỏ qua ô của game (uGUI, TMP, UITK) | bus-go | T | |
 | F13 | Ngăn kéo Nửa/Toàn, cạnh theo hướng, Đổi phía nhớ theo hướng, tay nắm, Esc hạ nấc | bus-go | T, Ả, M | đạt T + Ả (P3d): T `SheetTests` (27, gồm kéo / bấm tay nắm bằng pointer thật, `Back` hạ nấc), Ả 12 (16 ảnh dọc / ngang × Gọn / Thoáng × Đổi phía), kịch bản 7.4 Play mode; phím Esc là P3g (API `Back` có); M chờ 7.7 |
@@ -369,6 +369,34 @@ Ghi chú P3d (khung panel, 2026-12-02):
 - Công cụ: `tests-run` của MCP có lúc treo yêu cầu (sau `RequestScriptReload` / chạy theo `query`): lượt chạy xong nhưng tool không trả, và
   khoá "đang chạy" giữ tới hết lease 10 phút. Đọc kết quả bằng `rql-query testResults`.
 
+Ghi chú P3e (ghim + dock, 2026-12-02):
+- **Biểu tượng ghim** là một cột riêng (`RowPin`, nút 104 đơn vị) cuối row, sau `…` / cột sao; row ô nhập (nhãn trên, ô dưới) đặt nó cạnh ô như `…`. Vá
+  được tại chỗ: tạo một lần mỗi row, lượt vá gán lại đích (`pinSeen` như `moreSeen`). Màu theo class: rỗng mờ = màu đặc trộn sẵn
+  `--hub-pin-idle` (muted 45% trên `--hub-row`, không alpha — Linear), `row--lit` thì muted, đã ghim / ghim đối số khác thì ngọc.
+- **Giữ row** (Thoáng): PointerDown (trickle) ở row hẹn 0,45 s; nút chính giữ pointer nên move / up chỉ tới nó — móc vào element giữ qua
+  `PointerCaptureEvent` (như ScrollView); trượt > 8 đơn vị panel (bản uGUI 8 px màn), nhả, mất pointer, trang cuộn là thôi. Đủ giờ thì nhả
+  pointer của nút đang giữ (Clickable huỷ cú bấm) rồi mở PinMenu — cú nhấc tay không chạy row.
+- **Chuột phải**: PointerUp nút 1 nổi lên row (Button / Clickable chỉ nhận chuột trái nên không chạy row), cả hai mật độ. Kiểm trong Play mode
+  bằng sự kiện pointer UI Toolkit gửi qua `panel.visualTree` (dispatcher tự pick theo toạ độ, như PanelEventHandler của Input System làm): giữ
+  row mở menu, chuột phải mở menu, bấm nhanh vẫn chạy row. **Không** bơm input OS / Input System (quy tắc memory) — PanelEventHandler có
+  chuyển nút phải thành PointerDown/Up `button = 1` hay không chưa kiểm bằng chuột thật: để 7.7 (user bấm chuột phải trong Editor).
+- **Tay nắm** (`PinGrip`, PointerManipulator): absolute ở dải trái row (row lùi lề 104), class `hub-drag` (MouseDragScroll nhường); giữ pointer
+  từ lúc nhấn, `StopImmediatePropagation` ở move (gắn trước callback ScrollView móc vào phần tử đang giữ). Row đích tô `--hub-accent-wash`.
+  Mất pointer giữa chừng (trang dựng lại) = huỷ, không dời.
+- **Dock**: lớp `HubLayer.Dock` của HubDocument (đầu danh sách: dưới bong bóng, như canvas 32766 dưới hub), không UIDocument / PanelSettings
+  thứ hai — thước (mật độ, A−/A+, sàn chữ) đến từ PanelSettings của hub; Gọn thu thêm 10% bằng class `hub-dock--compact`. Chỗ đứng: `Place`
+  giữ toán y-lên của bản uGUI, đổi từ worldBound của bong bóng (toạ độ panel, y xuống) và vùng an toàn theo phần trăm màn; đặt
+  left/right + top/bottom của gốc dock, Yoga lo bề ngang (chip rộng theo chữ, cột rộng theo chip dài nhất — kể cả lúc lên cò). Mọc lên =
+  `column-reverse` (header sát bong bóng, ghim 1 ngay trên). Cột chip là ScrollView không nhận chạm (gốc, viewport, content `Ignore`),
+  scroller ẩn. Mờ khi rảnh = `opacity` của gốc dock (thay CanvasGroup; Linear trộn alpha khác sRGB một chút — test tương phản tính theo
+  sRGB như bản uGUI). Chip số: `InlineControls.BuildReadout` (−/+ giữ lặp, giá trị chỉ đọc), nhịp lặp do dock đưa vào (`Held`) vì panel
+  đóng. Nhịp 4 Hz chỉ gán chữ khi giá trị đổi; đo trong Play: ~110 B / nhịp với 7 chip (boxing + ToText của getter).
+- Hàng chip bộ ghim: chip chưa chọn mờ (`row__chips--choice`) như mốc 03a/03b (P3b để màu ngọc).
+- Driver ảnh: `Shots.Run` tắt đo cửa sổ Game view / Simulator của sàn chữ (`Shot.IgnoreEditorView`). Ảnh ngang Gọn nay khớp mốc; ảnh ngang
+  **Thoáng** vẫn to hơn mốc ~1,8×: mốc uGUI Thoáng-ngang cùng cỡ với mốc Gọn-ngang (chỉ khác `Ctrl K`) — nghi lượt chụp P0 áp hệ số Gọn
+  cho ảnh Thoáng ngang; UITK theo đúng công thức. Cần user xác nhận (hoặc chụp lại mốc uGUI).
+- Dock ẩn khi panel mở, hub ẩn, đang kéo bong bóng, tắt `hub.pins`; **chưa** ẩn trong frame chụp ảnh báo lỗi (`HubCanvases` rỗng — P3f).
+
 Quyết định sau P2 (theo D2 — UX đích là bus-go; 2026-12-02): bỏ `RepeatButton` / `hub.repeat` / `DebugRegistry.LastCommand`
 ngay từ P2 (Gần đây thay thế); P3f làm dòng kết quả **không bấm được** như bus-go; `HelpPage` dùng chữ bus-go — phải
 đúng với UI thật khi xong P3.
@@ -430,6 +458,15 @@ ngay từ P2 (Gần đây thay thế); P3f làm dòng kết quả **không bấm
   kịch bản 7.4 Play mode Boostrap: kéo tay nắm lên 40% → Toàn khi thả, bấm → Nửa, kéo về cạnh → đóng (nấc đã lưu vẫn Nửa), Đổi phía
   Dưới ↔ Trên, Gọn ↔ Thoáng + A+ / A− đổi `PanelSettings.scale` và cỡ chữ trên màn đúng công thức; hub vẽ trên Canvas của game
   (30000 > 5000); không exception của hub.
+
+- **P3e (2026-12-02):** ghim + dock: biểu tượng ghim cuối row (`RowPin`, cột riêng, vá tại chỗ), giữ row 0,45 s (Thoáng) / chuột phải → PinMenu,
+  tay nắm kéo xếp trong Đã ghim (`PinGrip`, `AttachPinOrder`, số 1–9 ở Gọn, bộ đặt sẵn không tay nắm), icon `Pin` / `PinFilled` / `Grip`; dock
+  ghim là lớp `Dock` của HubDocument (`PinDock` không còn vỏ: cột chip cạnh bong bóng, mọc lên / xuống, thu gọn, mờ 0,9 khi rảnh, chip sống
+  4 Hz, `.Confirms()` hai lần, ghim chết, `Activate(i)` cho Alt+N); driver ảnh tắt đo cửa sổ editor. Test: port 36 test bus-go (PinDock,
+  PinRows, CheatApi bộ ghim), 7 test mới, bỏ 3 (DockWake, CanvasScaler của dock, pool row); sửa `RowChromeTests.Hover_*` (chuột của test
+  trước trên panel dùng chung). Cổng: compile sạch (package + bus-go); 812 test: 811 xanh, 1 `[Ignore]` (P3f); ảnh 01b, 02b (dọc), 03a–03b,
+  15a–15d, 12 ngang ×8 ghép, điền đạt / lệch; kịch bản 7.4 Play mode Boostrap (giữ row, chuột phải, kéo tay nắm, lên cò hai lần trên chip,
+  dock thu / mở / mờ khi rảnh) bằng sự kiện pointer UI Toolkit qua panel; không exception của hub.
 
 ## 9. Cách chạy (đề xuất)
 

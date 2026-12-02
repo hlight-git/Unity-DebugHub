@@ -129,56 +129,7 @@ namespace Hlight.Debug.Hub
 
         #endregion
 
-        #region Ghim (P3e)
-
-        /// P3e: biểu tượng ghim cuối row vừa dựng, giữ row / chuột phải mở PinMenu. Chưa có.
-        internal void AttachPin(PinTarget target) { }
-
-        /// P3e: row vừa dựng là ghim thứ <paramref name="index"/> của mục Đã ghim (tay nắm kéo xếp, số 1–9 ở Gọn). Chưa có.
-        internal void AttachPinOrder(int index) { }
-
-        /// Ghim chết: nhãn mờ gạch ngang, dòng phụ "chưa có trong cảnh này". Bấm là báo lại ở dòng kết quả. Khoá là nhãn gốc (chữ
-        /// hiện có markup). P3e: tay nắm / biểu tượng ghim của nó (AttachPin, AttachPinOrder).
-        internal void AddDeadPin(string label, Action onClick) =>
-            Clickable("deadpin", null, label, $"<color={Palette.MUTED}><s>{label}</s></color>", "chưa có trong cảnh này", onClick,
-                out _);
-
-        /// Bấm biểu tượng ghim: ghim / bỏ ghim đúng đối số của dòng lúc này.
-        internal void TogglePin(PinTarget target)
-        {
-            var arguments = target.Arguments();
-            if (arguments == null)
-            {
-                ShowResult($"{target.Name}: tham số chưa hợp lệ (hoặc là object), không ghim được.", true);
-                return;
-            }
-            SetPinned(target, arguments, !Pins.Contains(target.Path, arguments));
-        }
-
-        /// Ghim / bỏ ghim một dòng lệnh rồi dựng lại trang (mục Đã ghim). Ghim mới thì dock mở ra nếu đang thu gọn.
-        internal void SetPinned(PinTarget target, string arguments, bool pin)
-        {
-            var label = Pins.LabelOf(target.Name, arguments, target.IsValue);
-            if (pin)
-            {
-                if (!Pins.Add(target.Path, arguments)) return;
-                PinDock.Collapsed = false;
-                ShowResult($"Đã ghim \"{label}\"", false);
-            }
-            else
-            {
-                if (!Pins.Remove(target.Path, arguments)) return;
-                ShowResult($"Đã bỏ ghim \"{label}\"", false);
-            }
-            Refresh();
-        }
-
-        /// Menu ghim của một dòng (giữ / chuột phải): Ghim / Bỏ ghim, Ghim preset, Copy dòng lệnh, Copy giá trị.
-        internal void OpenPinMenu(PinTarget target)
-        {
-            if (target == null || !IsOpen) return;
-            Push(PinMenu.For(target));
-        }
+        #region Bộ ghim qua clipboard
 
         /// Chép bộ ghim vào clipboard, mỗi ghim một dòng (xem <see cref="Pins.Export"/>). Hiện dòng kết quả bất kể cài đặt.
         internal void CopyPinSet()

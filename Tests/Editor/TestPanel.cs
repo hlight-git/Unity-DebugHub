@@ -35,6 +35,22 @@ namespace Hlight.Debug.Hub.Tests
             roots.Remove(panel);
         }
 
+        /// Object gốc (prefab DebugHub) của panel dựng cho test.
+        public static GameObject RootOf(DebugHubPanel panel) => roots[panel];
+
+        /// Bong bóng của hub (element của DebugHubEntry) — dock ghim bám theo nó.
+        public static VisualElement BubbleOf(DebugHubPanel panel) =>
+            RootOf(panel).GetComponentInChildren<DebugHubEntry>(true).View;
+
+        /// Một nút chuột bất kỳ (0 trái, 1 phải) xuống / lên tại giữa element, gửi như dispatcher (element đang giữ pointer nhận).
+        public static void MouseButton(VisualElement target, EventType type, int button)
+        {
+            Layout(target);
+            var source = new Event { type = type, mousePosition = target.worldBound.center, button = button };
+            using var pointer = type == EventType.MouseDown ? (EventBase)PointerDownEvent.GetPooled(source) : PointerUpEvent.GetPooled(source);
+            SendMouse(target, pointer);
+        }
+
         public static List<DebugHubRow> Rows(DebugHubPanel panel) => (List<DebugHubRow>)Field(panel, "spawnedRows");
 
         public static List<string> LabelsOf(DebugHubPanel panel)

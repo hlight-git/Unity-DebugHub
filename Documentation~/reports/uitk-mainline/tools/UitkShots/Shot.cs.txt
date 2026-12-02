@@ -45,6 +45,18 @@ public static class Shot
         return info;
     }
 
+    /// Tắt phần đo khung Game view / Device Simulator của sàn chữ (HubScale.EditorViewPixels) trong lúc chụp: hàm đo trả Vector2.zero =
+    /// "không biết" → DisplayFactor 1, hệ số cỡ chỉ còn mật độ × A−/A+ (như máy thật). Không thì hệ số đổi theo cỡ cửa sổ editor lúc chụp
+    /// (Simulator nhỏ đẩy sàn chữ tới trần 1,25 — ảnh ngang P3d to gấp đôi mốc). Trả về hàm trả lại hàm đo cũ; Shots.Run gọi nó ở finally.
+    public static Action IgnoreEditorView()
+    {
+        var scale = Rx.T("HubScale");
+        var field = scale.GetField("EditorViewPixels", System.Reflection.BindingFlags.Static | System.Reflection.BindingFlags.NonPublic);
+        var previous = field.GetValue(null);
+        field.SetValue(null, (Func<Vector2>)(() => Vector2.zero));
+        return () => field.SetValue(null, previous);
+    }
+
     public static async Task Wait(float seconds)
     {
         var until = Time.realtimeSinceStartup + seconds;

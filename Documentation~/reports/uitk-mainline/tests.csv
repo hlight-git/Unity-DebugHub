@@ -104,8 +104,8 @@ CheatApiTests.GroupSummary_ThatThrows_LogsOnce,Tests/Editor/CheatApiTests.cs,ugu
 CheatApiTests.Advanced_GoesIntoACollapsedBlock_AtTheEndOfTheGroup,Tests/Editor/CheatApiTests.cs,ugui,1,,ui,P3c,giữ,,còn ở ugui-final,P3c: port nguyên
 CheatApiTests.Advanced_StillFoundByExecuteAndSearch,Tests/Editor/CheatApiTests.cs,ugui,1,,ui,P3c,giữ,,còn ở ugui-final,P3c: port nguyên
 CheatApiTests.Advanced_OnAFolderPage,Tests/Editor/CheatApiTests.cs,ugui,1,,ui,P3c,giữ,,còn ở ugui-final,P3c: port nguyên
-CheatApiTests.PinSets_NoChipRow_WhenTheGameDefinesNone,Tests/Editor/CheatApiTests.cs,ugui,1,,ui,P3e,chờ P3e,,còn ở ugui-final,
-CheatApiTests.PinSets_ChipRow_SelectsTheSet_AndRemembersIt,Tests/Editor/CheatApiTests.cs,ugui,1,,ui,P3e,chờ P3e,,còn ở ugui-final,
+CheatApiTests.PinSets_NoChipRow_WhenTheGameDefinesNone,Tests/Editor/CheatApiTests.cs,ugui,1,,ui,P3e,viết lại,,còn ở ugui-final,P3e: viết lại — hàng chip là row kind chiprow (không nhãn) tìm trong mọi row
+CheatApiTests.PinSets_ChipRow_SelectsTheSet_AndRemembersIt,Tests/Editor/CheatApiTests.cs,ugui,1,,ui,P3e,viết lại,,còn ở ugui-final,"P3e: viết lại — row kind chiprow, row.Chips (ChipStrip), bấm TestPanel.Click; thêm: chip bộ đang chọn sáng"
 CheatApiTests.PinSets_PinningWhileAPresetIsActive_EditsMine_AndSwitches,Tests/Editor/CheatApiTests.cs,ugui,1,,logic,P2,giữ,,P2: mang sang từ ugui-final,
 CommandCategoryFavoritesTests.Toggle_PersistsRootCategoryOrder_AndRemovesAnExistingCategory,Tests/Editor/CommandCategoryFavoritesTests.cs,both,1,yes,logic,P2,giữ,,,
 CommandCategoryFavoritesTests.Favorites_IgnoreCase,Tests/Editor/CommandCategoryFavoritesTests.cs,both,1,yes,logic,P2,giữ,,,
@@ -270,7 +270,7 @@ DensityTests.Compact_PagesThatAreNotGrids_AndSearchResults_KeepOneColumn,Tests/E
 DensityTests.Compact_NarrowLabel_IsOneLineWithEllipsis_AndKeepsTheRowHeight,Tests/Editor/DensityTests.cs,ugui,1,,ui,P3c,viết lại,"có thể bỏ: kiểm overflowMode của uGUI (ứng viên, cần đọc lại)",còn ở ugui-final,"P3c: một dòng cắt `…` đọc resolvedStyle (whiteSpace NoWrap, textOverflow Ellipsis) thay TMP; cao bằng row bên cạnh đọc layout"
 DensityTests.SwitchingDensity_KeepsTheStack_AndRebuildsTheCurrentPage,Tests/Editor/DensityTests.cs,ugui,1,,ui,P3d,viết lại,,còn ở ugui-final,P3d: PairOf thay Transform cha; class hub-window--compact / row__label--single thay LayoutElement
 DensityTests.CommandFolder_IsAGrid,Tests/Editor/DensityTests.cs,ugui,1,,ui,P3c,viết lại,,còn ở ugui-final,P3c: PairOf
-DensityTests.Hover_LightsRowsInCompact_AndIsOffInComfy,Tests/Editor/RowChromeTests.cs,ugui,1,,ui,P3a,viết lại,,còn ở ugui-final,"P3a: chuyển sang RowChromeTests (cần panel): row.Light()/Unlight(), nền đọc resolvedStyle; đổi sang Thoáng tắt sáng"
+DensityTests.Hover_LightsRowsInCompact_AndIsOffInComfy,Tests/Editor/RowChromeTests.cs,ugui,1,,ui,P3a,viết lại,,còn ở ugui-final,"P3a: chuyển sang RowChromeTests (cần panel): row.Light()/Unlight(), nền đọc resolvedStyle; đổi sang Thoáng tắt sáng; P3e: tắt sáng trước khi đo màu thường (chuột của test trước còn trên panel EditMode dùng chung)"
 FloatingBubbleTests.DraggingOntoTheTarget_CapturesTheBubble_AndReleasingDismisses,Tests/Editor/FloatingBubbleTests.cs,both,1,no,ui,P3i,giữ,,P2: bản UI Toolkit (bus-go không đổi test này),
 FloatingBubbleTests.FingerRestingBeforeLift_HasNoVelocity,Tests/Editor/FloatingBubbleTests.cs,both,1,yes,ui,P3i,helper,"kind khác giữa hai bên (ugui=ui, uitk=logic)",P2 helper: vị trí bong bóng đọc/ghi HubStore (khoá cũ chuyển vào DebugHub.State),
 FloatingBubbleTests.Release_DocksToTheSideOfTheProjectedRestPoint,Tests/Editor/FloatingBubbleTests.cs,both,1,no,ui,P3i,giữ,,P2: bản UI Toolkit (bus-go không đổi test này),
@@ -505,43 +505,43 @@ PaletteSearchTests.Build_RanksExactLeaf_ThenLeafPrefix_ThenTheRest,Tests/Editor/
 PaletteSearchTests.Build_ExactLeaf_IgnoresMarksCaseAndSpaces,Tests/Editor/PaletteSearchTests.cs,ugui,1,,logic,P2,giữ,,P2: mang sang từ ugui-final,
 PaletteSearchTests.FillText_UsesTheGroup_WhenTheLeafIsShared,Tests/Editor/PaletteSearchTests.cs,ugui,1,,logic,P2,giữ,,P2: mang sang từ ugui-final,
 PaletteSearchTests.Build_EmptyQuery_ListsRecentsThenPins,Tests/Editor/PaletteSearchTests.cs,ugui,1,,logic,P2,giữ,,P2: mang sang từ ugui-final,
-PinDockTests.ShouldShow_FollowsTheOldRepeatButtonRules,Tests/Editor/PinDockTests.cs,ugui,1,,ui,P3e,chờ P3e,,còn ở ugui-final,
-PinDockTests.Dock_HidesWithTheHub_ThePanel_AndTheDrag,Tests/Editor/PinDockTests.cs,ugui,1,,ui,P3e,chờ P3e,,còn ở ugui-final,
-PinDockTests.Place_FollowsTheBubbleSideAndHalf,Tests/Editor/PinDockTests.cs,ugui,1,,logic,P2,chờ P3e,,P2: gọi PinDock.Place (lớp UI) — còn ở ugui-final,
-PinDockTests.Toggle_ShowsLabelOnlyWhenCollapsed_FlipsTheChevron_AndIsRemembered,Tests/Editor/PinDockTests.cs,ugui,1,,ui,P3e,chờ P3e,,còn ở ugui-final,
-PinDockTests.Dock_FadesToIdleAlpha_AfterThreeIdleSeconds,Tests/Editor/PinDockTests.cs,ugui,1,,ui,P3e,chờ P3e,,còn ở ugui-final,
-PinDockTests.IdleFade_AppliesToTheWholeDock_AndWakingRestoresIt,Tests/Editor/PinDockTests.cs,ugui,1,,ui,P3e,chờ P3e,,còn ở ugui-final,
-PinDockTests.IdleFade_KeepsTextContrast_OnBrightGame,Tests/Editor/PinDockTests.cs,ugui,1,,logic,P2,chờ P3e,,P2: hằng màu của PinDock (lớp UI) — còn ở ugui-final,
-PinDockTests.PointerOnTheDock_WakesItAtOnce_AndRestartsTheTimer,Tests/Editor/PinDockTests.cs,ugui,1,,ui,P3e,chờ P3e,,còn ở ugui-final,
-PinDockTests.ChipsWork_OnTheFirstTap_WhileTheDockIsFaded,Tests/Editor/PinDockTests.cs,ugui,1,,ui,P3e,chờ P3e,"có thể bỏ: kiểm CanvasGroup/blocksRaycasts của uGUI (ứng viên, cần đọc lại)",còn ở ugui-final,
-PinDockTests.RunningAPinByKey_WakesTheDock,Tests/Editor/PinDockTests.cs,ugui,1,,ui,P3e,chờ P3e,,còn ở ugui-final,
-PinDockTests.Dock_ShowsAgainFullyOpaque_AfterBeingHiddenWhileFaded,Tests/Editor/PinDockTests.cs,ugui,1,,ui,P3e,chờ P3e,,còn ở ugui-final,
-PinDockTests.HeaderAndChips_CarryTheWakeComponent,Tests/Editor/PinDockTests.cs,ugui,1,,ui,P3e,chờ P3e,có thể bỏ: kiểm component DockWake của uGUI,còn ở ugui-final,
-PinDockTests.Compact_TightensChipsByTenPercent_ComfyKeepsTheTouchSize,Tests/Editor/PinDockTests.cs,ugui,1,,ui,P3e,chờ P3e,,còn ở ugui-final,
-PinDockTests.Chips_TakeTheShapeOfTheNode,Tests/Editor/PinDockTests.cs,ugui,1,,ui,P3e,chờ P3e,,còn ở ugui-final,
-PinDockTests.RunningAChip_UsesThePanelFlow_AndFlashes,Tests/Editor/PinDockTests.cs,ugui,1,,ui,P3e,chờ P3e,,còn ở ugui-final,
-PinDockTests.ConfirmChip_ArmsThenRuns_AndDisarmsAfterTwoAndAHalfSeconds,Tests/Editor/PinDockTests.cs,ugui,1,,ui,P3e,chờ P3e,,còn ở ugui-final,
-PinDockTests.ConfirmPin_ByKeyWhileHidden_ReportsTheArm_ExpiresAndRunsOnTheSecondPress,Tests/Editor/PinDockTests.cs,ugui,1,,ui,P3e,chờ P3e,,còn ở ugui-final,
-PinDockTests.ArmedChip_WidensTheColumn_AndShrinksBackOnDisarm,Tests/Editor/PinDockTests.cs,ugui,1,,ui,P3e,chờ P3e,,còn ở ugui-final,
-PinDockTests.Dock_BuiltWithoutTheHubScaler_FindsItAndCopiesItsScale,Tests/Editor/PinDockTests.cs,ugui,1,,ui,P3e,chờ P3e,"có thể bỏ: kiểm CanvasScaler của uGUI (ứng viên, cần đọc lại)",còn ở ugui-final,
-PinDockTests.Values_AreReadOnlyWhileShown,Tests/Editor/PinDockTests.cs,ugui,1,,ui,P3e,chờ P3e,,còn ở ugui-final,
-PinDockTests.DeadChip_LightsUpOnRegister_AndDimsOnRemove,Tests/Editor/PinDockTests.cs,ugui,1,,ui,P3e,chờ P3e,,còn ở ugui-final,
-PinDockTests.Compact_ChipsHaveNumberBadges,Tests/Editor/PinDockTests.cs,ugui,1,,ui,P3e,chờ P3e,,còn ở ugui-final,
-PinRowsTests.PinsSection_IsFirst_WithAHintThatFollowsDensity,Tests/Editor/PinRowsTests.cs,ugui,1,,ui,P3e,chờ P3e,,còn ở ugui-final,
-PinRowsTests.PinsSection_RendersLivePresetAndDeadPins,Tests/Editor/PinRowsTests.cs,ugui,1,,ui,P3e,chờ P3e,,còn ở ugui-final,
-PinRowsTests.PinsSection_Compact_HasNumberBadges_AndOneColumn,Tests/Editor/PinRowsTests.cs,ugui,1,,ui,P3e,chờ P3e,,còn ở ugui-final,
-PinRowsTests.Reorder_MovesThePin_AndTheSectionFollows,Tests/Editor/PinRowsTests.cs,ugui,1,,ui,P3e,chờ P3e,,còn ở ugui-final,
-PinRowsTests.PinDropIndex_PicksTheNearestRow,Tests/Editor/PinRowsTests.cs,ugui,1,,ui,P3e,chờ P3e,,còn ở ugui-final,
-PinRowsTests.DeadPin_LightsUpWhenRegistered_AndDimsWhenRemoved,Tests/Editor/PinRowsTests.cs,ugui,1,,ui,P3e,chờ P3e,,còn ở ugui-final,
-PinRowsTests.Compact_IconAlwaysShown_BrighterOnHover_AndPins,Tests/Editor/PinRowsTests.cs,ugui,1,,ui,P3e,chờ P3e,,còn ở ugui-final,
-PinRowsTests.Comfy_IconAlwaysShown_ClickPinsThenUnpins,Tests/Editor/PinRowsTests.cs,ugui,1,,ui,P3e,chờ P3e,,còn ở ugui-final,
-PinRowsTests.ArgsRow_FilledIconMeansTheseArgumentsArePinned,Tests/Editor/PinRowsTests.cs,ugui,1,,ui,P3e,chờ P3e,,còn ở ugui-final,
-PinRowsTests.PinColumn_IsGivenBack_WhenTheRowIsReused,Tests/Editor/PinRowsTests.cs,ugui,1,,ui,P3e,chờ P3e,,còn ở ugui-final,
-PinRowsTests.LongPress_OpensTheMenu_AndMovingCancels,Tests/Editor/PinRowsTests.cs,ugui,1,,ui,P3e,chờ P3e,,còn ở ugui-final,
-PinRowsTests.RightClick_OpensTheMenu_WithAPresetForValues,Tests/Editor/PinRowsTests.cs,ugui,1,,ui,P3e,chờ P3e,,còn ở ugui-final,
-PinRowsTests.ArgsRow_PinsTheArgumentsBeingTyped,Tests/Editor/PinRowsTests.cs,ugui,1,,ui,P3e,chờ P3e,,còn ở ugui-final,
-PinRowsTests.RecentRow_CanBePinned,Tests/Editor/PinRowsTests.cs,ugui,1,,ui,P3e,chờ P3e,,còn ở ugui-final,
-PinRowsTests.Menu_CopiesTheCommandLine,Tests/Editor/PinRowsTests.cs,ugui,1,,ui,P3e,chờ P3e,,còn ở ugui-final,
+PinDockTests.ShouldShow_FollowsTheOldRepeatButtonRules,Tests/Editor/PinDockTests.cs,ugui,1,,ui,P3e,giữ,,còn ở ugui-final,P3e: logic thuần (Place / ShouldShow / PinDropIndex) — giữ nguyên
+PinDockTests.Dock_HidesWithTheHub_ThePanel_AndTheDrag,Tests/Editor/PinDockTests.cs,ugui,1,,ui,P3e,viết lại,,còn ở ugui-final,"P3e: viết lại — chip / header là VisualElement (row.Pin, PinChip.Root…), bấm qua TestPanel.Click; layout qua TestPanel.Layout"
+PinDockTests.Place_FollowsTheBubbleSideAndHalf,Tests/Editor/PinDockTests.cs,ugui,1,,logic,P2,giữ,,P2: gọi PinDock.Place (lớp UI) — còn ở ugui-final,P3e: logic thuần (Place / ShouldShow / PinDropIndex) — giữ nguyên
+PinDockTests.Toggle_ShowsLabelOnlyWhenCollapsed_FlipsTheChevron_AndIsRemembered,Tests/Editor/PinDockTests.cs,ugui,1,,ui,P3e,viết lại,,còn ở ugui-final,"P3e: viết lại — chip / header là VisualElement (row.Pin, PinChip.Root…), bấm qua TestPanel.Click; layout qua TestPanel.Layout"
+PinDockTests.Dock_FadesToIdleAlpha_AfterThreeIdleSeconds,Tests/Editor/PinDockTests.cs,ugui,1,,ui,P3e,viết lại,,còn ở ugui-final,"P3e: viết lại — chip / header là VisualElement (row.Pin, PinChip.Root…), bấm qua TestPanel.Click; layout qua TestPanel.Layout"
+PinDockTests.IdleFade_AppliesToTheWholeDock_AndWakingRestoresIt,Tests/Editor/PinDockTests.cs,ugui,1,,ui,P3e,viết lại,,còn ở ugui-final,"P3e: viết lại — chip / header là VisualElement (row.Pin, PinChip.Root…), bấm qua TestPanel.Click; layout qua TestPanel.Layout"
+PinDockTests.IdleFade_KeepsTextContrast_OnBrightGame,Tests/Editor/PinDockTests.cs,ugui,1,,logic,P2,viết lại,,P2: hằng màu của PinDock (lớp UI) — còn ở ugui-final,P3e: giữ công thức; màu chữ lấy PinDock.TextColor (khớp --hub-accent) thay Palette.Accent
+PinDockTests.PointerOnTheDock_WakesItAtOnce_AndRestartsTheTimer,Tests/Editor/PinDockTests.cs,ugui,1,,ui,P3e,viết lại,,còn ở ugui-final,"P3e: viết lại — chip / header là VisualElement (row.Pin, PinChip.Root…), bấm qua TestPanel.Click; layout qua TestPanel.Layout"
+PinDockTests.ChipsWork_OnTheFirstTap_WhileTheDockIsFaded,Tests/Editor/PinDockTests.cs,ugui,1,,ui,P3e,viết lại,"có thể bỏ: kiểm CanvasGroup/blocksRaycasts của uGUI (ứng viên, cần đọc lại)",còn ở ugui-final,"P3e: viết lại — mờ là opacity (không đổi pickingMode), bấm chip qua TestPanel.Click"
+PinDockTests.RunningAPinByKey_WakesTheDock,Tests/Editor/PinDockTests.cs,ugui,1,,ui,P3e,viết lại,,còn ở ugui-final,"P3e: viết lại — chip / header là VisualElement (row.Pin, PinChip.Root…), bấm qua TestPanel.Click; layout qua TestPanel.Layout"
+PinDockTests.Dock_ShowsAgainFullyOpaque_AfterBeingHiddenWhileFaded,Tests/Editor/PinDockTests.cs,ugui,1,,ui,P3e,viết lại,,còn ở ugui-final,"P3e: viết lại — chip / header là VisualElement (row.Pin, PinChip.Root…), bấm qua TestPanel.Click; layout qua TestPanel.Layout"
+PinDockTests.HeaderAndChips_CarryTheWakeComponent,Tests/Editor/PinDockTests.cs,ugui,1,,ui,P3e,bỏ,có thể bỏ: kiểm component DockWake của uGUI,còn ở ugui-final,"P3e: bỏ — kiểm component DockWake của uGUI; đánh thức bằng PointerDown (trickle) / PointerOver ở gốc dock, kiểm bằng sự kiện thật trong PointerOnTheDock_WakesItAtOnce_AndRestartsTheTimer"
+PinDockTests.Compact_TightensChipsByTenPercent_ComfyKeepsTheTouchSize,Tests/Editor/PinDockTests.cs,ugui,1,,ui,P3e,viết lại,,còn ở ugui-final,"P3e: viết lại — chip / header là VisualElement (row.Pin, PinChip.Root…), bấm qua TestPanel.Click; layout qua TestPanel.Layout"
+PinDockTests.Chips_TakeTheShapeOfTheNode,Tests/Editor/PinDockTests.cs,ugui,1,,ui,P3e,viết lại,,còn ở ugui-final,"P3e: viết lại — chip / header là VisualElement (row.Pin, PinChip.Root…), bấm qua TestPanel.Click; layout qua TestPanel.Layout"
+PinDockTests.RunningAChip_UsesThePanelFlow_AndFlashes,Tests/Editor/PinDockTests.cs,ugui,1,,ui,P3e,viết lại,,còn ở ugui-final,"P3e: viết lại — chip / header là VisualElement (row.Pin, PinChip.Root…), bấm qua TestPanel.Click; layout qua TestPanel.Layout"
+PinDockTests.ConfirmChip_ArmsThenRuns_AndDisarmsAfterTwoAndAHalfSeconds,Tests/Editor/PinDockTests.cs,ugui,1,,ui,P3e,viết lại,,còn ở ugui-final,"P3e: viết lại — chip / header là VisualElement (row.Pin, PinChip.Root…), bấm qua TestPanel.Click; layout qua TestPanel.Layout"
+PinDockTests.ConfirmPin_ByKeyWhileHidden_ReportsTheArm_ExpiresAndRunsOnTheSecondPress,Tests/Editor/PinDockTests.cs,ugui,1,,ui,P3e,viết lại,,còn ở ugui-final,"P3e: viết lại — chip / header là VisualElement (row.Pin, PinChip.Root…), bấm qua TestPanel.Click; layout qua TestPanel.Layout"
+PinDockTests.ArmedChip_WidensTheColumn_AndShrinksBackOnDisarm,Tests/Editor/PinDockTests.cs,ugui,1,,ui,P3e,viết lại,,còn ở ugui-final,"P3e: viết lại — chip / header là VisualElement (row.Pin, PinChip.Root…), bấm qua TestPanel.Click; layout qua TestPanel.Layout"
+PinDockTests.Dock_BuiltWithoutTheHubScaler_FindsItAndCopiesItsScale,Tests/Editor/PinDockTests.cs,ugui,1,,ui,P3e,bỏ,"có thể bỏ: kiểm CanvasScaler của uGUI (ứng viên, cần đọc lại)",còn ở ugui-final,"P3e: bỏ — CanvasScaler riêng của dock uGUI; dock UITK là lớp của HubDocument, cùng PanelSettings (thay bằng Dock_IsALayerOfTheHubDocument_AndLetsTouchesThroughItsGaps)"
+PinDockTests.Values_AreReadOnlyWhileShown,Tests/Editor/PinDockTests.cs,ugui,1,,ui,P3e,viết lại,,còn ở ugui-final,"P3e: viết lại — chip / header là VisualElement (row.Pin, PinChip.Root…), bấm qua TestPanel.Click; layout qua TestPanel.Layout"
+PinDockTests.DeadChip_LightsUpOnRegister_AndDimsOnRemove,Tests/Editor/PinDockTests.cs,ugui,1,,ui,P3e,viết lại,,còn ở ugui-final,"P3e: viết lại — chip / header là VisualElement (row.Pin, PinChip.Root…), bấm qua TestPanel.Click; layout qua TestPanel.Layout"
+PinDockTests.Compact_ChipsHaveNumberBadges,Tests/Editor/PinDockTests.cs,ugui,1,,ui,P3e,viết lại,,còn ở ugui-final,"P3e: viết lại — chip / header là VisualElement (row.Pin, PinChip.Root…), bấm qua TestPanel.Click; layout qua TestPanel.Layout"
+PinRowsTests.PinsSection_IsFirst_WithAHintThatFollowsDensity,Tests/Editor/PinRowsTests.cs,ugui,1,,ui,P3e,viết lại,,còn ở ugui-final,"P3e: viết lại — biểu tượng ghim là RowPin (row.Pin), tay nắm row.grip, bấm qua TestPanel.Click"
+PinRowsTests.PinsSection_RendersLivePresetAndDeadPins,Tests/Editor/PinRowsTests.cs,ugui,1,,ui,P3e,viết lại,,còn ở ugui-final,"P3e: viết lại — biểu tượng ghim là RowPin (row.Pin), tay nắm row.grip, bấm qua TestPanel.Click"
+PinRowsTests.PinsSection_Compact_HasNumberBadges_AndOneColumn,Tests/Editor/PinRowsTests.cs,ugui,1,,ui,P3e,viết lại,,còn ở ugui-final,"P3e: viết lại — biểu tượng ghim là RowPin (row.Pin), tay nắm row.grip, bấm qua TestPanel.Click"
+PinRowsTests.Reorder_MovesThePin_AndTheSectionFollows,Tests/Editor/PinRowsTests.cs,ugui,1,,ui,P3e,viết lại,,còn ở ugui-final,"P3e: viết lại — biểu tượng ghim là RowPin (row.Pin), tay nắm row.grip, bấm qua TestPanel.Click"
+PinRowsTests.PinDropIndex_PicksTheNearestRow,Tests/Editor/PinRowsTests.cs,ugui,1,,ui,P3e,giữ,,còn ở ugui-final,P3e: logic thuần (Place / ShouldShow / PinDropIndex) — giữ nguyên
+PinRowsTests.DeadPin_LightsUpWhenRegistered_AndDimsWhenRemoved,Tests/Editor/PinRowsTests.cs,ugui,1,,ui,P3e,viết lại,,còn ở ugui-final,"P3e: viết lại — biểu tượng ghim là RowPin (row.Pin), tay nắm row.grip, bấm qua TestPanel.Click"
+PinRowsTests.Compact_IconAlwaysShown_BrighterOnHover_AndPins,Tests/Editor/PinRowsTests.cs,ugui,1,,ui,P3e,viết lại,,còn ở ugui-final,"P3e: viết lại — biểu tượng ghim là RowPin (row.Pin), tay nắm row.grip, bấm qua TestPanel.Click"
+PinRowsTests.Comfy_IconAlwaysShown_ClickPinsThenUnpins,Tests/Editor/PinRowsTests.cs,ugui,1,,ui,P3e,viết lại,,còn ở ugui-final,"P3e: viết lại — biểu tượng ghim là RowPin (row.Pin), tay nắm row.grip, bấm qua TestPanel.Click"
+PinRowsTests.ArgsRow_FilledIconMeansTheseArgumentsArePinned,Tests/Editor/PinRowsTests.cs,ugui,1,,ui,P3e,viết lại,,còn ở ugui-final,"P3e: viết lại — biểu tượng ghim là RowPin (row.Pin), tay nắm row.grip, bấm qua TestPanel.Click"
+PinRowsTests.PinColumn_IsGivenBack_WhenTheRowIsReused,Tests/Editor/PinRowsTests.cs,ugui,1,,ui,P3e,bỏ,,còn ở ugui-final,P3e: bỏ — pool row + RectTransform của uGUI; thay bằng PinColumn_IsPatchedInPlace_AndAbsentOnPlainRows (vá tại chỗ)
+PinRowsTests.LongPress_OpensTheMenu_AndMovingCancels,Tests/Editor/PinRowsTests.cs,ugui,1,,ui,P3e,viết lại,,còn ở ugui-final,"P3e: viết lại — PointerDown / Move gửi vào nút chính (element giữ pointer), TickTimers; nút giữ được nhả pointer khi menu mở"
+PinRowsTests.RightClick_OpensTheMenu_WithAPresetForValues,Tests/Editor/PinRowsTests.cs,ugui,1,,ui,P3e,viết lại,,còn ở ugui-final,P3e: viết lại — PointerDown/Up nút phải (button 1) trên nhãn row
+PinRowsTests.ArgsRow_PinsTheArgumentsBeingTyped,Tests/Editor/PinRowsTests.cs,ugui,1,,ui,P3e,viết lại,,còn ở ugui-final,P3e: viết lại — mở menu qua panel.OpenPinMenu(row.Pin.Target)
+PinRowsTests.RecentRow_CanBePinned,Tests/Editor/PinRowsTests.cs,ugui,1,,ui,P3e,viết lại,,còn ở ugui-final,"P3e: viết lại — biểu tượng ghim là RowPin (row.Pin), tay nắm row.grip, bấm qua TestPanel.Click"
+PinRowsTests.Menu_CopiesTheCommandLine,Tests/Editor/PinRowsTests.cs,ugui,1,,ui,P3e,viết lại,,còn ở ugui-final,P3e: viết lại — mở menu bằng chuột phải (button 1)
 PinRowsTests.RunningARow_FlashesIt,Tests/Editor/RowChromeTests.cs,ugui,1,,ui,P3a,viết lại,,còn ở ugui-final,P3a: chuyển sang RowChromeTests (PinRowsTests là P3e); kiểm row.Flashing + lớp Flash
 PinsTests.TryParse_SplitsPathAndArguments_LikeExecute,Tests/Editor/PinsTests.cs,ugui,1,,logic,P2,giữ,,P2: mang sang từ ugui-final,
 PinsTests.Add_RejectsDuplicates_ButKeepsDifferentArguments,Tests/Editor/PinsTests.cs,ugui,1,,logic,P2,giữ,,P2: mang sang từ ugui-final,
@@ -883,3 +883,10 @@ DebugHubPanelTests.CommandPage_SearchBarSitsUnderTheTabs,Tests/Editor/DebugHubPa
 DebugHubPanelTests.SearchBarKeyHint_OnlyInCompact,Tests/Editor/DebugHubPanelTests.cs,uitk-mainline (P3d),1,,ui,P3d,giữ,,,P3d: test mới — gợi ý Ctrl K trên ô tìm chỉ ở Gọn (README Mật độ)
 HubDocumentTests.UiScale_AppliesToAnOwnPanelSettings_AndLeavesTheAssetAlone,Tests/Editor/HubDocumentTests.cs,uitk-mainline (P3d),1,,ui,P3d,giữ,,,"P3d: test mới — HubScale áp lên PanelSettings bản riêng (Constant Pixel Size, scale = căn(W·H/1080·1920) × hệ số)"
 HubDocumentTests.UiScale_Compact_ShrinksTheWholeHub_AndWidensThePanelInUnits,Tests/Editor/HubDocumentTests.cs,uitk-mainline (P3d),1,,ui,P3d,giữ,,,"P3d: test mới — Gọn 0,6: bề ngang đơn vị panel ÷ 0,6 (thay CanvasScaler)"
+PinRowsTests.PresetSet_HasNoGrip,Tests/Editor/PinRowsTests.cs,uitk-mainline (P3e),1,,ui,P3e,giữ,,,P3e: test mới — bộ ghim đặt sẵn chỉ đọc: không tay nắm
+PinRowsTests.DragTheGrip_ReordersByPointer,Tests/Editor/PinRowsTests.cs,uitk-mainline (P3e),1,,ui,P3e,giữ,,,"P3e: test mới — kéo tay nắm bằng pointer thật: tô row đích, thả = dời ghim, trang không cuộn"
+PinRowsTests.PinColumn_IsPatchedInPlace_AndAbsentOnPlainRows,Tests/Editor/PinRowsTests.cs,uitk-mainline (P3e),1,,ui,P3e,giữ,,,"P3e: test mới — cột ghim vá tại chỗ (cùng nút ghim), row không ghim được không có ghim"
+PinRowsTests.Compact_LongPress_DoesNothing,Tests/Editor/PinRowsTests.cs,uitk-mainline (P3e),1,,ui,P3e,giữ,,,"P3e: test mới — Gọn: giữ row không mở menu, nhả vẫn là bấm row"
+PinDockTests.Dock_IsALayerOfTheHubDocument_AndLetsTouchesThroughItsGaps,Tests/Editor/PinDockTests.cs,uitk-mainline (P3e),1,,ui,P3e,giữ,,,"P3e: test mới — dock là lớp Dock của HubDocument (một panel), dưới bong bóng, khe không nhận chạm, Release gỡ khỏi cây"
+PinDockTests.Layout_SitsAboveTheBubble_WithPinOneNextToIt,Tests/Editor/PinDockTests.cs,uitk-mainline (P3e),1,,ui,P3e,giữ,,,"P3e: test mới — đặt trên màn thật: đáy dock cách đỉnh bong bóng GAP, cùng mép phải, header sát bong bóng, ghim 1 ngay trên"
+PinDockTests.NumberChip_HoldRepeats_DrivenByTheDock,Tests/Editor/PinDockTests.cs,uitk-mainline (P3e),1,,ui,P3e,giữ,,,P3e: test mới — giữ − / + trên chip: dock đưa nhịp lặp (panel đóng)

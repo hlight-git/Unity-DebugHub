@@ -135,7 +135,7 @@ public static class Ctl
         return true;
     }
 
-    // ----- Dock (P3e): vỏ trả null tới khi có.
+    // ----- Dock (P3e): PinDock thật (lớp Dock của HubDocument), dựng lúc hub hiện mà có ghim.
 
     public static Hlight.Debug.Hub.DebugHub Hub => UnityEngine.Object.FindFirstObjectByType<DebugHub>(FindObjectsInactive.Include);
 

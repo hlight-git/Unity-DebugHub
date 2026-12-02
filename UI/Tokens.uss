@@ -62,6 +62,8 @@
     --hub-accent-wash: #355E5C;
     --hub-tooltip: #0D121A;
     --hub-tooltip-text: #D9E4F1;
+    /* Ghim chưa ghim, không rê: muted 45% trộn sẵn trên --hub-row. */
+    --hub-pin-idle: #4E5A6C;
 
     /* Log */
     --hub-log-text: #EEF2F8;
@@ -83,6 +85,13 @@
     --hub-repeat-border: rgba(127, 216, 203, 0.35);
     --hub-repeat-icon: #7FD8CB;
     --hub-repeat-text: #DDF6F1;
+    /* Dock ghim trên màn game (PinDock): nền chip nhạt 80% (surface), header ngả ngọc, chip lên cò đỏ; chữ lên cò hồng. Nằm thẳng
+       trên game nên không trộn sẵn được — giữ alpha (PinDock.ChipColor khớp số này, test tương phản tính từ đó). */
+    --hub-dock-chip: rgba(19, 26, 38, 0.80);
+    --hub-dock-header: rgba(26, 51, 59, 0.88);
+    --hub-dock-armed: rgba(74, 28, 33, 0.88);
+    --hub-dock-armed-text: #FFB3B5;
+    --hub-dock-text: #FFFFFF;
 
     /* Kích thước — px theo canvas tham chiếu 1080 */
     --hub-radius: 28px;

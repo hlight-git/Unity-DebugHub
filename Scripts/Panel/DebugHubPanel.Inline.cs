@@ -63,6 +63,7 @@ namespace Hlight.Debug.Hub
                 else holding = null;
             }
             TickTooltip(now);
+            TickLongPress(now);
         }
 
         /// Ghi ngay bước đang chờ (người dùng dừng, đổi trang, đóng panel).
@@ -348,6 +349,8 @@ namespace Hlight.Debug.Hub
             {
                 values[index] = value;
                 DebugRegistry.StoreArgs(node, values);
+                // Biểu tượng ghim theo đối số đang gõ: đặc = đúng bộ này đã ghim.
+                row.Pin?.Repaint();
                 controls.Args[index].EnableInClassList("inline__field--invalid",
                     !DebugValues.TryParse(value, node.Parameters[index].Type, out _, out _, allowVars: true));
             };
@@ -493,6 +496,8 @@ namespace Hlight.Debug.Hub
                 return escaped;
             }, true);
             if (!fresh && strip.Count != labels.Count) patchFailed = true;
+            // Chip chưa chọn mờ như hàng chọn tham số cuối (ảnh mốc 03a/03b): chỉ bộ đang xem sáng ngọc.
+            strip.Root.AddToClassList("row__chips--choice");
             strip.Select(selected);
             strip.onPress = index =>
             {

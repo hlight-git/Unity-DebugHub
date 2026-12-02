@@ -55,6 +55,8 @@ namespace Hlight.Debug.Hub
             row.owner = this;
             row.SetIndent(row.PairRight ? 0 : indentDepth);
             row.chipsSeen = false;
+            row.pinSeen = false;
+            row.gripSeen = false;
             row.noHover = false;
             if (row.MoreOnHover)
             {
@@ -70,7 +72,8 @@ namespace Hlight.Debug.Hub
         {
             if (!patching || row == null || row.fresh) return;
             if ((row.more != null && !row.moreSeen) || (row.swatch != null && !row.swatchSeen) ||
-                (row.Chips != null && row.Chips.Count > 0 && !row.chipsSeen)) patchFailed = true;
+                (row.Chips != null && row.Chips.Count > 0 && !row.chipsSeen) || (row.Pin != null && !row.pinSeen) ||
+                (row.grip != null && !row.gripSeen)) patchFailed = true;
         }
 
         /// Vá được thì không row nào bị gỡ — khỏi khôi phục vị trí cuộn. Trang Log, lệch, hay trang ném → false: Refresh dựng
@@ -90,8 +93,9 @@ namespace Hlight.Debug.Hub
             patchCursor = 0;
             footerSet = false;
             lastRow = null;
-            // Tiêu đề mục ghi lại theo lượt này (cùng row nếu vá được).
+            // Tiêu đề mục ghi lại theo lượt này (cùng row nếu vá được); row Đã ghim cũng vậy.
             ClearSectionMarks();
+            pinRows.Clear();
             buildingGrid = gridBuilt;
             try
             {

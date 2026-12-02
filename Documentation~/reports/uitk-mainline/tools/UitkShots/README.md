@@ -12,7 +12,8 @@ Làm theo khuôn `../UguiShots/` (cùng dữ liệu demo "Shots", cùng tên tr�
    - Kết quả: danh sách ảnh + mọi sự cố (exception / error của hub qua `logMessageReceived`, lỗi bước của driver). Cũng ghi `.ai-game-dev/debughub-shots-uitk-issues.log`.
    - Ước lượng: nhóm 01-06 cả hai mật độ ~3 phút; 13-14 ~2 phút; 15-20 ~3,5 phút; 07-11 ~2,5 phút; ngang ~3 phút. Nhóm lớn thì tách lệnh.
 4. Xong: thoát Play, rồi `Session.End()` (trả PlayerPrefs, kiểm KHỚP, trả Game view, xoá file sao lưu). Thư mục demo Shots tự gỡ cuối mỗi lệnh `Shots.Run`.
-5. Chỗ nối khi P3 thay stub: `Ctl.cs` (bảng lệnh `PaletteOrNull/SetPaletteText/PaletteSubmit`, `Dock()`, `BubbleAt`, `ShowPassword`) và `Areas.cs` (cột stub / ghi chú). Đổi một chỗ, mọi trạng thái theo.
+5. Cỡ ổn định (từ P3e): `Shots.Run` tắt phần đo khung Game view / Device Simulator của sàn chữ trong suốt lượt chụp (`Shot.IgnoreEditorView`: gán tạm `HubScale.EditorViewPixels = () => Vector2.zero`, trả hàm cũ ở `finally`). Hệ số cỡ chỉ còn mật độ × A−/A+ như máy thật, không theo cỡ cửa sổ editor lúc chụp — ảnh ngang (Simulator) so được với mốc. Ảnh chụp trước P3e (ngang) còn theo cửa sổ.
+6. Chỗ nối khi P3 thay stub: `Ctl.cs` (bảng lệnh `PaletteOrNull/SetPaletteText/PaletteSubmit`, `Dock()` (PinDock thật từ P3e), `BubbleAt`, `ShowPassword`) và `Areas.cs` (cột stub / ghi chú). Đổi một chỗ, mọi trạng thái theo.
 
 ## Ghép ảnh
 `python -I compare.py [--group 01,P3c,07a]` (cần Pillow; cạnh nó là `areas.tsv`, sinh từ `Areas.Tsv()` — chạy lại `Shots.WriteAreas(path)` nếu sửa `Areas.cs`).

@@ -10,8 +10,8 @@ namespace Hlight.Debug.Hub.Tests
     /// API cho nhiều cheat mà không rối: `.Presets()`, `.Shows()`, `DebugHub.GroupSummary`, `.Advanced()`, `DebugHub.PinSet`. Dựng
     /// bằng panel thật từ prefab; thời gian đưa vào bằng tay.
     ///
-    /// P3c (uitk-mainline): GroupSummary / Advanced trên trang Lệnh port từ `ugui-final`; phần ghim / bộ ghim (P3e) còn ở đó
-    /// (xem reports/uitk-mainline/tests.csv).
+    /// P3c (uitk-mainline): GroupSummary / Advanced trên trang Lệnh port từ `ugui-final`; P3e: hàng chip bộ ghim (row kind `chiprow`,
+    /// ChipStrip) thay ChipStrip component của uGUI.
     public class CheatApiTests
     {
         private readonly List<DebugNode> registered = new();
@@ -391,6 +391,45 @@ namespace Hlight.Debug.Hub.Tests
             Assert.IsTrue(labels.Exists(l => l.StartsWith("a")));
             Assert.IsFalse(labels.Exists(l => l.StartsWith("b")));
             Assert.IsTrue(labels.Exists(l => l.Contains("Nâng cao (1)")));
+        }
+
+        /// Game không đặt bộ ghim nào: mục Đã ghim không có hàng chip.
+        [Test]
+        public void PinSets_NoChipRow_WhenTheGameDefinesNone()
+        {
+            Track(DebugHub.Add(null, "capips.a", "d", () => { }));
+            panel.ShowFromRoot(CommandsPage.Root());
+
+            Assert.IsNotNull(panel.SectionHeaderRow(CommandsPage.PINS_SECTION));
+            Assert.IsFalse(TestPanel.Rows(panel).Exists(r => r.kind == "chiprow"));
+        }
+
+        /// Có bộ đặt sẵn: hàng chip "Của tôi" + từng bộ; chọn một bộ là mục Đã ghim đổi theo, nhớ qua phiên; bộ đặt sẵn chỉ đọc.
+        [Test]
+        public void PinSets_ChipRow_SelectsTheSet_AndRemembersIt()
+        {
+            Track(DebugHub.Add(null, "capips.a", "d", () => { }));
+            Track(DebugHub.Add(null, "capips.b", "d", () => { }));
+            Pins.Add("capips.a", string.Empty);
+            DebugHub.PinSet("Test B", "capips.b", "capips.a");
+            panel.ShowFromRoot(CommandsPage.Root());
+
+            // Hàng chip không có nhãn (SectionRows chỉ lấy row có nhãn): tìm trong mọi row của trang.
+            var chipRow = TestPanel.Rows(panel).First(r => r.kind == "chiprow");
+            CollectionAssert.AreEqual(new[] { "Của tôi", "Test B" }, TestPanel.ChipLabels(chipRow));
+            Assert.AreEqual(0, chipRow.Chips.Selected, "Của tôi đang chọn");
+            Assert.AreEqual(1, Pins.Count);
+
+            TestPanel.Click(chipRow.Chips.Chips[1]);
+
+            Assert.AreEqual("Test B", Pins.ActiveSet);
+            CollectionAssert.AreEqual(new[] { "capips.b", "capips.a" }, Pins.All.Select(p => p.Line).ToList());
+            Assert.AreEqual("Test B", HubStore.GetString(Pins.SET_KEY));
+            var again = TestPanel.Rows(panel).First(r => r.kind == "chiprow");
+            Assert.AreEqual(1, again.Chips.Selected, "chip của bộ vừa chọn sáng");
+            Pins.Unload();
+            Assert.AreEqual("Test B", Pins.ActiveSet, "nhớ qua phiên");
+            Assert.IsFalse(Pins.Move(0, 1), "bộ đặt sẵn chỉ đọc");
         }
     }
 }

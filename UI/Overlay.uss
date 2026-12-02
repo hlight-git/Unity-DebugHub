@@ -40,3 +40,52 @@
 
 /* ---- Password ---- */
 .hub .hub-password { position: absolute; left: 10%; right: 10%; top: 30%; height: 132px; }
+
+/* ---- Dock ghim (P3e, PinDock) ----
+   Cột chip cạnh bong bóng. Gốc dock absolute, panel đặt left/right + top/bottom; mọc lên thì đảo cột (header sát bong bóng, ghim 1
+   ngay trên nó). Chip rộng theo chữ (Yoga), cùng mép với bong bóng. Gọn thu chiều cao / đệm / −/+ / header 10% (COMPACT_TIGHTEN). */
+.hub-dock { position: absolute; flex-direction: column; align-items: flex-start; }
+.hub-dock--up { flex-direction: column-reverse; }
+.hub-dock--right { align-items: flex-end; }
+.hub .hub-dock__header {
+    height: 76px; flex-direction: row; align-items: center; padding: 0 14px 0 18px;
+    background-color: var(--hub-dock-header); border-radius: 20px;
+}
+.hub .hub-dock__header--collapsed { padding: 0 18px 0 22px; }
+.hub-dock__header .icon { width: 44px; height: 44px; color: var(--hub-accent); }
+.hub .hub-dock__count { margin: 0 8px; font-size: 38px; color: var(--hub-dock-text); -unity-text-align: middle-center; }
+.hub-dock__list { flex-shrink: 1; margin-top: 12px; }
+.hub-dock--up > .hub-dock__list { margin-top: 0; margin-bottom: 12px; }
+.hub-dock__list .unity-scroll-view__content-container { flex-direction: column; align-items: flex-start; }
+.hub-dock--up .hub-dock__list .unity-scroll-view__content-container { flex-direction: column-reverse; }
+.hub-dock--right .hub-dock__list .unity-scroll-view__content-container { align-items: flex-end; }
+.hub .hub-chip {
+    height: 112px; flex-direction: row; align-items: center; flex-shrink: 0; padding: 0 30px; margin: 6px 0;
+    background-color: var(--hub-dock-chip); border-radius: 20px;
+}
+.hub .hub-chip.hub-chip--armed { background-color: var(--hub-dock-armed); }
+.hub .hub-chip__label {
+    max-width: 520px; font-size: 44px; color: var(--hub-dock-text); white-space: nowrap; overflow: hidden;
+    text-overflow: ellipsis; -unity-text-align: middle-left;
+}
+.hub .hub-chip__label.hub-chip__label--action { color: var(--hub-accent); }
+.hub .hub-chip__label.hub-chip__label--armed { color: var(--hub-dock-armed-text); }
+.hub .hub-chip__value {
+    margin-left: 14px; font-size: 44px; color: var(--hub-dock-text); -unity-font-style: bold; -unity-text-align: middle-right;
+}
+.hub .hub-chip__value--steps { margin: 0 4px; min-width: 72px; -unity-text-align: middle-center; }
+.hub-chip .inline { margin-left: 14px; padding: 0; }
+.hub-chip .inline__button { width: 88px; height: 88px; margin-left: 0; }
+.hub-chip .inline__button .icon { width: 44px; height: 44px; }
+.dock-switch {
+    width: 104px; height: 60px; margin-left: 14px; border-radius: 30px; flex-shrink: 0; background-color: var(--hub-switch-off);
+}
+.dock-switch--on { background-color: var(--hub-switch-on); }
+.dock-switch__knob {
+    position: absolute; top: 6px; left: 6px; width: 48px; height: 48px; border-radius: 24px; background-color: var(--hub-knob);
+}
+.dock-switch--on > .dock-switch__knob { left: 50px; }
+.hub-chip .row__flash { border-radius: 20px; }
+.hub-dock--compact .hub-dock__header { height: 68px; }
+.hub .hub-dock--compact .hub-chip { height: 101px; padding: 0 27px; }
+.hub-dock--compact .hub-chip .inline__button { width: 79px; height: 79px; }

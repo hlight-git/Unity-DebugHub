@@ -8,7 +8,7 @@ namespace Hlight.Debug.Hub
     /// thẳng). Hình do <see cref="Parts"/> mô tả trong ô [-0.5, 0.5], y hướng lên — nguyên toạ độ của bản uGUI.
     public sealed class DebugHubIcon : VisualElement
     {
-        public enum Symbol { Search, Tools, Close, Star, Disc, Replay, StarFilled, Log, More, Info, Warning, Error, Collapse, Down, Check, Plus, Minus, Play, ChevronUp, ChevronDown, Keep }
+        public enum Symbol { Search, Tools, Close, Star, Disc, Replay, StarFilled, Log, More, Info, Warning, Error, Collapse, Down, Check, Plus, Minus, Play, ChevronUp, ChevronDown, Keep, Pin, PinFilled, Grip }
 
         /// Bản uGUI vẽ nét dày 2 × 0.032 cạnh ô.
         private const float STROKE = 0.064f;
@@ -138,6 +138,22 @@ namespace Hlight.Debug.Hub
                     // Tam giác đặc (nút ▶ của row ô đối số): hình vẽ chứ không phải glyph U+25B6 — font hệ thống có thể thiếu.
                     parts.Add(new Part(new[] { new Vector2(-0.14f, -0.26f), new Vector2(0.28f, 0f), new Vector2(-0.14f, 0.26f) },
                         true, true));
+                    break;
+                case Symbol.Pin:
+                case Symbol.PinFilled:
+                    // Đinh ghim: đầu tròn, vai ngang, kim nhọn xuống. Đặc = đã ghim; rỗng = chưa (phân biệt được cả khi không nhìn ra màu).
+                    if (symbol == Symbol.PinFilled) Disc(new Vector2(0f, 0.17f), 0.17f);
+                    else Ring(new Vector2(0f, 0.17f), 0.17f);
+                    Line(new Vector2(-0.26f, -0.04f), new Vector2(0.26f, -0.04f));
+                    Line(new Vector2(0f, -0.04f), new Vector2(0f, -0.40f));
+                    break;
+                case Symbol.Grip:
+                    // Tay nắm kéo: hai cột ba chấm.
+                    for (var dot = -1; dot <= 1; dot++)
+                    {
+                        Disc(new Vector2(-0.11f, dot * 0.24f), 0.065f);
+                        Disc(new Vector2(0.11f, dot * 0.24f), 0.065f);
+                    }
                     break;
                 case Symbol.Check:
                     Path(false, new Vector2(-0.30f, 0.02f), new Vector2(-0.08f, -0.22f), new Vector2(0.34f, 0.26f));

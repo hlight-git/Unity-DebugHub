@@ -34,6 +34,13 @@ namespace Hlight.Debug.Hub
         internal VisualElement Plus;
         internal TextField Value;
 
+        /// Chip số của dock ghim: giá trị chỉ đọc giữa −/+ (không gõ được trên chip); null ở row.
+        internal Label Readout;
+
+        /// Bắt đầu giữ −/+: ai đưa nhịp lặp vào (<see cref="Tick"/>). Null = panel chủ (row); dock ghim gắn hàm của nó — panel đóng
+        /// lúc dock hiện, không có Update nào của panel chạy.
+        internal Action<InlineControls> Held;
+
         /// Nút chọn (tối đa <see cref="DebugHubPanel.MAX_SEGMENTS"/>); null ở row không có.
         internal Button[] Segments;
 
@@ -99,6 +106,15 @@ namespace Hlight.Debug.Hub
             AttachGestures();
         }
 
+        /// `[−] giá trị [+]` với giá trị chỉ đọc (chip số của dock ghim). Không có cử chỉ của Gọn: chip nhỏ, cuộn chuột là cuộn dock.
+        internal void BuildReadout(Label readout)
+        {
+            Minus = StepButton("Minus", DebugHubIcon.Symbol.Minus, -1);
+            Readout = readout;
+            Group.Add(readout);
+            Plus = StepButton("Plus", DebugHubIcon.Symbol.Plus, 1);
+        }
+
         internal void BuildSegments()
         {
             Segments = new Button[DebugHubPanel.MAX_SEGMENTS];
@@ -161,7 +177,8 @@ namespace Hlight.Debug.Hub
             holdUnits = direction * (shift ? 10 : 1);
             OnStep?.Invoke(holdUnits);
             hold.Press(now);
-            owner.HoldStarted(this);
+            if (Held != null) Held(this);
+            else owner?.HoldStarted(this);
         }
 
         internal void EndHold() => hold.Release();
@@ -193,6 +210,7 @@ namespace Hlight.Debug.Hub
         {
             Shown = text;
             Value?.SetValueWithoutNotify(text ?? string.Empty);
+            if (Readout != null) Readout.text = LogText.Escape(text ?? string.Empty);
         }
 
         #endregion

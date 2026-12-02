@@ -380,7 +380,7 @@ public static class StatesE
         Ctl.BubbleAt(LOWER);
         await Shot.Wait(0.8f);
         await S("15d-dock-mo-khi-ranh", 4.5f);
-        log.AppendLine("dock=" + (Ctl.Dock() == null ? "null (stub P3e)" : "có"));
+        log.AppendLine("dock=" + (Ctl.Dock() == null ? "null (chưa dựng)" : "có"));
 
         // 16 dòng kết quả
         Ctl.BubbleAt(LOWER);

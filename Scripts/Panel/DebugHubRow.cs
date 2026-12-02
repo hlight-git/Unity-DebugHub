@@ -80,6 +80,17 @@ namespace Hlight.Debug.Hub
         /// Icon đầu dòng (dòng Gần đây: chạy lại); null ở row khác.
         internal DebugHubIcon lead;
 
+        /// Biểu tượng ghim cuối row (P3e, DebugHubPanel.AttachPin); null ở row không ghim được (thư mục, chữ, tiêu đề mục).
+        internal RowPin Pin { get; set; }
+
+        /// Tay nắm kéo xếp ở đầu row của mục Đã ghim (DebugHubPanel.AttachPinOrder); null ở row khác.
+        internal VisualElement grip;
+        internal PinGrip gripHandle;
+
+        /// Lượt vá có gắn lại ghim / tay nắm cho row này không (như moreSeen).
+        internal bool pinSeen;
+        internal bool gripSeen;
+
         /// Tooltip có gì để nói: dòng phụ bị cắt, hoặc khác mô tả (trạng thái `.Shows()`).
         internal bool TooltipNeeded =>
             !string.IsNullOrEmpty(Tooltip) && (Clamped || Tooltip != Secondary);

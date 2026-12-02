@@ -8,16 +8,18 @@ namespace Hlight.Debug.Hub
 {
     /// Thứ tự vẽ của hub, dưới lên trên. UI Toolkit không có z-index: thứ tự con trong cây là thứ tự vẽ. Toast trên
     /// cùng như Canvas bản uGUI: nó hiện cả lúc panel mở (copy, lỗi nhập, kết quả `Stay`) — nằm dưới thì nền tối che, và
-    /// bấm vào trúng nền là đóng panel.
+    /// bấm vào trúng nền là đóng panel. Dock ghim (PinDock) dưới bong bóng như canvas 32766 của bản uGUI (ngay dưới canvas hub): chip
+    /// không đè bong bóng, và dock vốn ẩn khi panel mở.
     internal enum HubLayer
     {
+        Dock,
         Bubble,
         Password,
         Panel,
         Toast,
     }
 
-    /// Cây element chung của cả hub: một UIDocument, bốn lớp theo HubLayer. Dựng lười ở lần hỏi đầu chứ không ở Awake:
+    /// Cây element chung của cả hub: một UIDocument, năm lớp theo HubLayer. Dựng lười ở lần hỏi đầu chứ không ở Awake:
     /// EditMode test instantiate prefab không gọi Awake, và component nào hỏi trước thì thứ tự lớp vẫn đúng.
     [RequireComponent(typeof(UIDocument))]
     public class HubDocument : MonoBehaviour
@@ -46,7 +48,7 @@ namespace Hlight.Debug.Hub
         /// Font chữ nội dung đang vẽ (font OS hoặc font game) — HasGlyph tra đúng font này.
         private static FontAsset activeFont;
 
-        private readonly VisualElement[] layers = new VisualElement[4];
+        private readonly VisualElement[] layers = new VisualElement[5];
         private PanelSettings shared;
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
@@ -106,7 +108,7 @@ namespace Hlight.Debug.Hub
                 }
             }
 
-            // UIDocument tắt (component hay cả object) là bỏ gốc, bật lại dựng gốc rỗng mới: gắn lại đúng bốn lớp cũ, element
+            // UIDocument tắt (component hay cả object) là bỏ gốc, bật lại dựng gốc rỗng mới: gắn lại đúng các lớp cũ, element
             // mà các component đang giữ đi theo. Gốc còn đó thì chỉ một phép so tham chiếu; đang tắt (null) thì chờ bật lại.
             var root = document.rootVisualElement;
             if (root == null || layers[0].parent == root) return;

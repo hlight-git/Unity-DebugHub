@@ -39,6 +39,8 @@ public static class Shots
         var landscape = orient != "portrait";
 
         Application.logMessageReceivedThreaded += Issues.OnLog;
+        // Ảnh so được ổn định: hệ số cỡ không theo cỡ cửa sổ Game view / Simulator của editor lúc chụp (Shot.IgnoreEditorView).
+        var restoreView = Shot.IgnoreEditorView();
         try
         {
             log.AppendLine("demo: " + Demo.Register());
@@ -65,6 +67,7 @@ public static class Shots
         }
         finally
         {
+            restoreView();
             Application.logMessageReceivedThreaded -= Issues.OnLog;
             try { Demo.Remove(); } catch (Exception e) { log.AppendLine("Demo.Remove lỗi: " + e.Message); }
             try { Data.Clean(); } catch { }

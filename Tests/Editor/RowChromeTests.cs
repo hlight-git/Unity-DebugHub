@@ -195,6 +195,10 @@ namespace Hlight.Debug.Hub.Tests
             Track(DebugHub.Add(null, "chrome.a", "d", () => { }).Stays());
             Show(DebugHubDensity.Compact, "chrome");
             var row = Row("chrome", "a");
+            // Panel EditMode dùng chung giữa các test (cùng PanelSettings): chuột của test trước có thể còn nằm trên chỗ row này vừa
+            // dựng, và panel gửi PointerEnter sau lượt layout — tắt trước khi đo màu thường.
+            row.Unlight();
+            TestPanel.Layout(panel);
             var normal = row.resolvedStyle.backgroundColor;
 
             row.Light();

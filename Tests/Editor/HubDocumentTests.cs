@@ -19,7 +19,7 @@ namespace Hlight.Debug.Hub.Tests
         public void TearDown() => Object.DestroyImmediate(instance);
 
         private const BindingFlags PRIVATE = BindingFlags.Instance | BindingFlags.NonPublic;
-        private static readonly string[] DrawOrder = { "Bubble", "Password", "Panel", "Toast" };
+        private static readonly string[] DrawOrder = { "Dock", "Bubble", "Password", "Panel", "Toast" };
 
         /// Thứ tự con = thứ tự vẽ: bubble dưới cùng, toast trên cùng. Chỗ trống không nuốt chạm của game.
         [Test]

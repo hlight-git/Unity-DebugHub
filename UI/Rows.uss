@@ -165,3 +165,25 @@
 /* Nửa bề ngang mỗi row (basis 50%, cùng co phần lề giữa): basis 0 + grow thì row trái thụt (lề trong) rộng hơn row phải. */
 .row-pair > .row { flex-grow: 0; flex-shrink: 1; flex-basis: 50%; min-width: 0; }
 .row-pair > .row--pair-left { margin-right: 10px; }
+
+/* Ghim (P3e). Biểu tượng ghim: cột riêng ở mép phải row (sau `…`), cả ô là vùng bấm. Chưa ghim: mờ (màu đặc trộn sẵn), rê chuột vào
+   row (Gọn) thì rõ; đã ghim / ghim đối số khác: ngọc. Row ô nhập: ghim nằm cạnh ô như `…`. */
+.hub .row__pin {
+    width: 104px; align-self: stretch; flex-shrink: 0; justify-content: center; align-items: center; margin-right: 8px;
+}
+.row__pin .icon { width: 56px; height: 56px; color: var(--hub-pin-idle); }
+.row--lit .row__pin .icon { color: var(--hub-muted); }
+.row__pin.row__pin--on .icon { color: var(--hub-accent); }
+.row--input .row__pin { margin-right: -20px; }
+.row--widget .row__pin { margin-right: -28px; }
+.row--widget-block .row__pin { position: absolute; top: 0; right: 0; height: 104px; margin-right: 8px; }
+.row--widget-block.row--has-pin .row__more { right: 112px; }
+/* Tay nắm kéo xếp (mục Đã ghim): dải trái của row, nằm trên nút chính; nhãn lùi vào sau nó. Thả: row đích tô ngọc nhạt. */
+.row__grip {
+    position: absolute; left: 0; top: 0; bottom: 0; width: 104px; justify-content: center; align-items: center;
+}
+.row__grip .icon { width: 56px; height: 56px; color: var(--hub-muted); }
+.hub .row--grip > .row__main { padding-left: 104px; }
+.row--toggle.row--grip, .row--inline.row--grip, .row--input.row--grip, .row--widget.row--grip,
+.row--widget-block.row--grip { padding-left: 104px; }
+.row.row--drop { background-color: var(--hub-accent-wash); }
