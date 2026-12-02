@@ -2,16 +2,21 @@ using System.Collections.Generic;
 using System.Linq;
 using NUnit.Framework;
 using UnityEngine;
+using UnityEngine.UIElements;
 
 namespace Hlight.Debug.Hub.Tests
 {
     /// Ngăn kéo: neo cạnh theo hướng màn hình + Đổi phía, Nửa / Toàn màn, tay nắm (bấm, kéo), Esc hạ nấc, lệnh đóng panel ở Nửa màn coi như ở
-    /// lại, nút ở header, lưu qua phiên + `hub.half` / `hub.flip`, dòng kết quả đứng trên ngăn; các mục `⋯` (thứ tự, Copy / Dán bộ ghim qua
-    /// clipboard giả). P2 chỉ mang phần không vẽ (cạnh theo hướng, Đổi phía nhớ theo hướng, `hub.half` / `hub.flip`); phần còn lại
-    /// (P3d, P3e, P3f) còn ở `ugui-final`, xem reports/uitk-mainline/tests.csv.
+    /// lại, nút ở header, lưu qua phiên + `hub.half` / `hub.flip`; các mục `⋯` (thứ tự, Copy / Dán bộ ghim qua clipboard giả). Panel thật
+    /// từ prefab.
+    ///
+    /// P3d (uitk-mainline): viết lại từ bản uGUI — rect đọc từ layout của UI Toolkit (gốc trên-trái, y xuống) sau TestPanel.Layout thay
+    /// RectTransform; tay nắm bấm / kéo bằng sự kiện pointer thật (SheetGrip) thay OnPointerClick / OnBeginDrag. Dòng kết quả trên mép ngăn
+    /// và bảng lệnh (P3f) còn ở `ugui-final`, xem reports/uitk-mainline/tests.csv.
     public class SheetTests
     {
         private PrefsSnapshot prefs;
+        private DebugHubPanel panel;
         private string clipboard;
 
         [SetUp]
@@ -20,6 +25,7 @@ namespace Hlight.Debug.Hub.Tests
             prefs = PrefsSnapshot.CommandPage();
             clipboard = string.Empty;
             HubClipboard.Use(() => clipboard, text => clipboard = text);
+            panel = TestPanel.Build();
             // Mặc định của sản phẩm (chưa lưu gì): Nửa màn, phía chính.
             HubSheet.Unload();
         }
@@ -28,8 +34,67 @@ namespace Hlight.Debug.Hub.Tests
         public void TearDown()
         {
             HubClipboard.Reset();
+            TestPanel.Destroy(panel);
             prefs.Restore();
         }
+
+        private VisualElement Window => TestPanel.WindowOf(panel);
+
+        /// Window trong toạ độ của lớp phủ (lớp phủ phủ cả panel từ gốc 0, 0 — cùng hệ với DockArea).
+        private Rect WindowRect()
+        {
+            TestPanel.Layout(panel);
+            return Window.worldBound;
+        }
+
+        private Rect Area()
+        {
+            TestPanel.Layout(panel);
+            return panel.DockArea();
+        }
+
+        private bool Landscape => HubSheet.IsLandscape(Area());
+
+        /// Hướng mà "sâu thêm" ứng với, trong toạ độ panel (y xuống).
+        private static Vector2 Inward(SheetEdge edge) => edge switch
+        {
+            SheetEdge.Bottom => Vector2.down,
+            SheetEdge.Top => Vector2.up,
+            SheetEdge.Right => Vector2.left,
+            _ => Vector2.right,
+        };
+
+        private void AssertSheet(SheetEdge edge, bool half)
+        {
+            var area = Area();
+            var rect = WindowRect();
+            const float T = DebugHubPanel.HANDLE_THICKNESS;
+            Assert.Greater(area.width, 10f, "panel EditMode phải có cỡ");
+            Assert.AreEqual(edge, panel.DockedEdge);
+            if (HubSheet.Spans(edge))
+            {
+                var depth = (half ? area.height * HubSheet.HALF_HEIGHT : area.height) - T;
+                Assert.AreEqual(area.width, rect.width, 1f, "rộng hết vùng an toàn");
+                Assert.AreEqual(area.xMin, rect.xMin, 1f);
+                Assert.AreEqual(depth, rect.height, 1f, half ? "Nửa màn" : "Toàn màn");
+                if (edge == SheetEdge.Bottom) Assert.AreEqual(area.yMax, rect.yMax, 1f, "đứng trên mép dưới vùng an toàn");
+                else Assert.AreEqual(area.yMin, rect.yMin, 1f, "treo dưới mép trên vùng an toàn");
+            }
+            else
+            {
+                var depth = (half
+                    ? Mathf.Min(area.width, Mathf.Max(area.width * HubSheet.HALF_WIDTH, HubSheet.MIN_SIDE_WIDTH))
+                    : area.width) - T;
+                Assert.AreEqual(area.height, rect.height, 1f, "cao hết vùng an toàn");
+                Assert.AreEqual(depth, rect.width, 1f, half ? "Nửa màn" : "Toàn màn");
+                if (edge == SheetEdge.Right) Assert.AreEqual(area.xMax, rect.xMax, 1f);
+                else Assert.AreEqual(area.xMin, rect.xMin, 1f);
+            }
+            Assert.IsNull(TestPanel.Find<VisualElement>(panel, "BG"), "không còn nền tối");
+        }
+
+        private SheetEdge NaturalEdge => Landscape ? SheetEdge.Right : SheetEdge.Bottom;
+        private SheetEdge FlippedEdge => Landscape ? SheetEdge.Left : SheetEdge.Top;
 
         #region Cạnh
 
@@ -60,13 +125,302 @@ namespace Hlight.Debug.Hub.Tests
 
         #region Layout
 
+        [Test]
+        public void Default_IsHalf_AtTheNaturalEdge()
+        {
+            panel.Show(CommandsPage.Root());
+
+            Assert.IsTrue(panel.SheetHalf);
+            AssertSheet(NaturalEdge, true);
+        }
+
+        [Test]
+        public void Full_FillsTheSafeArea_InBothDensities()
+        {
+            HubSheet.Assume(DebugHubSheet.Full);
+            foreach (var density in new[] { DebugHubDensity.Comfy, DebugHubDensity.Compact })
+            {
+                panel.Density = density;
+                panel.ShowFromRoot(CommandsPage.Root());
+                AssertSheet(NaturalEdge, false);
+            }
+        }
+
+        [Test]
+        public void Flipped_DocksAtTheOtherEdge()
+        {
+            HubSheet.Assume(DebugHubSheet.Half, true);
+            panel.Show(CommandsPage.Root());
+            AssertSheet(FlippedEdge, true);
+
+            HubSheet.SetFlipped(Landscape, false);
+            panel.ApplySheet();
+            AssertSheet(NaturalEdge, true);
+        }
+
+        /// Cỡ cố định kể cả khi trang rất ngắn hay rất dài (không nhảy khi đổi trang).
+        [Test]
+        public void Half_SizeDoesNotFollowTheContent()
+        {
+            panel.Show(new DebugPage("Short", p => p.AddButton("a", () => { })));
+            var size = WindowRect().size;
+            panel.ShowFromRoot(new DebugPage("Long", p =>
+            {
+                for (var i = 0; i < 40; i++) p.AddButton("row " + i, () => { });
+            }));
+
+            Assert.AreEqual(size, WindowRect().size);
+            AssertSheet(NaturalEdge, true);
+        }
+
+        /// Tay nắm: dải ở phía game của window, viên ở giữa.
+        [Test]
+        public void Handle_SitsOnTheGameSide_OfTheWindow()
+        {
+            panel.Show(CommandsPage.Root());
+            var window = WindowRect();
+            var strip = panel.Handle.worldBound;
+            var pill = panel.Handle.Q("Pill").worldBound;
+
+            Assert.AreEqual(DebugHubPanel.HANDLE_THICKNESS, HubSheet.Spans(panel.DockedEdge) ? strip.height : strip.width, 0.5f);
+            if (panel.DockedEdge == SheetEdge.Bottom) Assert.AreEqual(window.yMin, strip.yMax, 0.5f, "dải ngay trên window");
+            if (panel.DockedEdge == SheetEdge.Right) Assert.AreEqual(window.xMin, strip.xMax, 0.5f, "dải ngay trái window");
+            Assert.AreEqual(strip.center.x, pill.center.x, 0.5f, "viên ở giữa");
+            Assert.AreEqual(strip.center.y, pill.center.y, 0.5f, "viên ở giữa");
+        }
+
         #endregion
 
         #region Đổi nấc
 
+        [Test]
+        public void HeaderButton_TogglesHalfAndFull_AndOnlyShowsAtATabRoot()
+        {
+            panel.Show(CommandsPage.Root());
+            var button = TestPanel.KeepButtonOf(panel);
+            Assert.IsTrue(button.Shown(), "gốc tab: có nút");
+            Assert.IsTrue(button.ClassListContains("hub-tool--on"), "Nửa màn: sáng");
+
+            TestPanel.Click(button);
+            Assert.AreEqual(DebugHubSheet.Full, HubSheet.Detent);
+            AssertSheet(NaturalEdge, false);
+            Assert.IsFalse(button.ClassListContains("hub-tool--on"), "Toàn màn: mờ");
+
+            TestPanel.Click(button);
+            Assert.AreEqual(DebugHubSheet.Half, HubSheet.Detent);
+            AssertSheet(NaturalEdge, true);
+
+            panel.Push(new DebugPage("Deep", p => p.AddButton("a", () => { })));
+            Assert.IsFalse(button.Shown(), "trang sâu: không có nút");
+        }
+
+        [Test]
+        public void HandleClick_TogglesHalfAndFull()
+        {
+            panel.Show(CommandsPage.Root());
+
+            TestPanel.Tap(panel.Handle);
+            Assert.AreEqual(DebugHubSheet.Full, HubSheet.Detent);
+            TestPanel.Tap(panel.Handle);
+            Assert.AreEqual(DebugHubSheet.Half, HubSheet.Detent);
+        }
+
+        /// Kéo tay nắm bằng pointer thật: vượt ngưỡng mới là kéo (không đổi nấc như bấm), thả về nấc gần nhất.
+        [Test]
+        public void HandleDrag_ByPointer_FollowsTheFinger_AndSnaps()
+        {
+            panel.Show(CommandsPage.Root());
+            var edge = panel.DockedEdge;
+            var area = Area();
+            var span = HubSheet.Spans(edge) ? area.height : area.width;
+            var before = WindowRect().size;
+
+            var at = TestPanel.Press(panel.Handle, Inward(edge) * span * 0.3f);
+            Assert.AreNotEqual(before, WindowRect().size, "ngăn đi theo tay");
+            Assert.AreEqual(DebugHubSheet.Half, HubSheet.Detent, "chưa thả: chưa đổi nấc");
+            TestPanel.Mouse(panel.Handle, EventType.MouseUp, at);
+
+            Assert.AreEqual(DebugHubSheet.Full, HubSheet.Detent, "thả gần Toàn màn");
+            AssertSheet(edge, false);
+        }
+
+        /// Kéo về phía game qua giữa Nửa và Toàn: thả là Toàn; kéo ngược về sát cạnh: thả là đóng (còn dock ghim).
+        [Test]
+        public void Drag_SnapsToTheNearestDetent_OrCloses()
+        {
+            panel.Show(CommandsPage.Root());
+            var edge = panel.DockedEdge;
+            var area = Area();
+            var span = HubSheet.Spans(edge) ? area.height : area.width;
+
+            panel.BeginSheetDrag();
+            panel.DragSheet(Inward(edge) * span * 0.4f);
+            panel.EndSheetDrag();
+            Assert.AreEqual(DebugHubSheet.Full, HubSheet.Detent);
+            AssertSheet(edge, false);
+
+            panel.BeginSheetDrag();
+            panel.DragSheet(-Inward(edge) * span * 0.6f);
+            panel.EndSheetDrag();
+            Assert.AreEqual(DebugHubSheet.Half, HubSheet.Detent, "về Nửa màn");
+            Assert.IsTrue(panel.IsOpen);
+
+            panel.BeginSheetDrag();
+            panel.DragSheet(-Inward(edge) * span);
+            panel.EndSheetDrag();
+            Assert.IsFalse(panel.IsOpen, "kéo về sát cạnh: đóng");
+            Assert.AreEqual(DebugHubSheet.Half, HubSheet.Detent, "mở lại vẫn Nửa màn");
+        }
+
+        /// Esc ở gốc tab: Toàn → Nửa → đóng.
+        [Test]
+        public void Back_LowersOneDetent_ThenCloses()
+        {
+            HubSheet.Assume(DebugHubSheet.Full);
+            panel.Show(CommandsPage.Root());
+
+            panel.Back();
+            Assert.IsTrue(panel.IsOpen);
+            Assert.IsTrue(panel.SheetHalf);
+            AssertSheet(NaturalEdge, true);
+            Assert.AreEqual(DebugHubSheet.Full, HubSheet.Detent, "hạ tạm cho lần mở này, không đổi lựa chọn đã lưu");
+
+            panel.Back();
+            Assert.IsFalse(panel.IsOpen);
+
+            panel.Show(CommandsPage.Root());
+            Assert.IsFalse(panel.SheetHalf, "mở lại: về nấc đã lưu");
+        }
+
+        /// Esc ở trang sâu / khi đang tìm: lùi trang, đóng ô tìm trước khi hạ nấc.
+        [Test]
+        public void Back_PopsPagesAndClosesSearch_BeforeLowering()
+        {
+            HubSheet.Assume(DebugHubSheet.Full);
+            panel.Show(CommandsPage.Root());
+            panel.Push(new DebugPage("Deep", p => p.AddButton("a", () => { })));
+
+            panel.Back();
+            Assert.AreEqual(1, panel.StackDepth);
+            panel.OpenSearch();
+            panel.Back();
+            Assert.IsFalse(((VisualElement)TestPanel.Field(panel, "searchRow")).Shown(), "đóng ô tìm");
+            Assert.IsFalse(panel.SheetHalf, "chưa hạ nấc");
+        }
+
+        /// Panel đóng giữa lúc kéo: lần mở sau về đúng nấc, bấm tay nắm vẫn đổi nấc.
+        [Test]
+        public void Close_DuringADrag_ForgetsTheDrag()
+        {
+            panel.Show(CommandsPage.Root());
+            TestPanel.Press(panel.Handle, Inward(panel.DockedEdge) * 300f);
+
+            panel.Close();
+            panel.Show(CommandsPage.Root());
+
+            AssertSheet(NaturalEdge, true);
+            Assert.IsNull(panel.Handle.panel.GetCapturingElement(PointerId.mousePointerId), "tay nắm nhả pointer");
+            TestPanel.Tap(panel.Handle);
+            Assert.AreEqual(DebugHubSheet.Full, HubSheet.Detent, "bấm tay nắm không bị nuốt");
+        }
+
+        /// Kéo quá Toàn màn rồi kéo ngược: ngăn đi theo tay ngay (độ sâu bị kẹp lúc kéo).
+        [Test]
+        public void Drag_PastFull_ThenBack_FollowsTheFingerAtOnce()
+        {
+            panel.Show(CommandsPage.Root());
+            var edge = panel.DockedEdge;
+            var area = Area();
+            var span = HubSheet.Spans(edge) ? area.height : area.width;
+
+            panel.BeginSheetDrag();
+            panel.DragSheet(Inward(edge) * span * 3f);
+            var full = WindowRect().size;
+            panel.DragSheet(-Inward(edge) * 100f);
+
+            Assert.AreNotEqual(full, WindowRect().size);
+            panel.EndSheetDrag();
+        }
+
+        /// Nửa màn: lệnh mặc định (đóng panel sau khi chạy) coi như `.Stays()` — panel nằm đó trong lúc chơi. Toàn màn đóng như cũ.
+        [Test]
+        public void ClosePanelCommands_StayOnHalf_CloseOnFull()
+        {
+            var ran = 0;
+            var node = DebugHub.Add(null, "keeprun.go", "d", () => ran++);
+            try
+            {
+                panel.ShowFromRoot(CommandsPage.Root());
+                TestPanel.ClickRowInSection(panel, "keeprun", "go");
+                Assert.AreEqual(1, ran);
+                Assert.IsTrue(panel.IsOpen, "Nửa màn: không đóng");
+
+                panel.SetDetent(DebugHubSheet.Full);
+                TestPanel.ClickRowInSection(panel, "keeprun", "go");
+                Assert.AreEqual(2, ran);
+                Assert.IsFalse(panel.IsOpen, "Toàn màn: đóng như cũ");
+            }
+            finally
+            {
+                DebugHub.Remove(node);
+            }
+        }
+
         #endregion
 
         #region State
+
+        /// Đổi nấc bằng nút header: dựng (hoặc vá) trang **một** lần, dù DebugHub cũng nghe HubSheet.Changed và gọi ApplySheet.
+        [Test]
+        public void DetentButton_RebuildsThePageOnce_WithTheHubListening()
+        {
+            panel.Show(CommandsPage.Root());
+            System.Action hub = panel.ApplySheet;
+            HubSheet.Changed += hub;
+            try
+            {
+                var before = panel.Builds;
+                TestPanel.Click(TestPanel.KeepButtonOf(panel));
+                Assert.IsFalse(HubSheet.Half);
+                Assert.AreEqual(before + 1, panel.Builds);
+
+                before = panel.Builds;
+                TestPanel.Click(TestPanel.KeepButtonOf(panel));
+                Assert.AreEqual(before + 1, panel.Builds);
+            }
+            finally
+            {
+                HubSheet.Changed -= hub;
+            }
+        }
+
+        /// Chỉ đổi phía: xếp lại chỗ, không dựng lại trang.
+        [Test]
+        public void Flip_RepositionsWithoutRebuilding()
+        {
+            panel.Show(CommandsPage.Root());
+            var before = panel.Builds;
+
+            HubSheet.SetFlipped(Landscape, true);
+            panel.ApplySheet();
+
+            Assert.AreEqual(before, panel.Builds);
+            AssertSheet(FlippedEdge, true);
+        }
+
+        [Test]
+        public void Detent_IsPersisted_AndReadBack()
+        {
+            panel.Show(CommandsPage.Root());
+
+            panel.SetDetent(DebugHubSheet.Full);
+            Assert.AreEqual("Full", HubStore.GetString(HubSheet.KEY, string.Empty));
+            HubSheet.Unload();
+            Assert.AreEqual(DebugHubSheet.Full, DebugHub.Sheet, "đọc lại từ PlayerPrefs");
+
+            DebugHub.Sheet = DebugHubSheet.Half;
+            Assert.AreEqual("Half", HubStore.GetString(HubSheet.KEY, string.Empty));
+        }
 
         [Test]
         public void HubHalfAndFlipCommands_AreBoolsThatPersist()
@@ -98,11 +452,149 @@ namespace Hlight.Debug.Hub.Tests
 
         #endregion
 
-        #region Result line and palette
-
-        #endregion
-
         #region Menu
+
+        private List<string> MenuLabels()
+        {
+            panel.Show(CommandsPage.Root());
+            panel.OpenMenu();
+            return TestPanel.LabelsOf(panel);
+        }
+
+        [Test]
+        public void Menu_HasTheHubItemsInOrder()
+        {
+            var labels = MenuLabels();
+
+            int At(string start) => labels.FindIndex(l => l.StartsWith(start));
+            var order = new[] { "Mật độ", "Dòng kết quả", "Cỡ panel", "Copy bộ ghim", "Dán bộ ghim", "Công cụ dev", "Trợ giúp" };
+            var indexes = order.Select(At).ToList();
+            CollectionAssert.DoesNotContain(indexes, -1, string.Join(" | ", labels));
+            CollectionAssert.AreEqual(indexes.OrderBy(i => i).ToList(), indexes, "đúng thứ tự");
+        }
+
+        /// Lệnh cài đặt dựng sẵn (OffPage) có row trong `⋯`, đúng thứ tự, khi BuiltinCommands đã đăng ký.
+        [Test]
+        public void Menu_HasTheBuiltinSettingRows_InOrder()
+        {
+            var go = new GameObject("builtin");
+            try
+            {
+                go.AddComponent<BuiltinCommands>().Initialize();
+                var labels = MenuLabels();
+                // Row của lệnh có thể mở đầu bằng thẻ màu (tên lệnh chạy ngay tô accent): tìm theo chữ.
+                int At(string start) => labels.FindIndex(l => l.Contains(start));
+                var order = new[] { "Cỡ chữ", "Mật độ", "Dòng kết quả", "Cỡ panel", "Đổi phía", "Dock ghim", "Bong bóng", "Ẩn hub" };
+                var indexes = order.Select(At).ToList();
+                CollectionAssert.DoesNotContain(indexes, -1, string.Join(" | ", labels));
+                CollectionAssert.AreEqual(indexes.OrderBy(i => i).ToList(), indexes, "đúng thứ tự");
+            }
+            finally
+            {
+                Object.DestroyImmediate(go);
+            }
+        }
+
+        [Test]
+        public void Menu_SheetChoice_SwitchesTheDetent()
+        {
+            MenuLabels();
+            Assert.AreEqual(HubMenu.HALF, TestPanel.SelectedSegment(panel, "Cỡ panel"), "mặc định Nửa màn");
+
+            TestPanel.PickSegment(panel, "Cỡ panel", HubMenu.FULL);
+            Assert.AreEqual(DebugHubSheet.Full, HubSheet.Detent);
+            Assert.AreEqual(HubMenu.FULL, TestPanel.SelectedSegment(panel, "Cỡ panel"), "trang dựng lại tô đúng lựa chọn");
+            AssertSheet(NaturalEdge, false);
+
+            TestPanel.PickSegment(panel, "Cỡ panel", HubMenu.HALF);
+            Assert.AreEqual(DebugHubSheet.Half, HubSheet.Detent);
+        }
+
+        /// Row cài đặt trong `⋯` không có nút `…`: công tắc cùng cột, mô tả có chỗ.
+        [Test]
+        public void Menu_SettingRows_HaveNoMoreButton()
+        {
+            var go = new GameObject("builtin");
+            try
+            {
+                go.AddComponent<BuiltinCommands>().Initialize();
+                MenuLabels();
+                foreach (var row in TestPanel.Rows(panel))
+                    Assert.IsFalse(row.more != null && row.more.Shown(), row.label != null ? row.label.text : row.name);
+            }
+            finally
+            {
+                Object.DestroyImmediate(go);
+            }
+        }
+
+        [Test]
+        public void Menu_CopyLabel_CarriesThePinCount()
+        {
+            Pins.Add("keep.a", string.Empty);
+            Pins.Add("keep.b", "5");
+
+            var labels = MenuLabels();
+
+            Assert.IsTrue(labels.Exists(l => l.Contains("Copy bộ ghim (2)")), string.Join(" | ", labels));
+        }
+
+        [Test]
+        public void CopyPins_PutsOnePinPerLineOnTheClipboard_AndReports()
+        {
+            Pins.Add("keep.a", string.Empty);
+            Pins.Add("keep.b", "5");
+            MenuLabels();
+
+            TestPanel.ClickRowContaining(panel, "Copy bộ ghim");
+
+            Assert.AreEqual("keep.a\nkeep.b 5", clipboard);
+            Assert.AreEqual("Đã copy 2 ghim", panel.LastResult);
+        }
+
+        [Test]
+        public void CopyPins_WithNothingPinned_ReportsAnError()
+        {
+            MenuLabels();
+
+            TestPanel.ClickRowContaining(panel, "Copy bộ ghim");
+
+            Assert.AreEqual(string.Empty, clipboard);
+            StringAssert.Contains("Chưa ghim", panel.LastResult);
+        }
+
+        [Test]
+        public void PastePins_AddsLinesAfterTheExistingSet_AndCountsSkipped()
+        {
+            Pins.Add("keep.old", string.Empty);
+            clipboard = "keep.old\nkeep.new 3\n\"quoted\"\nkeep.other";
+            MenuLabels();
+
+            TestPanel.ClickRowContaining(panel, "Dán bộ ghim");
+
+            Assert.AreEqual("Đã thêm 2 ghim, bỏ 1 dòng", panel.LastResult);
+            CollectionAssert.AreEqual(new[] { "keep.old", "keep.new", "keep.other" }, Pins.All.Select(pin => pin.Path).ToArray());
+        }
+
+        [Test]
+        public void PastePins_FromAnEmptyClipboard_ReportsAnError()
+        {
+            clipboard = "  \n";
+            MenuLabels();
+            TestPanel.ClickRowContaining(panel, "Dán bộ ghim");
+            StringAssert.Contains("trống", panel.LastResult);
+            Assert.AreEqual(0, Pins.Count);
+        }
+
+        [Test]
+        public void PastePins_WithNoValidLine_ReportsAnError_AndChangesNothing()
+        {
+            clipboard = "\"a b\"\n(x)";
+            MenuLabels();
+            TestPanel.ClickRowContaining(panel, "Dán bộ ghim");
+            StringAssert.Contains("không có dòng ghim hợp lệ", panel.LastResult);
+            Assert.AreEqual(0, Pins.Count);
+        }
 
         #endregion
     }

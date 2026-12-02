@@ -6,16 +6,14 @@ using UnityEngine.UIElements;
 namespace Hlight.Debug.Hub
 {
     /// Panel duy nhất của debug hub. Nội dung do page dựng ra qua các hàm Add*; điều hướng bằng stack.
-    /// Back (nút ‹ ở header) lùi từng bước; bấm ra vùng tối bên ngoài đóng panel (stack giữ nguyên).
+    /// Đáy stack là gốc một tab (Lệnh / Log): header hiện hai tab; đổi tab = thay đáy stack. Mở sâu hơn thì header là ‹ + tiêu đề;
+    /// ‹ lùi từng bước; × đóng panel (stack giữ nguyên). Window là một ngăn kéo neo cạnh màn hình (DebugHubPanel.Sheet).
     ///
     /// Ngôn ngữ hình ảnh: row tối + chevron = đi sang page khác, row tối + tên accent = chạy ngay,
     /// row nền accent = hành động chính của page (một cái mỗi page), row tối + switch = bật/tắt.
     public partial class DebugHubPanel : MonoBehaviour
     {
         [SerializeField] private HubDocument document;
-        [Tooltip("Phần chiều cao màn hình tối đa mà panel được chiếm; quá thì scroll.")]
-        [SerializeField, Range(0.5f, 1f)] private float maxScreenHeight = 0.85f;
-        [SerializeField, Min(320f)] private float maxWindowWidth = 1080f;
         [Tooltip("Dòng kết quả nổi ở đáy màn hình. Nằm ngoài panel nên vẫn thấy sau khi panel đóng.")]
         [SerializeField] private DebugHubToast toast;
 
@@ -42,8 +40,6 @@ namespace Hlight.Debug.Hub
         private float restoreTo;
 
         public bool IsOpen => gameObject.activeSelf;
-
-        internal bool TopIsFixedHeight => stack.Count > 0 && stack.Peek().Page.FixedHeight;
 
         /// Trang trên cùng là danh sách log (không tính trang chi tiết): bấm dòng kết quả thì thay nó, khỏi chồng thêm một tầng log.
         internal bool TopIsLog => stack.Count > 0 && stack.Peek().Page.IsLog;
@@ -86,9 +82,8 @@ namespace Hlight.Debug.Hub
         {
             if (stack.Count == 0 || !stack.Peek().Page.Searchable) return;
             stack.Peek().SearchOpen = true;
-            searchRow.Show(true);
-            searchButton.EnableInClassList("hub-tool--on", true);
-            searchInput.SetValueWithoutNotify(query);
+            // Header theo trạng thái tìm: ô tìm của trang Lệnh nhường chỗ cho ô thật, kính lúp hiện để đóng.
+            ApplyHeader(stack.Peek().Page);
             searchInput.Focus();
         }
 
@@ -99,12 +94,17 @@ namespace Hlight.Debug.Hub
             searchRow.Show(false);
             searchButton.EnableInClassList("hub-tool--on", false);
             Query = string.Empty;
+            if (stack.Count > 0) ApplyHeader(stack.Peek().Page);
         }
 
         private void Update()
         {
             if (!IsOpen || stack.Count == 0) return;
             TickTimers();
+            // Xoay máy, ẩn / hiện status bar, đổi cỡ Game view: xếp lại ngăn (qua ngưỡng lưới thì OnWindowSized dựng lại trang).
+            KeepSheetPlaced();
+            // Rẻ mỗi frame lúc panel mở: so một số nguyên, chỉ gán chữ khi đổi.
+            if (TabsShown) RefreshLogBadge(false);
             if (pendingQuery != null)
             {
                 if (Time.unscaledTime >= searchDue) Query = pendingQuery;
@@ -174,6 +174,7 @@ namespace Hlight.Debug.Hub
             if (stack.Count > 0 && IsOpen) SavePageState();
             if (stack.Count == 0) stack.Push(new PageState { Page = root });
             SetOpen(true);
+            PlaceSheet();
             query = stack.Peek().Query;
             Rebuild();
             RestoreScroll(stack.Peek().Scroll);
@@ -222,6 +223,8 @@ namespace Hlight.Debug.Hub
             if (stack.Count > 0) stack.Pop();
             if (stack.Count == 0)
             {
+                ForgetSheetDrag();
+                loweredByBack = false;
                 Clear();
                 ReleaseWidgets();
                 SetOpen(false);
@@ -253,6 +256,8 @@ namespace Hlight.Debug.Hub
             // Chưa dựng = chưa mở lần nào, không có gì để đóng. DebugHub.Visible = false gọi cả trên máy chưa mở khoá: đừng
             // dựng cả panel chỉ để ẩn nó.
             if (!built) return;
+            ForgetSheetDrag();
+            loweredByBack = false;
             if (IsOpen) SavePageState();
             Clear();
             ReleaseWidgets();
@@ -370,6 +375,8 @@ namespace Hlight.Debug.Hub
 
             // Sau cả lỗi trang: widget của row đã dựng vẫn cần Update, row đã mất vẫn cần Release.
             EndWidgets();
+            builtHalf = SheetHalf;
+            Builds++;
         }
 
         /// Trang Live làm mới 4 lần/giây: cùng một lỗi chỉ log một lần. Chung cho lượt vá và dựng lại.
@@ -380,35 +387,32 @@ namespace Hlight.Debug.Hub
             lastBuildError = message;
         }
 
-        /// Tiêu đề, nút công cụ, badge, subtitle, chiều cao window — chỉ gán giá trị, dùng chung cho dựng lại và vá.
+        /// Header theo trang trên cùng: hai tab ở gốc tab, ‹ + tiêu đề khi sâu hơn; nút; ô tìm; chấm đếm; subtitle — chỉ gán giá trị, dùng
+        /// chung cho dựng lại và vá.
         private void ApplyHeader(DebugPage page)
         {
             var searching = page.Searchable && stack.Peek().SearchOpen;
+            var tabbed = TabsShown;
             searchRow.Show(searching);
             searchInput.SetValueWithoutNotify(query);
             clearSearch.Show(query.Length > 0);
-            // P3d: header hai tab Lệnh / Log, ô tìm mở bảng lệnh. Tạm giữ header của bản UI Toolkit: nút công cụ ở gốc trang Lệnh.
-            var tools = page.Tab == HubTab.Commands;
-            searchInput.textEdition.placeholder = tools ? "Tìm tất cả lệnh…" : $"Tìm trong {page.Title}…";
-            searchButton.EnableInClassList("hub-tool--on", searching);
+            searchInput.textEdition.placeholder = page.CommandBar ? "Tìm tất cả lệnh…" : $"Tìm trong {page.Title}…";
+            title.Show(!tabbed);
             title.text = page.Title;
-            // Gọn: điều khiển trong row (−/+, nút chọn, ô đối số, chip) nhỏ hơn, cho chuột. P3d: mật độ áp cả cỡ của panel.
-            window.EnableInClassList("hub-window--compact", density == DebugHubDensity.Compact);
+            tabStrip.Show(tabbed);
+            if (tabbed) PaintTabs(page.Tab.Value);
             backButton.Show(stack.Count > 1);
-            searchButton.Show(page.Searchable);
-            advancedButton.Show(tools);
-            helpButton.Show(tools);
-            logButton.Show(tools);
-            moreButton.Show(TabsShown || page.Menu != null);
-            var unseen = LogRecorder.ErrorCount - LogModel.Shared.Seen[(int)LogGroup.Error];
-            logBadge.Show(unseen > 0);
-            if (unseen > 0) logBadge.text = LogText.Badge(unseen);
+            // Trang Lệnh có ô tìm riêng dưới tab: kính lúp chỉ hiện lúc đang tìm, để đóng ô tìm.
+            searchButton.Show(page.Searchable && (!page.CommandBar || searching));
+            searchButton.EnableInClassList("hub-tool--on", searching);
+            moreButton.Show(tabbed || page.Menu != null);
+            PaintKeep(tabbed);
+            searchBar.Show(page.CommandBar && !searching);
+            searchKeyHint.Show(density == DebugHubDensity.Compact);
+            // Gọn: điều khiển trong row (−/+, nút chọn, ô đối số, chip) nhỏ hơn, cho chuột — trên cỡ đã thu của cả hub (PanelSettings).
+            window.EnableInClassList("hub-window--compact", density == DebugHubDensity.Compact);
+            RefreshLogBadge(true);
             ShowSubtitle(page.Subtitle);
-            // Trang log và trang có footer ghim đáy cao tối đa cố định: co theo nội dung thì nhảy mỗi lần có log mới /
-            // mỗi lần Trước-Sau. Còn lại window cao theo nội dung, chặn bởi max-height.
-            window.style.height = page.FixedHeight
-                ? new StyleLength(Length.Percent(maxScreenHeight * 100f))
-                : new StyleLength(StyleKeyword.Auto);
         }
 
         private void BuildContent(DebugPage page)

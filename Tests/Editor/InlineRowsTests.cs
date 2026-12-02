@@ -403,11 +403,12 @@ namespace Hlight.Debug.Hub.Tests
             TestPanel.SectionRows(panel, "inlnum");
             TestPanel.Layout(panel);
             const float phoneScale = 360f / 1080f;
+            // Sai số 1 đơn vị: Yoga làm tròn cỡ theo pixel thật (hệ số cỡ của panel khác 1).
 
             var comfy = Row("inlnum", "count").Inline;
-            Assert.GreaterOrEqual(comfy.Plus.layout.height * phoneScale, 44f - 0.01f);
-            Assert.GreaterOrEqual(comfy.Plus.layout.width * phoneScale, 44f - 0.01f);
-            Assert.GreaterOrEqual(comfy.Value.layout.height * phoneScale, 44f - 0.01f);
+            Assert.GreaterOrEqual(comfy.Plus.layout.height * phoneScale, 44f - 1f * phoneScale);
+            Assert.GreaterOrEqual(comfy.Plus.layout.width * phoneScale, 44f - 1f * phoneScale);
+            Assert.GreaterOrEqual(comfy.Value.layout.height * phoneScale, 44f - 1f * phoneScale);
             var comfyHeight = comfy.Plus.layout.height;
 
             panel.Density = DebugHubDensity.Compact;

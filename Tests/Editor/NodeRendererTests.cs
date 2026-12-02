@@ -88,7 +88,10 @@ namespace Hlight.Debug.Hub.Tests
             Assert.IsNotNull(row.more);
             Assert.GreaterOrEqual(row.label.layout.height, row.label.resolvedStyle.fontSize,
                 "label bị ép thấp hơn một dòng chữ");
-            Assert.LessOrEqual(row.label.worldBound.yMax, row.input.worldBound.yMin + 1f, "ô nhập đè lên tên field");
+            // Ô số đứng cạnh tên khi đủ chỗ, xuống dòng khi hẹp (P3b, flex-wrap) — cách nào cũng không đè lên tên.
+            var label = row.label.worldBound;
+            var input = row.input.worldBound;
+            Assert.IsTrue(label.yMax <= input.yMin + 1f || label.xMax <= input.xMin + 1f, $"ô nhập đè lên tên field: {label} / {input}");
         }
 
         [Test]

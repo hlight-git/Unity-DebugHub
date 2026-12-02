@@ -31,8 +31,8 @@ namespace Hlight.Debug.Hub.Tests
             Assert.IsTrue(root.Children().All(c => c.pickingMode == PickingMode.Ignore));
         }
 
-        /// Toast hiện cả lúc panel mở (copy, lỗi nhập, kết quả `Stay`): nó phải nằm trên nền tối — bấm vào là mở log,
-        /// không phải trúng nền rồi đóng panel.
+        /// Toast hiện cả lúc panel mở (copy, lỗi nhập, kết quả `Stay`): nó phải nằm trên ngăn kéo — bấm vào là mở log,
+        /// không phải trúng row bên dưới.
         [Test]
         public void Toast_WhilePanelIsOpen_IsDrawnAndPickedAboveTheBackdrop()
         {
@@ -182,6 +182,56 @@ namespace Hlight.Debug.Hub.Tests
                 Object.DestroyImmediate(copy);
             }
             finally { Object.DestroyImmediate(other); }
+        }
+
+        /// Cỡ của cả hub (HubScale qua panel.UiScale) áp lên PanelSettings của bản riêng, không sửa asset của package. Asset là
+        /// "Constant Pixel Size": hub tự tính đơn vị panel như CanvasScaler 1080×1920 match 0,5 của bản uGUI (trung bình nhân), vì
+        /// "Scale With Screen Size" của UI Toolkit lấy trung bình cộng — màn ngang to hơn bản uGUI ~1,3 lần.
+        [Test]
+        public void UiScale_AppliesToAnOwnPanelSettings_AndLeavesTheAssetAlone()
+        {
+            var ui = instance.GetComponent<UIDocument>();
+            var asset = ui.panelSettings;
+            Assert.AreEqual(PanelScaleMode.ConstantPixelSize, asset.scaleMode);
+            Assert.AreEqual(1f, asset.scale);
+            var unit = HubScale.ScreenUnit(Screen.width, Screen.height);
+            Assert.AreEqual(Mathf.Sqrt(2658f * 960f / (1080f * 1920f)), HubScale.ScreenUnit(2658f, 960f), 0.0001f, "màn ngang: 1,11");
+            var panel = instance.GetComponentInChildren<DebugHubPanel>(true);
+
+            panel.UiScale = HubDensity.COMPACT_SCALE;
+            Assert.AreNotSame(asset, ui.panelSettings);
+            Assert.AreEqual(unit * HubDensity.COMPACT_SCALE, ui.panelSettings.scale, 0.0001f);
+            Assert.AreEqual(1f, asset.scale, "asset của package giữ nguyên");
+            var copy = ui.panelSettings;
+
+            panel.UiScale = 1.2f;
+            Assert.AreSame(copy, ui.panelSettings, "một bản riêng cho cả phiên");
+            Assert.AreEqual(unit * 1.2f, ui.panelSettings.scale, 0.0001f);
+        }
+
+        /// Gọn thu cả hub 0,6: cùng một panel, nhãn row nhỏ lại đúng tỉ lệ trên màn (pixel), bề ngang tính theo đơn vị panel rộng ra
+        /// 1 / 0,6 — lưới hai cột của Gọn đo theo đơn vị này.
+        ///
+        /// Tên mở đầu "UiScale_" có chủ đích: NUnit chạy theo tên, test này vẽ chữ bằng font của hub nên phải chạy SAU
+        /// Font_DestroyedByUnity_IsMadeAgain — font bị huỷ lúc còn glyph chờ trong hàng cập nhật atlas của TextCore thì mọi lần sinh chữ
+        /// sau đó (WidgetTests gõ chữ…) ném MissingReferenceException tới khi reload domain.
+        [Test]
+        public void UiScale_Compact_ShrinksTheWholeHub_AndWidensThePanelInUnits()
+        {
+            var panel = instance.GetComponentInChildren<DebugHubPanel>(true);
+            panel.Show(new DebugPage("Cỡ", p => p.AddButton("row", () => { })));
+            panel.UiScale = 1f;
+            TestPanel.ApplyPanelSettings(panel);
+            TestPanel.Layout(panel);
+            var root = instance.GetComponent<UIDocument>().rootVisualElement;
+            var comfy = root.layout.width;
+            Assume.That(comfy > 10f, "panel EditMode chưa có bề ngang");
+
+            panel.UiScale = HubDensity.COMPACT_SCALE;
+            TestPanel.ApplyPanelSettings(panel);
+            TestPanel.Layout(panel);
+
+            Assert.AreEqual(comfy / HubDensity.COMPACT_SCALE, root.layout.width, 1f);
         }
 
         /// Project đổi màu accent và chiều cao row chỉ bằng một USS kéo vào ô Theme Override — không sửa package.

@@ -6,8 +6,8 @@ using UnityEngine.UIElements;
 
 namespace Hlight.Debug.Hub.Tests
 {
-    /// Mật độ Gọn / Thoáng: tự chọn, lưu, row hẹp, lưới hai cột ở Gọn. Đổi mật độ giữ stack (P3d) còn ở `ugui-final`; hover ở
-    /// RowChromeTests. Xem reports/uitk-mainline/tests.csv.
+    /// Mật độ Gọn / Thoáng: tự chọn, lưu, row hẹp, lưới hai cột ở Gọn, đổi mật độ giữ stack (P3d); hover ở RowChromeTests. Xem
+    /// reports/uitk-mainline/tests.csv.
     ///
     /// P3c (uitk-mainline): lưới viết lại từ bản uGUI — hàng hai cột là element "Pair" (TestPanel.PairOf) thay Transform cha; một dòng
     /// cắt `…` đọc resolvedStyle của nhãn (nowrap + text-overflow) thay TMP textWrappingMode / overflowMode.
@@ -224,6 +224,34 @@ namespace Hlight.Debug.Hub.Tests
             StringAssert.Contains("and a description", rows[0].label.text);
             Assert.AreEqual(rows[1].layout.height, rows[0].layout.height, 0.5f);
             Assert.AreEqual(rows[1].label.layout.height, rows[0].label.layout.height, 0.5f, "nhãn một dòng như row bên cạnh");
+        }
+
+        /// Đổi mật độ lúc đang ở sâu ba tầng: vẫn ba tầng, trang trên cùng dựng lại theo mật độ mới; về Thoáng thì row không mang
+        /// theo cột / một dòng của Gọn.
+        [Test]
+        public void SwitchingDensity_KeepsTheStack_AndRebuildsTheCurrentPage()
+        {
+            panel.ShowFromRoot(new DebugPage("root", p => RenderAll(p, Node.Action("r1", () => { }), Node.Action("r2", () => { })),
+                grid: true));
+            panel.Push(new DebugPage("child", p => RenderAll(p, Node.Action("c1", () => { }), Node.Action("c2", () => { })),
+                grid: true));
+            panel.Push(GridPage());
+            Assert.AreEqual(3, panel.StackDepth);
+
+            panel.Density = DebugHubDensity.Compact;
+            Assert.AreEqual(3, panel.StackDepth);
+            Assert.IsNotNull(TestPanel.PairOf(Row("a")), "trang đang xem dựng lại thành lưới");
+            Assert.IsTrue(TestPanel.WindowOf(panel).ClassListContains("hub-window--compact"));
+
+            panel.Density = DebugHubDensity.Comfy;
+            Assert.AreEqual(3, panel.StackDepth);
+            var a = Row("a");
+            Assert.IsNull(TestPanel.PairOf(a), "về một cột");
+            Assert.IsFalse(a.label.ClassListContains("row__label--single"), "nhãn về hai dòng như Thoáng");
+            Assert.IsFalse(TestPanel.WindowOf(panel).ClassListContains("hub-window--compact"));
+
+            panel.Pop();
+            CollectionAssert.AreEqual(new[] { "c1", "c2" }, TestPanel.LabelsOf(panel));
         }
 
         /// Trang thư mục của trang Lệnh là trang lưới.

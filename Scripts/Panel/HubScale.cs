@@ -3,7 +3,8 @@ using UnityEngine;
 
 namespace Hlight.Debug.Hub
 {
-    /// Cỡ của cả hub: hệ số chia canvas tham chiếu (1080×1920, match 0,5) của CanvasScaler. Gồm ba phần:
+    /// Cỡ của cả hub: hệ số nhân lên đơn vị panel (<see cref="ScreenUnit"/>: canvas tham chiếu 1080×1920, match 0,5 như CanvasScaler
+    /// bản uGUI). Gồm ba phần:
     ///
     /// 1. Mật độ (<see cref="HubDensity.ScaleOf"/>): Gọn 0,6, Thoáng 1.
     /// 2. Sàn theo màn hình: nhãn dòng lệnh không nhỏ hơn <see cref="MIN_LABEL_PIXELS"/> pixel **thật trên màn người xem**.
@@ -86,11 +87,17 @@ namespace Hlight.Debug.Hub
         /// <paramref name="display"/>: pixel thật trên một pixel buffer (≤ 1 khi khung game bị thu nhỏ).
         internal static float Compute(float densityScale, float userScale, float width, float height, float display)
         {
-            // Match 0,5 của CanvasScaler: một đơn vị canvas = căn(W·H / 1080·1920) pixel buffer ở hệ số 1.
-            var screen = Mathf.Sqrt(Mathf.Max(1f, width) * Mathf.Max(1f, height) / (Reference.x * Reference.y));
+            var screen = ScreenUnit(width, height);
             var floor = MIN_LABEL_PIXELS / (LABEL_UNITS * screen * Mathf.Max(0.05f, display));
             return Mathf.Max(densityScale, Mathf.Min(floor, MAX_FLOOR)) * Normalize(userScale);
         }
+
+        /// Pixel buffer của một đơn vị panel ở hệ số 1 trên màn <paramref name="width"/>×<paramref name="height"/>: căn(W·H / 1080·1920)
+        /// — đúng công thức CanvasScaler match 0,5 của bản uGUI (trung bình nhân của tỉ lệ ngang và dọc). PanelSettings "Scale With
+        /// Screen Size" của UI Toolkit lấy trung bình cộng (màn ngang 2658×960: 1,48 thay 1,11 — hub to hơn ~1,3 lần), nên HubDocument
+        /// dùng "Constant Pixel Size" và tự đặt scale = cái này × hệ số cỡ.
+        internal static float ScreenUnit(float width, float height) =>
+            Mathf.Sqrt(Mathf.Max(1f, width) * Mathf.Max(1f, height) / (Reference.x * Reference.y));
 
         /// Tỉ lệ khung game được vẽ lên màn hình: Editor đo cửa sổ chiếu game, giả lập Android đoán theo cửa sổ thường gặp, máy thật
         /// và bản PC là 1.

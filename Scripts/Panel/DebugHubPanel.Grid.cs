@@ -12,7 +12,7 @@ namespace Hlight.Debug.Hub
     public partial class DebugHubPanel
     {
         /// Window hẹp hơn chừng này (đơn vị panel, cùng thước với nhãn row 54) thì lưới Gọn về một cột: mỗi cột cần ~18 ký tự nhãn
-        /// cộng công tắc. Đo theo đơn vị panel chứ không theo pixel: đơn vị panel theo cỡ chữ thật (PanelSettings, P3d), nên đây là số
+        /// cộng công tắc. Đo theo đơn vị panel chứ không theo pixel: đơn vị panel theo cỡ chữ thật (PanelSettings.scale = HubScale), nên đây là số
         /// chữ vừa một cột.
         internal const float GRID_MIN_WINDOW_WIDTH = 1400f;
 
@@ -46,7 +46,7 @@ namespace Hlight.Debug.Hub
             return knownWindowWidth >= GridMinWindowWidth;
         }
 
-        /// Bề ngang window đổi (xoay máy, đổi cỡ Game view, P3d: đổi cỡ chữ / nấc ngăn kéo): qua ngưỡng lưới thì dựng lại trang (giữ
+        /// Bề ngang window đổi (xoay máy, đổi cỡ Game view, đổi cỡ chữ / mật độ, nấc ngăn kéo): qua ngưỡng lưới thì dựng lại trang (giữ
         /// stack, vị trí cuộn). Hẹn sang lượt sau: không dựng lại giữa lượt layout.
         private void OnWindowSized(GeometryChangedEvent e)
         {

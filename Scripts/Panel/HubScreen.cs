@@ -6,8 +6,8 @@ namespace Hlight.Debug.Hub
     /// khác `Screen.width/height` (720×1600 mà safe area 1080×2204): bong bóng, dock ghim tính mép phải từ đó thì nằm
     /// ngoài màn. Trên máy thật hai số khớp nhau, kẹp không đổi gì.
     ///
-    /// Phần logic của HubScreen bản uGUI. Hai hàm đổi toạ độ sang canvas (`SafeAreaIn`, `BubbleIn`, RectTransform) để P3d / P3e
-    /// viết lại theo toạ độ panel của UI Toolkit.
+    /// Phần logic của HubScreen bản uGUI. Hai hàm đổi toạ độ sang canvas của bản uGUI (`SafeAreaIn`, `BubbleIn`, RectTransform) không
+    /// mang sang: ngăn kéo đặt vùng an toàn bằng phần trăm màn hình (DebugHubPanel.PlaceSafeArea); bong bóng tự đổi bằng tỉ lệ màn / panel.
     internal static class HubScreen
     {
         internal static Rect SafeArea => Clamp(Screen.safeArea, Screen.width, Screen.height);

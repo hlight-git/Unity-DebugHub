@@ -1,13 +1,22 @@
-/* Khung panel: nền tối, window, header, vùng cuộn + thanh cuộn, footer. */
+/* Khung panel: ngăn kéo (vùng an toàn, ngăn, tay nắm), window, header (tab, nút, ô tìm), vùng cuộn + thanh cuộn, footer. */
 
-.hub-overlay {
-    position: absolute; left: 0; top: 0; right: 0; bottom: 0; padding: 0 32px;
-    justify-content: flex-start; align-items: center;
-}
-.hub .hub-backdrop { position: absolute; left: 0; top: 0; right: 0; bottom: 0; background-color: var(--hub-backdrop); }
+/* Lớp phủ cả màn không nhận chạm: Nửa màn chạm ra ngoài ngăn là xuống game. Không còn nền tối. */
+.hub-overlay { position: absolute; left: 0; top: 0; right: 0; bottom: 0; }
+/* Lề = phần màn ngoài vùng an toàn, phần trăm — code đặt (DebugHubPanel.PlaceSafeArea). */
+.hub-safe { position: absolute; left: 0; top: 0; right: 0; bottom: 0; }
+/* Ngăn neo một cạnh, rộng hết cạnh đó; độ sâu theo nấc — code đặt (PlaceSheet). Bo góc ở phía game. */
+.hub-sheet { position: absolute; overflow: hidden; background-color: var(--hub-surface); }
+.hub-sheet--bottom { border-top-left-radius: var(--hub-radius-window); border-top-right-radius: var(--hub-radius-window); }
+.hub-sheet--top { border-bottom-left-radius: var(--hub-radius-window); border-bottom-right-radius: var(--hub-radius-window); }
+.hub-sheet--right { border-top-left-radius: var(--hub-radius-window); border-bottom-left-radius: var(--hub-radius-window); }
+.hub-sheet--left { border-top-right-radius: var(--hub-radius-window); border-bottom-right-radius: var(--hub-radius-window); }
+/* Tay nắm: dải 64 ở phía game, viên 132 × 14 ở giữa (bản uGUI). */
+.hub-handle { flex-shrink: 0; height: 64px; align-items: center; justify-content: center; }
+.hub-handle--side { height: auto; width: 64px; }
+.hub-handle__pill { width: 132px; height: 14px; border-radius: 7px; background-color: var(--hub-pill); }
+.hub-handle--side .hub-handle__pill { width: 14px; height: 132px; }
 .hub-window {
-    width: 100%; padding: 0 18px 18px 18px; overflow: hidden;
-    background-color: var(--hub-surface); border-radius: var(--hub-radius-window);
+    flex-grow: 1; flex-shrink: 1; min-width: 0; min-height: 0; padding: 0 18px 18px 18px; overflow: hidden;
 }
 
 .hub-header { flex-shrink: 0; }
@@ -36,6 +45,25 @@
     position: absolute; top: 12px; right: 4px; width: 48px; height: 48px; border-radius: 24px;
     background-color: var(--hub-danger); font-size: 28px; color: var(--hub-on-color); -unity-text-align: middle-center;
 }
+/* Hai tab ở gốc (Lệnh / Log): chiếm chỗ của tiêu đề, chia đôi. Tab đang mở nổi lên, chữ đậm; tab kia chìm, chữ mờ. */
+.hub-tabs { flex-grow: 1; flex-shrink: 1; flex-direction: row; height: 116px; margin: 0 8px 0 10px; }
+.hub .hub-tab {
+    flex-grow: 1; flex-basis: 0; margin: 0 8px 0 0; border-radius: var(--hub-radius);
+    background-color: var(--hub-sunken); font-size: 46px; color: var(--hub-muted); white-space: nowrap;
+}
+.hub .hub-tab--on { background-color: var(--hub-raised); color: var(--hub-text); -unity-font-style: bold; }
+.hub .hub-tab .hub-badge { top: 34px; right: 18px; }
+/* Nút nấc: mờ ở Toàn màn (nút phụ, icon nửa đặc chói nhất header), ngọc ở Nửa màn. */
+.hub-header__keep .icon { color: var(--hub-muted); }
+.hub-header__keep.hub-tool--on .icon { color: var(--hub-accent); }
+/* Ô tìm của trang Lệnh (nút mở bảng lệnh): kính lúp, "Tìm lệnh…", gợi ý phím ở Gọn. */
+.hub .hub-header__bar {
+    height: 132px; margin: 6px 8px; padding: 0 28px; flex-direction: row; align-items: center;
+    background-color: var(--hub-row); border-radius: var(--hub-radius);
+}
+.hub-header__bar .hub-header__bar-icon { width: 64px; height: 64px; margin-right: 22px; color: var(--hub-muted); }
+.hub .hub-header__bar-text { flex-grow: 1; font-size: 50px; color: var(--hub-muted); -unity-text-align: middle-left; }
+.hub .hub-header__bar-key { font-size: 40px; color: var(--hub-muted); -unity-text-align: middle-right; }
 .hub .hub-header__subtitle {
     height: 72px; padding: 0 10px; font-size: 46px; color: var(--hub-text-dim);
     -unity-text-align: middle-left; white-space: nowrap; overflow: hidden;

@@ -12,9 +12,8 @@
 /* Reset này là (0,2,0): nhãn nào có margin/padding riêng thì selector cũng phải bắt đầu bằng `.hub `, không thì margin bị nó
    xoá im lặng. */
 /* Nhấn là thấy: mọi nút mờ đi lúc giữ (Clickable đặt :active). Không làm :hover — trên máy cảm ứng hover có thể kẹt lại
-   sau cú chạm. Row và nút … sáng nền thay vì mờ chữ; nền tối ngoài panel thì không đổi (bấm là đóng). */
+   sau cú chạm. Row và nút … sáng nền thay vì mờ chữ. */
 .hub .unity-button:active { opacity: 0.6; }
-.hub .hub-backdrop:active { opacity: 1; }
 .hub .row__main:active, .hub .row__more:active {
     opacity: 1; background-color: var(--hub-pressed); border-radius: var(--hub-radius);
 }

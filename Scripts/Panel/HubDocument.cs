@@ -96,7 +96,7 @@ namespace Hlight.Debug.Hub
         {
             if (layers[0] == null)
             {
-                shared = document.panelSettings;
+                if (!shared) shared = document.panelSettings;
                 // Trùng asset thì dùng chung: khỏi một PanelSettings mỗi lần instantiate (test dựng prefab hàng trăm lần).
                 if (!Mathf.Approximately(sortingOrder, shared.sortingOrder)) Own().sortingOrder = sortingOrder;
                 for (var i = 0; i < layers.Length; i++)
@@ -127,16 +127,37 @@ namespace Hlight.Debug.Hub
 
         private static void OnStyleResolved(CustomStyleResolvedEvent evt) => Palette.Apply(evt.customStyle);
 
-        /// Bản riêng của PanelSettings: đổi trên asset là sửa asset của package (Editor ghi xuống đĩa).
+        /// Hệ số cỡ của cả hub (HubScale.Effective, DebugHubPanel.UiScale). Asset là "Constant Pixel Size": một đơn vị panel =
+        /// PanelSettings.scale pixel, và scale = HubScale.ScreenUnit(màn) × hệ số — đúng CanvasScaler 1080×1920 match 0,5 của bản
+        /// uGUI (hằng trong USS là đơn vị canvas cũ). Một chỗ đổi cỡ: mọi lớp (panel, bong bóng, dòng kết quả, ô password) theo. Màn
+        /// đổi cỡ (xoay máy) thì DebugHub gọi lại qua HubScale.Signature. Gán đúng giá trị đang có thì không làm gì; lần đầu khác asset
+        /// thì lấy bản riêng của asset (một lần) — không dựng lớp nào, máy chưa mở khoá vẫn không tốn gì.
+        internal void SetScale(float value)
+        {
+            var settings = document ? document.panelSettings : null;
+            if (!settings || value <= 0f) return;
+            var target = settings.targetTexture;
+            var scale = HubScale.ScreenUnit(target ? target.width : Screen.width, target ? target.height : Screen.height) * value;
+            if (Mathf.Approximately(settings.scale, scale)) return;
+            Own().scale = scale;
+        }
+
+        /// Bản riêng của PanelSettings: đổi trên asset là sửa asset của package (Editor ghi xuống đĩa). Đổi panelSettings của
+        /// UIDocument là chuyển cây element sang panel mới (gốc giữ nguyên) — nên chỉ làm một lần, lần đầu cần.
         private PanelSettings Own()
         {
+            if (!shared) shared = document.panelSettings;
             if (document.panelSettings == shared) document.panelSettings = Instantiate(shared);
             return document.panelSettings;
         }
 
         private void OnDestroy()
         {
-            if (shared && document && document.panelSettings != shared) Destroy(document.panelSettings);
+            var own = document ? document.panelSettings : null;
+            if (!shared || !own || own == shared) return;
+            // Test EditMode huỷ prefab bằng DestroyImmediate: Destroy ở EditMode chỉ ghi lỗi.
+            if (Application.isPlaying) Destroy(own);
+            else DestroyImmediate(own);
         }
 
         /// Font OS đầu tiên có trong ContentFamilies, fallback về font game. Tạo một lần mỗi phiên như Font().

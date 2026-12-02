@@ -57,7 +57,7 @@ namespace Hlight.Debug.Hub
         private readonly long[] countsShown = { -1, -1, -1 };
         private Func<bool> triggerPerformed;
 
-        /// Đã nghe đổi mật độ / ngăn kéo / cỡ (lần đầu hub hiện). P3d: cỡ áp qua PanelSettings của HubDocument thay CanvasScaler.
+        /// Đã nghe đổi mật độ / ngăn kéo / cỡ (lần đầu hub hiện). Cỡ áp qua PanelSettings của HubDocument (DebugHubPanel.UiScale).
         private bool densityWired;
 
         /// Màn hình / cửa sổ chiếu game lúc áp cỡ lần cuối (HubScale.Signature): khác thì áp lại.
@@ -454,7 +454,7 @@ namespace Hlight.Debug.Hub
 
         /// Một chỗ đổi cỡ cho cả hub: hệ số cỡ (HubScale: mật độ, sàn chữ theo màn hình, A−/A+) — panel, bong bóng, dòng kết
         /// quả, ô password cùng đổi; panel dựng lại trang đang xem (lưới 2 cột), giữ stack.
-        /// P3d: áp hệ số lên PanelSettings của HubDocument (bản uGUI chia canvas tham chiếu của CanvasScaler).
+        /// Hệ số áp lên PanelSettings của HubDocument qua panel.UiScale (bản uGUI chia canvas tham chiếu của CanvasScaler).
         private void OnDensityChanged(DebugHubDensity density)
         {
             scaleSignature = HubScale.Signature();

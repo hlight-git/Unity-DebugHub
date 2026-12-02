@@ -10,22 +10,27 @@ namespace Hlight.Debug.Hub
     /// bộ ghim qua clipboard) làm thật ở đây.
     public partial class DebugHubPanel
     {
-        #region Cỡ, mật độ, ngăn kéo (P3d)
+        #region Cỡ, mật độ
 
         private float uiScale;
         private DebugHubDensity density = DebugHubDensity.Comfy;
 
-        /// Hệ số cỡ mà DebugHub đang áp (HubScale.Effective). Chưa gán (panel dựng riêng, test) thì theo mật độ.
-        /// P3d: áp lên PanelSettings của HubDocument.
+        /// Hệ số cỡ của cả hub mà DebugHub đang áp (HubScale.Effective: mật độ, sàn chữ theo màn hình, A−/A+). Gán = áp lên
+        /// PanelSettings của HubDocument (thay CanvasScaler của bản uGUI): panel, bong bóng, dòng kết quả, ô password cùng đổi, mọi
+        /// hằng đơn vị panel của USS nhỏ / to theo. Chưa gán (panel dựng riêng, test) thì đọc ra theo mật độ, không áp gì.
         internal float UiScale
         {
             get => uiScale > 0f ? uiScale : HubDensity.ScaleOf(density);
-            set => uiScale = value;
+            set
+            {
+                uiScale = value;
+                if (value > 0f && document) document.SetScale(value);
+            }
         }
 
         /// Mật độ của panel. Mặc định Thoáng; DebugHub gán giá trị thật (<see cref="HubDensity"/>) lúc hub hiện và mỗi lần nó
-        /// đổi. Đổi lúc panel mở thì dựng lại trang đang xem (Gọn: lưới hai cột, xem DebugHubPanel.Grid). P3d: Gọn / Thoáng đổi cỡ
-        /// cả panel.
+        /// đổi (cùng lúc với <see cref="UiScale"/>). Đổi lúc panel mở thì làm mới trang đang xem, giữ stack (Gọn: lưới hai cột, xem
+        /// DebugHubPanel.Grid; điều khiển trong row nhỏ hơn; gợi ý phím trên ô tìm).
         internal DebugHubDensity Density
         {
             get => density;
@@ -37,22 +42,9 @@ namespace Hlight.Debug.Hub
             }
         }
 
-        /// P3d: ngăn kéo Nửa / Toàn. Panel UI Toolkit hiện vẫn là cửa sổ giữa màn (như Toàn màn): lệnh đóng panel vẫn đóng.
-        internal bool SheetHalf => false;
-
-        /// Đổi nấc: lưu (HubSheet), rồi áp lên panel đang mở.
-        internal void SetDetent(DebugHubSheet value)
-        {
-            HubSheet.Detent = value;
-            ApplySheet();
-        }
-
-        /// P3d: nấc hoặc phía của ngăn kéo đổi khi panel mở — xếp lại chỗ / dựng lại theo nấc.
-        internal void ApplySheet() { }
-
         #endregion
 
-        #region Dòng kết quả, bảng lệnh, tab (P3f, P3d)
+        #region Dòng kết quả, bảng lệnh, tab (P3f)
 
         /// P3f: dòng kết quả đứng cạnh bong bóng (phía ngược dock). Chưa làm: dòng kết quả ở giữa đáy như bản UI Toolkit cũ.
         internal void SetResultAnchor(Func<UnityEngine.UIElements.VisualElement> bubble) { }
@@ -85,25 +77,6 @@ namespace Hlight.Debug.Hub
 
         /// P3f: đóng bảng lệnh. Chưa có bảng lệnh: không có gì để đóng.
         internal void ClosePalette() { }
-
-        /// Panel đang ở gốc một tab (đáy stack là trang Lệnh / Log). P3d: header hai tab.
-        internal bool TabsShown => stack.Count == 1 && stack.Peek().Page.Tab.HasValue;
-
-        /// Tab đang mở; null khi đang ở trang sâu hơn gốc.
-        internal HubTab? CurrentTab => TabsShown ? stack.Peek().Page.Tab : null;
-
-        /// Đổi tab = thay gốc stack. P3d: nhớ chỗ cuộn của từng tab.
-        internal void ShowTab(HubTab tab)
-        {
-            if (stack.Count == 0 || !IsOpen) return;
-            if (stack.Count == 1 && stack.Peek().Page.Tab == tab) return;
-            stack.Clear();
-            query = string.Empty;
-            pendingQuery = null;
-            stack.Push(new PageState { Page = HubTabs.PageOf(tab) });
-            Rebuild();
-            RestoreScroll(0f);
-        }
 
         /// Mở panel (nếu đang đóng) ở gốc tab <paramref name="tab"/>.
         internal void OpenTab(HubTab tab)

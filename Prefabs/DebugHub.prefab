@@ -149,8 +149,6 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Hlight.Debug.Hub::Hlight.Debug.Hub.DebugHubPanel
   document: {fileID: 6001117469880271419}
-  maxScreenHeight: 0.85
-  maxWindowWidth: 1080
   toast: {fileID: 8824039940827442699}
 --- !u!1 &7134666888345847956
 GameObject:

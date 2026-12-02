@@ -151,28 +151,30 @@ namespace Hlight.Debug.Hub.Tests
             StringAssert.Contains(".Box", TestPanel.SubtitleOf(panel));
         }
 
-        /// Bug đã sửa: nút Adv chỉ ẩn ở đúng trang gốc Advanced — ở Objects/Duyệt/trang member bấm vào
-        /// là chồng thêm một Advanced nữa lên stack.
+        /// Bug đã sửa (bản nút Adv): ở Objects/Duyệt/trang member, header không được cho mở thêm một Công cụ nữa lên
+        /// stack. Giờ tab chỉ hiện ở gốc: mở sâu dưới Công cụ thì header là ‹ + tiêu đề.
         [Test]
-        public void AdvButton_StaysHidden_AnywhereUnderTheAdvancedRoot()
+        public void Tabs_StayHidden_AnywhereUnderTheToolsPage()
         {
             panel.ShowFromRoot(AdvancedPage.Root());
+            Assert.IsFalse(TestPanel.TabStripOf(panel).Shown(), "Công cụ dev không còn là tab");
             panel.Push(BrowsePage.At("Hlight.Debug.Hub.Tests.AddressFixture.Instance", "fixture"));
             TestPanel.ClickRowContaining(panel, "Box");
 
-            Assert.IsFalse(((UnityEngine.UIElements.Button)TestPanel.Field(panel, "advancedButton")).Shown());
+            Assert.IsFalse(TestPanel.TabStripOf(panel).Shown());
+            Assert.IsNull(panel.CurrentTab);
         }
 
         [Test]
-        public void AdvButton_ShowsOnlyOnCommandsRoot()
+        public void Tabs_ShowOnlyAtATabRoot()
         {
             panel.ShowFromRoot(CommandsPage.Root());
-            Assert.IsTrue(((UnityEngine.UIElements.Button)TestPanel.Field(panel, "advancedButton")).Shown());
+            Assert.IsTrue(TestPanel.TabStripOf(panel).Shown());
             panel.Push(CommandsPage.Folder(new[] { "info" }, "info"));
-            Assert.IsFalse(((UnityEngine.UIElements.Button)TestPanel.Field(panel, "advancedButton")).Shown());
+            Assert.IsFalse(TestPanel.TabStripOf(panel).Shown());
             panel.ShowFromRoot(BrowsePage.At("Hlight.Debug.Hub.Tests.AddressFixture.Instance", "fixture"));
 
-            Assert.IsFalse(((UnityEngine.UIElements.Button)TestPanel.Field(panel, "advancedButton")).Shown());
+            Assert.IsFalse(TestPanel.TabStripOf(panel).Shown(), "gốc không phải tab: header có tiêu đề");
         }
 
         /// Root static có Value null — trang Method vẫn phải liệt kê được, không ra chữ "null".

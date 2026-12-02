@@ -185,15 +185,15 @@ Mỗi dòng cần bằng chứng: **T** test, **Ả** ảnh so mốc, **M** máy
 | F4 | Node API + hàm nối (`Stays`, `HidesHub`, `Confirms`, `Reports/Silent`, `Defaults`, `Range/Step`, `Priority`, `Presets/Preset`, `Shows`, `Advanced`, `OffPage`), `GroupSummary`, `PinSet` | bus-go | T | |
 | F5 | Widget bậc 0–3, `Register<T>`, `AddWidget`, vá row tại chỗ | UITK | T | |
 | F6 | `NodeRenderer`: mọi loại row ở bảng README (switch, nút chọn ≤4, stepper, ô đối số + ▶, hàng chọn tham số cuối, nav, Inline folder, Text) | cả hai | T, Ả | đạt (P3b): T `InlineRowsTests`, `NodeRendererTests`, `CheatApiTests`; Ả 02a–02d |
-| F7 | Trang Lệnh: ô tìm → bảng lệnh, Đã ghim, Gần đây (3), nhóm thu gọn một-mở, Hệ thống cuối, Nâng cao, sao, priority, lưới 2 cột Gọn | bus-go | T, Ả | đạt phần P3c: T `CommandSectionsTests`, `CommandsFlowTests`, `BuiltinGroupTests`, `CheatApiTests` (GroupSummary / Advanced), `DensityTests` (lưới), `RegistryLintTests`; Ả 01a–01e, 04, 05b, 06. Còn: ô tìm → bảng lệnh (P3f), chip / ghim của Đã ghim (P3e), lưới 2 cột hiện trên ảnh dọc khi Gọn thu 0,6 (P3d) |
+| F7 | Trang Lệnh: ô tìm → bảng lệnh, Đã ghim, Gần đây (3), nhóm thu gọn một-mở, Hệ thống cuối, Nâng cao, sao, priority, lưới 2 cột Gọn | bus-go | T, Ả | đạt phần P3c: T `CommandSectionsTests`, `CommandsFlowTests`, `BuiltinGroupTests`, `CheatApiTests` (GroupSummary / Advanced), `DensityTests` (lưới), `RegistryLintTests`; Ả 01a–01e, 04, 05b, 06. Còn: ô tìm → bảng lệnh (P3f), chip / ghim của Đã ghim (P3e). Lưới 2 cột hiện trên ảnh dọc Gọn: xong ở P3d (Ả 01b) |
 | F8 | Gần đây: luật ghi, ẩn lệnh chưa đăng ký, chuyển `LastCommand` cũ | bus-go | T | đạt (P3c): T `RecentsTests` (12), Ả 04, kịch bản 7.4 chạy lại từ Gần đây |
 | F9 | Ghim: biểu tượng, menu giữ/chuột phải, xếp lại, bộ ghim, copy/dán, ghim chết | bus-go | T, Ả, M | |
 | F10 | Dock ghim: cột chip cạnh bong bóng, thu gọn, mờ khi rảnh 90%, chip sống, `.Confirms()` hai lần, Alt+N | bus-go | T, Ả, M | |
 | F11 | Bảng lệnh: tìm mờ bỏ dấu, tham số sau tên, phím Enter/Shift+Enter/Tab/↑↓/Esc, chạm = Enter | bus-go | T, Ả | |
 | F12 | Bàn phím toàn cục + trong panel, Engage/Disengage, bỏ qua ô của game (uGUI, TMP, UITK) | bus-go | T | |
-| F13 | Ngăn kéo Nửa/Toàn, cạnh theo hướng, Đổi phía nhớ theo hướng, tay nắm, Esc hạ nấc | bus-go | T, Ả, M | |
-| F14 | Mật độ Gọn/Thoáng (tự đoán, máy ảo), cỡ chữ A−/A+, sàn 15 px theo Game view / Simulator | bus-go | T, Ả | |
-| F15 | Header 2 tab Lệnh/Log + badge, `…` theo nhóm, Công cụ dev, Trợ giúp (gợi ý trigger) | bus-go | T, Ả | |
+| F13 | Ngăn kéo Nửa/Toàn, cạnh theo hướng, Đổi phía nhớ theo hướng, tay nắm, Esc hạ nấc | bus-go | T, Ả, M | đạt T + Ả (P3d): T `SheetTests` (27, gồm kéo / bấm tay nắm bằng pointer thật, `Back` hạ nấc), Ả 12 (16 ảnh dọc / ngang × Gọn / Thoáng × Đổi phía), kịch bản 7.4 Play mode; phím Esc là P3g (API `Back` có); M chờ 7.7 |
+| F14 | Mật độ Gọn/Thoáng (tự đoán, máy ảo), cỡ chữ A−/A+, sàn 15 px theo Game view / Simulator | bus-go | T, Ả | đạt (P3d): T `DensityTests`, `HubScaleTests`, `HubDocumentTests.UiScale_*`, `HubTabsTests.Menu_DensityChoice_*`; Ả 01a / 01b / 08 Gọn (lưới 2 cột ở dọc 1080), kịch bản 7.4 (Gọn ↔ Thoáng, A+ / A−: scale PanelSettings và cỡ chữ trên màn đổi đúng công thức). Ảnh ngang to hơn mốc do sàn chữ đo cửa sổ Simulator (mục 8) |
+| F15 | Header 2 tab Lệnh/Log + badge, `…` theo nhóm, Công cụ dev, Trợ giúp (gợi ý trigger) | bus-go | T, Ả | đạt (P3d): T `HubTabsTests` (8), `LogBadgeTests.LogTabBadge_*`, `DebugHubPanelTests.TabRoot_*` / `CommandPage_SearchBarSitsUnderTheTabs`, `SheetTests.Menu_*`, `BrowsePageTests.Tabs_*`, `HelpPageTests`; Ả 01a, 08a–08b, 09, 11a–11c. Ô tìm → bảng lệnh là P3f |
 | F16 | Dòng kết quả: luật hiện (Lỗi/Tất cả), cạnh bong bóng phía ngược dock, không chặn chạm, `LogText.Inert` | bus-go | T, Ả | |
 | F17 | Trang Log: ảo hoá, chip Log/Cảnh báo/Lỗi/Gộp/Unity/Báo lỗi, tìm, chi tiết + Trước/Sau/Copy, Xoá, logcat, os_log | cả hai | T, Ả, M | |
 | F18 | Bong bóng: ô đếm 3 loại, momentum, dính mép, kéo vào X, nhớ ẩn/hiện | cả hai | T, Ả, M | |
@@ -289,8 +289,8 @@ Tạm của P2 (hành vi UI Toolkit cũ giữ lại tới vùng P3 tương ứng
 - P3f: dòng kết quả vẫn **bấm được** (mở log tại vạch của lần chạy: `ResultClicked` → `DebugHub.OpenLog`, `LogPage.Build(focusSeq)`,
   `RunEntry(…, out mark)`) và vẫn hiện **mọi** kết quả (`ShowResult` chưa lọc theo `hub.results`); bus-go: không bấm được, chỉ lỗi
   trừ khi "Tất cả". Ảnh chụp báo lỗi còn dính hub (`HubCanvases` rỗng).
-- P3d: `SheetHalf` luôn false (cửa sổ giữa màn như Toàn màn — lệnh đóng panel vẫn đóng); header giữ nút Log / Công cụ / `?` của bản
-  UI Toolkit ở gốc trang Lệnh, thêm `⋯` (HubMenu) ở gốc tab; cỡ / mật độ chỉ lưu, chưa áp lên PanelSettings.
+- ~~P3d: `SheetHalf` luôn false; header giữ nút Log / Công cụ / `?` của bản UI Toolkit; cỡ / mật độ chỉ lưu~~ — xong ở P3d (ngăn kéo,
+  header hai tab, `PanelSettings.scale`). Ô tìm của trang Lệnh vẫn mở ô tìm của header (`OpenPalette` tạm) tới P3f.
 - ~~P3c: mục / nhóm của trang Lệnh, Nâng cao, Gần đây dựng tạm bằng row bấm được~~ — xong ở P3c (tiêu đề thật, chevron vẽ bằng
   `DebugHubIcon.ChevronDown`, không còn ô vuông).
 - Nút repeat (`RepeatButton`, `hub.repeat`) đã bỏ ở P2 theo bus-go (thay bằng Gần đây): gỡ cả object trong prefab.
@@ -332,6 +332,42 @@ Ghi chú P3c (trang Lệnh, 2026-12-02):
 - Row hẹp ở Gọn (trong lưới): nhãn + mô tả một dòng cách `"  "`, `row__label--single` (nowrap + `…`); tooltip khi bị cắt.
   Ở cỡ chưa thu (P3d) nửa row 477 đơn vị nên công tắc chỉ còn chỗ cho vài chữ ("S…" trên ảnh ngưỡng 600) — đúng sau P3d.
 - `BrowsePageTests.Tabs_*` đọc dải tab của header: dời sang P3d.
+
+Ghi chú P3d (khung panel, 2026-12-02):
+- **Ngăn kéo**: lớp phủ "Panel" (không nhận chạm, không còn nền tối / `BG`) › "Safe" (lề = phần màn ngoài `Screen.safeArea`, tính bằng
+  phần trăm màn — không phụ thuộc hệ số cỡ, đúng cả khi vẽ vào RenderTexture) › "Sheet" (neo cạnh, nền + bo góc phía game) › tay nắm 64
+  + Window (flex). Độ sâu theo nấc đặt bằng phần trăm (Nửa dọc 52%; Nửa ngang 46% với `min-width` 1000 / `max-width` 100%; Toàn 100%), lúc
+  kéo đặt số đơn vị panel; Yoga lo phần còn lại — không đo màn trong code. `maxScreenHeight` / `maxWindowWidth` bỏ (bản uGUI dạng ngăn
+  kéo cũng không có trần: window rộng hết cạnh), gỡ khỏi prefab. Toạ độ panel gốc trên-trái, y xuống: `DragSheet(delta)` theo hệ này.
+- **Tay nắm** (`SheetGrip`, PointerManipulator): giữ pointer từ lúc nhấn; dọc trục của cạnh quá 12 đơn vị mới là kéo (ngưỡng kéo của
+  EventSystem), không thì nhả = bấm (Nửa ↔ Toàn). Mất pointer giữa chừng thì thả như nhấc tay; `Close` quên cú kéo dở và nhả pointer.
+- **Đổi nấc** = làm mới trang (vá được thì vá — `Builds` đếm cả lượt vá) rồi xếp lại ngăn; chỉ đổi phía = xếp lại. `Back()` (lùi trang /
+  đóng tìm / Toàn → Nửa tạm / đóng) là API cho Esc của P3g. `DockedTop()` (mép trên ngăn Nửa neo Dưới, toạ độ thế giới) để sẵn cho
+  dòng kết quả của P3f.
+- **Cỡ (`HubScale` → PanelSettings)**: "Scale With Screen Size" của UI Toolkit lấy **trung bình cộng** của tỉ lệ ngang / dọc (CanvasScaler
+  lấy trung bình nhân): màn ngang 2658×960 ra 1,48 thay 1,11 — hub to hơn uGUI ~1,3 lần, và sàn chữ của `HubScale` (tính theo công thức
+  CanvasScaler) sai. Nên asset đổi sang **Constant Pixel Size**, `HubDocument.SetScale` đặt `scale = HubScale.ScreenUnit(màn) × hệ số`
+  (`ScreenUnit` = căn(W·H / 1080·1920), cùng công thức với sàn chữ). Bản riêng của asset tạo một lần lúc hệ số khác asset (lần đầu hub
+  hiện) — đổi `UIDocument.panelSettings` là chuyển cây sang panel mới; EditMode không tự áp PanelSettings (test gọi
+  `TestPanel.ApplyPanelSettings`), Play mode áp mỗi frame. Xoay máy: `HubScale.Signature` (có Screen.width/height) → áp lại.
+- Gọn ở dọc 1080: hệ số ~0,66 (sàn chữ theo Game view của editor), window ~1580 đơn vị ≥ 1400 → lưới hai cột như ảnh mốc. Cỡ điều khiển Gọn
+  (96 / 190, class `hub-window--compact`) giữ như P3c.
+- **Ảnh ngang to hơn mốc ~2 lần**: không phải lỗi — sàn chữ đo khung Device Simulator của editor lúc chụp (cửa sổ nhỏ, hệ số hiển thị 0,15
+  → hệ số chạm trần 1,25); lượt chụp P0 có Simulator to hơn. Tắt đo Game view cho một lượt chụp thì khớp mốc
+  (`after/p3d-12-ngan-keo-nua-*-ngang-khong-san.jpg`). Muốn ảnh so được ổn định thì driver nên cố định cửa sổ Simulator (để user quyết).
+- **Thứ tự vẽ**: PanelSettings `sortingOrder` 30000; Canvas Overlay của bus-go cao nhất 5000 (ToastCanvas) — hub nằm trên (Play mode
+  Boostrap, ảnh 12). ig-harvest-jam kiểm ở P6.
+- Header: tab Log mang chấm đếm lỗi + cảnh báo chưa xem (luật bus-go; bản UITK cũ chỉ đếm lỗi), ẩn ở tab Log, Update so mỗi frame khi ở gốc
+  tab. Nút `?` / Công cụ / Log của header UITK cũ bỏ (Trợ giúp, Công cụ dev ở `⋯`). Ô tìm của trang Lệnh là nút dưới tab (kính lúp, "Tìm
+  lệnh…", `Ctrl K` / `Cmd K` chỉ ở Gọn); kính lúp chỉ hiện lúc đang tìm. `tabScroll` nhớ px từ đầu của tab Lệnh.
+- Lệch nhỏ còn lại ở ảnh: nút `‹` không có nền vuông, tiêu đề trang dùng font game đậm — kiểu header UI Toolkit có từ trước (không thuộc
+  ngăn kéo), để user quyết có theo uGUI không.
+- Bẫy test: `HubDocumentTests.Font_DestroyedByUnity_IsMadeAgain` huỷ font của hub lúc còn glyph chờ trong hàng cập nhật atlas của TextCore
+  thì mọi lần sinh chữ sau đó ném `MissingReferenceException` (Texture2D) tới khi reload domain — test mới vẽ chữ trong lớp đó phải chạy
+  sau nó theo tên (`UiScale_*`). Đây cũng là nguồn "3 test gõ chữ đỏ ở batchmode" trong memory đợt port 10/2026.
+- Panel EditMode có thể có hệ số khác 1: so cỡ cố định trong test cho sai số 1 đơn vị (Yoga làm tròn theo pixel thật).
+- Công cụ: `tests-run` của MCP có lúc treo yêu cầu (sau `RequestScriptReload` / chạy theo `query`): lượt chạy xong nhưng tool không trả, và
+  khoá "đang chạy" giữ tới hết lease 10 phút. Đọc kết quả bằng `rql-query testResults`.
 
 Quyết định sau P2 (theo D2 — UX đích là bus-go; 2026-12-02): bỏ `RepeatButton` / `hub.repeat` / `DebugRegistry.LastCommand`
 ngay từ P2 (Gần đây thay thế); P3f làm dòng kết quả **không bấm được** như bus-go; `HelpPage` dùng chữ bus-go — phải
@@ -381,6 +417,19 @@ ngay từ P2 (Gần đây thay thế); P3f làm dòng kết quả **không bấm
   bản 7.4 Play mode Boostrap: mở Shots khi Cheat/Booster (phía trên) đang mở → Booster thu, Shots mở, tiêu đề đi từ đáy khung lên
   đỉnh khung (phần mở tràn đáy); chạy lại "Goto 7" từ Gần đây → lên đầu Recents; sao Shots → lên ngay sau Đã ghim / Gần đây, nhóm
   không mở / thu, bỏ sao trả lại; không exception của hub. Kết luận lệch P0 "Gọn 1080 px bật 2 cột": đúng README (mục 8).
+
+- **P3d (2026-12-02):** khung panel: ngăn kéo neo cạnh (Nửa / Toàn, 4 cạnh theo hướng, Đổi phía nhớ theo hướng, vùng an toàn), tay
+  nắm kéo / bấm (`SheetGrip`), `SheetHalf` / `SetDetent` / `ApplySheet` / `LowerForNow` / `Back` thật, không còn nền tối; header hai tab
+  Lệnh / Log + chấm đếm lỗi + cảnh báo, nút nấc (icon `Keep`), `⋯`, ×, ô tìm của trang Lệnh dưới tab (+ `Ctrl K` ở Gọn), `tabScroll`;
+  cỡ cả hub qua `PanelSettings` (Constant Pixel Size, `scale = căn(W·H/1080·1920) × HubScale`, thay CanvasScaler; `UiScale` / `Density`
+  áp thật); bỏ `maxScreenHeight` / `maxWindowWidth`. Test: port `SheetTests` (+ Copy / Dán bộ ghim làm sớm), `HubTabsTests`,
+  `DensityTests.SwitchingDensity`, `LogBadgeTests.LogTabBadge_*`, `BrowsePageTests.Tabs_*`, header của `DebugHubPanelTests` /
+  `LogViewTests` (gỡ `[Ignore]`), 7 dòng mới (6 test mới + 1 đổi tên); bỏ 15 (pool / prefab / TMP của uGUI, `HubFontTests`, window co theo nội dung, nút Công
+  cụ); `chờ P3f` 3 (cần bảng lệnh). Cổng: compile sạch (package + bus-go); 769 test: 768 xanh, 1 `[Ignore]` (P3f); ảnh 01a (dọc + ngang),
+  01b Gọn, 08a–08b, 09, 11a–11c, 12 ×16 ghép, điền đạt / lệch (lệch: ảnh ngang to hơn do sàn chữ đo Simulator; nền nút ‹; ghim P3e);
+  kịch bản 7.4 Play mode Boostrap: kéo tay nắm lên 40% → Toàn khi thả, bấm → Nửa, kéo về cạnh → đóng (nấc đã lưu vẫn Nửa), Đổi phía
+  Dưới ↔ Trên, Gọn ↔ Thoáng + A+ / A− đổi `PanelSettings.scale` và cỡ chữ trên màn đúng công thức; hub vẽ trên Canvas của game
+  (30000 > 5000); không exception của hub.
 
 ## 9. Cách chạy (đề xuất)
 

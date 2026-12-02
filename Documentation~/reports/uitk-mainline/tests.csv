@@ -77,8 +77,8 @@ BrowsePageTests.Instances_ListLiveObjects_WithAnAddressEach,Tests/Editor/BrowseP
 BrowsePageTests.At_OpensTheMemberListAndCanPinTheAddress,Tests/Editor/BrowsePageTests.cs,both,1,no,ui,P3c,giữ,,"P2: bản bus-go (""Theo dõi ở Objects"", Watches qua HubStore)",
 BrowsePageTests.At_ShowsTheAddressUnderTheTitle_NotAsTheFirstRow,Tests/Editor/BrowsePageTests.cs,both,1,yes,ui,P3c,giữ,,,
 BrowsePageTests.DrillingIntoAMember_KeepsTheAddressVisible,Tests/Editor/BrowsePageTests.cs,both,1,yes,ui,P3c,giữ,,,
-BrowsePageTests.Tabs_StayHidden_AnywhereUnderTheToolsPage,Tests/Editor/BrowsePageTests.cs,ugui,1,,ui,P3d,chờ P3d,,còn ở ugui-final,"P3c: dời sang P3d — đọc dải tab của header (TabStripOf), header 2 tab là P3d"
-BrowsePageTests.Tabs_ShowOnlyAtATabRoot,Tests/Editor/BrowsePageTests.cs,ugui,1,,ui,P3d,chờ P3d,,còn ở ugui-final,P3c: dời sang P3d — dải tab của header
+BrowsePageTests.Tabs_StayHidden_AnywhereUnderTheToolsPage,Tests/Editor/BrowsePageTests.cs,ugui,1,,ui,P3d,viết lại,,còn ở ugui-final,"P3c: dời sang P3d — đọc dải tab của header (TabStripOf), header 2 tab là P3d; P3d: dải tab là VisualElement (TabStripOf().Shown())"
+BrowsePageTests.Tabs_ShowOnlyAtATabRoot,Tests/Editor/BrowsePageTests.cs,ugui,1,,ui,P3d,viết lại,,còn ở ugui-final,P3c: dời sang P3d — dải tab của header; P3d: dải tab là VisualElement (TabStripOf().Shown())
 BrowsePageTests.At_StaticRoot_OpensItsMethodPage,Tests/Editor/BrowsePageTests.cs,both,1,yes,ui,P3c,giữ,,,
 BuiltinGroupTests.Labels_AreVietnamese_PathsUnchanged,Tests/Editor/BuiltinGroupTests.cs,ugui,1,,logic,P2,giữ,,P2: mang sang từ ugui-final,
 BuiltinGroupTests.HomePage_HasOneSystemGroup_Last_WithAMutedTitle,Tests/Editor/BuiltinGroupTests.cs,ugui,1,,ui,P3c,giữ,,còn ở ugui-final,"P3c: port nguyên (SectionIds, SectionHeaderRow, SectionLabels)"
@@ -138,7 +138,7 @@ CommandsFlowTests.SectionHeader_ShowsCountOnTheSameLine,Tests/Editor/CommandsFlo
 CommandsFlowTests.SectionStar_IsRaycastable_AndMovesCategoryToTheTop,Tests/Editor/CommandsFlowTests.cs,ugui,1,,ui,P3c,viết lại,"có thể bỏ: kiểm raycastTarget của uGUI (ứng viên, cần đọc lại); có thể là bản đổi tên của uitk RootCategoryStar_IsRaycastable_AndMovesCategoryToFavorites",còn ở ugui-final,"P3c: ""raycastable"" = pickingMode Position + Button riêng của sao"
 CommandsFlowTests.ToggleRow_KnobMovesWithState,Tests/Editor/CommandsFlowTests.cs,both,1,no,ui,P3a,viết lại,,P2: giữ bản UI Toolkit (xanh); phần đổi của bus-go cần UI mới,"P3a: bản bus-go (SectionRows), núm đo bằng worldBound sau Layout"
 CommandsFlowTests.CommandWithoutParams_RunsOnClick_AndClosesPanel,Tests/Editor/CommandsFlowTests.cs,both,1,no,ui,P3c,viết lại,,P2: giữ bản UI Toolkit (xanh); phần đổi của bus-go cần UI mới,P3c: bản bus-go (ClickRowInSection)
-CommandsFlowTests.HideHubCommand_ClosesPanel_WithoutHubInstance,Tests/Editor/CommandsFlowTests.cs,both,1,no,ui,P3d,chờ P3d,,P2: giữ bản UI Toolkit (xanh); phần đổi của bus-go cần UI mới,
+CommandsFlowTests.HideHubCommand_ClosesPanel_WithoutHubInstance,Tests/Editor/CommandsFlowTests.cs,both,1,no,ui,P3d,giữ,,P2: giữ bản UI Toolkit (xanh); phần đổi của bus-go cần UI mới,"P3d: thân trùng bản bus-go, xanh (HidesHub đóng cả ở Nửa màn)"
 CommandsFlowTests.Result_ShowsOnlyForReportingCommandsThatLogged,Tests/Editor/CommandsFlowTests.cs,ugui,1,,ui,P3a,chờ P3f,có thể là bản đổi tên của uitk Result_ShowsOnlyForReadingCommandsThatLogged,còn ở ugui-final,"P3a: luật hiện dòng kết quả (.Reports(), Lỗi/Tất cả) là việc của P3f"
 CommandsFlowTests.Result_ShowsErrorEvenWhenNothingWasLogged,Tests/Editor/CommandsFlowTests.cs,both,1,no,ui,P3a,viết lại,,P2: giữ bản UI Toolkit (xanh); phần đổi của bus-go cần UI mới,"P3a: bản bus-go (ClickRowInSection), chữ đọc từ DebugHubToast.View"
 CommandsFlowTests.CommandWithOneParam_TakesTheValueInTheRow_AndRunsOnPlay,Tests/Editor/CommandsFlowTests.cs,ugui,1,,ui,P3b,viết lại,,còn ở ugui-final,"P3b: ô đối số TextField + ▶ (Button), bàn phím số = keyboardType"
@@ -150,7 +150,7 @@ CommandsFlowTests.ConfirmCommand_AsksBeforeRunning,Tests/Editor/CommandsFlowTest
 CommandsFlowTests.ReopeningPanel_ReturnsToThePageItWasClosedOn,Tests/Editor/CommandsFlowTests.cs,both,1,no,ui,P3d,viết lại,,P2: giữ bản UI Toolkit (xanh); phần đổi của bus-go cần UI mới,"P3b: bản bus-go (takemany, 3 ô)"
 CommandsFlowTests.Reset_GoesBackToRootPage,Tests/Editor/CommandsFlowTests.cs,both,1,no,ui,P3d,viết lại,,"P2: gốc là tab Lệnh — kiểm CurrentTab thay tiêu đề ""Commands"" (như bản bus-go)",
 CommandsFlowTests.EntryClick_OpensCommandTreeDirectly,Tests/Editor/CommandsFlowTests.cs,both,1,no,ui,P3d,viết lại,,"P2: gốc là tab Lệnh — kiểm CurrentTab thay tiêu đề ""Commands"" (như bản bus-go)",
-CommandsFlowTests.CloseButton_ClosesPanel_RegardlessOfStackDepth_AndThereIsNoBackdrop,Tests/Editor/CommandsFlowTests.cs,ugui,1,,ui,P3d,chờ P3d,,còn ở ugui-final,
+CommandsFlowTests.CloseButton_ClosesPanel_RegardlessOfStackDepth_AndThereIsNoBackdrop,Tests/Editor/CommandsFlowTests.cs,ugui,1,,ui,P3d,viết lại,,còn ở ugui-final,"P3d: × (CloseButtonOf) từ trang sâu, không còn element BG"
 CommandsFlowTests.SpawnedRows_KeepRowHeight_AndStackWithoutOverlap,Tests/Editor/CommandsFlowTests.cs,both,1,no,ui,P3a,giữ,,P2: bản UI Toolkit (bus-go không đổi test này),
 CommandsFlowTests.BackButton_HiddenOnRootPage_VisibleDeeper_AndPops,Tests/Editor/CommandsFlowTests.cs,both,1,no,ui,P3c,viết lại,,"P2: [Ignore] P3c: gốc trang Lệnh là nhóm thu gọn (bấm nhóm là mở tại chỗ, không đẩy trang) — bản bus-go của test chờ P3c","P3c: bản bus-go (takemany mở trang nhập), nút Back của header UITK; gỡ [Ignore]"
 CommandsFlowTests.Root_MixesPackageFoldersWithGameFolders_Alphabetically,Tests/Editor/CommandsFlowTests.cs,both,1,no,ui,P3c,viết lại,,P2: giữ bản UI Toolkit (xanh); phần đổi của bus-go cần UI mới,P3c: bản bus-go (SectionIds)
@@ -174,37 +174,37 @@ DebugHubActionTests.DoesNotPollTrigger_WhenThereIsNothingToDo,Tests/Editor/Debug
 DebugHubActionTests.NullTrigger_IsHandled,Tests/Editor/DebugHubActionTests.cs,both,1,yes,logic,P2,giữ,,,
 DebugHubActionTests.AnyTriggerPerformed_SkipsAuthGatedTrigger_WhenNotAuthenticated,Tests/Editor/DebugHubActionTests.cs,both,1,yes,logic,P2,giữ,,,
 DebugHubActionTests.AnyTriggerPerformed_UngatedTrigger_FiresRegardlessOfAuthentication,Tests/Editor/DebugHubActionTests.cs,both,1,yes,logic,P2,giữ,,,
-DebugHubIconTests.EverySymbol_DrawsSomething,Tests/Editor/DebugHubIconTests.cs,ugui,1,,ui,P3d,chờ P3d,"có thể bỏ: kiểm sizeDelta của uGUI (ứng viên, cần đọc lại)",còn ở ugui-final,
+DebugHubIconTests.EverySymbol_DrawsSomething,Tests/Editor/DebugHubIconTests.cs,ugui,1,,ui,P3d,bỏ,"có thể bỏ: kiểm sizeDelta của uGUI (ứng viên, cần đọc lại)",còn ở ugui-final,P3d: đo mesh của Graphic uGUI; UITK có EverySymbol_HasSomethingToDraw_InsideItsBox (gồm Keep mới)
 DebugHubPanelTests.Show_BuildsRowsAndOpensPanel,Tests/Editor/DebugHubPanelTests.cs,both,1,yes,ui,P3d,giữ,,,
 DebugHubPanelTests.Pop_FromRoot_ClosesPanelAndClearsRows,Tests/Editor/DebugHubPanelTests.cs,both,1,yes,ui,P3d,giữ,,,
 DebugHubPanelTests.Push_ReplacesRowsWithChildPage_PopRestoresParent,Tests/Editor/DebugHubPanelTests.cs,both,1,yes,ui,P3d,giữ,,,
-DebugHubPanelTests.Window_IsTheSheet_WhateverTheContent,Tests/Editor/DebugHubPanelTests.cs,ugui,1,,ui,P3d,chờ P3d,,còn ở ugui-final,
-DebugHubPanelTests.NextPage_DropsTheRowsOfThePreviousOne,Tests/Editor/DebugHubPanelTests.cs,ugui,1,,ui,P3d,chờ P3d,,còn ở ugui-final,
-DebugHubPanelTests.Window_FitsLongWrappedText,Tests/Editor/DebugHubPanelTests.cs,both,1,no,ui,P3d,giữ,,P2: bản UI Toolkit (bus-go không đổi test này),
+DebugHubPanelTests.Window_IsTheSheet_WhateverTheContent,Tests/Editor/DebugHubPanelTests.cs,ugui,1,,ui,P3d,viết lại,,còn ở ugui-final,P3d: layout UITK; cao = ngăn kéo trừ tay nắm
+DebugHubPanelTests.NextPage_DropsTheRowsOfThePreviousOne,Tests/Editor/DebugHubPanelTests.cs,ugui,1,,ui,P3d,viết lại,,còn ở ugui-final,P3d: đếm con của vùng cuộn
+DebugHubPanelTests.Window_FitsLongWrappedText,Tests/Editor/DebugHubPanelTests.cs,both,1,no,ui,P3d,viết lại,,P2: bản UI Toolkit (bus-go không đổi test này),"P3d: bỏ assert window thấp hơn trần (ngăn kéo cố định), giữ assert hiện trọn chữ"
 DebugHubPanelTests.Rows_KeepContentInsetFromTheRowEdge,Tests/Editor/DebugHubPanelTests.cs,both,1,no,ui,P3d,giữ,,P2: bản UI Toolkit (bus-go không đổi test này),
 DebugHubPanelTests.AddField_PicksWidgetByType,Tests/Editor/DebugHubPanelTests.cs,both,1,no,ui,P3d,giữ,,P2: bản UI Toolkit (bus-go không đổi test này),
-DebugHubPanelTests.Prefab_ShipsWithInactiveEventSystem_WiredToHandler,Tests/Editor/DebugHubPanelTests.cs,ugui,1,,ui,P3d,chờ P3d,"có thể bỏ: kiểm EventSystem/prefab của uGUI (ứng viên, cần đọc lại)",còn ở ugui-final,
+DebugHubPanelTests.Prefab_ShipsWithInactiveEventSystem_WiredToHandler,Tests/Editor/DebugHubPanelTests.cs,ugui,1,,ui,P3d,bỏ,"có thể bỏ: kiểm EventSystem/prefab của uGUI (ứng viên, cần đọc lại)",còn ở ugui-final,P3d: EventSystem nhúng của uGUI; UITK có Prefab_IsOneUIDocument_WithoutCanvasOrEmbeddedEventSystem
 DebugHubPanelTests.AddField_ForEnum_OpensChoicePage_AndReportsPickedValue,Tests/Editor/DebugHubPanelTests.cs,both,1,no,ui,P3d,giữ,,P2: bản UI Toolkit (bus-go không đổi test này),
 DebugHubPanelTests.Close_FromChildPage_ClosesPanelAndClearsRows,Tests/Editor/DebugHubPanelTests.cs,both,1,yes,ui,P3d,giữ,,,
 DebugHubPanelTests.Show_AfterClose_RestoresTheClosedPage,Tests/Editor/DebugHubPanelTests.cs,both,1,no,ui,P3d,giữ,,P2: bản UI Toolkit (bus-go không đổi test này),
 DebugHubPanelTests.Rows_GrowWhenLabelWraps,Tests/Editor/DebugHubPanelTests.cs,both,1,no,ui,P3d,giữ,,P2: bản UI Toolkit (bus-go không đổi test này),
-DebugHubPanelTests.PooledRow_ReturnsToTemplateHeight_AfterATallPage,Tests/Editor/DebugHubPanelTests.cs,ugui,1,,ui,P3d,chờ P3d,"có thể bỏ: kiểm sizeDelta của uGUI (ứng viên, cần đọc lại)",còn ở ugui-final,
-DebugHubPanelTests.PooledRow_DropsListenersOfThePreviousPage,Tests/Editor/DebugHubPanelTests.cs,ugui,1,,ui,P3d,chờ P3d,có thể bỏ: kiểm pool row uGUI (chiều cao template/listener) của uGUI,còn ở ugui-final,
+DebugHubPanelTests.PooledRow_ReturnsToTemplateHeight_AfterATallPage,Tests/Editor/DebugHubPanelTests.cs,ugui,1,,ui,P3d,bỏ,"có thể bỏ: kiểm sizeDelta của uGUI (ứng viên, cần đọc lại)",còn ở ugui-final,P3d: pool row / template của uGUI; UITK không pool (dựng mới hoặc vá tại chỗ)
+DebugHubPanelTests.PooledRow_DropsListenersOfThePreviousPage,Tests/Editor/DebugHubPanelTests.cs,ugui,1,,ui,P3d,bỏ,có thể bỏ: kiểm pool row uGUI (chiều cao template/listener) của uGUI,còn ở ugui-final,P3d: pool row uGUI; UITK không pool (Rebuild_DropsThePreviousRows)
 DebugHubPanelTests.Refresh_KeepsScrollPosition_WhileShowResetsIt,Tests/Editor/DebugHubPanelTests.cs,both,ugui=1;uitk=2,no,ui,P3d,giữ,số case khác,P2: bản UI Toolkit (bus-go không đổi test này),
-DebugHubPanelTests.WindowHeight_IsCappedByAShareOfTheScreen_NotAFixedNumber,Tests/Editor/DebugHubPanelTests.cs,both,1,no,ui,P3d,chờ P3d,,P2: giữ bản UI Toolkit (xanh); phần đổi của bus-go cần UI mới,
+DebugHubPanelTests.WindowHeight_IsCappedByAShareOfTheScreen_NotAFixedNumber,Tests/Editor/DebugHubPanelTests.cs,both,1,no,ui,P3d,viết lại,,P2: giữ bản UI Toolkit (xanh); phần đổi của bus-go cần UI mới,P3d: cao = vùng an toàn theo nấc trừ tay nắm; không còn maxScreenHeight / maxWindowWidth
 DebugHubPanelTests.NavRow_HasAMoreButton_SoObjectsCanBePinnedFromTheList,Tests/Editor/DebugHubPanelTests.cs,both,1,no,ui,P3d,giữ,,P2: bản UI Toolkit (bus-go không đổi test này),
 DebugHubPanelTests.Navigation_RestoresSearchAndScroll_WithoutFilteringTheChild,Tests/Editor/DebugHubPanelTests.cs,both,1,no,ui,P3d,giữ,,P2: bản UI Toolkit (bus-go không đổi test này),
 DebugHubPanelTests.Query_BeforeOpening_DoesNotThrow_AndNewRootClearsOldSearch,Tests/Editor/DebugHubPanelTests.cs,both,1,yes,ui,P3d,giữ,,,
 DebugHubPanelTests.Paging_KeepsEveryItemReachable_AndRestoresPageAfterBack,Tests/Editor/DebugHubPanelTests.cs,both,1,yes,ui,P3d,giữ,,,
 DebugHubPanelTests.Field_SubmitsOnlyChanges_AndReportsInvalidValues,Tests/Editor/DebugHubPanelTests.cs,both,1,no,ui,P3d,giữ,,P2: bản UI Toolkit (bus-go không đổi test này),
-DebugHubPanelTests.ShortNavigationDetail_SharesOneLine_AndPoolRestoresHeight,Tests/Editor/DebugHubPanelTests.cs,ugui,1,,ui,P3d,chờ P3d,có thể là bản đổi tên của uitk ShortNavigationDetail_SharesOneLine,còn ở ugui-final,
-DebugHubPanelTests.MobileTypographyAndControls_DoNotShrinkToDesktopDensity,Tests/Editor/DebugHubPanelTests.cs,both,1,no,ui,P3d,giữ,,P2: bản UI Toolkit (bus-go không đổi test này),
-DebugHubPanelTests.Toast_RemainsReadableOnAPhone_WithoutBecomingATallOverlay,Tests/Editor/DebugHubPanelTests.cs,both,1,no,ui,P3d,chờ P3d,,P2: giữ bản UI Toolkit (xanh); phần đổi của bus-go cần UI mới,
-DebugHubPanelTests.HeaderIcons_RenderAndShareTheTitleRow,Tests/Editor/DebugHubPanelTests.cs,both,1,no,ui,P3d,chờ P3d,,P2: giữ bản UI Toolkit (xanh); phần đổi của bus-go cần UI mới,
-DebugHubPanelTests.TabRoot_ShowsTabsThenMoreAndClose_OnOneRow,Tests/Editor/DebugHubPanelTests.cs,ugui,1,,ui,P3d,chờ P3d,,còn ở ugui-final,
-DebugHubPanelTests.Scrollbar_AppearsForOverflow_DrivesScroll_AndHidesForShortPages,Tests/Editor/DebugHubPanelTests.cs,both,1,no,ui,P3d,giữ,,P2: bản UI Toolkit (bus-go không đổi test này),
-DebugHubPanelTests.Search_LeavesTitleVisible_AndUsesItsOwnHeaderRow,Tests/Editor/DebugHubPanelTests.cs,both,1,no,ui,P3d,chờ P3d,,P2: giữ bản UI Toolkit (xanh); phần đổi của bus-go cần UI mới,
-DebugHubPanelTests.CommandPage_SearchBarOpensPalette_UnderTheTabs,Tests/Editor/DebugHubPanelTests.cs,ugui,1,,ui,P3d,chờ P3d,,còn ở ugui-final,
+DebugHubPanelTests.ShortNavigationDetail_SharesOneLine_AndPoolRestoresHeight,Tests/Editor/DebugHubPanelTests.cs,ugui,1,,ui,P3d,bỏ,có thể là bản đổi tên của uitk ShortNavigationDetail_SharesOneLine,còn ở ugui-final,P3d: phần cùng dòng = ShortNavigationDetail_SharesOneLine (UITK); phần pool không có ở UITK
+DebugHubPanelTests.MobileTypographyAndControls_DoNotShrinkToDesktopDensity,Tests/Editor/DebugHubPanelTests.cs,both,1,no,ui,P3d,giữ,,P2: bản UI Toolkit (bus-go không đổi test này),P3d: thêm sai số làm tròn pixel 1 đơn vị (hệ số cỡ của panel khác 1 thì Yoga làm tròn theo pixel)
+DebugHubPanelTests.Toast_RemainsReadableOnAPhone_WithoutBecomingATallOverlay,Tests/Editor/DebugHubPanelTests.cs,both,1,no,ui,P3d,giữ,,P2: giữ bản UI Toolkit (xanh); phần đổi của bus-go cần UI mới,P3d: bản UI Toolkit (dòng kết quả thuộc P3f)
+DebugHubPanelTests.HeaderIcons_RenderAndShareTheTitleRow,Tests/Editor/DebugHubPanelTests.cs,both,1,no,ui,P3d,viết lại,,P2: giữ bản UI Toolkit (xanh); phần đổi của bus-go cần UI mới,"P3d: bản bus-go (trang có tiêu đề + tìm + ⋯), đọc worldBound"
+DebugHubPanelTests.TabRoot_ShowsTabsThenMoreAndClose_OnOneRow,Tests/Editor/DebugHubPanelTests.cs,ugui,1,,ui,P3d,viết lại,,còn ở ugui-final,P3d: nút nấc / ⋯ / × bên phải dải tab cùng hàng; logButton / advancedButton / helpButton không còn
+DebugHubPanelTests.Scrollbar_AppearsForOverflow_DrivesScroll_AndHidesForShortPages,Tests/Editor/DebugHubPanelTests.cs,both,1,no,ui,P3d,giữ,,P2: bản UI Toolkit (bus-go không đổi test này),P3d: thêm sai số làm tròn pixel 1 đơn vị (hệ số cỡ của panel khác 1 thì Yoga làm tròn theo pixel)
+DebugHubPanelTests.Search_LeavesTitleVisible_AndUsesItsOwnHeaderRow,Tests/Editor/DebugHubPanelTests.cs,both,1,no,ui,P3d,viết lại,,P2: giữ bản UI Toolkit (xanh); phần đổi của bus-go cần UI mới,P3d: mở trên trang thư mục (gốc tab không có tiêu đề)
+DebugHubPanelTests.CommandPage_SearchBarOpensPalette_UnderTheTabs,Tests/Editor/DebugHubPanelTests.cs,ugui,1,,ui,P3d,chờ P3f,,còn ở ugui-final,"P3d: phần ô tìm dưới tab / kính lúp / tab không bị che ở test mới CommandPage_SearchBarSitsUnderTheTabs; phần bấm ô tìm → bảng lệnh (PaletteOpen, PaletteBox) chờ P3f"
 DebugHubPanelTests.EditableValue_KeepsMoreBesideLabel_InOneOpaqueCard,Tests/Editor/DebugHubPanelTests.cs,both,1,no,ui,P3d,giữ,,P2: bản UI Toolkit (bus-go không đổi test này),
 DebugNodeTests.ActionNode_ClosesPanelByDefault_ValueNodeStays,Tests/Editor/DebugNodeTests.cs,both,1,yes,logic,P2,giữ,,,
 DebugNodeTests.ShowsResult_IsOffByDefault_ReportsOptsIn_SilentOptsOut,Tests/Editor/DebugNodeTests.cs,ugui,1,,logic,P2,giữ,,P2: mang sang từ ugui-final,
@@ -268,7 +268,7 @@ DensityTests.Compact_GridThreshold_IsReadOnEachRebuild,Tests/Editor/DensityTests
 DensityTests.Comfy_KeepsOneColumn,Tests/Editor/DensityTests.cs,ugui,1,,ui,P3c,viết lại,,còn ở ugui-final,P3c: làm cùng lưới (vùng ghi P3d trong P0); PairOf
 DensityTests.Compact_PagesThatAreNotGrids_AndSearchResults_KeepOneColumn,Tests/Editor/DensityTests.cs,ugui,1,,ui,P3c,viết lại,,còn ở ugui-final,P3c: PairOf
 DensityTests.Compact_NarrowLabel_IsOneLineWithEllipsis_AndKeepsTheRowHeight,Tests/Editor/DensityTests.cs,ugui,1,,ui,P3c,viết lại,"có thể bỏ: kiểm overflowMode của uGUI (ứng viên, cần đọc lại)",còn ở ugui-final,"P3c: một dòng cắt `…` đọc resolvedStyle (whiteSpace NoWrap, textOverflow Ellipsis) thay TMP; cao bằng row bên cạnh đọc layout"
-DensityTests.SwitchingDensity_KeepsTheStack_AndRebuildsTheCurrentPage,Tests/Editor/DensityTests.cs,ugui,1,,ui,P3d,chờ P3d,,còn ở ugui-final,
+DensityTests.SwitchingDensity_KeepsTheStack_AndRebuildsTheCurrentPage,Tests/Editor/DensityTests.cs,ugui,1,,ui,P3d,viết lại,,còn ở ugui-final,P3d: PairOf thay Transform cha; class hub-window--compact / row__label--single thay LayoutElement
 DensityTests.CommandFolder_IsAGrid,Tests/Editor/DensityTests.cs,ugui,1,,ui,P3c,viết lại,,còn ở ugui-final,P3c: PairOf
 DensityTests.Hover_LightsRowsInCompact_AndIsOffInComfy,Tests/Editor/RowChromeTests.cs,ugui,1,,ui,P3a,viết lại,,còn ở ugui-final,"P3a: chuyển sang RowChromeTests (cần panel): row.Light()/Unlight(), nền đọc resolvedStyle; đổi sang Thoáng tắt sáng"
 FloatingBubbleTests.DraggingOntoTheTarget_CapturesTheBubble_AndReleasingDismisses,Tests/Editor/FloatingBubbleTests.cs,both,1,no,ui,P3i,giữ,,P2: bản UI Toolkit (bus-go không đổi test này),
@@ -298,10 +298,10 @@ HubPasswordTests.Hash_MatchesOnlyTheSamePassword,Tests/Editor/HubAccessTests.cs,
 HubPasswordTests.Hash_IsSalted,Tests/Editor/HubAccessTests.cs,ugui,1,,logic,P2,giữ,,P2: mang sang từ ugui-final,
 HubPasswordTests.EmptyPassword_HashesToEmpty_AndNeverMatches,Tests/Editor/HubAccessTests.cs,ugui,1,,logic,P2,giữ,,P2: mang sang từ ugui-final,
 HubPasswordTests.Derive_MatchesTheRfcVector,Tests/Editor/HubAccessTests.cs,ugui,1,,logic,P2,giữ,,P2: mang sang từ ugui-final,
-HubFontTests.Apply_GrowsAClippedSingleLine_SoItIsStillDrawn,Tests/Editor/HubFontTests.cs,ugui,1,,ui,P3d,chờ P3d,"có thể bỏ: kiểm chữ TMP bị cắt/hết chỗ cho dòng (TMP_Text, RectTransform) của uGUI",còn ở ugui-final,
-HubFontTests.Apply_InALayoutRowShorterThanALine_StillDrawsAfterLayout,Tests/Editor/HubFontTests.cs,ugui,1,,ui,P3d,chờ P3d,"có thể bỏ: kiểm sizeDelta của uGUI (ứng viên, cần đọc lại)",còn ở ugui-final,
-HubFontTests.Apply_LeavesTallEnough_Wrapped_AndOverflowingTextAlone,Tests/Editor/HubFontTests.cs,ugui,1,,ui,P3d,chờ P3d,"có thể bỏ: kiểm chữ TMP bị cắt/hết chỗ cho dòng (TMP_Text, RectTransform) của uGUI",còn ở ugui-final,
-HubFontTests.Prefab_EveryClippedSingleLine_HasRoomForOneLineOfTheHubFont,Tests/Editor/HubFontTests.cs,ugui,1,,ui,P3d,chờ P3d,"có thể bỏ: kiểm overflowMode/prefab của uGUI (ứng viên, cần đọc lại)",còn ở ugui-final,
+HubFontTests.Apply_GrowsAClippedSingleLine_SoItIsStillDrawn,Tests/Editor/HubFontTests.cs,ugui,1,,ui,P3d,bỏ,"có thể bỏ: kiểm chữ TMP bị cắt/hết chỗ cho dòng (TMP_Text, RectTransform) của uGUI",còn ở ugui-final,"P3d: HubFont (TMP nới rect cho dòng cắt) không có ở UITK — font đặt một chỗ ở HubDocument (HubDocumentTests font / HasGlyph), UITK không bỏ cả dòng như TMP"
+HubFontTests.Apply_InALayoutRowShorterThanALine_StillDrawsAfterLayout,Tests/Editor/HubFontTests.cs,ugui,1,,ui,P3d,bỏ,"có thể bỏ: kiểm sizeDelta của uGUI (ứng viên, cần đọc lại)",còn ở ugui-final,P3d: như trên (LayoutElement.minHeight của uGUI)
+HubFontTests.Apply_LeavesTallEnough_Wrapped_AndOverflowingTextAlone,Tests/Editor/HubFontTests.cs,ugui,1,,ui,P3d,bỏ,"có thể bỏ: kiểm chữ TMP bị cắt/hết chỗ cho dòng (TMP_Text, RectTransform) của uGUI",còn ở ugui-final,P3d: như trên
+HubFontTests.Prefab_EveryClippedSingleLine_HasRoomForOneLineOfTheHubFont,Tests/Editor/HubFontTests.cs,ugui,1,,ui,P3d,bỏ,"có thể bỏ: kiểm overflowMode/prefab của uGUI (ứng viên, cần đọc lại)",còn ở ugui-final,P3d: prefab uGUI (TMP overflowMode); prefab UITK không có chữ
 HubKeyboardTests.BackquoteAndF1_TogglePanel,Tests/Editor/HubKeyboardTests.cs,ugui,1,,ui,P3g,chờ P3g,,còn ở ugui-final,
 HubKeyboardTests.CtrlKAndSlash_OpenThePalette_EvenWithThePanelClosed,Tests/Editor/HubKeyboardTests.cs,ugui,1,,ui,P3g,chờ P3g,,còn ở ugui-final,
 HubKeyboardTests.PaletteKeys_MoveCompleteAndRun,Tests/Editor/HubKeyboardTests.cs,ugui,1,,ui,P3g,chờ P3g,,còn ở ugui-final,
@@ -330,14 +330,14 @@ HubStoreTests.Types_BehaveLikePlayerPrefs,Tests/Editor/HubStoreTests.cs,ugui,1,,
 HubStoreTests.EverythingLives_UnderOneKey,Tests/Editor/HubStoreTests.cs,ugui,1,,logic,P2,giữ,,P2: mang sang từ ugui-final,
 HubStoreTests.LegacyKeys_MoveIntoTheState_AndAreDeleted,Tests/Editor/HubStoreTests.cs,ugui,1,,logic,P2,giữ,,P2: mang sang từ ugui-final,
 HubStoreTests.BrokenState_StartsEmpty,Tests/Editor/HubStoreTests.cs,ugui,1,,logic,P2,giữ,,P2: mang sang từ ugui-final,
-HubTabsTests.ShowTab_ReplacesTheRoot,Tests/Editor/HubTabsTests.cs,ugui,1,,ui,P3d,chờ P3d,,còn ở ugui-final,
-HubTabsTests.TabButtons_SwitchTabs,Tests/Editor/HubTabsTests.cs,ugui,1,,ui,P3d,chờ P3d,,còn ở ugui-final,
-HubTabsTests.DrilledPages_ShowBackAndTitle_InsteadOfTabs,Tests/Editor/HubTabsTests.cs,ugui,1,,ui,P3d,chờ P3d,,còn ở ugui-final,
-HubTabsTests.Menu_AtATabRoot_HasDensityAndHelp,Tests/Editor/HubTabsTests.cs,ugui,1,,ui,P3d,chờ P3d,,còn ở ugui-final,
-HubTabsTests.Menu_DensityChoice_ChangesTheHubDensity,Tests/Editor/HubTabsTests.cs,ugui,1,,ui,P3d,chờ P3d,,còn ở ugui-final,
-HubTabsTests.Menu_OnTheLogTab_PutsLogActionsFirst,Tests/Editor/HubTabsTests.cs,ugui,1,,ui,P3d,chờ P3d,,còn ở ugui-final,
-HubTabsTests.OpenMenu_OnAPageWithoutActions_DoesNothing,Tests/Editor/HubTabsTests.cs,ugui,1,,ui,P3d,chờ P3d,,còn ở ugui-final,
-HubTabsTests.CommandsTab_KeepsItsScroll_AcrossTabSwitches,Tests/Editor/HubTabsTests.cs,ugui,1,,ui,P3d,chờ P3d,,còn ở ugui-final,
+HubTabsTests.ShowTab_ReplacesTheRoot,Tests/Editor/HubTabsTests.cs,ugui,1,,ui,P3d,giữ,,còn ở ugui-final,P3d: thân trùng bản bus-go
+HubTabsTests.TabButtons_SwitchTabs,Tests/Editor/HubTabsTests.cs,ugui,1,,ui,P3d,viết lại,,còn ở ugui-final,P3d: bấm qua NavigationSubmit; tab đang mở = class hub-tab--on
+HubTabsTests.DrilledPages_ShowBackAndTitle_InsteadOfTabs,Tests/Editor/HubTabsTests.cs,ugui,1,,ui,P3d,viết lại,,còn ở ugui-final,P3d: TabStripOf / TitleOf .Shown()
+HubTabsTests.Menu_AtATabRoot_HasDensityAndHelp,Tests/Editor/HubTabsTests.cs,ugui,1,,ui,P3d,viết lại,,còn ở ugui-final,P3d: MoreButtonOf().Shown()
+HubTabsTests.Menu_DensityChoice_ChangesTheHubDensity,Tests/Editor/HubTabsTests.cs,ugui,1,,ui,P3d,giữ,,còn ở ugui-final,P3d: thân trùng bản bus-go
+HubTabsTests.Menu_OnTheLogTab_PutsLogActionsFirst,Tests/Editor/HubTabsTests.cs,ugui,1,,ui,P3d,giữ,,còn ở ugui-final,P3d: thân trùng bản bus-go
+HubTabsTests.OpenMenu_OnAPageWithoutActions_DoesNothing,Tests/Editor/HubTabsTests.cs,ugui,1,,ui,P3d,giữ,,còn ở ugui-final,P3d: thân trùng bản bus-go
+HubTabsTests.CommandsTab_KeepsItsScroll_AcrossTabSwitches,Tests/Editor/HubTabsTests.cs,ugui,1,,ui,P3d,viết lại,,còn ở ugui-final,P3d: chỗ cuộn px (scrollOffset) thay verticalNormalizedPosition; ngăn Nửa màn cho trang cuộn được
 InlineRowsTests.Stepper_MovesBelowTheLabel_WhenTheNameDoesNotFitBesideIt,Tests/Editor/InlineRowsTests.cs,ugui,1,,ui,P3b,viết lại,,còn ở ugui-final,"P3a/P3b: InlineControls UI Toolkit (Button/TextField), bấm qua TestPanel.Click, Enter qua KeyDownEvent"
 InlineRowsTests.NumberRow_HasStepButtons_AndTheTypableValue,Tests/Editor/InlineRowsTests.cs,ugui,1,,ui,P3b,viết lại,,còn ở ugui-final,"P3a/P3b: InlineControls UI Toolkit (Button/TextField), bấm qua TestPanel.Click, Enter qua KeyDownEvent"
 InlineRowsTests.Step_ClickIsOne_ShiftIsTen,Tests/Editor/InlineRowsTests.cs,ugui,1,,ui,P3b,viết lại,,còn ở ugui-final,"P3a/P3b: InlineControls UI Toolkit (Button/TextField), bấm qua TestPanel.Click, Enter qua KeyDownEvent"
@@ -351,7 +351,7 @@ InlineRowsTests.Steps_RecordOneRecent_AfterTheUserStops,Tests/Editor/InlineRowsT
 InlineRowsTests.PendingStep_IsRecordedWhenThePageChanges,Tests/Editor/InlineRowsTests.cs,ugui,1,,ui,P3b,viết lại,,còn ở ugui-final,"P3a/P3b: InlineControls UI Toolkit (Button/TextField), bấm qua TestPanel.Click, Enter qua KeyDownEvent"
 InlineRowsTests.TypingTheValue_StillCommitsOnEndEdit,Tests/Editor/InlineRowsTests.cs,ugui,1,,ui,P3b,viết lại,,còn ở ugui-final,"P3a/P3b: InlineControls UI Toolkit (Button/TextField), bấm qua TestPanel.Click, Enter qua KeyDownEvent"
 InlineRowsTests.NullableConfirmingAndReadOnlyNumbers_KeepTheirOldRows,Tests/Editor/InlineRowsTests.cs,ugui,1,,ui,P3b,viết lại,,còn ở ugui-final,"P3a/P3b: InlineControls UI Toolkit (Button/TextField), bấm qua TestPanel.Click, Enter qua KeyDownEvent"
-InlineRowsTests.Controls_KeepTouchSize_InComfy_AndShrinkInCompact,Tests/Editor/InlineRowsTests.cs,ugui,1,,ui,P3b,viết lại,,còn ở ugui-final,"P3a/P3b: InlineControls UI Toolkit (Button/TextField), bấm qua TestPanel.Click, Enter qua KeyDownEvent"
+InlineRowsTests.Controls_KeepTouchSize_InComfy_AndShrinkInCompact,Tests/Editor/InlineRowsTests.cs,ugui,1,,ui,P3b,viết lại,,còn ở ugui-final,"P3a/P3b: InlineControls UI Toolkit (Button/TextField), bấm qua TestPanel.Click, Enter qua KeyDownEvent; P3d: thêm sai số làm tròn pixel 1 đơn vị (hệ số cỡ của panel khác 1 thì Yoga làm tròn theo pixel)"
 InlineRowsTests.CompactGrid_NeverPairsInlineRows,Tests/Editor/InlineRowsTests.cs,ugui,1,,ui,P3c,viết lại,,còn ở ugui-final,P3c: PairOf; ngưỡng lưới 0 để test có nghĩa
 InlineRowsTests.Enum_UpToFourValues_IsSegments_AndPickingAppliesAndMovesTheHighlight,Tests/Editor/InlineRowsTests.cs,ugui,1,,ui,P3b,viết lại,,còn ở ugui-final,"P3a/P3b: InlineControls UI Toolkit (Button/TextField), bấm qua TestPanel.Click, Enter qua KeyDownEvent"
 InlineRowsTests.Enum_MoreThanFour_OrFlags_KeepTheirOldRows,Tests/Editor/InlineRowsTests.cs,ugui,1,,ui,P3b,viết lại,,còn ở ugui-final,"P3a/P3b: InlineControls UI Toolkit (Button/TextField), bấm qua TestPanel.Click, Enter qua KeyDownEvent"
@@ -369,15 +369,15 @@ InlineRowsTests.ConfirmArgsAction_PlayArmsThenRuns,Tests/Editor/InlineRowsTests.
 InlineRowsTests.ConfirmPage_IsStillUsed_WhenTheRunDoesNotComeFromARowClick,Tests/Editor/InlineRowsTests.cs,ugui,1,,ui,P3b,viết lại,,còn ở ugui-final,"P3a/P3b: InlineControls UI Toolkit (Button/TextField), bấm qua TestPanel.Click, Enter qua KeyDownEvent"
 LogBadgeTests.Entry_ShowsAllThreeCounts_DimsZeros_CapsAt99,Tests/Editor/LogBadgeTests.cs,both,1,no,ui,P3i,giữ,,P2: bản UI Toolkit (bus-go không đổi test này),
 LogBadgeTests.HubUpdate_CountsUnseenUnityLogsByType_OnlyWhileRecording,Tests/Editor/LogBadgeTests.cs,both,1,no,ui,P3h,giữ,,P2: bản UI Toolkit (bus-go không đổi test này),
-LogBadgeTests.LogTabBadge_CountsErrorsAndWarnings,Tests/Editor/LogBadgeTests.cs,ugui,1,,ui,P3h,chờ P3h,,còn ở ugui-final,
-LogBadgeTests.LogTabBadge_HidesOnTheLogTab,Tests/Editor/LogBadgeTests.cs,ugui,1,,ui,P3h,chờ P3h,,còn ở ugui-final,
+LogBadgeTests.LogTabBadge_CountsErrorsAndWarnings,Tests/Editor/LogBadgeTests.cs,ugui,1,,ui,P3h,viết lại,,còn ở ugui-final,P3d: làm cùng header hai tab (chấm đếm lỗi + cảnh báo trên tab Log)
+LogBadgeTests.LogTabBadge_HidesOnTheLogTab,Tests/Editor/LogBadgeTests.cs,ugui,1,,ui,P3h,viết lại,,còn ở ugui-final,P3d: như trên
 LogBadgeTests.LogButtonBadge_ClearsOnceTheLogPageWasSeen,Tests/Editor/LogBadgeTests.cs,both,1,no,ui,P3h,giữ,,P2: bản UI Toolkit (bus-go không đổi test này),
 LogDetailPageTests.RowClick_OpensTheDetail_WithMessageFramesAndBar,Tests/Editor/LogDetailPageTests.cs,both,1,no,ui,P3h,giữ,,P2: bản UI Toolkit (bus-go không đổi test này),
 LogDetailPageTests.Next_ReplacesThePage_AndSkipsMarkers,Tests/Editor/LogDetailPageTests.cs,both,1,no,ui,P3h,giữ,,P2: bản UI Toolkit (bus-go không đổi test này),
 LogDetailPageTests.FirstLog_HasNoPrevious,Tests/Editor/LogDetailPageTests.cs,both,1,no,ui,P3h,giữ,,P2: bản UI Toolkit (bus-go không đổi test này),
 LogDetailPageTests.Copy_PutsMessageAndStackOnTheClipboard,Tests/Editor/LogDetailPageTests.cs,both,1,no,ui,P3h,giữ,,P2: bản UI Toolkit (bus-go không đổi test này),
 LogDetailPageTests.CollapsedRepeat_KeepsTheFullTimeAndTheCount_InTheSubtitle,Tests/Editor/LogDetailPageTests.cs,both,1,yes,ui,P3h,giữ,,,
-LogDetailPageTests.Footer_StaysPinned_AndTheWindowKeepsItsMaxHeight_WhenNavigating,Tests/Editor/LogDetailPageTests.cs,both,1,no,ui,P3h,chờ P3h,,P2: giữ bản UI Toolkit (xanh); phần đổi của bus-go cần UI mới,
+LogDetailPageTests.Footer_StaysPinned_AndTheWindowKeepsItsMaxHeight_WhenNavigating,Tests/Editor/LogDetailPageTests.cs,both,1,no,ui,P3h,chờ P3h,,P2: giữ bản UI Toolkit (xanh); phần đổi của bus-go cần UI mới,P3d: bản UITK đổi trần cao → ngăn kéo trừ tay nắm (xanh)
 LogDetailPageTests.NativeLog_ShowsItsFollowingLinesVerbatim,Tests/Editor/LogDetailPageTests.cs,both,1,yes,ui,P3h,giữ,,,
 LogDetailPageTests.LongStack_ShowsTheFirstFramesAndARemainderRow_CopyKeepsEveryFrame,Tests/Editor/LogDetailPageTests.cs,both,1,no,ui,P3h,giữ,,P2: bản UI Toolkit (bus-go không đổi test này),
 LogDetailPageTests.Title_ColorsOnlyWarningsAndErrors,Tests/Editor/LogDetailPageTests.cs,both,1,yes,ui,P3h,giữ,,,
@@ -430,8 +430,8 @@ LogTextTests.Badge_CapsAt99,Tests/Editor/LogTextTests.cs,both,1,yes,logic,P2,gi�
 LogViewTests.LogPage_SwapsTheScrollContent_AndBackRestoresIt,Tests/Editor/LogViewTests.cs,both,1,no,ui,P3h,giữ,,P2: bản UI Toolkit (bus-go không đổi test này),
 LogViewTests.ThousandsOfLogs_OnlyBuildTheVisibleRows,Tests/Editor/LogViewTests.cs,both,1,no,ui,P3h,giữ,,P2: bản UI Toolkit (bus-go không đổi test này),
 LogViewTests.ReportChip_ShowsOnlyWithAReportChannel_AndOpensItsForm,Tests/Editor/LogViewTests.cs,ugui,1,,ui,P3h,chờ P3h,,còn ở ugui-final,
-LogViewTests.LogPage_UsesTheFullPanelHeight_EvenWhenEmpty,Tests/Editor/LogViewTests.cs,both,1,no,ui,P3h,chờ P3h,,P2: giữ bản UI Toolkit (xanh); phần đổi của bus-go cần UI mới,
-LogViewTests.Header_ShowsLogTabOnRoot_AndMoreOnTheLogPage,Tests/Editor/LogViewTests.cs,ugui,1,,ui,P3h,chờ P3h,có thể là bản đổi tên của uitk Header_ShowsLogOnRoot_AndMoreOnTheLogPage,còn ở ugui-final,
+LogViewTests.LogPage_UsesTheFullPanelHeight_EvenWhenEmpty,Tests/Editor/LogViewTests.cs,both,1,no,ui,P3h,viết lại,,P2: giữ bản UI Toolkit (xanh); phần đổi của bus-go cần UI mới,P3d: cao = ngăn kéo trừ tay nắm (không còn maxScreenHeight)
+LogViewTests.Header_ShowsLogTabOnRoot_AndMoreOnTheLogPage,Tests/Editor/LogViewTests.cs,ugui,1,,ui,P3h,viết lại,có thể là bản đổi tên của uitk Header_ShowsLogOnRoot_AndMoreOnTheLogPage,còn ở ugui-final,"P3d: TabOf / MoreButtonOf, Shown()"
 LogViewTests.UnityChip_ShowsWithNativeLogs_AndStaysWhileOn,Tests/Editor/LogViewTests.cs,both,1,no,ui,P3h,giữ,,P2: bản UI Toolkit (bus-go không đổi test này),
 LogViewTests.ErrorChip_HidesErrors_ButKeepsTheCount,Tests/Editor/LogViewTests.cs,both,1,no,ui,P3h,giữ,,P2: bản UI Toolkit (bus-go không đổi test này),
 LogViewTests.HidingTheBulk_ShrinksTheList_AndKeepsRowsVisible,Tests/Editor/LogViewTests.cs,both,1,no,ui,P3h,giữ,,P2: bản UI Toolkit (bus-go không đổi test này),
@@ -459,7 +459,7 @@ NodeRendererTests.WritableNullable_HasAnEditor_AndAcceptsANumber,Tests/Editor/No
 NodeRendererTests.NestedCommand_HonorsConfirmationAndDismiss,Tests/Editor/NodeRendererTests.cs,both,1,yes,ui,P3a,giữ,,,
 NodeRendererTests.ParamsPage_RejectsInvalidArgumentsBeforeConfirmation,Tests/Editor/NodeRendererTests.cs,both,1,no,ui,P3a,giữ,,P2: bản UI Toolkit (bus-go không đổi test này),
 NodeRendererTests.WritableBool_IsASwitch,Tests/Editor/NodeRendererTests.cs,both,1,yes,ui,P3a,giữ,,,
-NodeRendererTests.WritableNumber_KeepsItsLabelVisible_WithTheMoreButton,Tests/Editor/NodeRendererTests.cs,both,1,no,ui,P3a,giữ,,P2: bản UI Toolkit (bus-go không đổi test này),
+NodeRendererTests.WritableNumber_KeepsItsLabelVisible_WithTheMoreButton,Tests/Editor/NodeRendererTests.cs,both,1,no,ui,P3a,viết lại,,P2: bản UI Toolkit (bus-go không đổi test này),P3d: window ngăn kéo rộng hết màn nên ô số đứng cạnh tên (như bus-go) — kiểm không đè (dưới hoặc bên phải) thay vì luôn dưới
 NodeRendererTests.WritableBool_HasMoreButton,Tests/Editor/NodeRendererTests.cs,both,1,yes,ui,P3a,giữ,,,
 NodeRendererTests.ComponentField_OpensMembers_EvenThoughIdcCanParseIt,Tests/Editor/NodeRendererTests.cs,both,1,yes,ui,P3a,giữ,,,
 NodeRendererTests.NullValue_IsTextRow_AndCannotBeOpened,Tests/Editor/NodeRendererTests.cs,both,1,yes,ui,P3a,giữ,,,
@@ -664,36 +664,36 @@ SendingTests.LogPageAction_NeedsAtLeastOneLog,Tests/Editor/SendingTests.cs,both,
 SendingTests.Sending_IsNotRecordedInRecents,Tests/Editor/SendingTests.cs,ugui,1,,ui,P3h,giữ,có thể là bản đổi tên của uitk Sending_IsNotRecordedForRepeat,P2: mang sang từ ugui-final,
 SheetTests.EdgeOf_TwoEdgesPerOrientation,Tests/Editor/SheetTests.cs,ugui,4,,logic,P2,giữ,,P2: mang sang từ ugui-final,
 SheetTests.Flip_IsRememberedPerOrientation,Tests/Editor/SheetTests.cs,ugui,1,,logic,P2,giữ,,P2: mang sang từ ugui-final,
-SheetTests.Default_IsHalf_AtTheNaturalEdge,Tests/Editor/SheetTests.cs,ugui,1,,ui,P3d,chờ P3d,,còn ở ugui-final,
-SheetTests.Full_FillsTheSafeArea_InBothDensities,Tests/Editor/SheetTests.cs,ugui,1,,ui,P3d,chờ P3d,,còn ở ugui-final,
-SheetTests.Flipped_DocksAtTheOtherEdge,Tests/Editor/SheetTests.cs,ugui,1,,ui,P3d,chờ P3d,,còn ở ugui-final,
-SheetTests.Half_SizeDoesNotFollowTheContent,Tests/Editor/SheetTests.cs,ugui,1,,ui,P3d,chờ P3d,"có thể bỏ: kiểm sizeDelta của uGUI (ứng viên, cần đọc lại)",còn ở ugui-final,
-SheetTests.Handle_SitsOnTheGameSide_BehindTheWindow,Tests/Editor/SheetTests.cs,ugui,1,,ui,P3d,chờ P3d,"có thể bỏ: kiểm sizeDelta của uGUI (ứng viên, cần đọc lại)",còn ở ugui-final,
-SheetTests.HeaderButton_TogglesHalfAndFull_AndOnlyShowsAtATabRoot,Tests/Editor/SheetTests.cs,ugui,1,,ui,P3d,chờ P3d,,còn ở ugui-final,
-SheetTests.HandleClick_TogglesHalfAndFull,Tests/Editor/SheetTests.cs,ugui,1,,ui,P3d,chờ P3d,,còn ở ugui-final,
-SheetTests.Drag_SnapsToTheNearestDetent_OrCloses,Tests/Editor/SheetTests.cs,ugui,1,,ui,P3d,chờ P3d,,còn ở ugui-final,
-SheetTests.Back_LowersOneDetent_ThenCloses,Tests/Editor/SheetTests.cs,ugui,1,,ui,P3d,chờ P3d,,còn ở ugui-final,
-SheetTests.Close_DuringADrag_ForgetsTheDrag,Tests/Editor/SheetTests.cs,ugui,1,,ui,P3d,chờ P3d,,còn ở ugui-final,
-SheetTests.Drag_PastFull_ThenBack_FollowsTheFingerAtOnce,Tests/Editor/SheetTests.cs,ugui,1,,ui,P3d,chờ P3d,,còn ở ugui-final,
-SheetTests.ClosePanelCommands_StayOnHalf_CloseOnFull,Tests/Editor/SheetTests.cs,ugui,1,,ui,P3d,chờ P3d,,còn ở ugui-final,
-SheetTests.DetentButton_RebuildsThePageOnce_WithTheHubListening,Tests/Editor/SheetTests.cs,ugui,1,,ui,P3d,chờ P3d,,còn ở ugui-final,
-SheetTests.Flip_RepositionsWithoutRebuilding,Tests/Editor/SheetTests.cs,ugui,1,,ui,P3d,chờ P3d,,còn ở ugui-final,
-SheetTests.Detent_IsPersisted_AndReadBack,Tests/Editor/SheetTests.cs,ugui,1,,ui,P3d,chờ P3d,,còn ở ugui-final,
+SheetTests.Default_IsHalf_AtTheNaturalEdge,Tests/Editor/SheetTests.cs,ugui,1,,ui,P3d,viết lại,,còn ở ugui-final,"P3d: rect từ layout UITK (y xuống), DockArea = element Safe"
+SheetTests.Full_FillsTheSafeArea_InBothDensities,Tests/Editor/SheetTests.cs,ugui,1,,ui,P3d,viết lại,,còn ở ugui-final,P3d: như trên
+SheetTests.Flipped_DocksAtTheOtherEdge,Tests/Editor/SheetTests.cs,ugui,1,,ui,P3d,viết lại,,còn ở ugui-final,P3d: như trên
+SheetTests.Half_SizeDoesNotFollowTheContent,Tests/Editor/SheetTests.cs,ugui,1,,ui,P3d,viết lại,"có thể bỏ: kiểm sizeDelta của uGUI (ứng viên, cần đọc lại)",còn ở ugui-final,P3d: layout.size thay sizeDelta
+SheetTests.Handle_SitsOnTheGameSide_BehindTheWindow,Tests/Editor/SheetTests.cs,ugui,1,,ui,P3d,viết lại,"có thể bỏ: kiểm sizeDelta của uGUI (ứng viên, cần đọc lại)",còn ở ugui-final,"P3d: đổi tên Handle_SitsOnTheGameSide_OfTheWindow — tay nắm là con của ngăn (flex), không còn thứ tự sibling sau window; kiểm dày 64, kề window, viên ở giữa"
+SheetTests.HeaderButton_TogglesHalfAndFull_AndOnlyShowsAtATabRoot,Tests/Editor/SheetTests.cs,ugui,1,,ui,P3d,viết lại,,còn ở ugui-final,P3d: bấm qua NavigationSubmit; class hub-tool--on thay màu icon
+SheetTests.HandleClick_TogglesHalfAndFull,Tests/Editor/SheetTests.cs,ugui,1,,ui,P3d,viết lại,,còn ở ugui-final,P3d: pointer thật (TestPanel.Tap) qua SheetGrip
+SheetTests.Drag_SnapsToTheNearestDetent_OrCloses,Tests/Editor/SheetTests.cs,ugui,1,,ui,P3d,viết lại,,còn ở ugui-final,P3d: hướng sâu thêm theo toạ độ panel (y xuống)
+SheetTests.Back_LowersOneDetent_ThenCloses,Tests/Editor/SheetTests.cs,ugui,1,,ui,P3d,viết lại,,còn ở ugui-final,P3d: panel.Back() (API cho phím Esc của P3g)
+SheetTests.Close_DuringADrag_ForgetsTheDrag,Tests/Editor/SheetTests.cs,ugui,1,,ui,P3d,viết lại,,còn ở ugui-final,"P3d: kéo bằng pointer thật, đóng giữa chừng: tay nắm nhả pointer"
+SheetTests.Drag_PastFull_ThenBack_FollowsTheFingerAtOnce,Tests/Editor/SheetTests.cs,ugui,1,,ui,P3d,viết lại,,còn ở ugui-final,P3d: layout.size
+SheetTests.ClosePanelCommands_StayOnHalf_CloseOnFull,Tests/Editor/SheetTests.cs,ugui,1,,ui,P3d,viết lại,,còn ở ugui-final,P3d: giữ thân (ClickRowInSection)
+SheetTests.DetentButton_RebuildsThePageOnce_WithTheHubListening,Tests/Editor/SheetTests.cs,ugui,1,,ui,P3d,viết lại,,còn ở ugui-final,"P3d: Builds đếm cả lượt vá (đổi nấc vá được, không dựng lại)"
+SheetTests.Flip_RepositionsWithoutRebuilding,Tests/Editor/SheetTests.cs,ugui,1,,ui,P3d,viết lại,,còn ở ugui-final,P3d: như Default
+SheetTests.Detent_IsPersisted_AndReadBack,Tests/Editor/SheetTests.cs,ugui,1,,ui,P3d,giữ,,còn ở ugui-final,P3d: thân trùng bản bus-go
 SheetTests.HubHalfAndFlipCommands_AreBoolsThatPersist,Tests/Editor/SheetTests.cs,ugui,1,,logic,P2,giữ,,P2: mang sang từ ugui-final,
-SheetTests.PaletteCommands_SetTheDetentAndOpenThePanel,Tests/Editor/SheetTests.cs,ugui,1,,ui,P3d,chờ P3d,,còn ở ugui-final,
+SheetTests.PaletteCommands_SetTheDetentAndOpenThePanel,Tests/Editor/SheetTests.cs,ugui,1,,ui,P3d,chờ P3f,,còn ở ugui-final,P3d: cần PaletteBox.HubCommands của bảng lệnh (P3f); SetDetent / mở panel đã có
 SheetTests.ResultLine_StaysAboveTheHalfSheet_AtTheBottomEdge,Tests/Editor/SheetTests.cs,ugui,1,,ui,P3f,chờ P3f,,còn ở ugui-final,
 SheetTests.Palette_StillOpensAtTheTop_WithTheSheetOpen,Tests/Editor/SheetTests.cs,ugui,1,,ui,P3f,chờ P3f,,còn ở ugui-final,
-SheetTests.Menu_HasTheHubItemsInOrder,Tests/Editor/SheetTests.cs,ugui,1,,ui,P3d,chờ P3d,,còn ở ugui-final,
-SheetTests.Menu_HasTheBuiltinSettingRows_InOrder,Tests/Editor/SheetTests.cs,ugui,1,,ui,P3d,chờ P3d,,còn ở ugui-final,
-SheetTests.Menu_SheetChoice_SwitchesTheDetent,Tests/Editor/SheetTests.cs,ugui,1,,ui,P3d,chờ P3d,,còn ở ugui-final,
-SheetTests.Menu_SettingRows_HaveNoMoreButton,Tests/Editor/SheetTests.cs,ugui,1,,ui,P3d,chờ P3d,,còn ở ugui-final,
-SheetTests.Menu_CopyLabel_CarriesThePinCount,Tests/Editor/SheetTests.cs,ugui,1,,ui,P3d,chờ P3d,,còn ở ugui-final,
-SheetTests.CopyPins_PutsOnePinPerLineOnTheClipboard_AndReports,Tests/Editor/SheetTests.cs,ugui,1,,ui,P3e,chờ P3e,,còn ở ugui-final,
-SheetTests.CopyPins_WithNothingPinned_ReportsAnError,Tests/Editor/SheetTests.cs,ugui,1,,ui,P3e,chờ P3e,,còn ở ugui-final,
-SheetTests.PastePins_AddsLinesAfterTheExistingSet_AndCountsSkipped,Tests/Editor/SheetTests.cs,ugui,1,,ui,P3e,chờ P3e,,còn ở ugui-final,
-SheetTests.PastePins_FromAnEmptyClipboard_ReportsAnError,Tests/Editor/SheetTests.cs,ugui,1,,ui,P3e,chờ P3e,,còn ở ugui-final,
-SheetTests.PastePins_WithNoValidLine_ReportsAnError_AndChangesNothing,Tests/Editor/SheetTests.cs,ugui,1,,ui,P3e,chờ P3e,,còn ở ugui-final,
-SheetTests.PalettePasteCommand_UsesTheSameClipboardPath,Tests/Editor/SheetTests.cs,ugui,1,,ui,P3e,chờ P3e,,còn ở ugui-final,
+SheetTests.Menu_HasTheHubItemsInOrder,Tests/Editor/SheetTests.cs,ugui,1,,ui,P3d,giữ,,còn ở ugui-final,P3d: thân trùng bản bus-go
+SheetTests.Menu_HasTheBuiltinSettingRows_InOrder,Tests/Editor/SheetTests.cs,ugui,1,,ui,P3d,giữ,,còn ở ugui-final,P3d: thân trùng bản bus-go
+SheetTests.Menu_SheetChoice_SwitchesTheDetent,Tests/Editor/SheetTests.cs,ugui,1,,ui,P3d,viết lại,,còn ở ugui-final,P3d: thêm kiểm ngăn đổi cỡ
+SheetTests.Menu_SettingRows_HaveNoMoreButton,Tests/Editor/SheetTests.cs,ugui,1,,ui,P3d,viết lại,,còn ở ugui-final,P3d: row.more.Shown()
+SheetTests.Menu_CopyLabel_CarriesThePinCount,Tests/Editor/SheetTests.cs,ugui,1,,ui,P3d,giữ,,còn ở ugui-final,P3d: thân trùng bản bus-go
+SheetTests.CopyPins_PutsOnePinPerLineOnTheClipboard_AndReports,Tests/Editor/SheetTests.cs,ugui,1,,ui,P3e,giữ,,còn ở ugui-final,P3d: làm sớm (chỉ cần menu + clipboard giả)
+SheetTests.CopyPins_WithNothingPinned_ReportsAnError,Tests/Editor/SheetTests.cs,ugui,1,,ui,P3e,giữ,,còn ở ugui-final,P3d: làm sớm
+SheetTests.PastePins_AddsLinesAfterTheExistingSet_AndCountsSkipped,Tests/Editor/SheetTests.cs,ugui,1,,ui,P3e,giữ,,còn ở ugui-final,P3d: làm sớm
+SheetTests.PastePins_FromAnEmptyClipboard_ReportsAnError,Tests/Editor/SheetTests.cs,ugui,1,,ui,P3e,giữ,,còn ở ugui-final,P3d: làm sớm
+SheetTests.PastePins_WithNoValidLine_ReportsAnError_AndChangesNothing,Tests/Editor/SheetTests.cs,ugui,1,,ui,P3e,giữ,,còn ở ugui-final,P3d: làm sớm
+SheetTests.PalettePasteCommand_UsesTheSameClipboardPath,Tests/Editor/SheetTests.cs,ugui,1,,ui,P3e,chờ P3f,,còn ở ugui-final,P3d: cần PaletteBox.HubCommands (P3f); đường clipboard đã có
 StackFramesTests.Caller_SkipsDebugAndTheLoggingWrapper,Tests/Editor/StackFramesTests.cs,both,1,yes,logic,P2,giữ,,,
 StackFramesTests.Caller_ReadsExceptionFormat,Tests/Editor/StackFramesTests.cs,both,1,yes,logic,P2,giữ,,,
 StackFramesTests.Caller_Il2CppWithoutLine,Tests/Editor/StackFramesTests.cs,both,1,yes,logic,P2,giữ,,,
@@ -741,22 +741,22 @@ ActionsPageTests.NodeWithAddress_OffersPin_ThenUnpin,Tests/Editor/ActionsPageTes
 ActionsPageTests.NodeWithoutAddress_DoesNotOfferPin,Tests/Editor/ActionsPageTests.cs,uitk,1,,ui,P3c,bỏ,có thể là bản đổi tên của ugui NodeWithoutAddress_DoesNotOfferWatch,bỏ: thay bằng bản bus-go NodeWithoutAddress_DoesNotOfferWatch,
 AdvancedPageTests.Root_ListsObjectsAndBrowse,Tests/Editor/AdvancedPageTests.cs,uitk,1,,ui,P3c,helper,,P2 helper: Watches đọc/ghi HubStore,
 BrowsePageTests.SearchAll_RespectsItsLimit,Tests/Editor/BrowsePageTests.cs,uitk,1,,logic,P2,bỏ,,bỏ: thay bằng bản bus-go SearchAll_RespectsItsLimit_AndKeepsTheFirstByName,
-BrowsePageTests.AdvButton_StaysHidden_AnywhereUnderTheAdvancedRoot,Tests/Editor/BrowsePageTests.cs,uitk,1,,ui,P3c,giữ,,,
-BrowsePageTests.AdvButton_ShowsOnlyOnCommandsRoot,Tests/Editor/BrowsePageTests.cs,uitk,1,,ui,P3c,giữ,,,
+BrowsePageTests.AdvButton_StaysHidden_AnywhereUnderTheAdvancedRoot,Tests/Editor/BrowsePageTests.cs,uitk,1,,ui,P3c,bỏ,,,P3d: nút Công cụ ở header bỏ theo bus-go (… › Công cụ dev); thay bằng Tabs_StayHidden_AnywhereUnderTheToolsPage
+BrowsePageTests.AdvButton_ShowsOnlyOnCommandsRoot,Tests/Editor/BrowsePageTests.cs,uitk,1,,ui,P3c,bỏ,,,P3d: nút Công cụ ở header bỏ theo bus-go; thay bằng Tabs_ShowOnlyAtATabRoot
 CommandsFlowTests.FolderRow_ShowsCountOnTheSameLine,Tests/Editor/CommandsFlowTests.cs,uitk,1,,ui,P3c,bỏ,có thể là bản đổi tên của ugui SectionHeader_ShowsCountOnTheSameLine,P2: [Ignore] P3c: thư mục gốc thành tiêu đề nhóm (AddSection); bản bus-go SectionHeader_ShowsCountOnTheSameLine chờ P3c,P3c bỏ: thay bằng bản bus-go SectionHeader_ShowsCountOnTheSameLine (thư mục gốc thành tiêu đề nhóm)
 CommandsFlowTests.RootCategoryStar_IsRaycastable_AndMovesCategoryToFavorites,Tests/Editor/CommandsFlowTests.cs,uitk,1,,ui,P3c,bỏ,có thể là bản đổi tên của ugui SectionStar_IsRaycastable_AndMovesCategoryToTheTop,P2: [Ignore] P3c: sao nằm trên tiêu đề nhóm; bản bus-go SectionStar_IsRaycastable_AndMovesCategoryToTheTop chờ P3c,"P3c bỏ: thay bằng bản bus-go SectionStar_IsRaycastable_AndMovesCategoryToTheTop (không còn mục ""Yêu thích"")"
 CommandsFlowTests.Result_ShowsOnlyForReadingCommandsThatLogged,Tests/Editor/CommandsFlowTests.cs,uitk,1,,ui,P3a,chờ P3f,có thể là bản đổi tên của ugui Result_ShowsOnlyForReportingCommandsThatLogged,"P2: [Ignore] P3f: bus-go đổi luật (.Stays() không tự báo, cần .Reports()); bản bus-go Result_ShowsOnlyForReportingCommandsThatLogged chờ P3f",
 CommandsFlowTests.CommandWithParams_OpensFieldPage_AndRunsTypedValue,Tests/Editor/CommandsFlowTests.cs,uitk,1,,ui,P3c,bỏ,có thể là bản đổi tên của ugui CommandWithMoreThanTwoParams_OpensFieldPage_AndRunsTypedValue,P2 helper: SetUp/TearDown chụp trạng thái trang Lệnh (PrefsSnapshot) — nhóm mở nhớ theo máy,P3b: lệnh 1 tham số giờ nhập ngay trên row; thay bằng hai bản bus-go CommandWithOneParam_… / CommandWithMoreThanTwoParams_…
-CommandsFlowTests.Background_ClosesPanel_RegardlessOfStackDepth,Tests/Editor/CommandsFlowTests.cs,uitk,1,,ui,P3c,viết lại,,P2 helper: SetUp/TearDown chụp trạng thái trang Lệnh (PrefsSnapshot) — nhóm mở nhớ theo máy,P3b: takemany (lệnh 1 tham số không còn trang nhập); nút × của ngăn kéo chờ P3d
+CommandsFlowTests.Background_ClosesPanel_RegardlessOfStackDepth,Tests/Editor/CommandsFlowTests.cs,uitk,1,,ui,P3c,bỏ,,P2 helper: SetUp/TearDown chụp trạng thái trang Lệnh (PrefsSnapshot) — nhóm mở nhớ theo máy,P3b: takemany (lệnh 1 tham số không còn trang nhập); nút × của ngăn kéo chờ P3d; P3d: ngăn kéo không còn nền tối; thay bằng CloseButton_ClosesPanel_RegardlessOfStackDepth_AndThereIsNoBackdrop
 CommandsFlowTests.Subtitle_IsTheParentFolder_OnFoldersAndParamsPages,Tests/Editor/CommandsFlowTests.cs,uitk,1,,ui,P3c,bỏ,,"P2: [Ignore] P3c: bus-go: nhóm gốc mở tại chỗ, dòng dưới tiêu đề là \""Lệnh › …\""; viết lại cùng trang Lệnh ở P3c","P3c bỏ: bus-go đổi dòng dưới tiêu đề thành đường dẫn ""Lệnh › …""; thay bằng test mới Subtitle_IsTheFolderPath_OnFolderPages"
 DebugHubIconTests.EverySymbol_HasSomethingToDraw_InsideItsBox,Tests/Editor/DebugHubIconTests.cs,uitk,1,,logic,P2,giữ,,,
 DebugHubIconTests.StarFilled_IsFilled_StarIsAnOutline,Tests/Editor/DebugHubIconTests.cs,uitk,1,,logic,P2,giữ,,,
-DebugHubPanelTests.Window_GrowsWithContent_AndClampsAtMax,Tests/Editor/DebugHubPanelTests.cs,uitk,1,,ui,P3d,giữ,,,
-DebugHubPanelTests.Window_ShrinksWhenNextPageHasFewerRows,Tests/Editor/DebugHubPanelTests.cs,uitk,1,,ui,P3d,giữ,,,
+DebugHubPanelTests.Window_GrowsWithContent_AndClampsAtMax,Tests/Editor/DebugHubPanelTests.cs,uitk,1,,ui,P3d,bỏ,,,P3d: ngăn kéo không co theo nội dung (bus-go); thay bằng Window_IsTheSheet_WhateverTheContent
+DebugHubPanelTests.Window_ShrinksWhenNextPageHasFewerRows,Tests/Editor/DebugHubPanelTests.cs,uitk,1,,ui,P3d,bỏ,,,P3d: như trên; phần row cũ không còn ở NextPage_DropsTheRowsOfThePreviousOne
 DebugHubPanelTests.Prefab_IsOneUIDocument_WithoutCanvasOrEmbeddedEventSystem,Tests/Editor/DebugHubPanelTests.cs,uitk,1,,ui,P3d,giữ,,,
 DebugHubPanelTests.Rebuild_DropsThePreviousRows,Tests/Editor/DebugHubPanelTests.cs,uitk,1,,ui,P3d,giữ,,,
 DebugHubPanelTests.Rebuild_DoesNotCommitTheFieldBeingEdited,Tests/Editor/DebugHubPanelTests.cs,uitk,1,,ui,P3d,giữ,,,
-DebugHubPanelTests.ShortNavigationDetail_SharesOneLine,Tests/Editor/DebugHubPanelTests.cs,uitk,1,,ui,P3d,giữ,có thể là bản đổi tên của ugui ShortNavigationDetail_SharesOneLine_AndPoolRestoresHeight,,
+DebugHubPanelTests.ShortNavigationDetail_SharesOneLine,Tests/Editor/DebugHubPanelTests.cs,uitk,1,,ui,P3d,giữ,có thể là bản đổi tên của ugui ShortNavigationDetail_SharesOneLine_AndPoolRestoresHeight,,P3d: thêm sai số làm tròn pixel 1 đơn vị (hệ số cỡ của panel khác 1 thì Yoga làm tròn theo pixel)
 DebugHubPanelTests.MouseDrag_Scrolls_WithoutClickingWhereItStarted,Tests/Editor/DebugHubPanelTests.cs,uitk,1,,ui,P3d,giữ,,,
 DebugHubPanelTests.PressReleasedOutsideTheScroll_DoesNotSwallowLaterClicks,Tests/Editor/DebugHubPanelTests.cs,uitk,1,,ui,P3d,giữ,,,
 DebugHubPanelTests.ClickThatNavigates_DoesNotSwallowTheNextClick,Tests/Editor/DebugHubPanelTests.cs,uitk,1,,ui,P3d,giữ,,,
@@ -803,7 +803,7 @@ LivePatchTests.Field_UnfocusedWithAnUnchangedGameValue_ResetsTheTypedTextAndTheI
 LivePatchTests.Field_BetweenEmptyAndText_FollowsThePlaceholderLook_OtherChangesStayInPlace,Tests/Editor/LivePatchTests.cs,uitk,1,,ui,P4,giữ,tính năng chỉ UITK (widget/live patch/HubDocument),,
 LivePatchTests.Field_SameLabelWithAnotherType_FallsBackToARebuild,Tests/Editor/LivePatchTests.cs,uitk,1,,ui,P4,giữ,tính năng chỉ UITK (widget/live patch/HubDocument),,
 LivePatchTests.PatchThatGrowsThePage_AfterASameHeightRebuild_KeepsWhereTheUserScrolled,Tests/Editor/LivePatchTests.cs,uitk,1,,ui,P4,giữ,tính năng chỉ UITK (widget/live patch/HubDocument),,
-LogViewTests.Header_ShowsLogOnRoot_AndMoreOnTheLogPage,Tests/Editor/LogViewTests.cs,uitk,1,,ui,P3h,chờ P3d,có thể là bản đổi tên của ugui Header_ShowsLogTabOnRoot_AndMoreOnTheLogPage,P2: [Ignore] P3d: bus-go có `⋯` (HubMenu) ở gốc mọi tab và header hai tab Lệnh/Log; viết lại cùng header ở P3d,
+LogViewTests.Header_ShowsLogOnRoot_AndMoreOnTheLogPage,Tests/Editor/LogViewTests.cs,uitk,1,,ui,P3h,bỏ,có thể là bản đổi tên của ugui Header_ShowsLogTabOnRoot_AndMoreOnTheLogPage,P2: [Ignore] P3d: bus-go có `⋯` (HubMenu) ở gốc mọi tab và header hai tab Lệnh/Log; viết lại cùng header ở P3d,P3d: thay bằng bản bus-go Header_ShowsLogTabOnRoot_AndMoreOnTheLogPage (gỡ [Ignore])
 LogViewTests.RowIcons_TakeTheColorOfTheirGroup,Tests/Editor/LogViewTests.cs,uitk,1,,ui,P3h,giữ,,,
 LogViewTests.CommandMarker_IsAccent_TheNoteIsNot,Tests/Editor/LogViewTests.cs,uitk,1,,ui,P3h,giữ,,,
 LogViewTests.NoteRow_IsCentered_WithoutTheRules,Tests/Editor/LogViewTests.cs,uitk,1,,ui,P3h,giữ,,,
@@ -876,3 +876,10 @@ CommandSectionsTests.ToggleKeeping_HeaderStaysPut_WhenAGroupAboveCollapses,Tests
 DensityTests.Compact_GridThreshold_FollowsTheMeasuredWindowWidth,Tests/Editor/DensityTests.cs,uitk-mainline (P3c),1,,ui,P3c,giữ,,,P3c: test mới — ngưỡng lưới đọc bề ngang thật của window (đơn vị panel)
 DensityTests.Compact_Grid_PatchesInPlace,Tests/Editor/DensityTests.cs,uitk-mainline (P3c),1,,ui,P3c,giữ,,,"P3c: test mới — trang lưới vá tại chỗ, giữ cặp (D3)"
 CommandsFlowTests.Subtitle_IsTheFolderPath_OnFolderPages,Tests/Editor/CommandsFlowTests.cs,uitk-mainline (P3c),1,,ui,P3c,giữ,,,"P3c: test mới — thay Subtitle_IsTheParentFolder_… (dòng địa chỉ ""Lệnh › nhóm › thư mục"")"
+SheetTests.HandleDrag_ByPointer_FollowsTheFinger_AndSnaps,Tests/Editor/SheetTests.cs,uitk-mainline (P3d),1,,ui,P3d,giữ,,,"P3d: test mới — kéo tay nắm bằng pointer thật: dưới ngưỡng là bấm, ngăn theo tay, thả về nấc gần"
+SheetTests.Back_PopsPagesAndClosesSearch_BeforeLowering,Tests/Editor/SheetTests.cs,uitk-mainline (P3d),1,,ui,P3d,giữ,,,"P3d: test mới — Back (Esc) lùi trang, đóng ô tìm trước khi hạ nấc"
+SheetTests.Handle_SitsOnTheGameSide_OfTheWindow,Tests/Editor/SheetTests.cs,uitk-mainline (P3d),1,,ui,P3d,giữ,,,P3d: bản viết lại của Handle_SitsOnTheGameSide_BehindTheWindow
+DebugHubPanelTests.CommandPage_SearchBarSitsUnderTheTabs,Tests/Editor/DebugHubPanelTests.cs,uitk-mainline (P3d),1,,ui,P3d,giữ,,,P3d: test mới — phần header của CommandPage_SearchBarOpensPalette_UnderTheTabs (bảng lệnh chờ P3f)
+DebugHubPanelTests.SearchBarKeyHint_OnlyInCompact,Tests/Editor/DebugHubPanelTests.cs,uitk-mainline (P3d),1,,ui,P3d,giữ,,,P3d: test mới — gợi ý Ctrl K trên ô tìm chỉ ở Gọn (README Mật độ)
+HubDocumentTests.UiScale_AppliesToAnOwnPanelSettings_AndLeavesTheAssetAlone,Tests/Editor/HubDocumentTests.cs,uitk-mainline (P3d),1,,ui,P3d,giữ,,,"P3d: test mới — HubScale áp lên PanelSettings bản riêng (Constant Pixel Size, scale = căn(W·H/1080·1920) × hệ số)"
+HubDocumentTests.UiScale_Compact_ShrinksTheWholeHub_AndWidensThePanelInUnits,Tests/Editor/HubDocumentTests.cs,uitk-mainline (P3d),1,,ui,P3d,giữ,,,"P3d: test mới — Gọn 0,6: bề ngang đơn vị panel ÷ 0,6 (thay CanvasScaler)"

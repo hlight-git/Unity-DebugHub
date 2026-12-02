@@ -24,6 +24,8 @@ namespace Hlight.Debug.Hub.Tests
             var panel = instance.GetComponentInChildren<DebugHubPanel>(true);
             Assert.IsNotNull(panel, "DebugHubPanel component missing on prefab");
             roots[panel] = instance;
+            // Panel dựng cho test chạy theo luật Toàn màn (lệnh đóng panel, phím dòng); test của ngăn kéo tự Unload để lấy mặc định.
+            HubSheet.Assume(DebugHubSheet.Full);
             return panel;
         }
 
@@ -191,6 +193,61 @@ namespace Hlight.Debug.Hub.Tests
 
         public static ScrollView ScrollOf(DebugHubPanel panel) => (ScrollView)Field(panel, "scroll");
 
+        /// Khung panel (ngăn kéo trừ tay nắm): header + vùng cuộn + footer.
+        public static VisualElement WindowOf(DebugHubPanel panel) => (VisualElement)Field(panel, "window");
+
+        /// Nút nấc ở header (Nửa ↔ Toàn), nút `⋯`, nút ×.
+        public static Button KeepButtonOf(DebugHubPanel panel) => (Button)Field(panel, "keepButton");
+        public static Button MoreButtonOf(DebugHubPanel panel) => (Button)Field(panel, "moreButton");
+        public static Button CloseButtonOf(DebugHubPanel panel) => (Button)Field(panel, "closeButton");
+
+        /// Hai tab của header (gốc tab) và dải chứa chúng.
+        public static Button TabOf(DebugHubPanel panel, HubTab tab) => ((Button[])Field(panel, "tabs"))[(int)tab];
+        public static VisualElement TabStripOf(DebugHubPanel panel) => (VisualElement)Field(panel, "tabStrip");
+
+        /// Chấm đếm lỗi + cảnh báo chưa xem (trên tab Log).
+        public static Label LogBadgeOf(DebugHubPanel panel) => (Label)Field(panel, "logBadge");
+
+        /// Tiêu đề trang ở header (trang sâu hơn gốc tab).
+        public static Label TitleOf(DebugHubPanel panel) => (Label)Field(panel, "title");
+
+        /// Ô tìm của trang Lệnh (nút mở bảng lệnh) dưới tab.
+        public static Button SearchBarOf(DebugHubPanel panel) => (Button)Field(panel, "searchBar");
+
+        /// Element đã bị ẩn bằng display: none — chính nó hoặc một cha (header hai tab ẩn cả dải).
+        public static bool Visible(VisualElement element)
+        {
+            for (; element != null; element = element.parent)
+                if (element.resolvedStyle.display == DisplayStyle.None || !element.Shown()) return false;
+            return true;
+        }
+
+        /// Bấm như người bằng chuột vào giữa element: PointerDown rồi PointerUp tại chỗ (manipulator giữ pointer nhận cả hai).
+        public static void Tap(VisualElement target)
+        {
+            Layout(target);
+            var at = target.worldBound.center;
+            using (var down = MouseEvent(EventType.MouseDown, at)) SendMouse(target, down);
+            Mouse(target, EventType.MouseUp, at);
+        }
+
+        /// Kéo chuột từ giữa element đi <paramref name="delta"/> (toạ độ panel, y xuống) qua <paramref name="steps"/> bước; không nhả.
+        public static Vector2 Press(VisualElement target, Vector2 delta, int steps = 4)
+        {
+            Layout(target);
+            var at = target.worldBound.center;
+            using (var down = MouseEvent(EventType.MouseDown, at)) SendMouse(target, down);
+            for (var i = 1; i <= steps; i++) Mouse(target, EventType.MouseDrag, at + delta * i / steps);
+            return at + delta;
+        }
+
+        public static void Layout(VisualElement any)
+        {
+            var panel = any.panel;
+            panel.GetType().GetMethod("ApplyStyles", ANY, null, System.Type.EmptyTypes, null)?.Invoke(panel, null);
+            panel.GetType().GetMethod("ValidateLayout", ANY, null, System.Type.EmptyTypes, null).Invoke(panel, null);
+        }
+
         public static Button SearchButtonOf(DebugHubPanel panel) => (Button)Field(panel, "searchButton");
 
         public static GameObject ToastOf(DebugHubPanel panel) => ((DebugHubToast)Field(panel, "toast")).gameObject;
@@ -272,6 +329,14 @@ namespace Hlight.Debug.Hub.Tests
             var panel = any.GetComponentInParent<UIDocument>(true).rootVisualElement.panel;
             panel.GetType().GetMethod("ApplyStyles", ANY, null, System.Type.EmptyTypes, null)?.Invoke(panel, null);
             panel.GetType().GetMethod("ValidateLayout", ANY, null, System.Type.EmptyTypes, null).Invoke(panel, null);
+        }
+
+        /// Áp PanelSettings (hệ số cỡ) lên panel ngay — vòng lặp player làm việc này mỗi frame, EditMode thì không (reflection, Unity
+        /// 6000.3).
+        public static void ApplyPanelSettings(Component any)
+        {
+            var settings = any.GetComponentInParent<UIDocument>(true).panelSettings;
+            typeof(PanelSettings).GetMethod("ApplyPanelSettings", ANY, null, System.Type.EmptyTypes, null).Invoke(settings, null);
         }
 
         /// Bắn sự kiện ngay (DispatchMode.Immediate, internal). SendEvent thường chỉ xếp hàng khi đang xử lý một sự kiện

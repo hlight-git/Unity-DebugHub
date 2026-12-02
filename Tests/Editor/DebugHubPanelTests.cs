@@ -26,9 +26,12 @@ namespace Hlight.Debug.Hub.Tests
 
         private VisualElement Window => (VisualElement)TestPanel.Field(panel, "window");
 
-        /// Trần cao của window: phần của overlay (màn hình) theo maxScreenHeight.
-        private float MaxWindowHeight =>
-            Window.parent.layout.height * (float)TestPanel.Field(panel, "maxScreenHeight");
+        /// Yoga làm tròn cỡ theo pixel thật: panel có hệ số cỡ khác 1 (PanelSettings.scale, ~1,1 pixel mỗi đơn vị) thì 132 đơn vị đọc
+        /// ra 131,6–132,5. Sai số cho phép khi so cỡ cố định.
+        private const float ROUNDING = 1f;
+
+        /// Cao của window theo nấc: ngăn kéo (cha của window) trừ dải tay nắm. Panel test chạy Toàn màn.
+        private float SheetBodyHeight => Window.parent.layout.height - DebugHubPanel.HANDLE_THICKNESS;
 
         private static DebugPage Rows(string title, int count) => new(title, p =>
         {
@@ -75,38 +78,29 @@ namespace Hlight.Debug.Hub.Tests
             Assert.AreEqual(1, RowCount());
         }
 
-        /// Panel phải cao theo nội dung, không phải luôn cao gần full màn hình.
+        /// Ngăn kéo: window cỡ theo nấc, không theo nội dung — đổi trang không làm panel nhảy.
         [Test]
-        public void Window_GrowsWithContent_AndClampsAtMax()
+        public void Window_IsTheSheet_WhateverTheContent()
         {
-            panel.Show(Rows("Short", 3));
+            panel.Show(Rows("Short", 1));
             TestPanel.Layout(panel);
-            var shortHeight = Window.layout.height;
+            var shortSize = Window.layout.size;
 
-            panel.ShowFromRoot(Rows("Long", 60));
+            panel.ShowFromRoot(Rows("Long", 30));
             TestPanel.Layout(panel);
-            var longHeight = Window.layout.height;
 
-            Assert.Less(shortHeight, MaxWindowHeight - 1f, $"3 row không được cho window cao {shortHeight}");
-            Assert.Less(shortHeight, longHeight, "window must grow with content");
-            Assert.AreEqual(MaxWindowHeight, longHeight, 2f, "60 row thì window dừng ở trần");
+            Assert.AreEqual(shortSize, Window.layout.size);
+            Assert.AreEqual(SheetBodyHeight, Window.layout.height, 0.5f);
         }
 
-        /// Panel phải co lại, không chỉ nở ra: row của page cũ không được tính vào chiều cao.
+        /// Row của page cũ không còn trong vùng cuộn sau khi đổi trang.
         [Test]
-        public void Window_ShrinksWhenNextPageHasFewerRows()
+        public void NextPage_DropsTheRowsOfThePreviousOne()
         {
-            panel.Show(Rows("Short", 2));
-            panel.Push(Rows("Long", 40));
-            TestPanel.Layout(panel);
-            var tall = Window.layout.height;
+            panel.Show(Rows("Long", 20));
+            panel.Push(Rows("Short", 1));
 
-            panel.Pop();
-            TestPanel.Layout(panel);
-            var shrunk = Window.layout.height;
-
-            Assert.Less(shrunk, tall, $"window must shrink back: {tall} -> {shrunk}");
-            Assert.AreEqual(2, RowCount(), "stale rows from the previous page must be gone");
+            Assert.AreEqual(1, RowCount(), "stale rows from the previous page must be gone");
         }
 
         /// Row có chiều cao phụ thuộc chiều rộng (text wrap): window phải chứa trọn đoạn chữ dài chưa chạm trần.
@@ -122,9 +116,8 @@ namespace Hlight.Debug.Hub.Tests
             var row = TestPanel.Rows(panel)[0];
             var scroll = TestPanel.ScrollOf(panel);
             Assert.Greater(row.layout.height, 132f, "400 ký tự phải wrap thành nhiều dòng");
-            Assert.Less(Window.layout.height, MaxWindowHeight - 1f, "đoạn chữ này chưa được chạm trần");
             Assert.LessOrEqual(scroll.contentContainer.layout.height, scroll.contentViewport.layout.height + 1f,
-                "window chưa chạm trần thì phải hiện trọn nội dung, không cắt");
+                "đoạn chữ vừa ngăn Toàn màn thì phải hiện trọn, không cắt");
         }
 
         /// Mọi loại row phải chừa lề như nhau so với mép row.
@@ -298,18 +291,18 @@ namespace Hlight.Debug.Hub.Tests
             Assert.AreEqual(0f, scroll.scrollOffset.y, 0.5f);
         }
 
-        /// Trần là tỉ lệ màn hình (đổi theo máy), không phải một con số cố định.
+        /// Cao của window là phần của vùng an toàn theo nấc (đổi theo máy), không phải một con số cố định; không còn trần riêng.
         [Test]
         public void WindowHeight_IsCappedByAShareOfTheScreen_NotAFixedNumber()
         {
-            panel.ShowFromRoot(Rows("long", 80));
+            panel.ShowFromRoot(Rows("long", 200));
             TestPanel.Layout(panel);
 
-            Assert.LessOrEqual(Window.layout.height, MaxWindowHeight + 1f);
-            Assert.GreaterOrEqual(Window.layout.height, MaxWindowHeight - 2f);
-            Assert.IsNull(typeof(DebugHubPanel).GetField("maxWindowHeight",
-                System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic),
-                "hai trần cùng tồn tại thì không ai biết cái nào đang thắng");
+            Assert.AreEqual(panel.DockArea().height - DebugHubPanel.HANDLE_THICKNESS, Window.layout.height, 1f);
+            foreach (var name in new[] { "maxWindowHeight", "maxScreenHeight", "maxWindowWidth" })
+                Assert.IsNull(typeof(DebugHubPanel).GetField(name,
+                    System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic),
+                    "hai trần cùng tồn tại thì không ai biết cái nào đang thắng");
         }
 
         [Test]
@@ -465,7 +458,7 @@ namespace Hlight.Debug.Hub.Tests
             var row = TestPanel.Rows(panel)[0];
 
             Assert.IsTrue(row.detail.ClassListContains("row__detail--compact"));
-            Assert.AreEqual(132f, row.layout.height, 0.5f, "số ngắn cùng dòng thì row không cao thêm");
+            Assert.AreEqual(132f, row.layout.height, ROUNDING, "số ngắn cùng dòng thì row không cao thêm");
             Assert.AreEqual(row.label.worldBound.center.y, row.detail.worldBound.center.y, 4f);
             Assert.LessOrEqual(row.label.worldBound.xMax, row.detail.worldBound.xMin + 0.5f);
         }
@@ -483,14 +476,14 @@ namespace Hlight.Debug.Hub.Tests
             var rows = TestPanel.Rows(panel);
             // 16 = cỡ chữ thân bài chuẩn của Android ở máy 360 dp. Font OS (spec ⑧ §3.9) đọc ở 48 như font game ở 54.
             Assert.GreaterOrEqual(rows[0].label.resolvedStyle.fontSize * phoneScale, 16f);
-            Assert.GreaterOrEqual(rows[0].layout.height * phoneScale, 44f);
+            Assert.GreaterOrEqual(rows[0].layout.height * phoneScale, 44f - ROUNDING * phoneScale);
             var field = rows[1].input.Q(className: "unity-base-text-field__input");
             Assert.GreaterOrEqual(field.resolvedStyle.fontSize * phoneScale, 16f);
-            Assert.GreaterOrEqual(rows[1].input.layout.height * phoneScale, 44f);
+            Assert.GreaterOrEqual(rows[1].input.layout.height * phoneScale, 44f - ROUNDING * phoneScale);
             Assert.LessOrEqual(rows[1].layout.height, 240f, "larger type must not bring back excessive field padding");
             var close = (Button)TestPanel.Field(panel, "closeButton");
-            Assert.GreaterOrEqual(close.layout.height * phoneScale, 44f);
-            Assert.GreaterOrEqual(close.layout.width * phoneScale, 44f);
+            Assert.GreaterOrEqual(close.layout.height * phoneScale, 44f - ROUNDING * phoneScale);
+            Assert.GreaterOrEqual(close.layout.width * phoneScale, 44f - ROUNDING * phoneScale);
         }
 
         [Test]
@@ -505,13 +498,16 @@ namespace Hlight.Debug.Hub.Tests
             Assert.LessOrEqual(toast.View.layout.height * phoneScale, 96f);
         }
 
+        /// Trang có tiêu đề: kính lúp và ⋯ nằm bên phải tiêu đề, cùng hàng.
         [Test]
         public void HeaderIcons_RenderAndShareTheTitleRow()
         {
-            panel.ShowFromRoot(CommandsPage.Root());
+            panel.ShowFromRoot(new DebugPage("icons", p => p.AddText("x"), (p, _) => p.AddText("x"),
+                menu: p => p.AddText("menu")));
             TestPanel.Layout(panel);
             var title = (Label)TestPanel.Field(panel, "title");
-            foreach (var name in new[] { "searchButton", "advancedButton" })
+            Assert.IsTrue(title.Shown());
+            foreach (var name in new[] { "searchButton", "moreButton" })
             {
                 var button = (Button)TestPanel.Field(panel, name);
                 Assert.IsTrue(button.Shown(), name);
@@ -536,7 +532,7 @@ namespace Hlight.Debug.Hub.Tests
             var bar = scroll.verticalScroller;
             Assert.AreEqual(DisplayStyle.Flex, bar.resolvedStyle.display);
             Assert.Greater(bar.highValue, 0f);
-            Assert.GreaterOrEqual(bar.layout.width, 40f);
+            Assert.GreaterOrEqual(bar.layout.width, 40f - ROUNDING);
             bar.value = bar.highValue;
             Assert.AreEqual(bar.highValue, scroll.scrollOffset.y, 0.5f);
             bar.value = 0f;
@@ -794,10 +790,69 @@ namespace Hlight.Debug.Hub.Tests
             TestPanel.Mouse(at, EventType.MouseUp, at.worldBound.center);
         }
 
+        /// Gốc tab: hai tab thay tiêu đề, nút nấc, ⋯ và × ở bên phải tab, cùng hàng; không còn nút Log / Công cụ / `?` của bản
+        /// UI Toolkit cũ (tab Log, `⋯` › Công cụ dev, `⋯` › Trợ giúp).
+        [Test]
+        public void TabRoot_ShowsTabsThenMoreAndClose_OnOneRow()
+        {
+            panel.ShowFromRoot(CommandsPage.Root());
+            TestPanel.Layout(panel);
+            Assert.IsFalse(TestPanel.TitleOf(panel).Shown());
+            var strip = TestPanel.TabStripOf(panel);
+            Assert.IsTrue(strip.Shown());
+            foreach (var button in new[] { TestPanel.KeepButtonOf(panel), TestPanel.MoreButtonOf(panel), TestPanel.CloseButtonOf(panel) })
+            {
+                Assert.IsTrue(button.Shown(), button.name);
+                Assert.GreaterOrEqual(button.worldBound.xMin, strip.worldBound.xMax - 1f, button.name + " nằm bên phải tab");
+                Assert.That(button.worldBound.center.y, Is.InRange(strip.worldBound.yMin, strip.worldBound.yMax),
+                    button.name + " cùng hàng với tab");
+            }
+            foreach (var removed in new[] { "logButton", "advancedButton", "helpButton" })
+                Assert.IsNull(typeof(DebugHubPanel).GetField(removed,
+                    System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic), removed + " đã thay bằng tab / ⋯");
+        }
+
+        /// Trang Lệnh: ô tìm (nút) dưới tab, thay kính lúp. Bấm ô tìm mở bảng lệnh — P3f; tới đó mở ô tìm của header ngay chỗ nó.
+        /// Ô tìm của header vẫn mở được bằng code (trang sâu hơn dùng kính lúp); lúc đang tìm thì kính lúp hiện để đóng.
+        [Test]
+        public void CommandPage_SearchBarSitsUnderTheTabs()
+        {
+            panel.ShowFromRoot(CommandsPage.Root());
+            TestPanel.Layout(panel);
+            var bar = TestPanel.SearchBarOf(panel);
+            var searchRow = (VisualElement)TestPanel.Field(panel, "searchRow");
+            Assert.IsTrue(bar.Shown());
+            Assert.IsFalse(searchRow.Shown());
+            Assert.IsFalse(TestPanel.SearchButtonOf(panel).Shown(), "trang Lệnh: ô tìm thay kính lúp");
+            Assert.GreaterOrEqual(bar.worldBound.yMin, TestPanel.TabStripOf(panel).worldBound.yMax - 0.5f, "ô tìm dưới tab");
+            StringAssert.Contains("Tìm lệnh", bar.Q<Label>(className: "hub-header__bar-text").text);
+
+            panel.OpenSearch();
+            Assert.IsTrue(searchRow.Shown());
+            Assert.IsFalse(bar.Shown());
+            Assert.IsTrue(TestPanel.TabStripOf(panel).Shown(), "tìm không che tab");
+            Assert.IsTrue(TestPanel.SearchButtonOf(panel).Shown(), "kính lúp để đóng ô tìm");
+
+            panel.CloseSearch();
+            Assert.IsFalse(searchRow.Shown());
+            Assert.IsTrue(bar.Shown());
+        }
+
+        /// Gợi ý phím (Ctrl K) trên ô tìm chỉ ở Gọn.
+        [Test]
+        public void SearchBarKeyHint_OnlyInCompact()
+        {
+            panel.ShowFromRoot(CommandsPage.Root());
+            Assert.IsFalse(panel.SearchKeyHint.Shown(), "Thoáng: không");
+            panel.Density = DebugHubDensity.Compact;
+            Assert.IsTrue(panel.SearchKeyHint.Shown(), "Gọn: có");
+            StringAssert.EndsWith(" K", panel.SearchKeyHint.text);
+        }
+
         [Test]
         public void Search_LeavesTitleVisible_AndUsesItsOwnHeaderRow()
         {
-            panel.ShowFromRoot(CommandsPage.Root());
+            panel.ShowFromRoot(CommandsPage.Folder(new[] { "info" }, "info"));
             panel.OpenSearch();
             TestPanel.Layout(panel);
             var heading = (Label)TestPanel.Field(panel, "title");

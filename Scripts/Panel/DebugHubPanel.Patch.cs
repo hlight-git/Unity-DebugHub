@@ -119,6 +119,8 @@ namespace Hlight.Debug.Hub
             lastBuildError = null;
             EndWidgets();
             PatchCount++;
+            builtHalf = SheetHalf;
+            Builds++;
             return true;
         }
     }

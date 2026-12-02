@@ -385,16 +385,17 @@ namespace Hlight.Debug.Hub.Tests
         }
 
         [Test]
-        public void Background_ClosesPanel_RegardlessOfStackDepth()
+        public void CloseButton_ClosesPanel_RegardlessOfStackDepth_AndThereIsNoBackdrop()
         {
             AddMany();
             panel.Show(CommandsPage.Root());
             TestPanel.ClickRowInSection(panel, "flowtest", "takemany");
             Assert.AreEqual(3, Inputs().Length, "should be on the params page");
+            Assert.IsNull(TestPanel.Find<Button>(panel, "BG"), "ngăn kéo: không nền tối");
 
-            TestPanel.Click(TestPanel.Find<Button>(panel, "BG"));
+            TestPanel.Click(TestPanel.CloseButtonOf(panel));
 
-            Assert.IsFalse(panel.IsOpen, "background must close the panel even from a deep page");
+            Assert.IsFalse(panel.IsOpen, "× must close the panel even from a deep page");
         }
 
         [Test]

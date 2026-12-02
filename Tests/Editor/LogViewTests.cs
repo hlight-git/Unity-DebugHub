@@ -88,21 +88,26 @@ namespace Hlight.Debug.Hub.Tests
         {
             Open();
             TestPanel.Layout(panel);
-            var max = Window.parent.layout.height * (float)TestPanel.Field(panel, "maxScreenHeight");
-            Assert.AreEqual(max, Window.layout.height, 2f);
+            // Window là ngăn kéo (cha) trừ dải tay nắm: cao theo nấc, không theo nội dung.
+            var body = Window.parent.layout.height - DebugHubPanel.HANDLE_THICKNESS;
+            Assert.AreEqual(body, Window.layout.height, 2f);
         }
 
-        [Test, Ignore("P3d: bus-go có `⋯` (HubMenu) ở gốc mọi tab và header hai tab Lệnh/Log; viết lại cùng header ở P3d")]
-        public void Header_ShowsLogOnRoot_AndMoreOnTheLogPage()
+        /// Gốc: tab Log và `⋯` (mục của hub). Trang log chồng lên stack (mở từ dòng kết quả lúc đang ở sâu): không có tab, `⋯` vẫn
+        /// còn vì trang log có thao tác riêng; trang không có thao tác thì không có `⋯`.
+        [Test]
+        public void Header_ShowsLogTabOnRoot_AndMoreOnTheLogPage()
         {
             panel.Show(CommandsPage.Root());
-            var log = (Button)TestPanel.Field(panel, "logButton");
-            var more = (Button)TestPanel.Field(panel, "moreButton");
-            Assert.IsTrue(log.Shown());
-            Assert.IsFalse(more.Shown());
+            var more = TestPanel.MoreButtonOf(panel);
+            Assert.IsTrue(TestPanel.Visible(TestPanel.TabOf(panel, HubTab.Log)));
+            Assert.IsTrue(more.Shown());
+
+            panel.Push(new DebugPage("plain", p => p.AddText("plain")));
+            Assert.IsFalse(more.Shown(), "trang không có thao tác: không có ⋯");
 
             panel.Push(LogPage.Build());
-            Assert.IsFalse(log.Shown());
+            Assert.IsFalse(TestPanel.TabStripOf(panel).Shown());
             Assert.IsTrue(more.Shown());
         }
 
