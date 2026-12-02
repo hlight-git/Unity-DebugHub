@@ -1,0 +1,284 @@
+# Plan — UI Toolkit thành bản chính, gộp hai nhánh lệch của debug-hub
+
+Ngày: 2026-12-02. Trạng thái: **đã duyệt hướng** (2026-12-02) — nền là bản UI Toolkit đã dựng xong (`main` 28eaa51),
+refactor / tối ưu theo các thay đổi của bus-go; nhánh lưu trữ đã đẩy (D5); chạy trong một phiên riêng, dừng ở cổng mỗi
+phase (mục 9). D2–D4, D6–D8 theo đề xuất trừ khi user đổi ở cổng P1.
+
+## 1. Hiện trạng (đo từ git, không đoán)
+
+Hai nhánh tách nhau từ `dc1be1d` (3.1.0, 2026-10-05) và cùng tự gọi mình là "4.0.0":
+
+| Nhánh | Ở đâu | Từ `dc1be1d` | Test | Lớp UI |
+|---|---|---|---|---|
+| **UITK** `main` 28eaa51 | chỉ ở `ig-harvest-jam/Packages/com.hlight.debug-hub`, **chưa push** | +49 commit | ~527 | UI Toolkit: `HubDocument` (1 UIDocument, 4 lớp), USS + Theme Override, widget (`Node.Status/Progress/Bars/Slider/Custom/Widget`, `Register<T>`), vá row tại chỗ ở trang Live, `MouseDragScroll` |
+| **UITK** `redesign` eafe709 | như trên, chưa push / merge | +13 trên `main` | ~544 | tab bar 4 khu, token USS tách theo vùng (`Tokens/Base/Panel/Rows/Log/Overlay/Widgets.uss`), font hệ điều hành (P7, chờ máy thật), "Vừa chạy" |
+| **uGUI** `origin/main` c8f6836 | repo chung | +5 commit (font hệ thống, ô FPS, logcat/nguồn cài trên thread nền, 3.1.1) | — | uGUI + TMP |
+| **uGUI** `feat/hub-ux-4` 26730a2 | `bus-go` worktree-1, chưa push | +30 trên `origin/main` | ~767 | uGUI: ghim + dock, bảng lệnh, bàn phím, ngăn kéo Nửa/Toàn, mật độ Gọn/Thoáng, cỡ chữ, row nhập tại chỗ, Gần đây, nhóm/Nâng cao/Hệ thống, `…` menu, tooltip, ô log nổi, ảnh chụp báo lỗi, `HubStore`, cờ mở khoá ký, `DEBUG_HUB_DISABLE`… |
+
+Hai nhánh đã được kéo vào repo package ở bus-go dưới dạng remote chỉ đọc `harvest/main`, `harvest/redesign`.
+
+### 1.1 Phân lớp phần việc của nhánh bus-go (từ `git diff dc1be1d..feat/hub-ux-4`)
+
+- **Logic, không dính uGUI — mang sang gần nguyên (~60 file, ~6k dòng):** `Access/*` (HubAccess, HubPassword, HubBuild,
+  InstallSource, AutoUnlock), `Model/*` (DebugRegistry, DebugNode(+Extensions), NodeExtras, HubStore, HubPrefs, LastArgs,
+  LegacyArguments, NumberStep, PaletteSearch, Pins, PinTarget, Recents), `Logs/*` trừ LogView/LogRowView (LogRecorder,
+  Logcat, OsLog, LogText), `Features/` (BuiltinCommands, PrefsWriter, DeviceInfo, MemoryInfo), `Report/*` trừ `Sending`,
+  `Inspect/*`, `Pages/*` (CommandsPage, HubMenu, PinMenu, RegistryLint, HelpPage, AdvancedPage…), một phần `Panel/`
+  không vẽ gì (Arming, CollapsedSections, HubClipboard, HubDensity, HubScale, HubSheet, HubTabs, OpenGroup, ResultLine),
+  `Editor/*` (DebugHubEditor, HubBuildProcessor, GameViewDisplay, LocalNetworkUsage).
+- **UI phải viết lại trên UI Toolkit (~40 file, ~7.8k dòng):** `PinDock`, `DockWake`, `FpsOverlay`, `LogOverlay`,
+  `CommandPalette`, `HubKeyboard`, `ChipStrip`, `ChipSwitch`, `InlineControls`, `StepButton`, `StepperGestures`,
+  `RowHover`, `RowIndent`, `RowPin`, `PinGrip`, `SheetHandle`, `FlashOverlay`, `HubFont`, `HubScreen`, `HubCanvases`,
+  `DebugHubPanel.{Chips,Chrome,Inline,Keys,Palette,Pins,Sheet,Tooltip}`, và phần sửa trong `DebugHubPanel{,.Layout,.Rows}`,
+  `DebugHubRow`, `DebugHubToast`, `DebugHubIcon`, `FloatingBubble`, `LogView`, `DebugHub`, `Sending`.
+- **API của panel:** trang (logic) gọi ~114 thành viên của `DebugHubPanel` ở bus-go; bản UITK có 34, **thiếu ~80**
+  (`AddSection`, `AddStepper`, `AddArgsAction`, `AddChipRow`, `AddSegments`, `AttachPin*`, `ArmOrRun`, `OpenPalette`,
+  `ApplySheet`, `SetDetent`, `Engage`, `FocusRow`, `MoveFocus`, `TickLive`, `ShowReport`, `SetResultAnchor`…). Đây là
+  hợp đồng chính giữa phần mang sang và phần viết lại.
+- **Chỗ hai bên cùng sửa** (merge tay): `DebugHub.cs` (UITK +71 / bus-go +265), `DebugRegistry` (+15 / +199),
+  `DebugNode` (+13 / +46), `NodeRenderer` (+11 / +86), `CommandsPage` (+2 / +441), `LogView`, `FloatingBubble`,
+  `DebugHubToast`, `DebugHubIcon`, `DebugHubPanel*`, `TestPanel`, README, CHANGELOG. Lớp model gần như UITK không đụng.
+
+### 1.2 Người dùng API bên ngoài package (hợp đồng phải giữ)
+
+- bus-go: `com.ikit.cheat` (`DebugHubCheatBackend`), `CreativeCapture`, `RemoteLevelPack` — `Add`, `AddValue`, `Execute`,
+  `Visible`, `Remove`.
+- ig-harvest-jam: `GameplayCheats`, `PrepareCheats`, `GameCanvases`, `HomeUiRouter`, `MouseCursor`, `PlayTestHarness` —
+  `Add`, `AddValue`, `AddFolder`, `Execute`, `Node.Value/Text/Section/Table`, `.HidesHub()`, `.Confirms()`.
+- Cả hai: prefab `DebugHub.prefab` trong scene đầu (GUID, tên field serialize của `DebugHub` phải giữ: `password` →
+  `passwordHash`, `autoUnlock`, `reporter`, `messenger`, `triggers`, `entry`, `panel`, `commands`).
+
+## 2. Mục tiêu và định nghĩa xong
+
+Một nhánh `main` duy nhất trên origin, lớp UI là UI Toolkit, **có đủ hành vi của `feat/hub-ux-4`** (UX của bus-go là
+đích) **và giữ được những gì chỉ UITK có** (widget, vá row, Theme Override). Xong khi:
+
+1. Mọi mục ở **bảng tương đương tính năng** (mục 6) có dấu "đạt" kèm bằng chứng (test / ảnh / ghi chú máy thật).
+2. Bộ test là **hợp của hai bộ** (~767 + ~527, trừ trùng): mỗi test của hai nhánh nằm trong bảng ánh xạ (mục 7.2) với
+   một trong: giữ nguyên / sửa helper / viết lại / bỏ kèm lý do. Không test nào biến mất không ghi.
+3. Cả bus-go và ig-harvest-jam mở lên không lỗi, scene không mất reference, cheat của game chạy, build Android có và
+   không có `DEBUG_HUB_DISABLE` đều đúng.
+4. Checklist máy thật (mục 7.7) đạt trên ít nhất 1 Android + 1 iOS.
+
+**Không** nằm trong đợt này: thiết kế lại UX (tab bar 4 khu của `redesign`, đổi luật row…). Đổi lớp vẽ và đổi UX cùng
+lúc thì không biết lỗi do đâu; UX mới làm thành spec riêng sau khi gộp xong.
+
+## 3. Quyết định cần chốt trước khi làm
+
+| # | Câu hỏi | Đề xuất |
+|---|---|---|
+| D1 | Nền của nhánh mới | **Chốt (user): UITK `main` 28eaa51** — bản đã dựng xong; refactor / tối ưu theo thay đổi của bus-go. Lấy gì từ `redesign` là bước **đánh giá ở cổng P1**: ứng viên P1 (token USS tách theo vùng, `Palette` đọc theme) và P7 (font hệ điều hành); mặc định **không** lấy P3 tab bar 4 khu, P8 "Vừa chạy", toast "Log ›", P4 footer — trùng / ngược UX bus-go (2 tab Lệnh/Log, Gần đây, dòng kết quả không bấm được). |
+| D2 | UX đích | UX hiện tại của `feat/hub-ux-4` (README bus-go là spec hành vi). Chỉ đổi lớp vẽ. |
+| D3 | Giữ widget + vá row của UITK | Giữ. Row kiểu mới của bus-go (stepper, ô đối số + ▶, nút chọn, preset, ghim) phải vá được hoặc khai rõ là "dựng lại". |
+| D4 | Version | **5.0.0** (cả hai bên đã dùng "4.0.0"). |
+| D5 | Sao lưu trước khi làm | **Đã làm (user đồng ý 2026-12-02):** origin có `archive/uitk-main` = 28eaa51, `archive/uitk-redesign` = eafe709, `archive/ugui-hub-ux-4` = đầu `feat/hub-ux-4` (26730a2 + commit plan này). Không đụng `origin/main` tới cuối. |
+| D6 | Đóng băng nhánh uGUI | Từ giờ `feat/hub-ux-4` chỉ nhận hotfix; hotfix nào cũng ghi vào mục 8 để port sang. |
+| D7 | Nơi làm | Nhánh `uitk-mainline` trong submodule ở bus-go worktree-1, kiểm bằng editor bus-go (MCP / CLI); cuối đợt kiểm thêm ig-harvest-jam. |
+| D8 | Phần dở ở ig-harvest-jam | Working tree `redesign` ở đó có sửa chưa commit (plan/report P*, xoá ảnh). Không đụng; nhờ user commit hoặc bỏ trước bước D5. |
+
+## 4. Nguyên tắc làm
+
+- **Một biến mỗi lần:** mỗi phase đổi một vùng; cuối phase compile sạch, cả bộ test xanh (trừ danh sách "chờ phase N"
+  ghi trong mục 7.2), một commit (hoặc vài commit nhỏ) có thông điệp nói phase.
+- **Hợp đồng trước, vẽ sau:** phase 3 thêm đủ chữ ký API của panel trên UITK trước (dù có cái tạm `throw
+  NotImplementedException` / no-op ghi rõ), để phần logic mang sang compile được; rồi lấp từng nhóm.
+- **Không tự chế UX:** chỗ nào UITK không làm được y hệt uGUI (vd. hover trên cảm ứng, chuột phải) thì ghi vào mục 8 và
+  hỏi, không tự đổi hành vi.
+- **Test là spec:** test của bus-go mô tả hành vi; port test trước hoặc cùng lúc với code của nó. Test chỉ đọc UI
+  (tìm row, nhãn, bấm) đi qua `TestPanel` — đổi helper một chỗ thay vì sửa trăm test.
+- **Bẫy UITK đã biết** (từ đợt port 10/2026, ghi trong memory ig-harvest-jam): EditMode có panel thật nhưng chữ không vẽ
+  ra RenderTexture → chụp ở Play mode; Play mode không chạy frame khi Editor mất focus (`runInBackground` tạm bật);
+  pointer capture chỉ element giữ nhận sự kiện (móc qua `PointerCaptureEvent`); PointerMove-đã-bấm tới trước
+  PointerDown với InputSystemUIInputModule → xoá trạng thái "đang bấm" ở mọi cú nhả; `UIDocument.OnDisable` vứt
+  `rootVisualElement`; không tạo VisualElement trong constructor / field initializer của MonoBehaviour; Linear color space
+  trộn alpha tuyến tính → nền mờ dùng màu đặc trộn sẵn; không `:hover` cho cảm ứng.
+
+## 5. Các phase
+
+Kích thước: S ≈ một phiên ngắn, M ≈ một phiên, L ≈ 2–3 phiên.
+
+### P0 — An toàn và mốc so sánh (S, trước mọi sửa code)
+
+1. ~~D5 (push nhánh lưu trữ)~~ đã làm 2026-12-02 (xem mục 3). Tag local `ugui-final` = 26730a2.
+2. **Ảnh mốc uGUI**: viết driver chụp trong Play mode ở bus-go (uGUI, `feat/hub-ux-4`) cho mọi trạng thái ở mục 7.3, lưu
+   `Documentation~/reports/uitk-mainline/before/`. Đây là "đáp án" để so sau khi port.
+3. **Danh sách test hai bên**: xuất tên mọi test của `feat/hub-ux-4` và `harvest/main` (theo lớp, theo tên) vào
+   `Documentation~/reports/uitk-mainline/tests.csv` — cột: tên, nhánh gốc, trạng thái ánh xạ (mục 7.2).
+4. **Danh sách API công khai** của hai bên (reflection: public type/member của assembly `Hlight.Debug.Hub`) → `api.txt`;
+   phần hợp là hợp đồng của 5.0.0.
+
+### P1 — Dựng nhánh nền (S)
+
+1. `git switch -c uitk-mainline harvest/main`.
+2. Đánh giá P1 của `redesign` (8ef8e4a: token USS, `Palette` đọc theme) và P7 (ffd1de7: font hệ điều hành): diff, ước
+   xung đột, đề xuất lấy / không cho user ở cổng P1. Lấy thì cherry-pick, giải xung đột tại chỗ; **không** lấy P2–P6, P8.
+3. Gộp 5 commit của `origin/main` (`dc1be1d..c8f6836`): `3.1.1` (rung khi sai password), logcat / nguồn cài trên thread
+   nền (logic, lấy nguyên); font hệ thống cho TMP (`cc22490`, uGUI — so với P7, giữ một cách cho UITK); ô FPS (`ddca12b`,
+   uGUI — để P3f viết lại).
+4. Cổng: compile, bộ test UITK xanh, Play mode mở được hub ở bus-go (scene `Boostrap`) — prefab, password, bubble.
+
+### P2 — Mang lớp logic sang (M)
+
+1. Lấy nguyên từ `feat/hub-ux-4` các file logic mà UITK không sửa (danh sách 1.1) — `git checkout ugui-final -- <file>`.
+2. Merge 3 bên (base `dc1be1d`) các file logic cả hai cùng sửa: `DebugRegistry`, `DebugNode`, `DebugNodeExtensions`,
+   `NodeRenderer` (phần chọn loại row — giữ cả loại widget của UITK lẫn loại inline của bus-go), `CommandsPage`,
+   `BuiltinCommands`, `HelpPage`, `ParamsPage`, `DebugHub.cs` (phần không vẽ: mở khoá, password hash, `DEBUG_HUB_DISABLE`,
+   `HubStore`, ghim, bàn phím wiring — phần UI để P3).
+3. Thêm vào `DebugHubPanel` (UITK) **toàn bộ chữ ký** ~80 thành viên còn thiếu; cái chưa làm thì no-op /
+   `NotImplementedException` có ghi `// P3x`. Mục tiêu: cả package compile.
+4. Port test logic (Model / Access / Logs / Pins / Recents / PaletteSearch / HubStore / Registry / LastArgs / NumberStep…)
+   — chạy được không cần UI.
+5. `HubStore`: thêm vào danh sách chuyển key cũ những key **chỉ UITK có** (đọc từ code UITK), để máy đang chạy bản UITK
+   lên 5.0.0 không mất cài đặt.
+6. Cổng: compile; test logic xanh; test UI bus-go được đánh dấu "chờ P3x" trong `tests.csv`, không xoá.
+
+### P3 — Viết lại lớp UI trên UI Toolkit (L, chia nhỏ; mỗi mục một cổng riêng)
+
+Thứ tự theo phụ thuộc. Mỗi mục: port test của nó → làm → test xanh → ảnh so với mốc → commit.
+
+| # | Vùng | Gồm | Ghi chú rủi ro |
+|---|---|---|---|
+| P3a | Khung row | mô tả một dòng + tooltip (Gọn), hover chỉ ở Gọn, thụt bậc (`RowIndent`), loé khi chạy (`FlashOverlay`), lên cò `.Confirms()` (`Arming`), dòng ghim chết, `WithoutRowActions` | row phải vá được (D3); hover UITK bằng `PointerEnter/Leave` có điều kiện mật độ |
+| P3b | Row nhập tại chỗ | stepper −/+ (giữ lặp, Shift ×10, cuộn chuột, kéo ngang), ô đối số + ▶, nút chọn (`Segments`), hàng preset (`ChipStrip`), xuống dòng khi hẹp | gesture kéo ngang vs `MouseDragScroll` (class `hub-drag`); `TextField` + bàn phím ảo |
+| P3c | Trang Lệnh | nhóm thu gọn một-nhóm-mở, Hệ thống, khối Nâng cao, Gần đây, Đã ghim, sao, tóm tắt nhóm, lưới 2 cột ở Gọn, giữ chỗ cuộn khi mở/thu | phần logic đã sang ở P2; ở đây là `AddSection`, `OpenSection`… |
+| P3d | Khung panel | ngăn kéo Nửa/Toàn, 4 cạnh, Đổi phía, tay nắm kéo/bấm, header 2 tab Lệnh/Log, `…` (HubMenu), Công cụ dev, mật độ Gọn/Thoáng, cỡ chữ + sàn chữ (`HubScale` → `PanelSettings.scale`/ref resolution), safe area | thay `CanvasScaler` bằng `PanelSettings`; thứ tự vẽ so với Canvas của game (`sortingOrder`) |
+| P3e | Ghim | biểu tượng ghim cuối row, giữ row / chuột phải → `PinMenu`, kéo tay nắm xếp lại, bộ ghim (chip), **dock** trên màn game (cột chip, thu gọn, mờ khi rảnh, chip sống 4 Hz) | dock là lớp riêng trong `HubDocument` (không UIDocument thứ hai); chuột phải trên UITK; GC của chip sống |
+| P3f | Lớp phủ | bảng lệnh (overlay, tìm mờ, Enter/Shift+Enter/Tab), dòng kết quả cạnh bong bóng (`SetResultAnchor`), ô FPS, ô log nổi, ảnh chụp báo lỗi (ẩn lớp của hub một frame thay `HubCanvases`), ô password | toast/bảng lệnh trên cùng; ảnh chụp: ẩn `rootVisualElement` của hub một frame |
+| P3g | Bàn phím | `HubKeyboard` (`` ` ``/F1, Ctrl/Cmd+K, `/`, Alt+1–9, Esc theo tầng, ↑↓ dòng chọn + viền, Enter/Space, ←→, P, Alt+↑↓), Engage/Disengage ở Nửa màn, bỏ qua khi đang gõ ô của game | focus của UITK khác EventSystem selection; ô của game uGUI lẫn UITK |
+| P3h | Trang Log + trang mới | chip Báo lỗi, chip Unity, Gộp, Thông tin máy (`DeviceInfo.Page`), trang menu ghim | |
+| P3i | Bong bóng | ô đếm 3 loại, `momentum`, dính mép, kéo vào X, ẩn/hiện nhớ qua phiên | UITK đã có bubble; ghép luật bus-go |
+
+Cổng chung của P3: test của vùng xanh; ảnh của vùng khớp mốc theo checklist so ảnh (mục 7.3); không có `NotImplemented`
+nào của vùng còn lại.
+
+### P4 — Hoà giải tính năng chỉ UITK có (M)
+
+1. Widget trong cây Lệnh mới (nhóm, Nâng cao, ghim): `AddWidget` ghim được không? (đề xuất: ghim được như ô đọc; quyết
+   ở bước này, ghi mục 8).
+2. Vá row cho các loại row mới (P3a–b); trang Live bỏ nhịp khi lên cò / giữ −/+ (luật bus-go) **và** khi đang gõ / giữ
+   pointer (luật UITK) — hợp hai luật.
+3. Theme Override: mọi màu mới của bus-go (dock, chip, ghim, viền chọn, lên cò đỏ…) thành biến `--hub-*`.
+
+### P5 — Tài liệu và version (S)
+
+README: lấy README bus-go làm khung (spec hành vi), thêm "Mở rộng UI" và "Đổi style từ project" của UITK, sửa mọi chỗ
+nói uGUI (prefab, CanvasScaler, TMP). CHANGELOG **5.0.0** gộp: breaking của cả hai nhánh + mục "chuyển từ 4.0.0 uGUI" và
+"chuyển từ 4.0.0 UITK". `package.json` 5.0.0, mô tả "(UI Toolkit)", dependency `com.unity.modules.uielements`.
+
+### P6 — Đưa vào project (M)
+
+1. bus-go: cập nhật submodule, mở scene đầu (không missing script, password đã hash), `com.ikit.cheat` +
+   `DebugHubCheatBackendTests` xanh, cheat của game chạy, `Theme Override` nếu cần.
+2. ig-harvest-jam: như trên; cheat dùng `Node.Section/Table`, widget.
+3. Build Android (Development) mỗi project: một bản thường, một bản `DEBUG_HUB_DISABLE`.
+4. Sau khi user duyệt: push `uitk-mainline` → PR / fast-forward `origin/main`; cập nhật con trỏ submodule ở hai project.
+
+## 6. Bảng tương đương tính năng (spec hành vi = README bus-go)
+
+Mỗi dòng cần bằng chứng: **T** test, **Ả** ảnh so mốc, **M** máy thật. Điền cột "Đạt" khi làm.
+
+| # | Tính năng | Nguồn | Bằng chứng | Đạt |
+|---|---|---|---|---|
+| F1 | Mở khoá password (hash), cờ ký theo máy + version, tự mở khoá mạng công ty, nguồn cài nội bộ | bus-go | T, M | |
+| F2 | `DEBUG_HUB_DISABLE` gỡ hub khỏi build | bus-go | T, build | |
+| F3 | `HubStore` một key JSON, chuyển key cũ (cả key của bản UITK) | bus-go | T | |
+| F4 | Node API + hàm nối (`Stays`, `HidesHub`, `Confirms`, `Reports/Silent`, `Defaults`, `Range/Step`, `Priority`, `Presets/Preset`, `Shows`, `Advanced`, `OffPage`), `GroupSummary`, `PinSet` | bus-go | T | |
+| F5 | Widget bậc 0–3, `Register<T>`, `AddWidget`, vá row tại chỗ | UITK | T | |
+| F6 | `NodeRenderer`: mọi loại row ở bảng README (switch, nút chọn ≤4, stepper, ô đối số + ▶, hàng chọn tham số cuối, nav, Inline folder, Text) | cả hai | T, Ả | |
+| F7 | Trang Lệnh: ô tìm → bảng lệnh, Đã ghim, Gần đây (3), nhóm thu gọn một-mở, Hệ thống cuối, Nâng cao, sao, priority, lưới 2 cột Gọn | bus-go | T, Ả | |
+| F8 | Gần đây: luật ghi, ẩn lệnh chưa đăng ký, chuyển `LastCommand` cũ | bus-go | T | |
+| F9 | Ghim: biểu tượng, menu giữ/chuột phải, xếp lại, bộ ghim, copy/dán, ghim chết | bus-go | T, Ả, M | |
+| F10 | Dock ghim: cột chip cạnh bong bóng, thu gọn, mờ khi rảnh 90%, chip sống, `.Confirms()` hai lần, Alt+N | bus-go | T, Ả, M | |
+| F11 | Bảng lệnh: tìm mờ bỏ dấu, tham số sau tên, phím Enter/Shift+Enter/Tab/↑↓/Esc, chạm = Enter | bus-go | T, Ả | |
+| F12 | Bàn phím toàn cục + trong panel, Engage/Disengage, bỏ qua ô của game (uGUI, TMP, UITK) | bus-go | T | |
+| F13 | Ngăn kéo Nửa/Toàn, cạnh theo hướng, Đổi phía nhớ theo hướng, tay nắm, Esc hạ nấc | bus-go | T, Ả, M | |
+| F14 | Mật độ Gọn/Thoáng (tự đoán, máy ảo), cỡ chữ A−/A+, sàn 15 px theo Game view / Simulator | bus-go | T, Ả | |
+| F15 | Header 2 tab Lệnh/Log + badge, `…` theo nhóm, Công cụ dev, Trợ giúp (gợi ý trigger) | bus-go | T, Ả | |
+| F16 | Dòng kết quả: luật hiện (Lỗi/Tất cả), cạnh bong bóng phía ngược dock, không chặn chạm, `LogText.Inert` | bus-go | T, Ả | |
+| F17 | Trang Log: ảo hoá, chip Log/Cảnh báo/Lỗi/Gộp/Unity/Báo lỗi, tìm, chi tiết + Trước/Sau/Copy, Xoá, logcat, os_log | cả hai | T, Ả, M | |
+| F18 | Bong bóng: ô đếm 3 loại, momentum, dính mép, kéo vào X, nhớ ẩn/hiện | cả hai | T, Ả, M | |
+| F19 | Ô FPS, ô log nổi | bus-go | T, Ả | |
+| F20 | Báo lỗi / message: form `Fields()`, `SendFlow`, `DeviceInfo`, ảnh chụp không có hub | bus-go | T, Ả (ảnh chụp) | |
+| F21 | Thông tin máy, bộ nhớ, `mem.gc`, `mem.unload` | bus-go | T | |
+| F22 | Advanced: Objects, Duyệt, address, member, theo dõi | cả hai | T | |
+| F23 | SDK rows (MAX, AdMob, Proxima), `time.*`, `prefs.*`, `view.*` | bus-go | T | |
+| F24 | Font: chữ tiếng Việt đủ dấu, không sinh glyph vào asset game | cả hai | T, M | |
+| F25 | Theme Override đổi được mọi màu | UITK (+P1 redesign) | T | |
+| F26 | `RegistryLint` (Editor) | bus-go | T | |
+| F27 | Chưa mở khoá: không dựng UI, không đọc gì của ngăn kéo / ghim / bàn phím | cả hai | T, profiler | |
+
+## 7. Kiểm chứng (validate / verify)
+
+### 7.1 Hợp đồng API (tự động)
+
+- `api.txt` của 5.0.0 ⊇ hợp của hai bản 4.0.0 (trừ cái bỏ có chủ đích, ghi CHANGELOG). Kiểm bằng script reflection so
+  danh sách.
+- Test "consumer compile": một file test gọi mọi API công khai mà code game ở mục 1.2 dùng — vỡ là biết ngay.
+
+### 7.2 Bảng ánh xạ test
+
+`tests.csv`: mọi test của hai nhánh → `giữ` / `helper` (chỉ đổi `TestPanel`) / `viết lại` (assert hành vi giữ nguyên,
+cách đọc UI đổi) / `bỏ` (kèm lý do: vd. kiểm `RectTransform` của uGUI) / `chờ P3x`. Cuối P6 không còn `chờ`. Số test sau
+gộp ≥ số test bus-go.
+
+### 7.3 So ảnh với mốc uGUI
+
+Chụp cùng một bộ trạng thái ở P0 (uGUI) và sau từng vùng P3 (UITK), ghép hai cột trong
+`reports/uitk-mainline/compare/`. Trạng thái (cả Gọn và Thoáng nếu khác nhau): gốc Lệnh (nhóm thu / một nhóm mở / Hệ thống
++ Nâng cao mở), row inline hẹp và rộng, Đã ghim + bộ ghim, Gần đây, trang thư mục, kết quả tìm, bảng lệnh (trống / có chữ /
+có tham số / lên cò), `…`, Công cụ dev, Thông tin máy, Trợ giúp, ngăn kéo Nửa/Toàn × dọc/ngang × Đổi phía, tab Log
+(có lọc / rỗng / "N log mới"), chi tiết log, dock (mở / thu / mờ), dòng kết quả (bong bóng nửa trên / dưới / ẩn), ô FPS,
+ô log nổi, ô password, bong bóng (0 / 99+). Không đòi khớp pixel; đòi đúng **bố cục, chữ, trạng thái, màu nghĩa** — mỗi
+cặp ảnh có một dòng "đạt / lệch: …".
+
+### 7.4 Kịch bản tương tác (Play mode)
+
+Driver chạy trong Play mode (MCP `script-execute` / CLI eval), gửi sự kiện UITK đúng element đang giữ capture: giữ −/+
+lặp; kéo ngang stepper; giữ row mở menu ghim; kéo tay nắm ghim; kéo tay nắm ngăn kéo; lên cò hai lần (row, chip dock,
+bảng lệnh); gõ trong bảng lệnh + Enter; bàn phím ↑↓ Enter Esc; kéo bong bóng vào X. Mỗi kịch bản kiểm trạng thái sau
+(model + element), không chỉ "không ném".
+
+### 7.5 Hiệu năng
+
+Bật lại bộ đo `hub.bench.*` (chỉ `isDebugBuild`) trong lúc làm, gỡ trước P5. Ngân sách so với uGUI ở cùng máy:
+dựng trang Lệnh có một nhóm 12 row, trang member 55 row, cuộn log 5000 dòng, chip dock sống 4 Hz, trang Live 20 row. Mục
+tiêu: thời gian không tệ hơn 20%, GC mỗi nhịp Live / chip ≤ 2 KB. Đo trên Development Build Android.
+
+### 7.6 Máy chưa mở khoá và bản store
+
+- Test: chưa mở khoá thì không có `VisualElement` nào của hub ngoài gốc rỗng, không `PanelSettings` thứ hai, không đọc
+  `HubStore` ngoài cờ mở khoá.
+- Build có `DEBUG_HUB_DISABLE`: không object DebugHub trong scene build, không request mạng, iOS không có
+  `NSLocalNetworkUsageDescription`.
+
+### 7.7 Máy thật (user / QA, cổng trước khi lên `origin/main`)
+
+Android + iOS: bàn phím ảo với ô nhập (ô số, ô đối số, bảng lệnh, password), cuộn / kéo bằng tay, vùng chạm ≥ 44 pt,
+chữ tiếng Việt (font hệ điều hành), notch / safe area, xoay máy, ngăn kéo kéo tay, dock mờ khi rảnh, ảnh báo lỗi đúng
+màn game, mở khoá lại khi lên version, logcat / os_log, số bench.
+
+## 8. Rủi ro và ghi chú
+
+| Rủi ro | Giảm thiểu |
+|---|---|
+| Focus / bàn phím của UITK khác EventSystem (P3g) | làm sau P3a–f; test `IHubKeyReader` giữ nguyên, chỉ đổi phần "dòng chọn" |
+| Chuột phải, hover, long-press trên UITK + Input System | kịch bản 7.4 trong Editor, kiểm lại máy thật |
+| GC: UITK dựng row tốn rác hơn ~7× khi không vá | mọi row mới phải vá được (P4.2); ngân sách 7.5 |
+| Thứ tự vẽ so với Canvas Overlay của game (dock, ô FPS, ô log) | `sortingOrder` của PanelSettings; kiểm cả hai project |
+| Font hệ điều hành chưa qua máy thật (P7 redesign, cc22490 bus-go) | cổng 7.7; dự phòng font TMP mặc định của game |
+| Hai project đang dùng hai bản khác nhau | chỉ đổi con trỏ submodule ở P6, sau cổng 7.7 |
+| Hotfix trên nhánh uGUI trong lúc port | D6: ghi ở đây, port trước P6 |
+
+Hotfix uGUI chờ port: _(chưa có)_.
+
+## 9. Cách chạy (đề xuất)
+
+Việc dài, cần user duyệt giữa chừng (ảnh, máy thật) → **một phiên riêng** chạy tuần tự P0 → P6, mỗi phase dừng ở cổng
+để user xem. Trong phiên đó:
+
+- P0.2–P0.3, chụp ảnh 7.3 và ghép ảnh, điền `tests.csv`: subagent Sonnet, effort medium (việc làm theo khuôn).
+- Đọc / liệt kê (API, test, key UITK): subagent Haiku hoặc Sonnet, effort low.
+- P1–P4 (merge, viết lại UI UITK, vá row, bàn phím): Opus, effort high — nhiều bẫy UITK và quyết định thiết kế.
+- P5 tài liệu: Sonnet, effort medium.
+
+Ước lượng: P0 S, P1 S, P2 M, P3 L×(a–i: ~6–8 phiên), P4 M, P5 S, P6 M + thời gian máy thật của QA.
