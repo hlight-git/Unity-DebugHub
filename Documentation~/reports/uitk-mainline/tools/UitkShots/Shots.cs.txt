@@ -1,0 +1,103 @@
+using System;
+using System.IO;
+using System.Linq;
+using System.Text;
+using System.Threading.Tasks;
+using Hlight.Debug.Hub;
+using UnityEngine;
+
+/// Điểm vào của driver UITK. Gọi trong Play mode (hub đã mở khoá, scene Boostrap):
+///   await Shots.Run("P3c", "both", "portrait")        // vùng P3c, cả Thoáng và Gọn, chỉ dọc
+///   await Shots.Run("01,02")                          // trạng thái 01 và 02, cả hai mật độ, cả hai hướng
+///   await Shots.Run("07a,13a2", "thoang")             // vài ảnh riêng
+/// groups: "all" | vùng P3a..P3i | tiền tố ảnh (khớp StartsWith, "13a" gồm cả "13a2"), cách nhau dấu phẩy.
+/// density: "both" | "thoang" | "gon". orient: "both" | "portrait" | "landscape" (ngang chỉ có 01a, 02, 12).
+/// Mỗi lệnh script-execute tối đa ~290 s: nhóm lớn thì chia nhiều lệnh. Kết quả: danh sách ảnh + mọi sự cố (exception của hub).
+public static class Shots
+{
+    public const string ERRORS_FILE = ".ai-game-dev/debughub-shots-uitk-issues.log";
+
+    public static async Task<string> Run(string groups = "all", string density = "both", string orient = "both")
+    {
+        var log = new StringBuilder();
+        Shot.Wanted = Areas.Resolve(groups);
+        Shot.Taken.Clear();
+        lock (Issues.List) Issues.List.Clear();
+        log.AppendLine($"groups={groups} -> {(Shot.Wanted == null ? "tất cả" : string.Join(",", Shot.Wanted))} density={density} orient={orient}");
+        if (Shot.Wanted != null && Shot.Wanted.Length == 0) return log + "nhóm rỗng (vùng không có ảnh nào trong 7.3, vd P3g)";
+        if (!Application.isPlaying) return "cần Play mode";
+        var panel = Rx.Panel();
+        if (!panel) return "chưa có DebugHubPanel trong scene";
+
+        var densities = density.ToLowerInvariant() switch
+        {
+            "thoang" => new[] { DebugHubDensity.Comfy },
+            "gon" => new[] { DebugHubDensity.Compact },
+            _ => new[] { DebugHubDensity.Comfy, DebugHubDensity.Compact },
+        };
+        var portrait = orient != "landscape";
+        var landscape = orient != "portrait";
+
+        Application.logMessageReceivedThreaded += Issues.OnLog;
+        try
+        {
+            log.AppendLine("demo: " + Demo.Register());
+            Issues.Try("seed", () => Data.SeedLogs());
+            if (portrait)
+            {
+                foreach (var d in densities)
+                {
+                    Log(log, "A" + d, await Safe(() => StatesA.Run(d)));
+                    Log(log, "B" + d, await Safe(() => StatesB.Run(d)));
+                    Log(log, "C" + d, await Safe(() => StatesC.Run(d, true, false)));
+                    Log(log, "D" + d, await Safe(() => StatesD.Run(d)));
+                    Log(log, "E" + d, await Safe(() => StatesE.Run(d)));
+                }
+            }
+            if (landscape)
+            {
+                foreach (var d in densities)
+                {
+                    Log(log, "A-ngang" + d, await Safe(() => StatesA.Run(d, true)));
+                    Log(log, "C-ngang" + d, await Safe(() => StatesC.Run(d, false, true)));
+                }
+            }
+        }
+        finally
+        {
+            Application.logMessageReceivedThreaded -= Issues.OnLog;
+            try { Demo.Remove(); } catch (Exception e) { log.AppendLine("Demo.Remove lỗi: " + e.Message); }
+            try { Data.Clean(); } catch { }
+            try { await Ctl.Res(1080, 2160); } catch (Exception e) { log.AppendLine("Res lỗi: " + e.Message); }
+        }
+
+        log.AppendLine($"== chụp {Shot.Taken.Count} ảnh: " + string.Join(" ", Shot.Taken));
+        string[] issues;
+        lock (Issues.List) issues = Issues.List.Distinct().ToArray();
+        log.AppendLine($"== {issues.Length} sự cố (distinct):");
+        foreach (var issue in issues) log.AppendLine("  " + issue);
+        try { File.AppendAllText(ERRORS_FILE, $"--- {DateTime.Now:HH:mm:ss} groups={groups}\n" + string.Join("\n", issues) + "\n"); } catch { }
+        return log.ToString();
+    }
+
+    private static void Log(StringBuilder log, string tag, string text) => log.AppendLine($"[{tag}] {text.TrimEnd()}");
+
+    /// Một lô ném thì ghi lại và chạy lô kế: một trạng thái hỏng không làm mất cả lượt.
+    private static async Task<string> Safe(Func<Task<string>> batch)
+    {
+        try { return await batch(); }
+        catch (Exception e)
+        {
+            var inner = e is System.Reflection.TargetInvocationException t && t.InnerException != null ? t.InnerException : e;
+            Issues.Add($"[driver-batch] {inner.GetType().Name}: {inner.Message}\n{inner.StackTrace}");
+            return "LỖI lô: " + inner.GetType().Name + ": " + inner.Message;
+        }
+    }
+
+    /// Ghi areas.tsv (bảng trạng thái -> vùng) cho công cụ ghép.
+    public static string WriteAreas(string path)
+    {
+        File.WriteAllText(path, Areas.Tsv(), new UTF8Encoding(false));
+        return path;
+    }
+}

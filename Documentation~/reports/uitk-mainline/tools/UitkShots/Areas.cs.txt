@@ -1,0 +1,85 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+
+/// Bảng trạng thái (tiền tố tên ảnh) -> vùng P3 (plan mục 5, bảng P3). Vùng đầu là vùng chính. `Stub`: phần UI của
+/// trạng thái còn là stub / tạm ở P2 ("yes" = cả trạng thái chưa vẽ; "part" = một phần; "no" = đã có UI UITK dùng được).
+public static class Areas
+{
+    public static readonly (string Prefix, string Areas, string Stub, string Note)[] Map =
+    {
+        ("01a", "P3c,P3d", "part", "AddSection là row tạm (chưa tiêu đề đứng yên, chưa lưới 2 cột); header còn nút Log/Công cụ/? của bản UITK cũ"),
+        ("01b", "P3c", "part", "nhóm mở bằng row tạm; chưa lưới 2 cột Gọn, chưa thụt bậc (Indented), switch/lệnh chưa gồm ghim"),
+        ("01c", "P3c", "part", "như 01b, nhóm game thật"),
+        ("01d", "P3c", "part", "Hệ thống + Nâng cao là row tạm; hàng chọn tham số cuối (Ghi PlayerPrefs) chưa là nút chọn"),
+        ("01e", "P3c", "part", "khối Nâng cao của nhóm là row tạm"),
+        ("02a", "P3b,P3a", "part", "stepper/nút chọn/ô đối số/preset chưa có: AddStepper, AddSegments, AddArgsAction, AttachValuePresets là tạm hoặc no-op"),
+        ("02b", "P3b", "yes", "nút chọn + enum + stepper: tạm bằng row chọn / ô nhập"),
+        ("02c", "P3b", "yes", "ô nhập, nav, ô đối số + chạy, hàng chọn tham số cuối: tạm bằng row mở trang tham số"),
+        ("02d", "P3b,P3a", "yes", "preset, 3 tham số, nhãn dài (chưa tooltip DescribeLastRow), thư mục inline"),
+        ("03a", "P3e", "yes", "Đã ghim: AttachPin / AddChipRow no-op, ghim chết tạm là row thường"),
+        ("03b", "P3e", "yes", "bộ ghim đặt sẵn: hàng chip chưa có"),
+        ("04", "P3c", "part", "Gần đây: AddRecent tạm là row chạy ngay (chưa icon chạy lại)"),
+        ("05a", "P3c,P3a", "part", "trang thư mục: row tạm"),
+        ("05b", "P3c", "part", "trang thư mục game: row tạm"),
+        ("06", "P3c", "part", "kết quả tìm: nhãn full path; ô tìm vẫn là ô tìm của header (chưa bảng lệnh)"),
+        ("07a", "P3f", "yes", "chưa có bảng lệnh: OpenPalette chỉ mở ô tìm của trang"),
+        ("07b", "P3f", "yes", "gõ vào ô tìm của header thay bảng lệnh"),
+        ("07c", "P3f", "yes", "nt"),
+        ("07d", "P3f", "yes", "chưa lên cò: không có Submit"),
+        ("07e", "P3f", "yes", "panel đóng: OpenPalette mở lại panel + ô tìm"),
+        ("08a", "P3d", "part", "HubMenu thật (logic bản bus-go), vỏ header chưa 2 tab"),
+        ("08b", "P3d", "part", "nt"),
+        ("09", "P3d", "no", "AdvancedPage; vỏ chưa ngăn kéo"),
+        ("10a", "P3h", "no", "DeviceInfo.Page"),
+        ("10b", "P3h", "no", "nt"),
+        ("11a", "P3d", "no", "HelpPage chữ bus-go"),
+        ("11b", "P3d", "no", "nt"),
+        ("11c", "P3d", "no", "nt"),
+        ("12", "P3d", "yes", "SheetHalf luôn false, ApplySheet no-op: Nửa/Toàn/Đổi phía đều là cửa sổ giữa màn"),
+        ("13a", "P3h", "part", "LogView UITK cũ; chưa chip Báo lỗi / Unity / Gộp của bus-go"),
+        ("13a2", "P3h", "part", "nt"),
+        ("13b", "P3h", "part", "nt"),
+        ("13c", "P3h", "part", "nt"),
+        ("13d", "P3h", "part", "nt"),
+        ("13e", "P3h", "part", "nt"),
+        ("13f", "P3h", "part", "nt"),
+        ("14a", "P3h", "part", "LogDetailPage"),
+        ("14b", "P3h", "part", "nt"),
+        ("14c", "P3h", "part", "nt"),
+        ("15a", "P3e", "yes", "PinDock.Create trả null: không có dock"),
+        ("15b", "P3e", "yes", "nt"),
+        ("15c", "P3e", "yes", "nt"),
+        ("15d", "P3e", "yes", "nt"),
+        ("16a", "P3f", "part", "dòng kết quả ở giữa đáy (toast cũ), chưa neo cạnh bong bóng, chưa lọc Lỗi/Tất cả"),
+        ("16b", "P3f", "part", "nt"),
+        ("16c", "P3f", "part", "nt"),
+        ("17", "P3f", "yes", "FpsOverlay.Refresh no-op: không có ô FPS"),
+        ("18a", "P3f", "yes", "LogOverlay.Refresh no-op: không có ô log nổi"),
+        ("18b", "P3f", "yes", "nt"),
+        ("19", "P3f", "no", "ô password UITK hiện ra (bản uGUI vô hình)"),
+        ("20a", "P3i", "part", "bong bóng UITK; chưa kiểm luật bus-go"),
+        ("20b", "P3i", "part", "nt"),
+    };
+
+    public static string[] AreasOf(string id) => Map.First(m => m.Prefix == id).Areas.Split(',');
+
+    /// `groups`: danh sách cách nhau dấu phẩy gồm "all", vùng ("P3c"), hoặc tiền tố ("01", "07a", "13a2").
+    /// Trả các tiền tố (null = tất cả). Khớp theo StartsWith: "13" = 13a..14c? KHÔNG, chỉ 13*; "13a" gồm cả 13a2.
+    public static string[] Resolve(string groups)
+    {
+        var tokens = (groups ?? "all").Split(new[] { ',', ' ', ';' }, StringSplitOptions.RemoveEmptyEntries);
+        if (tokens.Length == 0 || tokens.Any(t => t.Equals("all", StringComparison.OrdinalIgnoreCase))) return null;
+        var result = new List<string>();
+        foreach (var token in tokens)
+        {
+            if (token.StartsWith("P3", StringComparison.OrdinalIgnoreCase))
+                result.AddRange(Map.Where(m => m.Areas.Split(',').Contains(token, StringComparer.OrdinalIgnoreCase)).Select(m => m.Prefix));
+            else result.Add(token);
+        }
+        return result.Distinct().ToArray();
+    }
+
+    /// TSV cho công cụ ghép: id, vùng chính, mọi vùng, stub, ghi chú.
+    public static string Tsv() => string.Join("\n", Map.Select(m => $"{m.Prefix}\t{m.Areas.Split(',')[0]}\t{m.Areas}\t{m.Stub}\t{m.Note}"));
+}

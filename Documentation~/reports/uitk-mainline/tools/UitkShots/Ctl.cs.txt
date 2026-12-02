@@ -1,0 +1,189 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Threading.Tasks;
+using Hlight.Debug.Hub;
+using UnityEngine;
+using UnityEngine.UIElements;
+
+/// Các thao tác dựng trạng thái cho hub UI Toolkit (API công khai của DebugHub + reflection cho member internal).
+/// Cùng tên hàm với bản uGUI (tools/UguiShots/Ctl.cs.txt); phần đọc / bấm UI đổi sang ScrollView / VisualElement.
+public static class Ctl
+{
+    public static DebugHubPanel P => Rx.Panel();
+    private static object PanelRoot => Rx.Call(Rx.T("CommandsPage"), "Root");
+
+    private static void ViewType(string name)
+    {
+        var asm = typeof(UnityEditor.EditorWindow).Assembly;
+        var t = asm.GetType("UnityEditor.PlayModeWindow");
+        var vt = asm.GetType("UnityEditor.PlayModeWindow+PlayModeViewTypes");
+        t.GetMethod("SetViewType").Invoke(null, new[] { Enum.Parse(vt, name) });
+    }
+
+    /// Dọc: Game view cố định WxH. Ngang: Game view trong Editor trả Screen.safeArea cũ của máy ảo (dọc) nên hub nhận
+    /// nhầm là màn dọc; chuyển sang Device Simulator xoay LandscapeLeft (cỡ thật của máy mô phỏng, ~2658x960).
+    public static async Task<string> Res(int w, int h)
+    {
+        if (w > h)
+        {
+            ViewType("SimulatorView");
+            await Task.Delay(1000);
+            Screen.orientation = ScreenOrientation.LandscapeLeft;
+            for (var i = 0; i < 40 && Screen.width < Screen.height; i++) await Task.Delay(100);
+            await Shot.Wait(0.8f);
+            return $"simulator landscape {Screen.width}x{Screen.height} safe={Screen.safeArea}";
+        }
+        if (Screen.orientation != ScreenOrientation.Portrait || Screen.width > Screen.height)
+        {
+            Screen.orientation = ScreenOrientation.Portrait;
+            await Task.Delay(800);
+        }
+        ViewType("GameView");
+        await Task.Delay(500);
+        if (Screen.width == w && Screen.height == h) return $"{w}x{h}";
+        GameViewRes.Set(w, h);
+        var view = (UnityEditor.EditorWindow)Resources.FindObjectsOfTypeAll(typeof(UnityEditor.EditorWindow).Assembly.GetType("UnityEditor.GameView"))[0];
+        view.ShowTab();
+        view.Focus();
+        for (var i = 0; i < 40 && (Screen.width != w || Screen.height != h); i++) await Task.Delay(100);
+        await Shot.Wait(0.5f);
+        return $"game view {Screen.width}x{Screen.height}";
+    }
+
+    /// Nền chung: mật độ, nấc, phía. Cờ phía chỉ cho hướng đang dùng.
+    public static void Base(DebugHubDensity density, DebugHubSheet sheet, bool flipped = false)
+    {
+        DebugHub.Density = density;
+        DebugHub.Sheet = sheet;
+        DebugHub.SheetFlipped = flipped;
+    }
+
+    /// Về gốc tab Lệnh, ô tìm tắt, bảng lệnh đóng, nhóm mở / mục thu theo tham số.
+    public static void Root(string openGroup = "", bool pinsOpen = false, bool recentsOpen = false, bool systemAdvanced = false, bool shotsAdvanced = false)
+    {
+        var panel = P;
+        Rx.Call(panel, "ClosePalette");
+        Rx.Call(Rx.T("OpenGroup"), "Open", openGroup);
+        Rx.Call(Rx.T("CollapsedSections"), "Set", "#pins", !pinsOpen);
+        Rx.Call(Rx.T("CollapsedSections"), "Set", "#recent", !recentsOpen);
+        Rx.Call(Rx.T("CollapsedSections"), "Set", "#system#advanced", systemAdvanced);
+        Rx.Call(Rx.T("CollapsedSections"), "Set", "Shots#advanced", shotsAdvanced);
+        DebugHub.Visible = true;
+        Rx.Call(panel, "ShowFromRoot", PanelRoot);
+        ScrollTop();
+    }
+
+    /// ScrollView của trang đang hiện (trang Lệnh hoặc danh sách log).
+    public static ScrollView Scroll => (ScrollView)Rx.Get(P, "VisibleScroll");
+
+    public static void ScrollTop() => Scroll.verticalScroller.value = 0f;
+
+    /// Cuộn tới `fraction` của phần cuộn được, cùng quy ước bản uGUI: 1 = đầu, 0 = cuối. Gọi sau khi layout xong.
+    public static void ScrollTo(float fraction)
+    {
+        var scroll = Scroll;
+        var high = scroll.verticalScroller.highValue;
+        if (float.IsNaN(high) || high <= 0f) return;
+        scroll.verticalScroller.value = (1f - fraction) * high;
+    }
+
+    public static DebugNode NodeAt(string path)
+    {
+        foreach (var e in (System.Collections.IEnumerable)Rx.Get(Rx.T("DebugRegistry"), "All"))
+            if ((string)Rx.Get(e, "Path") == path) return (DebugNode)Rx.Get(e, "Node");
+        throw new Exception("no node " + path);
+    }
+
+    public static void Page(object page) => Rx.Call(P, "Push", page);
+
+    public static object Static(string type, string method, params object[] args) => Rx.Call(Rx.T(type), method, args);
+
+    // ----- Bảng lệnh (P3f). Hiện là stub: OpenPalette mở ô tìm của trang; gõ chữ qua Query. Khi P3f có PaletteBox thật
+    // thì nối vào đây (đổi MỘT chỗ), mọi trạng thái 07 tự theo.
+
+    public static object PaletteOrNull()
+    {
+        try { return Rx.Get(P, "PaletteBox"); } catch (MissingMemberException) { return null; }
+    }
+
+    public static void OpenPalette(string text = "")
+    {
+        var panel = P;
+        DebugHub.Visible = true;
+        Rx.Call(panel, "OpenPalette");
+        if (text.Length > 0) SetPaletteText(text);
+    }
+
+    public static void SetPaletteText(string text)
+    {
+        var palette = PaletteOrNull();
+        if (palette != null)
+        {
+            var input = Rx.Get(palette, "input");
+            if (input is TextField field) { field.value = text; return; }
+        }
+        Rx.Set(P, "Query", text);
+    }
+
+    /// Enter ở bảng lệnh. false = chưa có bảng lệnh (stub).
+    public static bool PaletteSubmit(bool alt)
+    {
+        var palette = PaletteOrNull();
+        if (palette == null) return false;
+        Rx.Call(palette, "Submit", alt);
+        return true;
+    }
+
+    // ----- Dock (P3e): vỏ trả null tới khi có.
+
+    public static Hlight.Debug.Hub.DebugHub Hub => UnityEngine.Object.FindFirstObjectByType<DebugHub>(FindObjectsInactive.Include);
+
+    public static object Dock() => Rx.Get(Hub, "dock");
+
+    /// Thu / mở dock bằng cờ lưu (cùng thứ bấm chip đầu dock đổi). Dock chưa có thì chỉ đổi cờ.
+    public static void ToggleDock()
+    {
+        var pinDock = Rx.T("PinDock");
+        Rx.Set(pinDock, "Collapsed", !(bool)Rx.Get(pinDock, "Collapsed"));
+        var dock = Dock();
+        if (dock != null) Rx.Call(dock, "MarkDirty");
+    }
+
+    public static DebugHubEntry Entry => (DebugHubEntry)Rx.Get(Hub, "entry");
+
+    /// Đặt bong bóng dính mép hiện tại ở độ cao `frac` của chiều cao màn (>0 nửa trên, <0 nửa dưới; ±0,23 ~ ±500 đơn vị
+    /// canvas của bản uGUI trên màn 2160).
+    public static void BubbleAt(float frac)
+    {
+        var bubble = Rx.Get(Entry, "Bubble");
+        var canvas = (Vector2)Rx.Get(bubble, "canvasSize");
+        var height = canvas.y > 1f ? canvas.y : 2160f;
+        var current = (Vector2)Rx.Get(bubble, "Position");
+        var at = new Vector2(current.x, frac * height);
+        Rx.Set(bubble, "target", at);
+        Rx.Set(bubble, "springVelocity", Vector2.zero);
+        Rx.Set(bubble, "Position", at);
+    }
+
+    /// Ô password: hiện như cử chỉ mở khoá (DebugHub.Update, case AskPassword).
+    public static void ShowPassword(bool shown)
+    {
+        var hub = Hub;
+        var field = (TextField)Rx.Get(hub, "PasswordField");
+        if (shown)
+        {
+            DebugHub.Visible = false;
+            Rx.Set(hub, "askingPassword", true);
+            field.value = string.Empty;
+            field.style.display = DisplayStyle.Flex;
+        }
+        else
+        {
+            Rx.Set(hub, "askingPassword", false);
+            field.Blur();
+            field.style.display = DisplayStyle.None;
+            DebugHub.Visible = true;
+        }
+    }
+}

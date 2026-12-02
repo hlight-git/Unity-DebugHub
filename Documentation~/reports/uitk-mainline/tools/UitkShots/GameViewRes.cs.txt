@@ -1,0 +1,70 @@
+using System;
+using System.Linq;
+using System.Reflection;
+using UnityEditor;
+using UnityEngine;
+
+/// Đặt Game view về độ phân giải cố định WxH (thêm custom size nếu chưa có) bằng reflection GameViewSizes / GameView.
+public static class GameViewRes
+{
+    private const BindingFlags ANY = BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.Static;
+
+    public static string Set(int width, int height)
+    {
+        var asm = typeof(EditorWindow).Assembly;
+        var sizesType = asm.GetType("UnityEditor.GameViewSizes");
+        var singleton = typeof(ScriptableSingleton<>).MakeGenericType(sizesType);
+        var instance = singleton.GetProperty("instance").GetValue(null);
+        var group = sizesType.GetProperty("currentGroup").GetValue(instance);
+        var groupType = group.GetType();
+        var sizeType = asm.GetType("UnityEditor.GameViewSize");
+        var sizeKind = asm.GetType("UnityEditor.GameViewSizeType");
+        var name = $"DebugHubShots {width}x{height}";
+
+        int count = (int)groupType.GetMethod("GetTotalCount").Invoke(group, null);
+        var index = -1;
+        for (var i = 0; i < count; i++)
+        {
+            var s = groupType.GetMethod("GetGameViewSize").Invoke(group, new object[] { i });
+            if ((string)sizeType.GetProperty("baseText").GetValue(s) == name) { index = i; break; }
+        }
+        if (index < 0)
+        {
+            var fixedRes = Enum.Parse(sizeKind, "FixedResolution");
+            var created = Activator.CreateInstance(sizeType, fixedRes, width, height, name);
+            groupType.GetMethod("AddCustomSize").Invoke(group, new[] { created });
+            index = count;
+        }
+
+        var viewType = asm.GetType("UnityEditor.GameView");
+        var view = (EditorWindow)EditorWindow.GetWindow(viewType, false, null, false);
+        viewType.GetMethod("SizeSelectionCallback", ANY).Invoke(view, new object[] { index, null });
+        view.Repaint();
+        return $"index {index} {name}";
+    }
+
+    /// Chỉ số kích cỡ Game view đang chọn (để trả lại cuối phiên).
+    public static int Index()
+    {
+        var viewType = typeof(EditorWindow).Assembly.GetType("UnityEditor.GameView");
+        var view = Resources.FindObjectsOfTypeAll(viewType).FirstOrDefault() as EditorWindow;
+        return view ? (int)viewType.GetProperty("selectedSizeIndex", ANY).GetValue(view) : -1;
+    }
+
+    public static void SetIndex(int index)
+    {
+        var viewType = typeof(EditorWindow).Assembly.GetType("UnityEditor.GameView");
+        var view = (EditorWindow)EditorWindow.GetWindow(viewType, false, null, false);
+        viewType.GetMethod("SizeSelectionCallback", ANY).Invoke(view, new object[] { index, null });
+        view.Repaint();
+    }
+
+    public static string Current()
+    {
+        var viewType = typeof(EditorWindow).Assembly.GetType("UnityEditor.GameView");
+        var view = Resources.FindObjectsOfTypeAll(viewType).FirstOrDefault() as EditorWindow;
+        if (!view) return "no game view";
+        var size = viewType.GetProperty("targetSize", ANY)?.GetValue(view);
+        return $"targetSize={size} screen={Screen.width}x{Screen.height}";
+    }
+}

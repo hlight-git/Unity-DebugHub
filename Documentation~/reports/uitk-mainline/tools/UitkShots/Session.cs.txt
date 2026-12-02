@@ -1,0 +1,32 @@
+using System;
+using System.IO;
+using UnityEngine;
+
+/// Việc ở Edit mode quanh một phiên chụp: Begin() trước Play, End() sau khi thoát Play.
+public static class Session
+{
+    private const string VIEW_FILE = ".ai-game-dev/debughub-shots-uitk-view-backup.txt";
+
+    /// Sao lưu PlayerPrefs của hub + cỡ Game view, rồi dọn state và mở khoá. Gọi MỘT lần, ở Edit mode.
+    public static string Begin()
+    {
+        var log = ShotPrefs.Save();
+        if (!File.Exists(VIEW_FILE)) File.WriteAllText(VIEW_FILE, GameViewRes.Index().ToString());
+        return log + " | view=" + File.ReadAllText(VIEW_FILE) + " | " + ShotPrefs.Prepare();
+    }
+
+    /// Trả PlayerPrefs + cỡ Game view; xoá file sao lưu khi đã khớp.
+    public static string End()
+    {
+        if (Application.isPlaying) return "vẫn đang Play: thoát Play trước";
+        var result = ShotPrefs.Restore();
+        if (File.Exists(VIEW_FILE))
+        {
+            GameViewRes.SetIndex(int.Parse(File.ReadAllText(VIEW_FILE)));
+            File.Delete(VIEW_FILE);
+            result += " | game view trả về";
+        }
+        if (result.Contains("KHỚP") && File.Exists(ShotPrefs.FILE)) File.Delete(ShotPrefs.FILE);
+        return result + " | " + GameViewRes.Current();
+    }
+}

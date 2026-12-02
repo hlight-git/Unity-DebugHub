@@ -1,0 +1,54 @@
+using System;
+using System.IO;
+using System.Linq;
+using System.Threading.Tasks;
+using UnityEngine;
+
+/// Chụp Game view đang chạy (có cả Canvas Overlay của game lẫn hub) ra JPG q85 vào `after/`.
+public static class Shot
+{
+    public static bool AutoSeed = true;
+    public const string OUT = "Packages/com.hlight.debug-hub/Documentation~/reports/uitk-mainline/after";
+
+    /// Các tiền tố trạng thái được chụp ("01", "07a", "13a2"...). null = tất cả. Khớp theo StartsWith.
+    public static string[] Wanted;
+
+    /// Ghi nhận ảnh đã chụp trong lần chạy này.
+    public static readonly System.Collections.Generic.List<string> Taken = new();
+
+    public static bool IsWanted(string idOrName) =>
+        Wanted == null || Wanted.Any(t => idOrName.StartsWith(t, StringComparison.Ordinal));
+
+    /// Lô có ảnh nào được chụp không (batchPrefixes: tiền tố 2 chữ số của lô, vd "01".."06").
+    public static bool Relevant(params string[] batchPrefixes) =>
+        Wanted == null || Wanted.Any(t => batchPrefixes.Any(p => p.StartsWith(t, StringComparison.Ordinal) || t.StartsWith(p, StringComparison.Ordinal)));
+
+    /// Đợi `seconds` giây thật rồi chụp ở cuối frame. Ảnh không nằm trong nhóm thì bỏ qua (không đợi).
+    public static async Task<string> Take(string name, float seconds = 1.0f)
+    {
+        if (!IsWanted(name)) return "skip " + name;
+        Directory.CreateDirectory(OUT);
+        await Wait(seconds);
+        // Log của hub / game mọc thêm mỗi lần dựng trang: gieo lại ngay trước khi chụp để số đếm cố định.
+        if (AutoSeed)
+        {
+            Data.SeedLogs();
+            await Wait(0.25f);
+        }
+        await Awaitable.EndOfFrameAsync();
+        var texture = ScreenCapture.CaptureScreenshotAsTexture();
+        var path = $"{OUT}/{name}.jpg";
+        File.WriteAllBytes(path, texture.EncodeToJPG(85));
+        var info = $"{name}.jpg {texture.width}x{texture.height}";
+        UnityEngine.Object.Destroy(texture);
+        Taken.Add(name);
+        return info;
+    }
+
+    public static async Task Wait(float seconds)
+    {
+        var until = Time.realtimeSinceStartup + seconds;
+        while (Time.realtimeSinceStartup < until) await Awaitable.NextFrameAsync();
+        await Awaitable.NextFrameAsync();
+    }
+}

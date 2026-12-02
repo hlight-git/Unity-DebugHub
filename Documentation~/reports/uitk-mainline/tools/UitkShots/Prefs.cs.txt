@@ -1,0 +1,86 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using UnityEngine;
+
+/// Sao lưu / trả lại mọi key PlayerPrefs của hub (HubStore gom vào `DebugHub.State`, kèm key riêng của bản cũ).
+/// Không dùng JsonUtility (nó ghi "{}" cho kiểu lồng trong lớp static): mỗi dòng `key<TAB>kind<TAB>base64(value)`.
+public static class ShotPrefs
+{
+    public const string FILE = ".ai-game-dev/debughub-shots-uitk-prefs-backup.txt";
+
+    private static readonly string[] Keys =
+    {
+        "DebugHub.State", "DebugHub.AuthenticationState", "DebugHub.EntryVisible", "DebugHub.Unlock", "DebugHub.PinDock",
+        "DebugHub.PinDockCollapsed", "DebugHub.FpsOverlay", "DebugHub.LogOverlay", "DebugHub.BubbleEdge", "DebugHub.BubbleAlong",
+        "DebugHub.CommandCategoryFavorites", "DebugHub.Watches", "DebugHub.CollapsedSections", "DebugHub.LastArgs", "DebugHub.Pins",
+        "DebugHub.PinSet", "DebugHub.Recents", "DebugHub.LastCommand", "DebugHub.RepeatButton", "DebugHub.Sheet",
+        "DebugHub.SheetFlipPortrait", "DebugHub.SheetFlipLandscape", "DebugHub.Scale", "DebugHub.Density", "DebugHub.OpenGroup",
+        "DebugHub.ResultLine",
+    };
+
+    private static string Kind(string key)
+    {
+        if (PlayerPrefs.GetString(key, "\u0001") == PlayerPrefs.GetString(key, "\u0002")) return "s";
+        if (PlayerPrefs.GetInt(key, 0) == PlayerPrefs.GetInt(key, 1)) return "i";
+        return "f";
+    }
+
+    private static List<string> Lines()
+    {
+        var lines = new List<string>();
+        foreach (var key in Keys)
+        {
+            if (!PlayerPrefs.HasKey(key)) continue;
+            var kind = Kind(key);
+            var value = kind == "s" ? PlayerPrefs.GetString(key) : kind == "i" ? PlayerPrefs.GetInt(key).ToString() : PlayerPrefs.GetFloat(key).ToString("R", System.Globalization.CultureInfo.InvariantCulture);
+            lines.Add($"{key}\t{kind}\t{Convert.ToBase64String(System.Text.Encoding.UTF8.GetBytes(value))}");
+        }
+        return lines;
+    }
+
+    /// Lưu bản sao (không ghi đè nếu file đã có, trừ khi overwrite). Chỉ gọi MỘT lần trước khi đụng gì.
+    public static string Save(bool overwrite = false)
+    {
+        if (File.Exists(FILE) && !overwrite) return "backup đã có: " + FILE;
+        var lines = Lines();
+        File.WriteAllLines(FILE, lines);
+        return $"đã lưu {lines.Count} key: " + string.Join(", ", lines.ConvertAll(l => l.Split('\t')[0]));
+    }
+
+    /// Edit mode, trước Play: xoá state của hub rồi mở khoá bằng chữ ký thật + bong bóng hiện.
+    public static string Prepare()
+    {
+        foreach (var key in Keys) PlayerPrefs.DeleteKey(key);
+        Rx.Call(Rx.T("HubStore"), "Reload");
+        Rx.Call(Rx.T("HubAccess"), "SaveUnlocked");
+        Rx.Call(Rx.T("HubStore"), "SetInt", "DebugHub.EntryVisible", 1);
+        Rx.Call(Rx.T("HubPrefs"), "Save");
+        PlayerPrefs.Save();
+        return "đã mở khoá + bong bóng hiện: " + Dump();
+    }
+
+    /// Trả lại y nguyên. Gọi ở Edit mode (sau khi thoát Play). Kiểm lại bằng so dòng.
+    public static string Restore()
+    {
+        if (!File.Exists(FILE)) return "không có file backup";
+        var saved = File.ReadAllLines(FILE);
+        foreach (var key in Keys) PlayerPrefs.DeleteKey(key);
+        foreach (var line in saved)
+        {
+            var p = line.Split('\t');
+            var value = System.Text.Encoding.UTF8.GetString(Convert.FromBase64String(p[2]));
+            if (p[1] == "s") PlayerPrefs.SetString(p[0], value);
+            else if (p[1] == "i") PlayerPrefs.SetInt(p[0], int.Parse(value));
+            else PlayerPrefs.SetFloat(p[0], float.Parse(value, System.Globalization.CultureInfo.InvariantCulture));
+        }
+        PlayerPrefs.Save();
+        try { Rx.Call(Rx.T("HubStore"), "Reload"); } catch { }
+        var now = Lines();
+        var same = now.Count == saved.Length && now.OrderBy(x => x).SequenceEqual(saved.OrderBy(x => x));
+        return $"đã trả {saved.Length} key; kiểm lại: {(same ? "KHỚP" : "LỆCH")}";
+    }
+
+    public static string Dump() => string.Join(" | ", Array.ConvertAll(Keys, k => PlayerPrefs.HasKey(k) ? k + "=" + (Kind(k) == "s" ? PlayerPrefs.GetString(k) : "<num>") : null).Where(s => s != null));
+}

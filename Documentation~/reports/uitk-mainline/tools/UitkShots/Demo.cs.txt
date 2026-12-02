@@ -1,0 +1,105 @@
+using System;
+using System.Collections.Generic;
+using Hlight.Debug.Hub;
+using UnityEngine;
+
+public enum ShotMode { Easy, Normal, Hard }
+public enum ShotQuality { Ultra, High, Medium, Low, Potato, Debug, Wireframe }
+
+/// Thư mục demo "Shots": mỗi loại row của bảng NodeRenderer (README) một dòng, giá trị cố định, đăng ký bằng API công khai.
+/// Gỡ bằng Demo.Remove(). Mọi path nằm dưới `Shots.`.
+public static class Demo
+{
+    private static readonly List<DebugNode> Nodes = new();
+    private static bool sw = true, sw2;
+    private static string choice = "Beta";
+    private static ShotMode mode = ShotMode.Normal;
+    private static ShotQuality quality = ShotQuality.High;
+    private static int level = 12;
+    private static float speed = 1.5f;
+    private static string title = "Hello";
+    private static int coins = 2450;
+    private static int plays;
+
+    public static string Reset()
+    {
+        sw = true; sw2 = false; choice = "Beta"; mode = ShotMode.Normal; quality = ShotQuality.High; level = 12; speed = 1.5f;
+        title = "Hello"; coins = 2450; plays = 0;
+        return "reset";
+    }
+
+    private static T Add<T>(T node) where T : DebugNode { Nodes.Add(node); return node; }
+
+    public static string Register()
+    {
+        Remove();
+        Reset();
+        // Row hẹp (Gọn ghép 2 cột): công tắc + lệnh chạy ngay
+        Add(DebugHub.AddValue(null, "Shots.Switch", "Công tắc bool: bật tắt ngay trên dòng.", () => sw, v => sw = v));
+        Add(DebugHub.AddValue(null, "Shots.SwitchB", "Công tắc thứ hai, đang tắt.", () => sw2, v => sw2 = v));
+        Add(DebugHub.Add(null, "Shots.Run", "Lệnh chạy ngay, không tham số.", () => plays++));
+        Add(DebugHub.Add(null, "Shots.RunB", "Lệnh chạy ngay thứ hai.", () => plays++));
+        Add(DebugHub.Add(null, "Shots.WipeSave", "Lệnh phá dữ liệu: phải bấm hai lần.", () => plays++).Confirms());
+        // Nút chọn tối đa 4
+        var pick = DebugHub.AddValue(null, "Shots.Channel", "Node.Choice 3 lựa chọn: nút chọn trong row.", () => choice, v => choice = v);
+        pick.Options = () => new[] { "Alpha", "Beta", "Gamma" };
+        Add(pick);
+        Add(DebugHub.AddValue(null, "Shots.Mode", "Enum 3 giá trị: nút chọn trong row.", () => mode, v => mode = v));
+        Add(DebugHub.AddValue(null, "Shots.Quality", "Enum 7 giá trị: row mở trang chọn.", () => quality, v => quality = v));
+        // Stepper
+        Add(DebugHub.AddValue(null, "Shots.Level", "Số nguyên có trừ cộng và Range 1-60.", () => level, v => level = v).Range(1, 60).Step(1));
+        Add(DebugHub.AddValue(null, "Shots.Speed", "Số thực có nút trừ / cộng, bước 0,25.", () => speed, v => speed = v).Range(0, 10).Step(0.25));
+        // Ô nhập tại chỗ / chỉ đọc / nav
+        Add(DebugHub.AddValue(null, "Shots.Title", "Chuỗi: ô nhập tại chỗ.", () => title, v => title = v));
+        Add(DebugHub.AddValue<int>(null, "Shots.ReadOnly", "Giá trị chỉ đọc: bấm là copy.", () => 4096, null));
+        Add(DebugHub.AddValue(null, "Shots.CameraTransform", "Object: row nav vào trang member.", () => UnityEngine.Object.FindFirstObjectByType<DebugHub>().transform, null));
+        // Ô đối số + ▶
+        Add(DebugHub.Add<int>(null, "Shots.Goto", "1 tham số số nguyên: ô nhập + nút chạy.", n => plays += n, "level").Defaults("25"));
+        Add(DebugHub.Add<float, float>(null, "Shots.Warp", "2 tham số: hai ô nhập + nút chạy.", (x, y) => plays++, "x").Defaults("3", "4"));
+        Add(DebugHub.Add<int, ShotMode>(null, "Shots.Spawn", "Tham số cuối là enum tối đa 4: hàng nút chọn dưới nhãn.", (n, m) => plays++, "count").Defaults("5"));
+        Add(DebugHub.Add<int>(null, "Shots.AddCoin", "Ô số + nút đặt sẵn + trạng thái tại dòng.", n => coins += n, "amount")
+            .Presets(100, 1000, 10000).Shows(() => $"đang có {coins:N0}"));
+        Add(DebugHub.AddValue(null, "Shots.Gold", "Giá trị số có preset.", () => coins, v => coins = v).Presets(0, 5000));
+        Add(DebugHub.Add<int, int, int>(null, "Shots.ThreeArgs", "3 tham số: row nav sang trang nhập + Chạy.", (a, b, c) => plays++));
+        // Một dòng có nhãn dài + mô tả dài (cắt …, tooltip ở Gọn)
+        Add(DebugHub.Add(null, "Shots.ALabelThatIsDeliberatelyVeryLongToForceTruncationHere",
+            "Một mô tả cố ý rất dài để thấy nó bị cắt ở dòng phụ một dòng (Gọn) hoặc hai dòng (Thoáng), toàn văn nằm ở tooltip.", () => plays++));
+        // Thư mục nav, thư mục inline, text
+        Add(DebugHub.AddFolder(null, "Shots.MoreTools", "Thư mục: row nav, con lấy lúc mở.", () => new DebugNode[]
+        {
+            Node.Text("Ghi chú trong thư mục", TextStyle.Note),
+            Node.Value("Inner Switch", () => sw, v => sw = v),
+            Node.Action("Inner Action", () => plays++),
+            Node.Value("Inner Level", () => level, v => level = v),
+        }));
+        var inline = DebugHub.AddFolder(null, "Shots.InlineSection", "Thư mục inline: tiêu đề + con dựng tại chỗ.", () => new DebugNode[]
+        {
+            Node.Text("Dòng chữ thường trong thư mục inline"),
+            Node.Text("Ghi chú mờ", TextStyle.Note),
+            Node.Text("Cảnh báo", TextStyle.Warn),
+            Node.Value("Inline Level", () => level, v => level = v),
+            Node.Action("Inline Action", () => plays++),
+        });
+        inline.Inline = true;
+        Add(inline);
+        Add(DebugHub.Add(null, "Shots.RareCheat", "Cheat hiếm dùng: vào khối Nâng cao.", () => plays++).Advanced());
+        Add(DebugHub.Add(null, "Shots.RareReset", "Cheat hiếm dùng thứ hai.", () => plays++).Advanced().Confirms());
+        DebugHub.GroupSummary("Shots", () => $"{coins:N0} coin - lv {level}");
+        DebugHub.PinSet("Demo set", "Shots.Run", "Shots.Switch", "Shots.Level", "Shots.Goto 25");
+        return $"đã đăng ký {Nodes.Count} node";
+    }
+
+    public static string Remove()
+    {
+        // Gỡ theo path (snippet biên dịch lại mỗi lần chạy nên danh sách static có thể không còn node của lần trước).
+        var n = 0;
+        foreach (var e in new List<object>(System.Linq.Enumerable.Cast<object>((System.Collections.IEnumerable)Rx.Get(Rx.T("DebugRegistry"), "All"))))
+        {
+            if (((string)Rx.Get(e, "Path")).StartsWith("Shots.")) { DebugHub.Remove((DebugNode)Rx.Get(e, "Node")); n++; }
+        }
+        Nodes.Clear();
+        DebugHub.GroupSummary("Shots", null);
+        DebugHub.PinSet("Demo set");
+        return $"đã gỡ {n} node";
+    }
+}

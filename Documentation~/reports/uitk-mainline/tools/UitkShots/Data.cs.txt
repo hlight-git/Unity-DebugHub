@@ -1,0 +1,119 @@
+using System;
+using System.Linq;
+using Hlight.Debug.Hub;
+using UnityEngine;
+
+/// Dữ liệu cố định cho ảnh mốc: log gieo (như LogShots.Seed), ghim, Gần đây, cờ nền.
+public static class Data
+{
+    private static Type Rec => Rx.T("LogRecorder");
+    private static Type Model => Rx.T("LogModel");
+
+    private const string STACK =
+        "UnityEngine.Debug:LogError (object)\n" +
+        "Harvest.Gameplay.ItemPiece:OnPointerUp (UnityEngine.EventSystems.PointerEventData) (at Assets/0_DevRoot/Scripts/ItemPiece.cs:212)\n" +
+        "Harvest.Gameplay.TrayController:TryPush (Harvest.Gameplay.ItemPiece) (at Assets/0_DevRoot/Scripts/TrayController.cs:61)\n" +
+        "UnityEngine.EventSystems.ExecuteEvents:Execute (UnityEngine.EventSystems.IPointerUpHandler,UnityEngine.EventSystems.BaseEventData)\n";
+
+    private static void R(string text, string stack, LogType type) => Rx.Call(Rec, "Receive", text, stack, type);
+
+    /// Xoá log đang có (cả log của game) rồi gieo bộ log cố định như LogShots.Seed(). Bộ ghi tiếp tục nhận log của game sau đó.
+    public static string SeedLogs()
+    {
+        Rx.Call(Rec, "Reset");
+        Rx.Call(Model, "ResetShared");
+        Rx.Call(Rec, "Start");
+        R("[Boot] RootScope ready in 412 ms", "Harvest.RootScope:Awake () (at Assets/RootScope.cs:38)", LogType.Log);
+        R("[Firebase] Remote config fetched, 12 keys", "Harvest.RemoteConfigService:OnFetch () (at Assets/RemoteConfigService.cs:91)", LogType.Log);
+        for (var i = 0; i < 4; i++)
+            R("[MAX] Interstitial not ready, skipped", "Harvest.AdsManager:ShowInterstitial () (at Assets/AdsManager.cs:144)", LogType.Warning);
+        Rx.Call(Rec, "Mark", "level.goto 5");
+        R("Load level 5 (preset Level_005)", "Harvest.LevelLoader:Load (int) (at Assets/LevelLoader.cs:57)", LogType.Log);
+        R("NullReferenceException: Object reference not set to an instance of an object", STACK, LogType.Error);
+        R("Match 3 x Tomato, combo 2", "Harvest.MatchBuffer:Resolve () (at Assets/MatchBuffer.cs:88)", LogType.Log);
+        R("Slot full, waiting for match slide", "Harvest.TrayController:Push () (at Assets/TrayController.cs:61)", LogType.Warning);
+        R("Failed to load addressable 'Level_006': InvalidKeyException", "Harvest.LevelPreset:LoadAsync (string) (at Assets/LevelPreset.cs:40)", LogType.Error);
+        R("[Ads] Banner loaded 320x50", "Harvest.BannerView:OnLoaded () (at Assets/BannerView.cs:23)", LogType.Log);
+        R("Set user_properties : <color=green><b>max_level</b></color> - 5 <size=60>List<int></size>", "Harvest.TrackerManager:SetUserProperty (string,object) (at Assets/TrackerManager.cs:55)", LogType.Log);
+        Rx.Call(Rec, "ReceiveNative", DateTime.Now, LogType.Log, "AppLovinSdk", "Rewarded ad loaded in 412ms", null);
+        Rx.Call(Rec, "ReceiveNative", DateTime.Now, LogType.Warning, "MIUIInput", "[MotionEvent] ViewRootImpl windowName 'UnityPlayerActivity'", null);
+        return "seeded";
+    }
+
+    public static void ManyErrors(int count)
+    {
+        for (var i = 0; i < count; i++) R($"Spawn failed: pool exhausted #{i}", STACK, LogType.Error);
+    }
+
+    public static void NewLogs(int count)
+    {
+        for (var i = 0; i < count; i++) R($"Combo {i + 3} x Corn", null, LogType.Log);
+    }
+
+    public static void LongStackError(int repeat = 123)
+    {
+        var stack = new System.Text.StringBuilder("UnityEngine.Debug:LogError (object)\n");
+        for (var i = 0; i < 14; i++)
+        {
+            stack.Append($"Harvest.Gameplay.Spawner{i}:Step (Harvest.Gameplay.ItemPiece,System.Int32) (at Assets/Spawner{i}.cs:{20 + i})\n");
+            stack.Append("UnityEngine.EventSystems.ExecuteEvents:Execute (UnityEngine.EventSystems.IPointerUpHandler,UnityEngine.EventSystems.BaseEventData)\n");
+        }
+        for (var i = 0; i < repeat; i++) R("Spawn failed: pool exhausted", stack.ToString(), LogType.Error);
+    }
+
+    /// Bộ ghim "Của tôi" (có một ghim chết) và Gần đây cố định.
+    public static void SeedPinsRecents()
+    {
+        var pins = Rx.T("Pins");
+        foreach (var (path, args) in new[]
+                 {
+                     ("Shots.Run", ""), ("Shots.Switch", ""), ("Shots.Level", ""), ("Shots.Goto", "25"), ("Shots.WipeSave", ""),
+                     ("Shots.ReadOnly", ""), ("Shots.Gone", ""),
+                 })
+            Rx.Call(pins, "Add", path, args);
+        var recents = Rx.T("Recents");
+        Rx.Call(recents, "Record", "Shots.Level", "20", true);
+        Rx.Call(recents, "Record", "Shots.Run", "", false);
+        Rx.Call(recents, "Record", "Shots.Goto", "25", false);
+        Rx.Call(recents, "Record", "Shots.WipeSave", "", false);
+    }
+
+    /// Xoá ghim, Gần đây, đối số nhớ, sao nhóm, theo dõi, bộ ghim đã chọn; tắt ô FPS / ô log / mờ dock. Từng bước bọc Try:
+    /// hub UITK còn stub nên có bước có thể không tồn tại — ghi vào Issues rồi đi tiếp.
+    public static void Clean()
+    {
+        var hubStore = Rx.T("HubStore");
+        Issues.Try("Clean.pins", () =>
+        {
+            foreach (var pin in Rx.Get(Rx.T("Pins"), "All") is System.Collections.IEnumerable all ? all.Cast<object>().ToList() : new System.Collections.Generic.List<object>())
+                Rx.Call(Rx.T("Pins"), "Remove", (string)Rx.Get(pin, "Path"), (string)Rx.Get(pin, "Arguments"));
+            Rx.Call(Rx.T("Pins"), "SelectSet", (string)null);
+        });
+        Issues.Try("Clean.keys", () =>
+        {
+            foreach (var key in new[] { "DebugHub.Recents", "DebugHub.LastArgs", "DebugHub.CommandCategoryFavorites", "DebugHub.Watches" })
+                Rx.Call(hubStore, "SetString", key, "");
+        });
+        Issues.Try("Clean.unload", () => { Rx.Call(Rx.T("Recents"), "Unload"); Rx.Call(Rx.T("LastArgs"), "Unload"); });
+        Issues.Try("Clean.flags", () =>
+        {
+            Rx.Call(hubStore, "SetInt", "DebugHub.PinDock", 1);
+            Rx.Call(hubStore, "SetInt", "DebugHub.PinDockCollapsed", 0);
+            Rx.Call(hubStore, "SetInt", "DebugHub.FpsOverlay", 0);
+            Rx.Call(hubStore, "SetInt", "DebugHub.LogOverlay", 0);
+            Rx.Call(Rx.T("PinDock"), "Unload");
+        });
+        Issues.Try("Clean.result", () =>
+        {
+            Rx.Call(Rx.T("ResultLine"), "Unload");
+            Rx.Call(hubStore, "SetString", "DebugHub.ResultLine", "Lỗi");
+        });
+        Issues.Try("Clean.scale", () =>
+        {
+            Rx.Call(hubStore, "SetFloat", "DebugHub.Scale", 1f);
+            Rx.Call(Rx.T("HubScale"), "Unload");
+        });
+        Issues.Try("Clean.overlays", () => { Rx.Call(Rx.T("FpsOverlay"), "Refresh"); Rx.Call(Rx.T("LogOverlay"), "Refresh"); });
+        Issues.Try("Clean.demo", () => Demo.Reset());
+    }
+}
