@@ -9,16 +9,26 @@ Thêm package vào `Packages/` (embedded) hoặc qua git URL. Không cần clone
 ## Thiết lập
 
 1. Kéo `Prefabs/DebugHub.prefab` vào scene đầu tiên.
-2. Chọn object `DebugHub` trong scene → component **DebugHub** → điền ô **Password** → lưu scene. Để trống thì hub không mở được (có log lỗi lúc chạy).
+2. Chọn object `DebugHub` trong scene → component **DebugHub** → gõ vào ô **Password mới** → **Đặt** → lưu scene. Chỉ hash của password được lưu (PBKDF2-SHA256 có salt, `HubPassword`); chọn password dài vì hash của password ngắn vẫn dò được. Chưa đặt thì hub không mở được (có log lỗi lúc chạy). Scene của bản cũ còn password dạng chữ: mở component là đổi sang hash (lưu scene để giữ); build luôn đổi trong bản copy nên chữ không vào build.
 
-Người dùng mở hub bằng trigger (vẽ 4 góc, phím tắt…) → gõ password → máy nhớ trạng thái đã mở khoá (PlayerPrefs `DebugHub.AuthenticationState`).
+Người dùng mở hub bằng trigger (vẽ 4 góc, phím tắt…) → gõ password → máy nhớ trạng thái đã mở khoá (PlayerPrefs `DebugHub.Unlock`): chữ ký HMAC theo **máy** (`SystemInfo.deviceUniqueIdentifier`) và **version** (`Application.version`). Chép sang máy khác hay sửa tay không mở được; **cài version mới là phải mở khoá lại**, để bản sau đã vá lỗ hổng không bị mở bằng trạng thái của bản trước. Khoá ký nằm trong build: chịu dịch ngược vẫn tính ra được, đây là nâng rào chứ không phải bí mật thật.
+
+### Tắt hub cho một build: `DEBUG_HUB_DISABLE`
+
+Thêm Scripting Define `DEBUG_HUB_DISABLE` vào Player Settings / Build Profile của build không muốn có hub (thường là bản store). Không thêm thì hub như bình thường.
+
+- Lúc build, object DebugHub bị gỡ khỏi scene (`HubBuildProcessor`): password hash và trang tự mở khoá không nằm trong build.
+- Không ghi log, không hỏi nguồn cài, không gửi request mạng, không đổi handler os_log (iOS), không thêm `NSLocalNetworkUsageDescription`.
+- Code cheat của game không cần `#if`: `DebugHub.Add`, `AddValue`, `AddFolder`, `GroupSummary`, `PinSet`… vẫn compile và trả node nhưng không đăng ký; `DebugHub.Execute` trả false.
+- Define theo nền tảng / Build Profile đang chọn nên Play trong Editor ở profile đó cũng không có hub (object tự huỷ).
+- Mất theo: tự mở khoá ở công ty và đọc log trên chính bản đã phát hành.
 
 ### Mở khoá
 
 | Quyền | Điều kiện |
 |---|---|
 | Được ghi log (vô hình, chỉ RAM) | đã mở khoá **hoặc** bản nội bộ: iOS không cài từ App Store (TestFlight, ad-hoc, Xcode), Android cài qua app **App Tester** của Firebase App Distribution, Editor. APK cài tay / exe **không** tính. |
-| Được mở hub | chỉ khi đã mở khoá (PlayerPrefs `DebugHub.AuthenticationState`) |
+| Được mở hub | chỉ khi đã mở khoá trên đúng máy và đúng version này (PlayerPrefs `DebugHub.Unlock`) |
 
 Mở khoá bằng password, hoặc tự động khi máy tới được một **trang nội bộ** của công ty (`Auto Unlock › Pages` trên component DebugHub, kiểm song song, khớp một trang là đủ — UI không chờ):
 
@@ -563,7 +573,7 @@ Debugger của SDK khác (vd `sdk.zego`) do game tự đăng ký.
 - **Không parse ngoặc cùng loại lồng nhau** trong address — bắc cầu qua `$var`.
 - **Bảng monospace là xấp xỉ** — font khác nhau thì số ký tự vừa một dòng khác nhau.
 - **`KeyPressDebuggerAuthenticationTrigger` serialize field khác nhau theo input backend** (`Key` vs `KeyCode`): đổi backend là mất phím đã chọn.
-- **URL/token của class con gửi nằm trong bản store** (hub cố ý ship bản store): decompile là thấy.
+- **URL/token của class con gửi nằm trong bản store** khi bản store còn hub: decompile là thấy. Không muốn thì bật `DEBUG_HUB_DISABLE` (gỡ cả object DebugHub cùng Reporter / Messenger trên nó).
 - **`Send` không có timeout** thì kênh đó kẹt "Đang gửi…" tới khi tắt app. Hub cố ý không cắt: hết giờ mà request vẫn thành công thì QA gửi lại thành issue trùng.
 - **Form báo lỗi / message chỉ có ô một dòng.**
 

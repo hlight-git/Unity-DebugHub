@@ -105,6 +105,10 @@ namespace Hlight.Debug.Hub
             var lookup = path.ToLowerInvariant();
             node.Key = KeyFor(lookup, node);
 
+            // DEBUG_HUB_DISABLE: trả node như thường (nối .Stays(), .Presets()… không NRE) nhưng không giữ — delegate của game
+            // không bị registry giữ sống, không ai chạy được.
+            if (HubBuild.Disabled) return node;
+
             // Dọn entry chết cùng path TRƯỚC khi xét trùng: entry chỉ rụng lúc All được đọc, mà
             // scene load lại thì Register() chạy trước khi ai đọc All — không dọn thì object mới
             // bị chính bản cũ của nó chặn.
@@ -151,7 +155,7 @@ namespace Hlight.Debug.Hub
         /// thường). Đặt lại cùng path là thay. Owner đã huỷ thì tóm tắt rụng như entry.
         internal static void SetSummary(Object owner, string path, Func<string> get)
         {
-            if (string.IsNullOrEmpty(path)) return;
+            if (HubBuild.Disabled || string.IsNullOrEmpty(path)) return;
             var lookup = path.Trim('.').ToLowerInvariant();
             summaries.RemoveAll(item => item.Lookup == lookup || !item.Alive);
             if (get == null) return;

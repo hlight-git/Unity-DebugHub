@@ -12,13 +12,14 @@ namespace Hlight.Debug.Hub.Tests
         private DebugHubPanel panel;
         private DebugHub hub;
         private bool hadUnlock, hadEntry;
-        private int savedUnlock, savedEntry;
+        private string savedUnlock;
+        private int savedEntry;
 
         [SetUp]
         public void SetUp()
         {
             hadUnlock = PlayerPrefs.HasKey(HubAccess.UNLOCK_KEY);
-            savedUnlock = PlayerPrefs.GetInt(HubAccess.UNLOCK_KEY);
+            savedUnlock = PlayerPrefs.GetString(HubAccess.UNLOCK_KEY);
             hadEntry = PlayerPrefs.HasKey(DebugHub.ENTRY_VISIBLE_KEY);
             savedEntry = PlayerPrefs.GetInt(DebugHub.ENTRY_VISIBLE_KEY);
             PlayerPrefs.DeleteKey(HubAccess.UNLOCK_KEY);
@@ -33,7 +34,8 @@ namespace Hlight.Debug.Hub.Tests
         {
             TestPanel.Destroy(panel);
             LogRecorder.Reset();
-            Restore(HubAccess.UNLOCK_KEY, hadUnlock, savedUnlock);
+            if (hadUnlock) PlayerPrefs.SetString(HubAccess.UNLOCK_KEY, savedUnlock);
+            else PlayerPrefs.DeleteKey(HubAccess.UNLOCK_KEY);
             Restore(DebugHub.ENTRY_VISIBLE_KEY, hadEntry, savedEntry);
         }
 
@@ -72,11 +74,27 @@ namespace Hlight.Debug.Hub.Tests
             Assert.IsFalse((bool)Get("askingPassword"));
         }
 
+        /// Scene của bản cũ còn password chữ: vẫn mở được, và đổi sang hash thì chữ biến mất mà password vẫn đúng.
+        [Test]
+        public void LegacyPassword_StillMatches_ThenMigratesToAHash()
+        {
+            Set("passwordHash", "");
+            Set("password", "old-secret");
+            Assert.IsTrue(hub.PasswordMatches("old-secret"));
+            Assert.IsFalse(hub.PasswordMatches("old"));
+
+            Assert.IsTrue(hub.MigrateLegacyPassword());
+            Assert.AreEqual(string.Empty, Get("password"));
+            Assert.IsTrue(HubPassword.IsHash((string)Get("passwordHash")));
+            Assert.IsTrue(hub.PasswordMatches("old-secret"));
+            Assert.IsFalse(hub.MigrateLegacyPassword(), "không còn gì để đổi");
+        }
+
         /// Chưa mở khoá thì không hiện gì: gõ sai chỉ đóng ô, không có dòng chữ báo sai cho người lạ đọc.
         [Test]
         public void WrongPassword_ClosesTheBox_WithoutShowingAnything()
         {
-            Set("password", "right");
+            hub.SetPassword("right");
             var input = (TMP_InputField)Get("authenticationInputField");
             input.gameObject.SetActive(true);
             Set("askingPassword", true);

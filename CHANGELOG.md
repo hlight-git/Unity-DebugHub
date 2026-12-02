@@ -1,5 +1,14 @@
 # Changelog
 
+## Chưa phát hành
+
+### Đổi (breaking)
+- **Cờ mở khoá ký theo máy và theo version** (`HubAccess`, PlayerPrefs `DebugHub.Unlock`): HMAC-SHA256 của `SystemInfo.deviceUniqueIdentifier` + `Application.version`. Sửa PlayerPrefs thành giá trị đoán được hay chép sang máy khác không mở được hub; **lên version mới là phải mở khoá lại** (Android / PC ở công ty tự mở ngầm như cũ). Cờ cũ `DebugHub.AuthenticationState = 2` không còn được tin và bị xoá khi đọc: mọi máy mở khoá lại một lần.
+- **Password lưu dạng hash** (`HubPassword`: PBKDF2-HMAC-SHA256, salt ngẫu nhiên, 20 000 vòng; field `passwordHash`). Inspector của DebugHub có ô **Password mới** + **Đặt**, không hiện lại password. Ô `password` chữ của bản cũ: mở component là đổi sang hash (lưu scene / prefab để giữ); build đổi trong bản copy của scene nên chữ không vào build; lúc chạy vẫn so được.
+
+### Thêm
+- Scripting Define **`DEBUG_HUB_DISABLE`** (`HubBuild.Disabled`, tuỳ chọn): build có define thì không có hub — `HubBuildProcessor` gỡ object DebugHub khỏi scene lúc build (password hash, trang tự mở khoá không vào build), không ghi log, không hỏi nguồn cài, không gửi request mạng, không đổi handler os_log của iOS, không thêm `NSLocalNetworkUsageDescription`. API (`DebugHub.Add`, `AddValue`, `GroupSummary`, `PinSet`…) vẫn compile, trả node nhưng không đăng ký; `DebugHub.Execute` trả false.
+
 ## 4.0.0
 
 Ghim ra màn hình (mục Đã ghim, dock ghim), bảng lệnh (`Ctrl/Cmd+K`, `/`), bàn phím, row nhập ngay trên dòng, trang Lệnh phẳng có Gần đây, Giữ mở khi chơi, mật độ Gọn / Thoáng. **Breaking**: bỏ `hub.repeat` (thay bằng Gần đây); nút ở header thành ba tab Lệnh / Log / Công cụ; `.Stays()` không còn tự hiện kết quả (thêm `.Reports()`); "Ghim" của Objects đổi thành "Theo dõi"; dòng kết quả không còn mở log.

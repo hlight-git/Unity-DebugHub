@@ -167,6 +167,7 @@ namespace Hlight.Debug.Hub
         /// được bỏ qua.
         internal static void DefineSet(string name, IEnumerable<string> lines)
         {
+            if (HubBuild.Disabled) return;
             if (string.IsNullOrWhiteSpace(name) || string.Equals(name, MINE, StringComparison.OrdinalIgnoreCase))
             {
                 UnityEngine.Debug.LogError($"[DebugHub] PinSet: tên bộ \"{name}\" không dùng được. Bỏ qua.");

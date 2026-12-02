@@ -27,8 +27,12 @@ namespace Hlight.Debug.Hub
 
         private static DebugHub instance;
 
-        [Tooltip("Password để mở hub. Để trống thì không mở được.")]
-        [SerializeField] private string password;
+        /// Password dạng hash (<see cref="HubPassword"/>). Đặt qua Inspector (ô Password của DebugHubEditor), không gõ thẳng.
+        [SerializeField, HideInInspector] private string passwordHash;
+
+        /// Password dạng chữ của bản ≤ 4.0. Inspector đổi sang hash khi mở component; build tự đổi trong bản copy của scene
+        /// (HubBuildProcessor) nên chữ không vào build. Lúc chạy vẫn so được để scene chưa lưu lại không bị khoá ngoài.
+        [SerializeField, HideInInspector] private string password;
         [SerializeField] private DebugHubEntry entry;
         [SerializeField] private DebugHubPanel panel;
         [FormerlySerializedAs("console")] [SerializeField] private BuiltinCommands commands;
@@ -158,9 +162,37 @@ namespace Hlight.Debug.Hub
             return false;
         }
 
+        /// Đã đặt password (hash, hoặc chữ của bản cũ chưa đổi).
+        internal bool HasPassword => !string.IsNullOrEmpty(passwordHash) || !string.IsNullOrEmpty(password);
+
+        /// Đặt password mới: lưu hash, xoá chữ của bản cũ. Rỗng = bỏ password (hub không mở được). Inspector và test gọi.
+        internal void SetPassword(string value)
+        {
+            passwordHash = HubPassword.Hash(value);
+            password = string.Empty;
+        }
+
+        /// Chữ của bản cũ còn trong ô `password`: đổi sang hash. true khi có đổi (Inspector đánh dấu dirty, build ghi vào bản copy).
+        internal bool MigrateLegacyPassword()
+        {
+            if (string.IsNullOrEmpty(password)) return false;
+            if (string.IsNullOrEmpty(passwordHash)) passwordHash = HubPassword.Hash(password);
+            password = string.Empty;
+            return true;
+        }
+
+        internal bool PasswordMatches(string input)
+        {
+            if (string.IsNullOrEmpty(input)) return false;
+            if (!string.IsNullOrEmpty(passwordHash)) return HubPassword.Matches(passwordHash, input);
+            return !string.IsNullOrEmpty(password) && HubAccess.FixedTimeEquals(password, input);
+        }
+
         private void Awake()
         {
-            if (instance)
+            // DEBUG_HUB_DISABLE: build đã gỡ object này khỏi scene; còn sót (Play trong Editor, scene nạp ngoài build) thì tự huỷ
+            // trước khi đăng ký hay nghe gì.
+            if (HubBuild.Disabled || instance)
             {
                 Destroy(gameObject);
                 return;
@@ -183,7 +215,7 @@ namespace Hlight.Debug.Hub
             triggerPerformed = () => AnyTriggerPerformed(triggers, Unlocked);
             unlocked = HubAccess.ReadUnlocked();
 
-            if (string.IsNullOrEmpty(password))
+            if (!HasPassword)
                 UnityEngine.Debug.LogError("[DebugHub] Chưa điền password (Inspector của component DebugHub) — hub không mở được.");
 
             // Mở khoá rồi và lần trước để bong bóng hiện thì hiện lại, khỏi làm cử chỉ mỗi phiên.
@@ -332,7 +364,7 @@ namespace Hlight.Debug.Hub
         {
             // Tắt ô nhập cũng bắn onEndEdit — cờ này chặn lần bắn thứ hai.
             if (!askingPassword) return;
-            if (!string.IsNullOrEmpty(password) && input == password)
+            if (PasswordMatches(input))
             {
                 AcceptAuthentication();
                 return;
@@ -647,7 +679,15 @@ namespace Hlight.Debug.Hub
             if (instance) instance.StartCoroutine(Awaitables.Wait(task, (_, _) => done(), float.PositiveInfinity));
         }
 
-        public static bool Execute(string line, out string message) => DebugRegistry.Execute(line, out message);
+        public static bool Execute(string line, out string message)
+        {
+            if (HubBuild.Disabled)
+            {
+                message = "Debug Hub đã tắt trong build này (DEBUG_HUB_DISABLE).";
+                return false;
+            }
+            return DebugRegistry.Execute(line, out message);
+        }
 
         public static bool Execute(string line)
         {
