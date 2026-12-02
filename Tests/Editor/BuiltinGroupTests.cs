@@ -73,8 +73,50 @@ namespace Hlight.Debug.Hub.Tests
             StringAssert.StartsWith("Tốc độ game", labels[0]);
             StringAssert.StartsWith("Tua nhanh", labels[1]);
             StringAssert.StartsWith("Ô FPS", labels[2]);
-            StringAssert.Contains("Nâng cao (", labels[3]);
-            Assert.AreEqual(4, labels.Count, "PlayerPrefs / SDK nằm trong Nâng cao, thu gọn");
+            StringAssert.StartsWith("Ô log nổi", labels[3]);
+            StringAssert.StartsWith("Bộ nhớ", labels[4]);
+            StringAssert.Contains("Nâng cao (", labels[5]);
+            Assert.AreEqual(6, labels.Count, "PlayerPrefs / SDK / dọn bộ nhớ nằm trong Nâng cao, thu gọn");
+        }
+
+        /// Bộ nhớ: chỉ đọc, ra `… · GC … MB`; dọn rác in GC trước → sau (luôn hiện, `.Reports()`).
+        [Test]
+        public void Memory_ReadsASummary_AndGcReports()
+        {
+            Assert.IsTrue(DebugHub.Execute("mem.used", out var used), used);
+            StringAssert.Contains("· GC ", used);
+            StringAssert.EndsWith(" MB", used);
+            Assert.IsNull(((ValueNode)NodeAt("mem.used")).Set, "chỉ đọc");
+
+            Assert.IsTrue(DebugHub.Execute("mem.gc", out var gc), gc);
+            StringAssert.StartsWith("GC: ", gc);
+            Assert.IsTrue(NodeAt("mem.gc").advanced);
+            Assert.IsTrue(NodeAt("mem.unload").advanced);
+
+            var info = DeviceInfo.Text();
+            StringAssert.Contains("Bộ nhớ\n", info);
+            StringAssert.Contains("GC dùng / heap: ", info);
+        }
+
+        /// Ô log nổi: mỗi log Unity một dòng, giờ + dòng đầu, chữ game qua Escape; log native bỏ qua; vạch lệnh có `›`.
+        [Test]
+        public void LogOverlay_FormatsUnityLogsOnly_OneLineEach()
+        {
+            var time = new System.DateTime(2026, 12, 2, 9, 5, 7);
+            var text = LogOverlay.Format(new[]
+            {
+                new LogEntry(1, time, LogType.Error, "hỏng <b>x</b>\nstack", null, LogKind.Log, LogSource.Unity),
+                new LogEntry(2, time, LogType.Log, "từ SDK", null, LogKind.Log, LogSource.Native, "AppLovin"),
+                new LogEntry(3, time, LogType.Log, "coin.add 100", null, LogKind.Command, LogSource.Unity),
+            });
+            var lines = text.Split('\n');
+            Assert.AreEqual(2, lines.Length);
+            StringAssert.Contains("09:05:07", lines[0]);
+            StringAssert.Contains(LogText.Escape("hỏng <b>x</b>"), lines[0]);
+            StringAssert.DoesNotContain("stack", text);
+            StringAssert.DoesNotContain("từ SDK", text);
+            StringAssert.Contains("› ", lines[1]);
+            Assert.AreEqual(string.Empty, LogOverlay.Format(new LogEntry[0]));
         }
 
         [Test]

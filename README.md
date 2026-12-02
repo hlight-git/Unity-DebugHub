@@ -230,7 +230,7 @@ Trang chủ ngắn: nhiều lệnh mấy cũng chỉ là một danh sách tên n
 2. **Đã ghim** (xem **Ghim**).
 3. **Gần đây** (xem dưới): chỉ khi đã chạy gì, tối đa 3 dòng (`CommandsPage.RECENT_ON_PAGE`).
 4. **Nhóm**, thu gọn sẵn, **mỗi lúc một nhóm mở** (mở nhóm này là thu nhóm kia). Nhóm = thư mục gốc; gốc có thư mục con (vd. `Cheat` chứa mọi cheat của game) thì **mỗi thư mục con là một nhóm** (`Level`, `Coin`…, id `Cheat/Level`) và lá trực tiếp của gốc là nhóm mang tên gốc. Hai nhóm trùng tên thì ghi kèm gốc (`Cheat › Time`). Node không có dấu `.` gom vào nhóm **Khác**. Nhóm có sao lên đầu.
-5. **Hệ thống**, luôn cuối trang, tên mờ (của hub, không phải của game), không sao: mọi lệnh có sẵn không phải `hub.*` — **Tốc độ game** (`time.scale`: ô số `[−] 1 [+]` bước 0,25 — bấm vào số để gõ tốc độ bất kỳ từ 0 tới 100 — cùng nút **×0.5 ×1 ×2 ×5** dưới nhãn; ghim / Gần đây lưu từ bản bốn nút chọn (`time.scale ×2`) tự đọc thành `time.scale 2`, xem `LegacyArguments`), **Tua nhanh** (`time.skip`, nút **+1 phút** / **+10 phút**, tốc độ mặc định 10), **Ô FPS** (`view.fps`); trong **Nâng cao**: **Đọc PlayerPrefs** (`prefs.get`, in cả kiểu đang lưu), **Ghi PlayerPrefs** (`prefs.set key value String|Int|Float`: ô key, ô value, kiểu chọn bằng hàng nút dưới nhãn; số thực nhận cả `1,5`; đổi kiểu của key đang có thì vẫn ghi nhưng dòng kết quả báo kiểu cũ. `prefs.set.str` / `.int` / `.float` cũ không ở trang Lệnh, vẫn có ở bảng lệnh, `Execute`, ghim), MAX debugger, AdMob inspector (`sdk.*`), Proxima (`console.proxima`). Tên hiện là `Label` tiếng Việt, path giữ nguyên (dòng lệnh, ghim, Gần đây cũ vẫn chạy). Tóm tắt sau tên nhóm: tốc độ khác ×1, `FPS` khi ô FPS bật.
+5. **Hệ thống**, luôn cuối trang, tên mờ (của hub, không phải của game), không sao: mọi lệnh có sẵn không phải `hub.*` — **Tốc độ game** (`time.scale`: ô số `[−] 1 [+]` bước 0,25 — bấm vào số để gõ tốc độ bất kỳ từ 0 tới 100 — cùng nút **×0.5 ×1 ×2 ×5** dưới nhãn; ghim / Gần đây lưu từ bản bốn nút chọn (`time.scale ×2`) tự đọc thành `time.scale 2`, xem `LegacyArguments`), **Tua nhanh** (`time.skip`, nút **+1 phút** / **+10 phút**, tốc độ mặc định 10), **Ô FPS** (`view.fps`), **Ô log nổi** (`view.logs`), **Bộ nhớ** (`mem.used`, chỉ đọc); trong **Nâng cao**: **Dọn rác (GC)** (`mem.gc`), **Giải phóng asset** (`mem.unload`), **Đọc PlayerPrefs** (`prefs.get`, in cả kiểu đang lưu), **Ghi PlayerPrefs** (`prefs.set key value String|Int|Float`: ô key, ô value, kiểu chọn bằng hàng nút dưới nhãn; số thực nhận cả `1,5`; đổi kiểu của key đang có thì vẫn ghi nhưng dòng kết quả báo kiểu cũ. `prefs.set.str` / `.int` / `.float` cũ không ở trang Lệnh, vẫn có ở bảng lệnh, `Execute`, ghim), MAX debugger, AdMob inspector (`sdk.*`), Proxima (`console.proxima`). Tên hiện là `Label` tiếng Việt, path giữ nguyên (dòng lệnh, ghim, Gần đây cũ vẫn chạy). Tóm tắt sau tên nhóm: tốc độ khác ×1, `FPS` khi ô FPS bật, `Log` khi ô log nổi bật.
 
 - Dòng nhóm: nền như một row, tên đậm, tóm tắt của game nếu có (`DebugHub.GroupSummary`, chữ mờ sau tên), số lệnh, chevron (`›` thu / `⌄` mở), sao khi có từ 3 nhóm (`CommandsPage.STAR_MIN_GROUPS`). Nhóm đang mở nhớ theo máy (PlayerPrefs `DebugHub.OpenGroup`). Sao đặc = yêu thích, lưu `DebugHub.CommandCategoryFavorites` (id nhóm).
 - Đã ghim / Gần đây là tiêu đề mờ, thu gọn được, nhớ riêng (PlayerPrefs `DebugHub.CollapsedSections`).
@@ -402,6 +402,20 @@ Hệ số cỡ = max(mật độ, sàn) × hệ số người dùng (`HubScale`)
 - Canvas riêng (sorting order 32766, dưới hub), không có raycaster: không chặn chạm, panel mở thì che ô.
 - Vẫn hiện khi panel đóng, bong bóng ẩn hay `hub.hide`; chụp ảnh sạch thì tắt `view.fps`.
 - Lưu PlayerPrefs `DebugHub.FpsOverlay`, mở app lại tự hiện (chỉ máy đã mở khoá). Dựng lúc bật lần đầu: máy chưa bật không có object nào.
+
+### Ô log nổi
+
+`view.logs` bật một ô ở mép trên màn game (dưới ô FPS nếu ô FPS bật): 5 log **Unity** mới nhất, mỗi log một dòng `HH:mm:ss nội dung` (dòng đầu, dài thì cắt `…`), màu theo loại, vạch lệnh `› lệnh` mờ. Log native (logcat, os_log) không hiện ở đây: quá nhiều, che hết màn; xem ở tab Log.
+
+- Như ô FPS: canvas riêng không raycaster (không chặn chạm), vẫn hiện khi panel đóng / bong bóng ẩn / `hub.hide`, nhớ qua phiên (`DebugHub.LogOverlay`), dựng lúc bật lần đầu. Chỉ có log khi máy được ghi log (xem **Mở khoá**).
+- Chữ log là dữ liệu: qua `LogText.Escape`. Mỗi frame chỉ so số thứ tự log cuối; có log mới mới dựng lại chữ.
+
+### Bộ nhớ
+
+- **Bộ nhớ** (`mem.used`, chỉ đọc): `812 MB · GC 140 MB` = bộ nhớ hệ điều hành tính cho app (ProfilerRecorder `System Used Memory`, có ở bản release; con số máy dựa vào để giết app khi thiếu RAM) · heap managed đang dùng. Ghim ra dock là số sống 4 lần/giây. Nền tảng không báo số hệ thống thì hiện số Unity cấp phát. Trong Editor là bộ nhớ của cả Editor.
+- **Dọn rác (GC)** (`mem.gc`): `GC.Collect` đầy đủ, in GC trước → sau.
+- **Giải phóng asset** (`mem.unload`): `Resources.UnloadUnusedAssets`, kết quả (Unity cấp phát trước → sau) vào log khi xong.
+- Thông tin máy có nhóm **Bộ nhớ**: hệ thống, Unity cấp phát / giữ, GC dùng / heap, số lần GC.
 
 ### Dòng kết quả
 

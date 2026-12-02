@@ -264,12 +264,13 @@ namespace Hlight.Debug.Hub
                 true, SystemSummary(), true, stars);
         }
 
-        /// Tóm tắt của nhóm Hệ thống: tốc độ game khác 1, ô FPS đang bật ("×2 · FPS").
+        /// Tóm tắt của nhóm Hệ thống: tốc độ game khác 1, ô FPS / ô log nổi đang bật ("×2 · FPS · Log").
         private static string SystemSummary()
         {
-            var parts = new List<string>(2);
+            var parts = new List<string>(3);
             if (!UnityEngine.Mathf.Approximately(UnityEngine.Time.timeScale, 1f)) parts.Add(BuiltinCommands.ScaleText());
             if (FpsOverlay.Enabled) parts.Add("FPS");
+            if (LogOverlay.Enabled) parts.Add("Log");
             return parts.Count == 0 ? null : string.Join(" · ", parts);
         }
 

@@ -225,6 +225,7 @@ namespace Hlight.Debug.Hub
             if (unlocked) EnsureKeyboard();
             // Ô FPS lần trước bật thì hiện lại, kể cả khi bong bóng ẩn. Chỉ máy đã mở khoá: lệnh chỉ chạy được từ hub.
             if (unlocked) FpsOverlay.Refresh();
+            if (unlocked) LogOverlay.Refresh();
 
             // Log game có `→`, emoji… mà font không có: tra font của hub để đổi ra `?` trước khi vẽ. Chỉ khi Play — EditMode
             // test không đụng font thật.

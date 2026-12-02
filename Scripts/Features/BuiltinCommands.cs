@@ -30,6 +30,17 @@ namespace Hlight.Debug.Hub
 
             Builtin(DebugHub.AddValue(this, "view.fps", "FPS trung bình và khung chậm nhất, góc trên trái.",
                 () => FpsOverlay.Enabled, v => FpsOverlay.Enabled = v)).Label = "Ô FPS";
+            Builtin(DebugHub.AddValue(this, "view.logs", "Vài log mới nhất ở mép trên màn game.",
+                () => LogOverlay.Enabled, v => LogOverlay.Enabled = v)).Label = "Ô log nổi";
+
+            // Bộ nhớ: chỉ đọc (bấm = copy), ghim ra dock là số sống 4 lần/giây. Hai lệnh dọn hiếm dùng: Nâng cao.
+            Builtin(DebugHub.AddValue<string>(this, "mem.used", "Bộ nhớ hệ thống của app · GC đang dùng.",
+                MemoryInfo.Summary, null)).Label = "Bộ nhớ";
+            Builtin(DebugHub.Add(this, "mem.gc", "GC.Collect đầy đủ, báo GC trước → sau.",
+                () => UnityEngine.Debug.Log(MemoryInfo.Collect())).Stays().Reports().Advanced()).Label = "Dọn rác (GC)";
+            Builtin(DebugHub.Add(this, "mem.unload", "Resources.UnloadUnusedAssets; kết quả vào log.", UnloadUnusedAssets)
+                .Stays().Reports().Advanced()).Label = "Giải phóng asset";
+            DeviceInfo.AddGroup(MemoryInfo.Group);
 
             // Đọc/ghi dữ liệu thì Stays() + Reports(): người ta còn tra tiếp, và kết quả chính là thứ muốn đọc — hiện ở dòng kết quả
             // dù để chế độ "Lỗi". Hiếm dùng: Nâng cao.
@@ -153,6 +164,13 @@ namespace Hlight.Debug.Hub
         {
             PlayerPrefs.SetFloat(key, value);
             UnityEngine.Debug.Log($"PlayerPrefs float \"{key}\": {value}");
+        }
+
+        /// Chạy trên chính component (sống suốt phiên cùng hub); kết quả về sau khi Unity dọn xong, vào trang log.
+        private void UnloadUnusedAssets()
+        {
+            UnityEngine.Debug.Log("Đang giải phóng asset không dùng…");
+            StartCoroutine(MemoryInfo.Unload(text => UnityEngine.Debug.Log(text)));
         }
 
         /// Ô gõ tay không bị `.Range` chặn: số âm / quá trần / NaN báo lỗi ở dòng kết quả, không đổi gì.

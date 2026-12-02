@@ -8,6 +8,8 @@
 - **Password lưu dạng hash** (`HubPassword`: PBKDF2-HMAC-SHA256, salt ngẫu nhiên, 20 000 vòng; field `passwordHash`). Inspector của DebugHub có ô **Password mới** + **Đặt**, không hiện lại password. Ô `password` chữ của bản cũ: mở component là đổi sang hash (lưu scene / prefab để giữ); build đổi trong bản copy của scene nên chữ không vào build; lúc chạy vẫn so được.
 
 ### Thêm
+- **Ô log nổi** (`view.logs`, nhóm Hệ thống, `LogOverlay`): 5 log Unity mới nhất ở mép trên màn game, một dòng mỗi log, màu theo loại; không chặn chạm, hiện cả khi panel đóng, nhớ qua phiên. Tóm tắt nhóm Hệ thống thêm `Log`.
+- **Bộ nhớ** (`MemoryInfo`): `mem.used` chỉ đọc (`812 MB · GC 140 MB`, ghim ra dock là số sống), Nâng cao có **Dọn rác (GC)** (`mem.gc`) và **Giải phóng asset** (`mem.unload`); Thông tin máy có nhóm Bộ nhớ.
 - **Thông tin máy** (`…` › Công cụ dev, `DeviceInfo`): app, máy, đồ hoạ, màn hình; bấm dòng là copy, **Copy tất cả** cho cả trang.
 - **Báo lỗi kèm thông tin máy và ảnh chụp**: `BugReport.DeviceInfo` (chữ như trang Thông tin máy) và `BugReport.Screenshot` (`Task<byte[]>`, PNG màn game: mọi canvas của hub tắt đúng một frame lúc bấm Gửi — `HubCanvases`, `HubScreenshot`). `Send` vẫn gọi ngay; `new BugReport(logs)` cũ vẫn còn.
 - Scripting Define **`DEBUG_HUB_DISABLE`** (`HubBuild.Disabled`, tuỳ chọn): build có define thì không có hub — `HubBuildProcessor` gỡ object DebugHub khỏi scene lúc build (password hash, trang tự mở khoá không vào build), không ghi log, không hỏi nguồn cài, không gửi request mạng, không đổi handler os_log của iOS, không thêm `NSLocalNetworkUsageDescription`. API (`DebugHub.Add`, `AddValue`, `GroupSummary`, `PinSet`…) vẫn compile, trả node nhưng không đăng ký; `DebugHub.Execute` trả false.
