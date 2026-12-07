@@ -173,16 +173,20 @@ nói uGUI (prefab, CanvasScaler, TMP). CHANGELOG **5.0.0** gộp: breaking của
 3. Build Android (Development) mỗi project: một bản thường, một bản `DEBUG_HUB_DISABLE`.
 4. Sau khi user duyệt: push `uitk-mainline` → PR / fast-forward `origin/main`; cập nhật con trỏ submodule ở hai project.
 
+Trạng thái 2026-12-07 (mục 10 "P6"): (1) bus-go đạt trong editor (scene, test cheat, cheat thật qua hub ở Play mode; còn `CreativeCapture` — mục 8);
+(2) ig-harvest-jam mới đọc code + test consumer compile, chưa mở editor; (3) thay bằng `CompilePlayerScripts` (user quyết): Android thường / `DEBUG_HUB_DISABLE`
+0 lỗi, iOS đỏ do code game; build thật chờ; (4) chờ user.
+
 ## 6. Bảng tương đương tính năng (spec hành vi = README bus-go)
 
 Mỗi dòng cần bằng chứng: **T** test, **Ả** ảnh so mốc, **M** máy thật. Điền cột "Đạt" khi làm.
 
 | # | Tính năng | Nguồn | Bằng chứng | Đạt |
 |---|---|---|---|---|
-| F1 | Mở khoá password (hash), cờ ký theo máy + version, tự mở khoá mạng công ty, nguồn cài nội bộ | bus-go | T, M | |
-| F2 | `DEBUG_HUB_DISABLE` gỡ hub khỏi build | bus-go | T, build | |
-| F3 | `HubStore` một key JSON, chuyển key cũ (cả key của bản UITK) | bus-go | T | |
-| F4 | Node API + hàm nối (`Stays`, `HidesHub`, `Confirms`, `Reports/Silent`, `Defaults`, `Range/Step`, `Priority`, `Presets/Preset`, `Shows`, `Advanced`, `OffPage`), `GroupSummary`, `PinSet` | bus-go | T | |
+| F1 | Mở khoá password (hash), cờ ký theo máy + version, tự mở khoá mạng công ty, nguồn cài nội bộ | bus-go | T, M | đạt T (P6): T `HubAccessTests` (13: cờ ký theo máy + version, lên version khoá lại, cờ chép / cờ cũ / đoán không mở, nguồn cài nội bộ `AppTester` / Editor, hash PBKDF2 có salt + vector RFC), `AutoUnlockTests` (3), `NetworkUnlockTests` (4, gồm password chữ cũ vẫn khớp rồi đổi sang hash), `BuildProcessorTests.Enabled_TurnsTheLegacyPasswordIntoAHash` (build đổi chữ → hash trên bản copy scene); Boostrap (P6): override `password` chữ của bản cũ còn trong scene (chưa có hash) — build tự đổi, P6 không lưu scene; Play mode Boostrap máy dev tự mở khoá qua mạng công ty. **Chưa:** M (7.7: mở khoá lại khi lên version trên máy thật, ô password + bàn phím ảo) |
+| F2 | `DEBUG_HUB_DISABLE` gỡ hub khỏi build | bus-go | T, build | đạt T + compile player (P6, thay build thật theo quyết định của user): T `BuildProcessorTests` (4 + 1 chỉ chạy khi nền tảng là iOS: `Process(scene, disabled: true)` gỡ mọi DebugHub — cả hub lồng / tắt — giữ object game; Play trong Editor (report null) không đụng scene; `NSLocalNetworkUsageDescription` chỉ cho iOS có hub). `PlayerBuildInterface.CompilePlayerScripts` Android Development: thường 183 assembly 0 lỗi (686 s), `extraScriptingDefines = DEBUG_HUB_DISABLE` 183 assembly 0 lỗi (324 s) — `HubBuild.get_Disabled` trong `Hlight.Debug.Hub.dll` của bản này là `ldc.i4.1; ret` (define tới được package). iOS (a): **đỏ vì code game** `Assets/GameFlow/RateUs/Scripts/InAppReviewHelper.cs(39,36)` `UnityEngine.iOS.Device.RequestReview` không còn trong Unity 6 — không phải package; package soát bằng Roslyn với define iOS (thường + `DEBUG_HUB_DISABLE`, cả assembly Editor với `UNITY_IOS` + `UnityEditor.iOS.Extensions.Xcode`): 0 lỗi; `LocalNetworkUsage.AddKey` biên dịch với `UNITY_IOS` chạy trên Info.plist tạm: thêm khoá, giữ lời game đã khai. **Chưa:** build thật (APK / Xcode) và kiểm scene trong bản build, không request mạng trên máy (7.7) |
+| F3 | `HubStore` một key JSON, chuyển key cũ (cả key của bản UITK) | bus-go | T | đạt T (P6): T `HubStoreTests` (5: kiểu như PlayerPrefs, mọi thứ dưới một key `DebugHub.State`, key cũ bus-go chuyển + xoá, **key của UITK 4.0.0** `EntryVisible` / `BubbleEdge` / `RepeatButton` / `Watches` / `CommandCategoryFavorites` / `LastCommand` chuyển + xoá, state hỏng thì bắt đầu rỗng), `RecentsTests.LegacyLastCommand_SeedsTheFirstEntry_ThenIsDeleted`, `LockedDeviceTests` (máy khoá chỉ đọc `DebugHub.Unlock`) |
+| F4 | Node API + hàm nối (`Stays`, `HidesHub`, `Confirms`, `Reports/Silent`, `Defaults`, `Range/Step`, `Priority`, `Presets/Preset`, `Shows`, `Advanced`, `OffPage`), `GroupSummary`, `PinSet` | bus-go | T || đạt T (P6): T `DebugNodeTests`, `DebugRegistryTests` (22), `CheatApiTests` (19: `.Presets()` / `.Shows()` / `GroupSummary` / `.Advanced()` / `PinSet`), `RecentsTests`, `InlineRowsTests` (`Range/Step`, `Defaults`), `ConsumerApiTests` (7, P6: đúng lời gọi của code game bus-go + ig-harvest-jam — `Stays`, `HidesHub`, `Confirms`, `Priority`, `Label`, `Declared`, `Options`, tham số `live:` / `name`, owner bị huỷ thì lệnh rụng) |
 | F5 | Widget bậc 0–3, `Register<T>`, `AddWidget`, vá row tại chỗ | UITK | T | đạt T (P4): T `WidgetTests`, `WidgetCatalogTests`, `WidgetRegistryTests`, `LivePatchTests` (UITK, giữ), `WidgetCommandsTests` (5: nhóm thu gọn / Nâng cao, ghim + Đã ghim, chip dock, bảng lệnh, lưới 2 cột), `LiveRowsTests` (5: trang Live 23 row đủ loại vá tại chỗ không tạo / gỡ element; bỏ nhịp theo từng điều kiện của hai luật). GC nhịp Live: trang Live 23 row: 18,1 → **2,6 KB/nhịp** khi mọi row đổi dữ liệu mỗi nhịp (vượt mục tiêu 2 KB — phần còn lại là chuỗi của giá trị mới), **0,73 KB/nhịp** khi dữ liệu đứng yên; 400/400 nhịp là lượt vá (mục 8 P4) |
 | F6 | `NodeRenderer`: mọi loại row ở bảng README (switch, nút chọn ≤4, stepper, ô đối số + ▶, hàng chọn tham số cuối, nav, Inline folder, Text) | cả hai | T, Ả | đạt (P3b): T `InlineRowsTests`, `NodeRendererTests`, `CheatApiTests`; Ả 02a–02d |
 | F7 | Trang Lệnh: ô tìm → bảng lệnh, Đã ghim, Gần đây (3), nhóm thu gọn một-mở, Hệ thống cuối, Nâng cao, sao, priority, lưới 2 cột Gọn | bus-go | T, Ả | đạt phần P3c: T `CommandSectionsTests`, `CommandsFlowTests`, `BuiltinGroupTests`, `CheatApiTests` (GroupSummary / Advanced), `DensityTests` (lưới), `RegistryLintTests`; Ả 01a–01e, 04, 05b, 06. Ô tìm → bảng lệnh: xong ở P3f (T `DebugHubPanelTests.CommandPage_SearchBarOpensPalette_UnderTheTabs`); chip / ghim của Đã ghim (P3e). Lưới 2 cột hiện trên ảnh dọc Gọn: xong ở P3d (Ả 01b) |
@@ -200,11 +204,11 @@ Mỗi dòng cần bằng chứng: **T** test, **Ả** ảnh so mốc, **M** máy
 | F19 | Ô FPS, ô log nổi | bus-go | T, Ả | đạt (P3f): T `FpsOverlayTests` (18 case), `BuiltinGroupTests.LogOverlay_*`; Ả 17, 18a, 18b; GC ô FPS 0 B / 100 nhịp (Play mode) |
 | F20 | Báo lỗi / message: form `Fields()`, `SendFlow`, `DeviceInfo`, ảnh chụp không có hub | bus-go | T, Ả (ảnh chụp) | phần ảnh chụp đạt (P3f): T `SendingTests.HubCanvases_*`; Ả `after/p3f-anh-chup-bao-loi.jpg` (panel + dòng kết quả + dock + ô FPS / log đang hiện lúc chụp: ảnh chỉ có màn game). Form / SendFlow: T `SendFlowTests`, `SendingTests` (P2); chip Báo lỗi ở trang Log xong ở P3h (T `LogViewTests.ReportChip_*`, 7.4: chạm chip → form `hub.report`, ‹ về log, không gửi thật) |
 | F21 | Thông tin máy, bộ nhớ, `mem.gc`, `mem.unload` | bus-go | T | đạt T (P3h): T `AdvancedPageTests.DeviceInfo_ShowsGroups_AndCopiesAll`, `BuiltinGroupTests.Memory_ReadsASummary_AndGcReports`, `SendingTests.Report_CarriesDeviceInfo_*`; Ả 10a–10b (trang dựng bằng `AddCopyRow`: nhóm App / Máy / Đồ hoạ / Màn hình / Bộ nhớ, Copy tất cả) |
-| F22 | Advanced: Objects, Duyệt, address, member, theo dõi | cả hai | T | |
+| F22 | Advanced: Objects, Duyệt, address, member, theo dõi | cả hai | T | đạt T (P6, test có từ P2–P3): T `ObjectsPageTests` (13), `BrowsePageTests` (16), `AddressTests` (34), `ReflectTests` (29), `WatchesTests` (7), `AdvancedPageTests`; Ả 09 (trang Nâng cao). Đổi tên Ghim → Theo dõi ở đây: CHANGELOG 5.0.0 |
 | F23 | SDK rows (MAX, AdMob, Proxima), `time.*`, `prefs.*`, `view.*` | bus-go | T | |
 | F24 | Font: chữ tiếng Việt đủ dấu, không sinh glyph vào asset game | cả hai | T, M | |
 | F25 | Theme Override đổi được mọi màu | UITK (+P1 redesign) | T | đạt T (P4): T `HubDocumentTests.ThemeOverride_*` (accent / cỡ row, rich text), `WidgetCatalogTests.Status_WarnColor_*`, `ThemeTokensTests` (2: `--hub-armed`, `--hub-focus`, `--hub-pin-idle`, `--hub-result`, `--hub-dock-chip`, `--hub-raised`); quét USS + C# không còn màu literal ngoài Tokens.uss (mục 8 P4) |
-| F26 | `RegistryLint` (Editor) | bus-go | T | |
+| F26 | `RegistryLint` (Editor) | bus-go | T | đạt T (P6): T `RegistryLintTests` (5: nhóm > 12 row cảnh báo một lần, row Nâng cao không tính, nhãn dài, anh em chỉ khác số → gợi ý `.Presets()`, hai anh em đánh số thì thôi), chạy trong bộ 903 + P6 |
 | F27 | Chưa mở khoá: không dựng UI, không đọc gì của ngăn kéo / ghim / bàn phím | cả hai | T, profiler | đạt T (P4): T `LockedDeviceTests.Locked_*` (Awake thật + Update + `Visible` / `RunPin` / ô FPS / ô log khi state còn mồi của phiên cũ: gốc UIDocument rỗng, không bàn phím / dock / mật độ / ghim / ghi log, HubStore chỉ đọc `DebugHub.Unlock`), `HubDocumentTests.LockedHiddenHub_*`, `HubKeyboardTests.Locked_IgnoresEveryKey`; Play mode Boostrap chưa mở khoá: đạt (2026-12-07): xoá cờ mở khoá, dựng `DebugHub` mới từ prefab với tự mở khoá tắt (máy dev nằm trong mạng công ty nên hub gốc tự mở khoá) — sau ~6000 frame: gốc UIDocument 0 con, không bàn phím / dock / mật độ / ghim, HubStore chỉ đọc `DebugHub.Unlock` (1 lần), không exception của hub (chỉ có lỗi "chưa điền password" — prefab trần không có password, hub thật được game điền). Profiler máy thật: chờ 7.7 |
 
 ## 7. Kiểm chứng (validate / verify)
@@ -537,6 +541,22 @@ Ghi chú P4 (hoà giải tính năng chỉ UITK có, 2026-12-03):
 - Bộ đo `LiveRowsTests.Bench` (`Measure`, `Profile`) nằm trong assembly test, gọi qua reflection từ `script-execute` trong Play mode — thay cho `hub.bench.*` của plan 7.5
   (không thêm lệnh vào package, khỏi gỡ trước P5). Số máy thật (Development build Android) chờ 7.7.
 
+Ghi chú P6 (đưa vào project, 2026-12-07):
+- **Game bus-go dựa vào Canvas của hub (không vỡ compile, vỡ hành vi): `Assets/Game/DevTools/Creative/CreativeCapture.cs`.**
+  `CaptureScreenshot` tắt mọi Canvas gốc nằm dưới `DebugHub` một frame để ảnh creative không dính hub; bản UI Toolkit không có Canvas nào → ảnh creative
+  **sẽ dính hub** (bong bóng / panel / dock nếu đang hiện). `KeepVisible` (giữ Canvas của hub khi ẩn UI game) vô hại — `UIDocument` không bị `CaptureUiHider` đụng.
+  Package không có API công khai "ẩn hub để chụp" (`HubCanvases` internal; `BugReport.Screenshot` chỉ cho luồng báo lỗi). Cần user chọn: (a) game sửa — ẩn
+  `UIDocument.rootVisualElement` (`style.display = None`) của mọi `UIDocument` dưới `DebugHub` trong frame chụp rồi trả lại; hoặc (b) package thêm API công khai
+  (vd. `DebugHub.HideForCapture()` trả `IDisposable`) — API mới, ghi CHANGELOG. CHANGELOG "Chuyển từ 4.0.0 uGUI" bước 2 đã nói chuyện này nhưng gợi ý
+  `BugReport.Screenshot` không hợp với `ScreenCapture` super-size của CreativeCapture. ig-harvest-jam `GameCanvases.BelongsToHub` dò Canvas có component của
+  assembly hub: không còn Canvas nào của hub → không ẩn nhầm hub, đúng ý code.
+- Plan 1.2 ghi `RemoteLevelPack` dùng hub: thực tế không (rg 2026-12-07) — cheat level đi qua iKit.Cheat → `DebugHubCheatBackend`.
+- Scene `Boostrap` còn override `autoUnlock.pages.Array.data[1].*` (2 dòng) trong khi `Array.size = 1`: phần tử thừa của override cũ, Unity bỏ qua; vô hại, để
+  lần sửa prefab sau dọn (P6 không lưu scene).
+- `HubBuildProcessor` / `LocalNetworkUsage` tách phần việc ra hàm tĩnh (`Process(scene, disabled)`, `Needed(platform, disabled)`, `AddKey(plist)` trong `#if UNITY_IOS`)
+  để test chạy cả hai nhánh của `DEBUG_HUB_DISABLE` mà không đổi define; hành vi build giữ nguyên. `LocalNetworkUsage` nay compile ở mọi nền tảng (thân sửa plist vẫn
+  chỉ iOS); assembly Editor có `InternalsVisibleTo("Hlight.Debug.Hub.Tests")`.
+
 Quyết định sau P2 (theo D2 — UX đích là bus-go; 2026-12-02): bỏ `RepeatButton` / `hub.repeat` / `DebugRegistry.LastCommand`
 ngay từ P2 (Gần đây thay thế); P3f làm dòng kết quả **không bấm được** như bus-go; `HelpPage` dùng chữ bus-go — phải
 đúng với UI thật khi xong P3.
@@ -666,6 +686,27 @@ ngay từ P2 (Gần đây thay thế); P3f làm dòng kết quả **không bấm
   (`LiveRowsTests` 5, `WidgetCommandsTests` 5, `ThemeTokensTests` 2, `LockedDeviceTests` 1), `tests.csv` 921 dòng. Cổng: bus-go biên dịch sạch; 903/903 test xanh (`Hlight.Debug.Hub.Tests`, sau mỗi lượt tối ưu GC); chụp lại 01a–01e, 02a–02d (28 ảnh, dọc + ngang, hai mật độ) và 15a–15d (8 ảnh), ghép, `compare/index.md` cập nhật — row không đổi (02: dồn lên một row vì không còn nhóm `demo`; 15: dock y hệt, chỉ nền game khác); Play mode Boostrap không exception của hub; F27 trong Play mode đạt.
 
 - **P5 (2026-12-07):** tài liệu và version. `package.json` 5.0.0 (mô tả đã có "(UI Toolkit)"; dependency `com.unity.modules.uielements` đã có, `com.unity.ugui` giữ vì `HubDocument` đọc `TMP_Settings` cho font game và `HubKeyboard` nhận ra `InputField` / `TMP_InputField` của game). README: khung của `ugui-final`, sửa mọi chỗ nói uGUI (prefab một `UIDocument` bảy lớp, `PanelSettings` Constant Pixel Size, `sortingOrder`, font hệ điều hành + font game fallback, ô password hiện ra, dòng kết quả không bấm được, không nút repeat, nút Xong của bàn phím ảo), thêm **Mở rộng UI** (bậc 0–3, `Register<T>`, `AddWidget`, ghim widget, demo ở Hệ thống › Nâng cao) và **Đổi style từ project** (bảng token theo vùng từ `UI/Tokens.uss`, có `--hub-focus`). CHANGELOG **5.0.0** gộp (phá vỡ tương thích của cả hai nhánh, Thêm, Thay đổi, Sửa) + "Chuyển từ 4.0.0 uGUI" / "Chuyển từ 4.0.0 UITK"; hai mục 4.0.0 cũ giữ nguyên lịch sử. Không có hằng version trong code. Không chạy Unity / test (chỉ tài liệu).
+
+- **P6 (2026-12-07, phần làm được trong editor bus-go; build thật thay bằng compile script player + test theo quyết định của user):**
+  **P6.1 bus-go** — scene `Boostrap`: 0 missing script (8 object + prefab `DebugHub`), 0 `missingReferences`; prefab `DebugHub` chỉ override `password` (chữ của bản cũ,
+  chưa có hash — build tự đổi qua `HubBuildProcessor`, không lưu scene) và `autoUnlock.pages` (field hợp lệ; còn 2 dòng thừa `data[1]` khi `size = 1`, mục 8);
+  `reporter` / `messenger` để trống (game chưa gắn kênh). `iKit.Cheat.DebugHub.Tests` (`DebugHubCheatBackendTests`) 9/9 xanh. Play mode Boostrap → MainMenu: hub tự mở
+  khoá (mạng công ty), mở trang Lệnh, chạm row thật của game qua panel (NavigationSubmit như test): Cheat › Coin "+100 Coin" 560 → 660, Level "Next Level" Level 4 → 5,
+  "Prev Level" → 4 (đọc lại bằng `DebugHub.Execute` các ô đọc của game); trả coin 560 bằng `IWallet.Set`; không exception / lỗi của hub trong console (chỉ lỗi sẵn có
+  của game: `LoadingPanel TweenAnimation`, `OfferServiceInstaller`); PlayerPrefs của hub sao lưu / trả KHỚP.
+  **7.1 consumer compile** — `Tests/Editor/ConsumerApiTests.cs` (7 test): gọi đúng chữ ký đang dùng ở `DebugHubCheatBackend`, `CreativeCapture` (bus-go) và
+  `GameplayCheats`, `PrepareCheats`, `HomeUiRouter`, `MouseCursor`, `GameCanvases`, `PlayTestHarness` (ig-harvest-jam, chỉ đọc repo) + API widget 4.0.0 UITK; không
+  API nào code game dùng bị gỡ. **API 5.0.0** — `ApiDump` cho HEAD (`api-5.0.0.txt`, 246 dòng, kiểm chéo reflection khớp) so với hợp 4.0.0 (`api.txt`, 268 dòng):
+  `api-5.0.0-diff.txt` — bỏ 35 dòng (9 là đổi số enum `DebugHubIcon.Symbol`), **mọi dòng bỏ đã có trong CHANGELOG**, thêm 13 (số enum mới + `Palette` thành thuộc
+  tính); CHANGELOG bỏ ý "`DebugHubPanel.AddText` trả `Label`" (internal ở cả hai bản 4.0.0). **P6.3 compile script player** (`CompilePlayerScripts`, Development, ra
+  `Temp/DebugHubP6`): Android 183 assembly 0 lỗi; Android + `DEBUG_HUB_DISABLE` 183 assembly 0 lỗi (`HubBuild.Disabled` = `ldc.i4.1`); iOS đỏ do code game
+  `InAppReviewHelper.cs` (`Device.RequestReview`) — package soát bằng Roslyn với define iOS (thường / disable, cả Editor + Xcode): 0 lỗi. Lượt iOS lỗi bật
+  `EditorUtility.scriptCompilationFailed` làm Play bị chặn: phải `RequestScriptCompilation` (clean, ~25 phút trên máy đang tải) mới vào Play được. **7.6** —
+  `HubBuildProcessor.Process` / `LocalNetworkUsage.Needed` / `AddKey` tách ra cho test, `BuildProcessorTests` (4 + 1 chỉ iOS) trên preview scene; `AddKey` chạy thật
+  (biên dịch `UNITY_IOS`) trên Info.plist tạm. Test: `Hlight.Debug.Hub.Tests` **914/914** xanh (903 + 11 mới), `tests.csv` 933 dòng. Mục 6: điền F1, F2, F3, F4, F22,
+  F26. **Chưa kiểm** (phiên sau / user): build APK / Xcode thật và chạy trên máy (7.7, cả bản `DEBUG_HUB_DISABLE`: scene build không có hub, không request mạng);
+  ig-harvest-jam mở trong editor (compile, scene, cheat `Node.Section/Table`, Play mode) — mới đọc code; F23 (SDK rows) và F24 (font tiếng Việt, máy thật) chưa có
+  bằng chứng; `CreativeCapture` của bus-go sẽ chụp dính hub UITK — chờ user chọn cách sửa (mục 8 ghi chú P6); con trỏ submodule ở hai project chưa đổi (P6.4).
 
 ## 9. Cách chạy (đề xuất)
 

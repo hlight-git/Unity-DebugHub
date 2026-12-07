@@ -3,6 +3,7 @@
     "rootNamespace": "Hlight.Debug.Hub.Tests",
     "references": [
         "Hlight.Debug.Hub",
+        "Hlight.Debug.Hub.Editor",
         "UnityEngine.TestRunner",
         "UnityEditor.TestRunner",
         "Unity.TextMeshPro"

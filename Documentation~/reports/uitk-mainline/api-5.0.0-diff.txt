@@ -1,0 +1,74 @@
+# So API 5.0.0 (api-5.0.0.txt, HEAD 610b054) voi hop hai ban 4.0.0 (api.txt: ugui-final 26730a2 + harvest/main 28eaa51)
+# Ngay 2026-12-07 (P6). Cach lam: bo tien to both/ugui/uitk cua api.txt, sort -u, comm voi danh sach 5.0.0.
+# Hop 4.0.0: 268 dong; 5.0.0: 246 dong. Bo: 35 dong (9 la doi gia tri so cua enum). Them: 13 dong (9 la gia tri so moi cua cung enum).
+# Ket luan: moi dong bo deu co trong CHANGELOG 5.0.0 > "Pha vo tuong thich". Khong co dong bo nao chua ghi.
+# Cot 1 = nhanh co dong do o 4.0.0. Cot cuoi = cho CHANGELOG 5.0.0 ghi.
+
+## A. Bo, CO ghi CHANGELOG (35)
+
+# A1. DebugHubIcon.Symbol doi gia tri so (ten giu; chi nhanh uGUI bi doi so) — CHANGELOG: "DebugHubIcon.Symbol doi gia tri so"
+ugui  Symbol.Plus 14 -> 15 | Minus 15 -> 16 | Play 16 -> 17 | Pin 17 -> 21 | PinFilled 18 -> 22 | Grip 19 -> 23
+ugui  Symbol.ChevronUp 20 -> 18 | ChevronDown 21 -> 19 | Keep 22 -> 20
+#     (gia tri cua nhanh UITK khong doi: Check = 14 o ca hai)
+
+# A2. Type uGUI khong con public / bi bo
+ugui  class Hlight.Debug.Hub.DebugHubBar                     — "DebugHubBar, LogView, LogRowView khong con public"
+ugui  class Hlight.Debug.Hub.LogView                         — nhu tren
+ugui  class Hlight.Debug.Hub.LogRowView                      — nhu tren
+ugui  class Hlight.Debug.Hub.EmbeddedEventSystem             — "Bo EmbeddedEventSystem"
+uitk  class Hlight.Debug.Hub.RepeatButton                    — "Bo nut repeat: RepeatButton…"
+uitk  public bool Hlight.Debug.Hub.RepeatButton.Enabled { get; set; }   — nhu tren
+uitk  public void Hlight.Debug.Hub.RepeatButton.Refresh()               — nhu tren
+
+# A3. Thanh vien uGUI cua type da chuyen sang UI Toolkit
+ugui  protected override void DebugHubIcon.OnPopulateMesh(UnityEngine.UI.VertexHelper)  — "DebugHubIcon la VisualElement… khong con MaskableGraphic"
+ugui  public DebugHubRow DebugHubRow.Template                — "DebugHubRow.Template bo"
+ugui  public TMPro.TMP_InputField DebugHubRow.input          — "DebugHubRow la VisualElement: … input la TextField" (dong UITK `TextField input` da co trong hop)
+ugui  public TMPro.TMP_Text DebugHubRow.detail               — nhu tren (Label)
+ugui  public TMPro.TMP_Text DebugHubRow.label                — nhu tren (Label)
+ugui  public UnityEngine.RectTransform DebugHubRow.knob      — nhu tren (VisualElement)
+ugui  public UnityEngine.UI.Button DebugHubRow.button        — nhu tren (Button cua UITK)
+ugui  public UnityEngine.UI.Button DebugHubRow.more          — nhu tren
+ugui  public UnityEngine.UI.Toggle DebugHubRow.toggle        — nhu tren (Toggle cua UITK)
+ugui  public bool FloatingBubble.SuppressClick { get; }      — "FloatingBubble khong con IBeginDragHandler… va SuppressClick"
+ugui  public void FloatingBubble.OnBeginDrag(PointerEventData) — nhu tren
+ugui  public void FloatingBubble.OnDrag(PointerEventData)    — nhu tren
+ugui  public void FloatingBubble.OnEndDrag(PointerEventData) — nhu tren
+
+# A4. Doi hinh thuc (const -> thuoc tinh tinh), xem them muc C
+both  public const string Palette.BAD = "#E5484D"            — "Palette.GOOD / WARN / BAD / DIM tu const thanh thuoc tinh tinh"
+both  public const string Palette.DIM = "#A7B6CA"            — nhu tren
+both  public const string Palette.GOOD = "#5FD068"           — nhu tren
+both  public const string Palette.WARN = "#E8B04B"           — nhu tren
+
+# A5. Dong ket qua khong bam duoc
+uitk  public event System.Action DebugHubPanel.ResultClicked — "Go DebugHubPanel.ResultClicked, ShowResult(text, error, logSeq)…"
+uitk  public void DebugHubPanel.ShowResult(string, bool, long) — nhu tren (con ShowResult(string, bool))
+
+## B. Bo, KHONG ghi CHANGELOG (0)
+
+(khong co)
+
+## C. Them moi so voi hop (13)
+
+# C1. Gia tri so moi cua DebugHubIcon.Symbol (9 dong, = A1)
+Symbol.Plus = 15, Minus = 16, Play = 17, ChevronUp = 18, ChevronDown = 19, Keep = 20, Pin = 21, PinFilled = 22, Grip = 23
+# C2. Palette thanh thuoc tinh tinh (4 dong, = A4)
+public static string Palette.BAD { get; private set; }
+public static string Palette.DIM { get; private set; }
+public static string Palette.GOOD { get; private set; }
+public static string Palette.WARN { get; private set; }
+# Ngoai ra moi API cong khai cua 5.0.0 deu da co o mot trong hai ban 4.0.0 (widget tu UITK; Sheet, Density, PinSet,
+# GroupSummary, BugReport.DeviceInfo/Screenshot… tu uGUI): khong co API cong khai nao moi hoan toan.
+
+## D. Ghi chu ve CHANGELOG
+
+- `DebugHubPanel.AddText` la `internal` o CA HAI ban 4.0.0 (panel-api.txt dong 20, 26) va o 5.0.0: khong phai API cong khai.
+  Da bo y "DebugHubPanel.AddText tra Label" khoi muc "Pha vo tuong thich" va buoc 3 cua "Chuyen tu 4.0.0 uGUI" (P6).
+- Mot so ten CHANGELOG nhac la `internal` o ca hai ban (chi test / Editor thay qua InternalsVisibleTo), nen khong vo code project:
+  `DebugRegistry.LastCommand` / `ClearLastCommand` / `LastCommandChanged`, `DebugRegistry.RunEntry`, `DebugHub.OpenLog`,
+  `DebugHub.KeepOpen`, `DebugPage.ShowTools` / `More`, `IHubKeyReader`, `NodeRenderer.AddPinToggle`, `HubFont`, `LogPage.Build`,
+  `LastResultSeq`, `WireToast`. Giu trong CHANGELOG vi la mo ta thay doi hanh vi / ten (lenh `hub.repeat`, `hub.keep`, key PlayerPrefs),
+  khong phai danh sach API.
+- Test "consumer compile" (Tests/Editor/ConsumerApiTests.cs) goi moi API ma code cua bus-go va ig-harvest-jam dang dung:
+  tat ca con o 5.0.0 voi dung chu ky (khong co muc nao o A dung trong code game).
