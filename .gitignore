@@ -2,6 +2,5 @@
 *.sln
 .idea/
 .vs/
-# uitk-mainline: ảnh UITK chụp lại sau mỗi vùng P3; commit một lần ở cuối P3 (gỡ hai dòng này khi đó).
-Documentation~/reports/uitk-mainline/after/*.jpg
+# uitk-mainline: ảnh ghép dựng lại được từ before/ + after/ bằng tools/UitkShots/compare.py.
 Documentation~/reports/uitk-mainline/compare/*.jpg
