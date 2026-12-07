@@ -355,7 +355,7 @@ Ghi chú P3d (khung panel, 2026-12-02):
 - **Cỡ (`HubScale` → PanelSettings)**: "Scale With Screen Size" của UI Toolkit lấy **trung bình cộng** của tỉ lệ ngang / dọc (CanvasScaler
   lấy trung bình nhân): màn ngang 2658×960 ra 1,48 thay 1,11 — hub to hơn uGUI ~1,3 lần, và sàn chữ của `HubScale` (tính theo công thức
   CanvasScaler) sai. Nên asset đổi sang **Constant Pixel Size**, `HubDocument.SetScale` đặt `scale = HubScale.ScreenUnit(màn) × hệ số`
-  (`ScreenUnit` = căn(W·H / 1080·1920), cùng công thức với sàn chữ). Bản riêng của asset tạo một lần lúc hệ số khác asset (lần đầu hub
+  (`ScreenUnit` = căn(W·H / 1080·1920), sau P6 thêm trần H / 1440 — xem nhật ký mục 10, cùng công thức với sàn chữ). Bản riêng của asset tạo một lần lúc hệ số khác asset (lần đầu hub
   hiện) — đổi `UIDocument.panelSettings` là chuyển cây sang panel mới; EditMode không tự áp PanelSettings (test gọi
   `TestPanel.ApplyPanelSettings`), Play mode áp mỗi frame. Xoay máy: `HubScale.Signature` (có Screen.width/height) → áp lại.
 - Gọn ở dọc 1080: hệ số ~0,66 (sàn chữ theo Game view của editor), window ~1580 đơn vị ≥ 1400 → lưới hai cột như ảnh mốc. Cỡ điều khiển Gọn
@@ -660,7 +660,7 @@ ngay từ P2 (Gần đây thay thế); P3f làm dòng kết quả **không bấm
 - **P3d (2026-12-02):** khung panel: ngăn kéo neo cạnh (Nửa / Toàn, 4 cạnh theo hướng, Đổi phía nhớ theo hướng, vùng an toàn), tay
   nắm kéo / bấm (`SheetGrip`), `SheetHalf` / `SetDetent` / `ApplySheet` / `LowerForNow` / `Back` thật, không còn nền tối; header hai tab
   Lệnh / Log + chấm đếm lỗi + cảnh báo, nút nấc (icon `Keep`), `⋯`, ×, ô tìm của trang Lệnh dưới tab (+ `Ctrl K` ở Gọn), `tabScroll`;
-  cỡ cả hub qua `PanelSettings` (Constant Pixel Size, `scale = căn(W·H/1080·1920) × HubScale`, thay CanvasScaler; `UiScale` / `Density`
+  cỡ cả hub qua `PanelSettings` (Constant Pixel Size, `scale = min(căn(W·H/1080·1920), H/1440) × HubScale`, thay CanvasScaler; `UiScale` / `Density`
   áp thật); bỏ `maxScreenHeight` / `maxWindowWidth`. Test: port `SheetTests` (+ Copy / Dán bộ ghim làm sớm), `HubTabsTests`,
   `DensityTests.SwitchingDensity`, `LogBadgeTests.LogTabBadge_*`, `BrowsePageTests.Tabs_*`, header của `DebugHubPanelTests` /
   `LogViewTests` (gỡ `[Ignore]`), 7 dòng mới (6 test mới + 1 đổi tên); bỏ 15 (pool / prefab / TMP của uGUI, `HubFontTests`, window co theo nội dung, nút Công
@@ -784,6 +784,11 @@ ngay từ P2 (Gần đây thay thế); P3f làm dòng kết quả **không bấm
   còn mở, Xong → chạy, đóng. Ảnh 19 (Gọn / Thoáng) chụp lại, `compare/index.md` ghi chú. Không exception của hub; PlayerPrefs hub trả KHỚP; scene không dirty.
   Chờ máy thật (7.7): bàn phím thật báo Done / Canceled / LostFocus đúng, trạng thái giữ sau `active = false`.
 - **Chụp lại 9 ảnh mốc uGUI Thoáng-ngang (2026-12-07):** `ugui-final`, Simulator 2658x960, hệ số thật 1,0 (`scaleFactor` 0,5). Không phải chụp nhầm Gọn: mốc cũ bị sàn chữ `HubScale` (cửa sổ editor nhỏ) đẩy lên 1,25 cho cả hai mật độ. uGUI ngang nhỏ vì prefab dùng CanvasScaler Expand (theo chiều cao), UITK dùng căn(W·H/…) = 1,109 → to hơn ~2,2×. Chi tiết `before/index.md`; `compare/index.md` 9 dòng cập nhật. Không sửa code UITK; PlayerPrefs hub trả KHỚP.
+- **Sau P6 — cỡ màn ngang (2026-12-07, user: "hài hoà, không over-engineer, không phải bám uGUI"):** `HubScale.ScreenUnit` =
+  min(căn(W·H/1080·1920), H / `MIN_CANVAS_HEIGHT` 1440). Trung bình nhân giữ chữ cùng cỡ khi xoay máy và đẹp ở màn dọc (giữ; dọc 1080×2160 1,06,
+  uGUI Expand 1,0), nhưng màn ngang chỉ còn ~3 dòng (2658×960: 1,11); uGUI Expand thì ngang 0,5 — chữ bằng nửa chữ dọc. Trần cho ngang 0,67 (2400×1080:
+  0,75): chữ ~2/3 chữ dọc, ~7–8 dòng Thoáng; màn dọc không đổi, iPad ngang 1,07 thay 1,23. Comment "match 0,5 như uGUI" sai (prefab uGUI là Expand) đã sửa.
+  Test `HubDocumentTests.ScreenUnit_GeometricMean_CappedByMinCanvasHeight` (7 case). Ảnh ngang của `after/` chụp lại sau.
 
 ## 9. Cách chạy (đề xuất)
 

@@ -3,8 +3,8 @@ using UnityEngine;
 
 namespace Hlight.Debug.Hub
 {
-    /// Cỡ của cả hub: hệ số nhân lên đơn vị panel (<see cref="ScreenUnit"/>: canvas tham chiếu 1080×1920, match 0,5 như CanvasScaler
-    /// bản uGUI). Gồm ba phần:
+    /// Cỡ của cả hub: hệ số nhân lên đơn vị panel (<see cref="ScreenUnit"/>: canvas tham chiếu 1080×1920, trung bình nhân hai chiều,
+    /// khung không thấp hơn <see cref="MIN_CANVAS_HEIGHT"/>). Gồm ba phần:
     ///
     /// 1. Mật độ (<see cref="HubDensity.ScaleOf"/>): Gọn 0,6, Thoáng 1.
     /// 2. Sàn theo màn hình: nhãn dòng lệnh không nhỏ hơn <see cref="MIN_LABEL_PIXELS"/> pixel **thật trên màn người xem**.
@@ -38,6 +38,11 @@ namespace Hlight.Debug.Hub
         private const float VIEW_POLL_SECONDS = 0.5f;
 
         private static readonly Vector2 Reference = new(1080f, 1920f);
+
+        /// Khung hub không thấp hơn chừng này đơn vị (75% chiều cao 1920 của khung tham chiếu). Chỉ màn ngang của điện thoại chạm
+        /// trần: trung bình nhân giữ chữ cùng cỡ khi xoay máy, nhưng màn ngang chỉ cao ~960 đơn vị — panel còn ~3 dòng. Trần kéo chữ
+        /// ngang về ~2/3 chữ dọc, ~7–8 dòng Thoáng. Màn dọc không chạm; máy tính bảng ngang chạm nhẹ (iPad 2048×1536: 1,07 thay 1,23).
+        internal const float MIN_CANVAS_HEIGHT = 1440f;
 
         private static float? user;
         private static Vector2 viewPixels;
@@ -93,11 +98,15 @@ namespace Hlight.Debug.Hub
         }
 
         /// Pixel buffer của một đơn vị panel ở hệ số 1 trên màn <paramref name="width"/>×<paramref name="height"/>: căn(W·H / 1080·1920)
-        /// — đúng công thức CanvasScaler match 0,5 của bản uGUI (trung bình nhân của tỉ lệ ngang và dọc). PanelSettings "Scale With
-        /// Screen Size" của UI Toolkit lấy trung bình cộng (màn ngang 2658×960: 1,48 thay 1,11 — hub to hơn ~1,3 lần), nên HubDocument
-        /// dùng "Constant Pixel Size" và tự đặt scale = cái này × hệ số cỡ.
-        internal static float ScreenUnit(float width, float height) =>
-            Mathf.Sqrt(Mathf.Max(1f, width) * Mathf.Max(1f, height) / (Reference.x * Reference.y));
+        /// (trung bình nhân của tỉ lệ ngang và dọc — không đổi khi xoay máy), nhưng không quá H / <see cref="MIN_CANVAS_HEIGHT"/>.
+        /// Dọc 1080×2160: 1,06; ngang 2658×960: 0,67 (không trần 1,11). Bản uGUI dùng CanvasScaler Expand (min(W/1080, H/1920)): dọc
+        /// 1,0 nhưng ngang 0,5 — chữ ngang chỉ bằng nửa chữ dọc trên cùng máy. PanelSettings "Scale With Screen Size" của UI Toolkit
+        /// không có kiểu này, nên HubDocument dùng "Constant Pixel Size" và tự đặt scale = cái này × hệ số cỡ.
+        internal static float ScreenUnit(float width, float height)
+        {
+            float w = Mathf.Max(1f, width), h = Mathf.Max(1f, height);
+            return Mathf.Min(Mathf.Sqrt(w * h / (Reference.x * Reference.y)), h / MIN_CANVAS_HEIGHT);
+        }
 
         /// Tỉ lệ khung game được vẽ lên màn hình: Editor đo cửa sổ chiếu game, giả lập Android đoán theo cửa sổ thường gặp, máy thật
         /// và bản PC là 1.

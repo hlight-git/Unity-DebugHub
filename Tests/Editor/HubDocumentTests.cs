@@ -187,8 +187,8 @@ namespace Hlight.Debug.Hub.Tests
         }
 
         /// Cỡ của cả hub (HubScale qua panel.UiScale) áp lên PanelSettings của bản riêng, không sửa asset của package. Asset là
-        /// "Constant Pixel Size": hub tự tính đơn vị panel như CanvasScaler 1080×1920 match 0,5 của bản uGUI (trung bình nhân), vì
-        /// "Scale With Screen Size" của UI Toolkit lấy trung bình cộng — màn ngang to hơn bản uGUI ~1,3 lần.
+        /// "Constant Pixel Size": hub tự tính đơn vị panel (HubScale.ScreenUnit) vì "Scale With Screen Size" của UI Toolkit không có
+        /// công thức đó.
         [Test]
         public void UiScale_AppliesToAnOwnPanelSettings_AndLeavesTheAssetAlone()
         {
@@ -197,7 +197,6 @@ namespace Hlight.Debug.Hub.Tests
             Assert.AreEqual(PanelScaleMode.ConstantPixelSize, asset.scaleMode);
             Assert.AreEqual(1f, asset.scale);
             var unit = HubScale.ScreenUnit(Screen.width, Screen.height);
-            Assert.AreEqual(Mathf.Sqrt(2658f * 960f / (1080f * 1920f)), HubScale.ScreenUnit(2658f, 960f), 0.0001f, "màn ngang: 1,11");
             var panel = instance.GetComponentInChildren<DebugHubPanel>(true);
 
             panel.UiScale = HubDensity.COMPACT_SCALE;
@@ -209,6 +208,21 @@ namespace Hlight.Debug.Hub.Tests
             panel.UiScale = 1.2f;
             Assert.AreSame(copy, ui.panelSettings, "một bản riêng cho cả phiên");
             Assert.AreEqual(unit * 1.2f, ui.panelSettings.scale, 0.0001f);
+        }
+
+        /// Đơn vị panel: trung bình nhân của tỉ lệ ngang / dọc so với 1080×1920 (chữ cùng cỡ khi xoay máy), nhưng khung không thấp hơn
+        /// HubScale.MIN_CANVAS_HEIGHT — màn ngang chạm trần (điện thoại nhiều, máy tính bảng ít); màn dọc giữ trung bình nhân.
+        [TestCase(1080f, 1920f, 1f)]
+        [TestCase(1080f, 2160f, 1.0607f)]
+        [TestCase(1080f, 2400f, 1.1180f)]
+        [TestCase(1536f, 2048f, 1.2317f)]
+        [TestCase(2048f, 1536f, 1.0667f)]
+        [TestCase(2658f, 960f, 0.6667f)]
+        [TestCase(2400f, 1080f, 0.75f)]
+        public void ScreenUnit_GeometricMean_CappedByMinCanvasHeight(float width, float height, float expected)
+        {
+            Assert.AreEqual(expected, HubScale.ScreenUnit(width, height), 0.0005f);
+            Assert.GreaterOrEqual(height / HubScale.ScreenUnit(width, height), HubScale.MIN_CANVAS_HEIGHT - 0.01f);
         }
 
         /// Gọn thu cả hub 0,6: cùng một panel, nhãn row nhỏ lại đúng tỉ lệ trên màn (pixel), bề ngang tính theo đơn vị panel rộng ra

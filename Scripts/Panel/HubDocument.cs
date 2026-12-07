@@ -137,8 +137,8 @@ namespace Hlight.Debug.Hub
         private static void OnStyleResolved(CustomStyleResolvedEvent evt) => Palette.Apply(evt.customStyle);
 
         /// Hệ số cỡ của cả hub (HubScale.Effective, DebugHubPanel.UiScale). Asset là "Constant Pixel Size": một đơn vị panel =
-        /// PanelSettings.scale pixel, và scale = HubScale.ScreenUnit(màn) × hệ số — đúng CanvasScaler 1080×1920 match 0,5 của bản
-        /// uGUI (hằng trong USS là đơn vị canvas cũ). Một chỗ đổi cỡ: mọi lớp (panel, bong bóng, dòng kết quả, ô password) theo. Màn
+        /// PanelSettings.scale pixel, và scale = HubScale.ScreenUnit(màn) × hệ số — khung tham chiếu 1080×1920 như CanvasScaler của
+        /// bản uGUI (hằng trong USS là đơn vị canvas cũ), công thức ở HubScale.ScreenUnit. Một chỗ đổi cỡ: mọi lớp (panel, bong bóng, dòng kết quả, ô password) theo. Màn
         /// đổi cỡ (xoay máy) thì DebugHub gọi lại qua HubScale.Signature. Gán đúng giá trị đang có thì không làm gì; lần đầu khác asset
         /// thì lấy bản riêng của asset (một lần) — không dựng lớp nào, máy chưa mở khoá vẫn không tốn gì.
         internal void SetScale(float value)

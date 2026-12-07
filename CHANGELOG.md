@@ -34,6 +34,7 @@ Chung cho cả hai nhánh 4.0.0:
 - Bộ test là hợp của hai nhánh (914 test, `Hlight.Debug.Hub.Tests`, gồm `ConsumerApiTests` — mọi API mà code game bus-go / ig-harvest-jam đang gọi — và `BuildProcessorTests` cho `DEBUG_HUB_DISABLE`); `Documentation~/` có plan, bảng ánh xạ test (`tests.csv`), danh sách API (`api.txt`, `api-5.0.0.txt`, `api-5.0.0-diff.txt`) và ảnh so sánh uGUI / UI Toolkit.
 
 ### Thay đổi
+- **Cỡ hub theo màn**: khung tham chiếu 1080×1920 lấy trung bình nhân hai chiều (chữ cùng cỡ khi xoay máy), khung không thấp hơn 1440 đơn vị — màn ngang điện thoại chữ ~2/3 màn dọc, đủ ~7–8 dòng. Bản uGUI (CanvasScaler Expand) cho màn ngang chữ chỉ bằng nửa màn dọc.
 - **Font**: chữ của hub không còn qua TMP; `HubFont` bỏ. Font game (TMP mặc định, phải là Dynamic) chỉ còn là fallback / font khi tắt `systemFont`.
 - **Thứ tự vẽ**: một `UIDocument` bảy lớp (dưới lên trên: ô FPS / log nổi, dock, bong bóng, ô password, panel, bảng lệnh, dòng kết quả) thay cho các Canvas riêng (sorting order 32766 của dock / ô FPS). Ảnh chụp báo lỗi ẩn gốc `UIDocument` một frame (`HubCanvases`).
 - **Ô password hiện ra** (viền ngọc, chữ che `•`) thay cho ô vô hình của bản uGUI; sai thì rung, không chữ.
