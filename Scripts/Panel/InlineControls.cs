@@ -175,6 +175,8 @@ namespace Hlight.Debug.Hub
                 {
                     if (e.keyCode == KeyCode.Return || e.keyCode == KeyCode.KeypadEnter) OnRun?.Invoke();
                 }, TrickleDown.TrickleDown);
+                // Nút Xong của bàn phím ảo = Enter (onSubmit của TMP); Huỷ / chạm ra ngoài thì không chạy.
+                SoftKeyboard.Attach(field, () => OnRun?.Invoke());
                 Args[i] = field;
                 Group.Add(field);
             }

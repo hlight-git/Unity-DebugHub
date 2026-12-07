@@ -79,8 +79,9 @@ namespace Hlight.Debug.Hub
             return false;
         }
 
-        /// "Chốt" ô nhập như onEndEdit của TMP: Enter, hoặc rời ô (bàn phím ảo bấm Xong là rời ô). Enter rồi rời ô là
-        /// hai lần chốt — chỗ gọi tự bỏ lần trùng giá trị.
+        /// "Chốt" ô nhập như onEndEdit của TMP: Enter, hoặc rời ô (nút Xong / Huỷ của bàn phím ảo, chạm ra ngoài đều là rời ô; Huỷ thì
+        /// UI Toolkit trả chữ lúc vào ô trước). Enter rồi rời ô là hai lần chốt — chỗ gọi tự bỏ lần trùng giá trị. Gắn luôn
+        /// <see cref="SoftKeyboard"/> (chữ từ bàn phím ảo không bị bôi).
         internal static void OnSubmit(TextField field, Action<string> submit)
         {
             field.RegisterCallback<KeyDownEvent>(e =>
@@ -88,6 +89,7 @@ namespace Hlight.Debug.Hub
                 if (e.keyCode == KeyCode.Return || e.keyCode == KeyCode.KeypadEnter) submit(field.value);
             }, TrickleDown.TrickleDown);
             field.RegisterCallback<FocusOutEvent>(_ => submit(field.value));
+            SoftKeyboard.Attach(field);
         }
 
         /// Đặt tâm element (absolute, left/top 0) tại `center` trong hệ "gốc giữa cha, y hướng lên" — đúng hệ

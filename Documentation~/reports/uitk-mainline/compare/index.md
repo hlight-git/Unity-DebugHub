@@ -126,8 +126,8 @@ Mỗi ảnh `X.jpg` là hai cột: trái uGUI (`../before/X.jpg`), phải UITK (
 | 18a-o-log-noi-thoang.jpg | P3f | đạt (cổng chung P3, ảnh chụp lại cả bộ): như ảnh Gọn |
 | 18b-o-fps-va-o-log-noi-gon.jpg | P3f | đạt (cổng chung P3, ảnh chụp lại cả bộ): ô FPS trên, ô log nổi ngay dưới |
 | 18b-o-fps-va-o-log-noi-thoang.jpg | P3f | đạt (cổng chung P3, ảnh chụp lại cả bộ): như ảnh Gọn |
-| 19-o-password-gon.jpg | P3f | lệch có chủ đích (quyết định P0, mục 8) (cổng chung P3, ảnh chụp lại cả bộ): uGUI vô hình; UITK hiện khung viền ngọc giữa màn, không chữ gợi ý |
-| 19-o-password-thoang.jpg | P3f | lệch có chủ đích (quyết định P0, mục 8) (cổng chung P3, ảnh chụp lại cả bộ): như ảnh Gọn |
+| 19-o-password-gon.jpg | P3f | lệch có chủ đích (quyết định P0, mục 8) (cổng chung P3, ảnh chụp lại cả bộ): uGUI vô hình; UITK hiện khung viền ngọc giữa màn, không chữ gợi ý. Chụp lại sau vá bàn phím ảo (2026-12-07): ô trống, không nền chọn; ảnh kiểm `after/p3f-19-o-password-co-chu.jpg` (gõ 4 chữ qua đường của bàn phím ảo, giả lập): `••••` + con trỏ, không nền ngọc — trước vá cả chữ nền ngọc |
+| 19-o-password-thoang.jpg | P3f | lệch có chủ đích (quyết định P0, mục 8) (cổng chung P3, ảnh chụp lại cả bộ): như ảnh Gọn (chụp lại sau vá bàn phím ảo 2026-12-07) |
 | 20a-bong-bong-99-cong-gon.jpg | P3i (stub một phần: bong bóng UITK; chưa kiểm luật bus-go) | đạt (P3i): ô đếm ba loại (Log / Cảnh báo / Lỗi) icon khác hình + màu, lỗi "99+" vừa ô cỡ cố định, dính mép phải (bóng tràn mép như uGUI), số sát icon canh trái như mốc; chỗ đứng khớp mốc |
 | 20a-bong-bong-99-cong-thoang.jpg | P3i (stub một phần: bong bóng UITK; chưa kiểm luật bus-go) | đạt (P3i): như ảnh Gọn |
 | 20b-bong-bong-0-gon.jpg | P3i (stub một phần: nt) | đạt (P3i): đã xem tab Log → 0 / 0 / 0, số 0 mờ, ô giữ nguyên cỡ |

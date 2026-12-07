@@ -198,7 +198,12 @@ namespace Hlight.Debug.Hub
                 // Font không có `•` (font game, tắt font hệ điều hành) thì `*` như mặc định của UI Toolkit. Chỉ tra font khi Play:
                 // EditMode test không đụng font thật.
                 var mask = Application.isPlaying && !HubDocument.HasGlyph('•') ? '*' : '•';
-                passwordField = new TextField { name = "Password", isPasswordField = true, maskChar = mask };
+                // Không chọn hết khi vào ô: ô luôn hiện trống (ShowPassword), chọn hết chỉ để lại dấu "chọn hết" của UI Toolkit
+                // (selectIndex = int.MaxValue) làm chữ từ bàn phím ảo hiện nền chọn (SoftKeyboard).
+                passwordField = new TextField
+                {
+                    name = "Password", isPasswordField = true, maskChar = mask, selectAllOnFocus = false, selectAllOnMouseUp = false,
+                };
                 passwordField.AddToClassList("hub-password");
                 passwordField.Show(false);
                 Ui.OnSubmit(passwordField, OnAuthenticationInputFieldSubmitted);
@@ -351,6 +356,8 @@ namespace Hlight.Debug.Hub
             LogOverlay.Tick();
             // Trước EventSystem (thứ tự -100): nhả nút đang giữ selection kịp trước khi Enter / mũi tên tới nó.
             keyboard?.Tick(Time.unscaledTime);
+            // Bàn phím ảo của ô đang gõ: ghi trạng thái (Xong / Huỷ) trước khi UI Toolkit đóng nó ở PreLateUpdate.
+            SoftKeyboard.Tick();
 
             // Xoay màn hình, đổi cỡ Game view / Simulator: sàn cỡ chữ tính theo đó nên áp lại. Chỉ sau khi hub hiện lần đầu.
             if (densityWired && HubScale.Signature() != scaleSignature) OnDensityChanged(HubDensity.Current);
@@ -383,8 +390,7 @@ namespace Hlight.Debug.Hub
                 case DebugHubAction.AskPassword:
                     askingPassword = true;
                     ApplyDensity();
-                    PasswordField.value = string.Empty;
-                    PasswordField.Show(true);
+                    ShowPassword();
                     StartCoroutine(FocusNextFrame(PasswordField));
                     // Kiểm song song với ô password: ở công ty ô tự đóng, ngoài công ty ô vẫn đó để gõ — UI không
                     // bao giờ chờ mạng. Chỉ Play thật: EditMode test không tick coroutine, không bắn request thật.
@@ -442,6 +448,15 @@ namespace Hlight.Debug.Hub
 
         /// display:none không lấy focus đi: không Blur thì ô ẩn vẫn giữ focus (phím gõ tiếp vào ô vô hình, bàn phím ảo có
         /// thể còn nằm đó). Gọi sau khi đã hạ askingPassword — Blur bắn chốt lần nữa.
+        /// Hiện ô password trống, con trỏ ở đầu, không vùng chọn — kể cả khi lần trước để lại chữ / vùng chọn (Ctrl+A lần trước để lại
+        /// selectIndex = int.MaxValue: chữ gõ lần sau sẽ hiện như bị bôi).
+        internal void ShowPassword()
+        {
+            PasswordField.value = string.Empty;
+            PasswordField.SelectRange(0, 0);
+            PasswordField.Show(true);
+        }
+
         private void HidePassword()
         {
             PasswordField.Blur();

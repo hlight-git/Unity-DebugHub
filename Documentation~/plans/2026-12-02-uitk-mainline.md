@@ -183,7 +183,7 @@ Mỗi dòng cần bằng chứng: **T** test, **Ả** ảnh so mốc, **M** máy
 
 | # | Tính năng | Nguồn | Bằng chứng | Đạt |
 |---|---|---|---|---|
-| F1 | Mở khoá password (hash), cờ ký theo máy + version, tự mở khoá mạng công ty, nguồn cài nội bộ | bus-go | T, M | đạt T (P6): T `HubAccessTests` (13: cờ ký theo máy + version, lên version khoá lại, cờ chép / cờ cũ / đoán không mở, nguồn cài nội bộ `AppTester` / Editor, hash PBKDF2 có salt + vector RFC), `AutoUnlockTests` (3), `NetworkUnlockTests` (4, gồm password chữ cũ vẫn khớp rồi đổi sang hash), `BuildProcessorTests.Enabled_TurnsTheLegacyPasswordIntoAHash` (build đổi chữ → hash trên bản copy scene); Boostrap (P6): override `password` chữ của bản cũ còn trong scene (chưa có hash) — build tự đổi, P6 không lưu scene; Play mode Boostrap máy dev tự mở khoá qua mạng công ty. **Chưa:** M (7.7: mở khoá lại khi lên version trên máy thật, ô password + bàn phím ảo) |
+| F1 | Mở khoá password (hash), cờ ký theo máy + version, tự mở khoá mạng công ty, nguồn cài nội bộ | bus-go | T, M | đạt T (P6): T `HubAccessTests` (13: cờ ký theo máy + version, lên version khoá lại, cờ chép / cờ cũ / đoán không mở, nguồn cài nội bộ `AppTester` / Editor, hash PBKDF2 có salt + vector RFC), `AutoUnlockTests` (3), `NetworkUnlockTests` (4, gồm password chữ cũ vẫn khớp rồi đổi sang hash), `BuildProcessorTests.Enabled_TurnsTheLegacyPasswordIntoAHash` (build đổi chữ → hash trên bản copy scene); Boostrap (P6): override `password` chữ của bản cũ còn trong scene (chưa có hash) — build tự đổi, P6 không lưu scene; Play mode Boostrap máy dev tự mở khoá qua mạng công ty. Ô password + bàn phím ảo (vá sau P6): Xong thử mở khoá, mỗi lần hiện ô trống, chữ không nền chọn — T `SoftKeyboardTests.Password*`, Ả 19 chụp lại. **Chưa:** M (7.7: mở khoá lại khi lên version trên máy thật, ô password + bàn phím ảo) |
 | F2 | `DEBUG_HUB_DISABLE` gỡ hub khỏi build | bus-go | T, build | đạt T + compile player (P6, thay build thật theo quyết định của user): T `BuildProcessorTests` (4 + 1 chỉ chạy khi nền tảng là iOS: `Process(scene, disabled: true)` gỡ mọi DebugHub — cả hub lồng / tắt — giữ object game; Play trong Editor (report null) không đụng scene; `NSLocalNetworkUsageDescription` chỉ cho iOS có hub). `PlayerBuildInterface.CompilePlayerScripts` Android Development: thường 183 assembly 0 lỗi (686 s), `extraScriptingDefines = DEBUG_HUB_DISABLE` 183 assembly 0 lỗi (324 s) — `HubBuild.get_Disabled` trong `Hlight.Debug.Hub.dll` của bản này là `ldc.i4.1; ret` (define tới được package). iOS (a): **đỏ vì code game** `Assets/GameFlow/RateUs/Scripts/InAppReviewHelper.cs(39,36)` `UnityEngine.iOS.Device.RequestReview` không còn trong Unity 6 — không phải package; package soát bằng Roslyn với define iOS (thường + `DEBUG_HUB_DISABLE`, cả assembly Editor với `UNITY_IOS` + `UnityEditor.iOS.Extensions.Xcode`): 0 lỗi; `LocalNetworkUsage.AddKey` biên dịch với `UNITY_IOS` chạy trên Info.plist tạm: thêm khoá, giữ lời game đã khai. **Chưa:** build thật (APK / Xcode) và kiểm scene trong bản build, không request mạng trên máy (7.7) |
 | F3 | `HubStore` một key JSON, chuyển key cũ (cả key của bản UITK) | bus-go | T | đạt T (P6): T `HubStoreTests` (5: kiểu như PlayerPrefs, mọi thứ dưới một key `DebugHub.State`, key cũ bus-go chuyển + xoá, **key của UITK 4.0.0** `EntryVisible` / `BubbleEdge` / `RepeatButton` / `Watches` / `CommandCategoryFavorites` / `LastCommand` chuyển + xoá, state hỏng thì bắt đầu rỗng), `RecentsTests.LegacyLastCommand_SeedsTheFirstEntry_ThenIsDeleted`, `LockedDeviceTests` (máy khoá chỉ đọc `DebugHub.Unlock`) |
 | F4 | Node API + hàm nối (`Stays`, `HidesHub`, `Confirms`, `Reports/Silent`, `Defaults`, `Range/Step`, `Priority`, `Presets/Preset`, `Shows`, `Advanced`, `OffPage`), `GroupSummary`, `PinSet` | bus-go | T || đạt T (P6): T `DebugNodeTests`, `DebugRegistryTests` (22), `CheatApiTests` (19: `.Presets()` / `.Shows()` / `GroupSummary` / `.Advanced()` / `PinSet`), `RecentsTests`, `InlineRowsTests` (`Range/Step`, `Defaults`), `ConsumerApiTests` (7, P6: đúng lời gọi của code game bus-go + ig-harvest-jam — `Stays`, `HidesHub`, `Confirms`, `Priority`, `Label`, `Declared`, `Options`, tham số `live:` / `name`, owner bị huỷ thì lệnh rụng) |
@@ -193,7 +193,7 @@ Mỗi dòng cần bằng chứng: **T** test, **Ả** ảnh so mốc, **M** máy
 | F8 | Gần đây: luật ghi, ẩn lệnh chưa đăng ký, chuyển `LastCommand` cũ | bus-go | T | đạt (P3c): T `RecentsTests` (12), Ả 04, kịch bản 7.4 chạy lại từ Gần đây |
 | F9 | Ghim: biểu tượng, menu giữ/chuột phải, xếp lại, bộ ghim, copy/dán, ghim chết | bus-go | T, Ả, M | đạt T + Ả (P3e): T `PinRowsTests` (18, gồm giữ row / chuột phải / kéo tay nắm bằng sự kiện pointer), `CheatApiTests.PinSets_*`, `SheetTests.CopyPins_*` / `PastePins_*`, `RowChromeTests.DeadPin_*`; Ả 01b, 02b, 03a, 03b; kịch bản 7.4 Play mode (giữ row 0,45 s, chuột phải ở Gọn, kéo tay nắm). Shift+Enter ở bảng lệnh là P3f, `P` / Alt+↑↓ xong ở P3g (T `HubKeyboardTests.P_*` / `AltArrows_*`, 7.4); M chờ 7.7 (chuột phải thật, giữ bằng ngón) |
 | F10 | Dock ghim: cột chip cạnh bong bóng, thu gọn, mờ khi rảnh 90%, chip sống, `.Confirms()` hai lần, Alt+N | bus-go | T, Ả, M | đạt T + Ả (P3e): T `PinDockTests` (23); Ả 15a–15d; kịch bản 7.4 Play mode (thu / mở bằng chạm header, lên cò hai lần trên chip, tự gỡ sau 2,5 s, mờ 0,9 sau 3 s, chạm lúc mờ ăn ngay), GC nhịp 4 Hz ~110 B / 7 chip. Alt+N xong ở P3g (T `HubKeyboardTests.AltDigit_RunsPinN`, 7.4: Alt+1 lúc panel đóng chạy ghim 1); M chờ 7.7 |
-| F11 | Bảng lệnh: tìm mờ bỏ dấu, tham số sau tên, phím Enter/Shift+Enter/Tab/↑↓/Esc, chạm = Enter | bus-go | T, Ả | đạt T + Ả (P3f): T `CommandPaletteTests` (14: Enter mọi loại dòng, lên cò, Shift+Enter ghim, Tab, ↑↓, lệnh hub, phím trong ô gõ, chạm dòng / nền, pool), `PaletteSearchTests`, `SheetTests.Palette*`; Ả 07a–07e; kịch bản 7.4 Play mode (gõ + Enter chạy, Shift+Enter ghim / bỏ ghim, lên cò hai lần, hết hạn 2,5 s, Esc). Ctrl/Cmd+K, `/` (phím toàn cục) xong ở P3g (T `HubKeyboardTests.CtrlKAndSlash_*`, 7.4); M chờ 7.7 (bàn phím ảo: nút Xong chỉ rời ô) |
+| F11 | Bảng lệnh: tìm mờ bỏ dấu, tham số sau tên, phím Enter/Shift+Enter/Tab/↑↓/Esc, chạm = Enter | bus-go | T, Ả | đạt T + Ả (P3f): T `CommandPaletteTests` (14: Enter mọi loại dòng, lên cò, Shift+Enter ghim, Tab, ↑↓, lệnh hub, phím trong ô gõ, chạm dòng / nền, pool), `PaletteSearchTests`, `SheetTests.Palette*`; Ả 07a–07e; kịch bản 7.4 Play mode (gõ + Enter chạy, Shift+Enter ghim / bỏ ghim, lên cò hai lần, hết hạn 2,5 s, Esc). Ctrl/Cmd+K, `/` (phím toàn cục) xong ở P3g (T `HubKeyboardTests.CtrlKAndSlash_*`, 7.4); bàn phím ảo: nút Xong = Enter (vá sau P6, T `SoftKeyboardTests.PaletteInput_*` + kịch bản Play mode giả trạng thái bàn phím); M chờ 7.7 |
 | F12 | Bàn phím toàn cục + trong panel, Engage/Disengage, bỏ qua ô của game (uGUI, TMP, UITK) | bus-go | T | đạt T (P3g): T `HubKeyboardTests` (23: 17 port + 6 mới — phím toàn cục, Esc theo tầng, ↑↓ / Enter / Space / ←→ / P / Alt+↑↓, lặp khi giữ, ô hub Esc / ↑↓ / Enter, Engage / Disengage, dò ô UITK của game, chặn đọc phím hai lần), `RowChromeTests.MoreButton_*` (dòng chọn hiện `…`); kịch bản 7.4 Play mode Boostrap (HubKeyboard thật, nguồn phím giả); ảnh `after/p3g-vien-dong-chon-{gon,thoang}.jpg`. Phím thật qua Input System / bàn phím cứng: user kiểm tay (mục 8) |
 | F13 | Ngăn kéo Nửa/Toàn, cạnh theo hướng, Đổi phía nhớ theo hướng, tay nắm, Esc hạ nấc | bus-go | T, Ả, M | đạt T + Ả (P3d): T `SheetTests` (27, gồm kéo / bấm tay nắm bằng pointer thật, `Back` hạ nấc), Ả 12 (16 ảnh dọc / ngang × Gọn / Thoáng × Đổi phía), kịch bản 7.4 Play mode; phím Esc xong ở P3g (T `HubKeyboardTests.Escape_*`, 7.4); M chờ 7.7 |
 | F14 | Mật độ Gọn/Thoáng (tự đoán, máy ảo), cỡ chữ A−/A+, sàn 15 px theo Game view / Simulator | bus-go | T, Ả | đạt (P3d): T `DensityTests`, `HubScaleTests`, `HubDocumentTests.UiScale_*`, `HubTabsTests.Menu_DensityChoice_*`; Ả 01a / 01b / 08 Gọn (lưới 2 cột ở dọc 1080), kịch bản 7.4 (Gọn ↔ Thoáng, A+ / A−: scale PanelSettings và cỡ chữ trên màn đổi đúng công thức). Ảnh ngang to hơn mốc do sàn chữ đo cửa sổ Simulator (mục 8) |
@@ -257,7 +257,8 @@ tiêu: thời gian không tệ hơn 20%, GC mỗi nhịp Live / chip ≤ 2 KB. �
 
 ### 7.7 Máy thật (user / QA, cổng trước khi lên `origin/main`)
 
-Android + iOS: bàn phím ảo với ô nhập (ô số, ô đối số, bảng lệnh, password), cuộn / kéo bằng tay, vùng chạm ≥ 44 pt,
+Android + iOS: bàn phím ảo với ô nhập (ô số, ô đối số, bảng lệnh, password — nút Xong chốt / Huỷ và chạm ra ngoài không chạy, chữ gõ không nền chọn:
+kịch bản ở mục 8 "Ghi chú vá bàn phím ảo"), cuộn / kéo bằng tay, vùng chạm ≥ 44 pt,
 chữ tiếng Việt (font hệ điều hành), notch / safe area, xoay máy, ngăn kéo kéo tay, dock mờ khi rảnh, ảnh báo lỗi đúng
 màn game, mở khoá lại khi lên version, logcat / os_log, số bench.
 
@@ -321,6 +322,7 @@ Ghi chú P3b (row nhập tại chỗ, 2026-12-02):
   (bản uGUI nhận mọi pointer kéo của EventSystem): Gọn là mật độ của chuột; giả lập đổi chuột thành chạm thì không tua.
 - Ô đối số + bàn phím ảo: Enter (phím cứng) chạy như ▶; nút "Xong" của bàn phím ảo trên UI Toolkit chỉ rời ô (chữ đã lưu vào
   `ArgsFor`), không chạy như `onSubmit` của TMP — kiểm ở 7.7, nếu cần thì bắt "Xong" (TouchScreenKeyboard.status) ở P4.
+  → **Vá sau P6 (2026-12-07):** Xong = ▶ qua `SoftKeyboard` (xem "Ghi chú vá bàn phím ảo" cuối mục này).
 - `AddChipRow` (hàng chip bộ ghim, P3e) làm luôn cùng `ChipStrip`; P3e chỉ còn ghim / dock.
 - Ảnh Gọn của UITK chưa thu 0,6 (P3d) nên row inline ở Gọn xuống dòng sớm hơn bản uGUI.
 
@@ -415,7 +417,7 @@ Ghi chú P3f (lớp phủ, 2026-12-02):
   focus khỏi ô gõ; chạm dòng giữ Shift = ghim (đọc shiftKey của sự kiện pointer). Phím trong ô gõ đọc ở `KeyDownEvent` (trickle) rồi
   `StopImmediatePropagation` + `focusController.IgnoreEvent` (Tab không chèn / không dời focus, ↑↓ không dời con trỏ); `NavigationMove/Cancel/Submit`
   của ô bị nuốt. Danh sách về đầu mỗi lần dựng lại (lỗi bắt được ở ảnh 07: ScrollView giữ chỗ cuộn của chữ gõ trước), dòng chọn khác dòng đầu
-  (điền tên) cuộn tới ở lượt cập nhật sau của panel. Bàn phím ảo: nút Xong chỉ rời ô (như P3b) — cần 7.7. `MarkKeySubmit` của bản uGUI (chặn Enter
+  (điền tên) cuộn tới ở lượt cập nhật sau của panel. Bàn phím ảo: nút Xong chỉ rời ô (như P3b) — cần 7.7. → Vá sau P6: Xong = Enter (`SoftKeyboard`). `MarkKeySubmit` của bản uGUI (chặn Enter
   hai lần giữa HubKeyboard và onSubmit của TMP) chưa cần: P3g quyết khi phím toàn cục đọc Enter.
 - **Dòng kết quả**: Label `pickingMode = Ignore` (không Clickable). Toán chỗ đứng giữ hệ y-lên của bản uGUI (`Place`, `AvailableWidth`,
   `PlaceAtBottom` — test port nguyên); luật hướng giống `PinDock.Place` (bong bóng nửa dưới ⇒ dock mọc lên, dòng từ đỉnh bong bóng xuống) nên
@@ -577,6 +579,34 @@ Ghi chú P6 (đưa vào project, 2026-12-07):
 - `HubBuildProcessor` / `LocalNetworkUsage` tách phần việc ra hàm tĩnh (`Process(scene, disabled)`, `Needed(platform, disabled)`, `AddKey(plist)` trong `#if UNITY_IOS`)
   để test chạy cả hai nhánh của `DEBUG_HUB_DISABLE` mà không đổi define; hành vi build giữ nguyên. `LocalNetworkUsage` nay compile ở mọi nền tảng (thân sửa plist vẫn
   chỉ iOS); assembly Editor có `InternalsVisibleTo("Hlight.Debug.Hub.Tests")`.
+
+Ghi chú vá bàn phím ảo (sau P6, 2026-12-07) — `Scripts/Panel/SoftKeyboard.cs`, một chỗ chung cho mọi ô nhập của hub:
+- **Nút Xong = Enter như bản uGUI.** `ugui-final`: ô đối số (`onSubmit` → RunNow), ô gõ bảng lệnh (`onSubmit` → Submit), ô password (`onEndEdit`), ô nhập row và
+  ô số (`onEndEdit`); TMP gọi `onSubmit` khi `TouchScreenKeyboard.Status.Done`. UI Toolkit 6000.3 (đọc IL của `TouchScreenTextEditorEventHandler.DoPollTouchScreenKeyboard`,
+  hỏi bàn phím mỗi 100 ms ở lượt cập nhật panel, PreLateUpdate): trạng thái khác Visible → Huỷ thì `RestoreValueAndText`, còn lại lấy chữ của bàn phím; rồi
+  `CloseTouchScreenKeyboard` (`active = false`, **bỏ tham chiếu** `touchScreenKeyboard = null`) rồi `Blur`. Xong / Huỷ / chạm ra ngoài thành cùng một FocusOut, và lúc
+  FocusOut không còn đọc được trạng thái từ ô. Cách làm: `SoftKeyboard.Tick()` từ `DebugHub.Update` (ScriptRunBehaviourUpdate, trước PreLateUpdate) ghi trạng thái
+  của ô đang gõ và giữ tham chiếu bàn phím; FocusOut quyết định bằng hàm thuần `Submits(seen, atFocusOut)`: đã thấy Done → chốt; đã thấy Huỷ / LostFocus → không;
+  chưa thấy gì khác Visible → tin trạng thái bàn phím đã giữ đọc lúc FocusOut. Ô chỉ có hành động chốt mới nghe Xong: ô đối số (▶) và ô bảng lệnh (Enter trên dòng
+  chọn, bảng phải còn mở); ô chốt-khi-rời-ô (`Ui.OnSubmit`: password, ô nhập row, ô số, ô số của slider widget) vốn đã chốt khi Xong (Xong là rời ô — như `onEndEdit`;
+  Huỷ thì chốt chữ lúc vào ô, chỗ gọi bỏ vì không đổi). Ô tìm của trang chỉ nhận phần chữ không bôi. Không có bàn phím ảo (Editor, desktop): `Status` null, không
+  đổi gì.
+- **Ô password như bị bôi chọn hết — nguyên nhân thật.** `TextSelectingUtilities.SelectAll` đặt `cursorIndex = 0`, `selectIndex = int.MaxValue` (đọc ra kẹp theo số ký
+  tự). Ô vào bằng `selectAllOnFocus` (focus bằng code: `FocusNextFrame`) / `selectAllOnMouseUp` (chạm) khi đang trống mang sẵn "chọn hết" đó; gõ phím thật dời con
+  trỏ nên không thấy (Editor), nhưng chữ của bàn phím ảo tới bằng `ITextEdition.UpdateText` (không dời con trỏ / vùng chọn khi `hideMobileInput` tắt) → mọi chữ mới nằm
+  trong vùng chọn, cả ô nền `--unity-selection-color` (ngọc 35%). Tái hiện trong Play mode Boostrap bằng cách gọi `UpdateText` như bàn phím ảo: `cursor 0, select 3`
+  với "123", ảnh thấy `•••` nền ngọc (đúng mô tả lỗi). Không phải màu token: token selection vẫn giữ. Sửa: (1) chữ đổi lúc ô có bàn phím ảo → con trỏ về cuối, không
+  vùng chọn (mọi ô gắn `SoftKeyboard`; bàn phím ảo tự giữ chữ và con trỏ của nó, ô của hub chỉ là bản soi); (2) ô password tắt `selectAllOnFocus` / `selectAllOnMouseUp` (ô luôn hiện
+  trống, chọn hết vô nghĩa) và `DebugHub.ShowPassword()` mỗi lần hiện: chữ rỗng + `SelectRange(0, 0)` (xoá cả "chọn hết" lần trước để lại, vd. Ctrl+A). Ô nhập row /
+  ô số / ô đối số / ô tìm **giữ** chọn hết khi vào ô (TMP mặc định `onFocusSelectAll = true` ở `ugui-final`; bảng lệnh vốn tắt như `ugui-final`
+  `onFocusSelectAll = false`) — chỉ bỏ phần vùng chọn ôm chữ mới của bàn phím ảo. Ô password cùng gốc với các ô khác (cùng cơ chế SelectAll), sửa chung ở (1).
+- **Chỉ kiểm được trên máy thật (thêm vào 7.7):** (a) Android / iOS báo `Done` cho nút Xong và `Canceled` cho nút Back / Huỷ, `LostFocus` khi chạm ra ngoài — kịch
+  bản: ô đối số gõ số + Xong → chạy như ▶; Back / chạm ra ngoài → không chạy, chữ còn; bảng lệnh gõ tên + Xong → chạy dòng đầu; ô password gõ + Xong → mở khoá
+  (đúng) / ô đóng + rung (sai). (b) Trường hợp bàn phím đổi trạng thái giữa Update và lượt của UI Toolkit trong cùng frame (Android báo từ UI thread): dựa vào
+  `status` của bàn phím đã giữ sau `active = false` còn là `Done` — chưa chứng minh được trên Editor (Editor không có `TouchScreenKeyboard`); hỏng thì Xong thỉnh
+  thoảng chỉ rời ô (như trước vá), không chạy nhầm. (c) Ô password / ô số / ô đối số gõ bằng bàn phím ảo: chữ (hoặc `•`) không nền ngọc, con trỏ cuối chữ; hiện lại
+  lần sau ô trống. (d) iOS với `hideMobileInput` (mặc định tắt ở hub): không đổi. Test EditMode giả trạng thái bàn phím qua `SoftKeyboard.Status`
+  (`SoftKeyboardTests`, 15 ca).
 
 Quyết định sau P2 (theo D2 — UX đích là bus-go; 2026-12-02): bỏ `RepeatButton` / `hub.repeat` / `DebugRegistry.LastCommand`
 ngay từ P2 (Gần đây thay thế); P3f làm dòng kết quả **không bấm được** như bus-go; `HelpPage` dùng chữ bus-go — phải
@@ -745,6 +775,14 @@ ngay từ P2 (Gần đây thay thế); P3f làm dòng kết quả **không bấm
   sửa `CreativeCapture` (repo bus-go, chưa commit) sang `using (DebugHub.HideForCapture())`. Thêm 3 test (`SendingTests.HideForCapture_*` 2,
   `ConsumerApiTests.CreativeCapture_HidesTheHubForAShot`); CHANGELOG 5.0.0 > Thêm, README, `api-5.0.0.txt` / `-diff.txt` (C3). Cổng: bus-go biên
   dịch sạch; `Hlight.Debug.Hub.Tests` **917/917** xanh.
+- **Sau P6 — bàn phím ảo (2026-12-07):** hai lỗi trên ô nhập, sửa chung ở `SoftKeyboard` (mục 8 "Ghi chú vá bàn phím ảo"). (1) Nút Xong chỉ rời ô → Xong = Enter
+  ở ô đối số (▶) và bảng lệnh (dòng chọn); Huỷ / chạm ra ngoài / không bàn phím ảo không chạy; ô chốt-khi-rời-ô (password, ô nhập row, ô số) vốn đã chốt.
+  (2) Ô password như bị bôi: `SelectAll` của UI Toolkit (`selectIndex = int.MaxValue`) ôm chữ của bàn phím ảo (`UpdateText`) → chữ đổi khi có bàn phím ảo thì
+  con trỏ về cuối; ô password tắt chọn hết, `ShowPassword()` xoá chữ + vùng chọn mỗi lần hiện. Test: `SoftKeyboardTests` (15 ca) + `TestPanel.FocusIn`;
+  `Hlight.Debug.Hub.Tests` 917 → **932/932** xanh; `tests.csv` +6 dòng. Play mode Boostrap (giả trạng thái bàn phím qua `SoftKeyboard.Status`, chữ qua `UpdateText`
+  như bàn phím ảo): trước vá `•••` nền ngọc, sau vá `••••` + con trỏ không nền; password Xong (sai) → ô đóng, hiện lại trống; Huỷ → đóng không rung; bảng lệnh Huỷ →
+  còn mở, Xong → chạy, đóng. Ảnh 19 (Gọn / Thoáng) chụp lại, `compare/index.md` ghi chú. Không exception của hub; PlayerPrefs hub trả KHỚP; scene không dirty.
+  Chờ máy thật (7.7): bàn phím thật báo Done / Canceled / LostFocus đúng, trạng thái giữ sau `active = false`.
 
 ## 9. Cách chạy (đề xuất)
 

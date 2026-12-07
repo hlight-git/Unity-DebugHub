@@ -44,6 +44,7 @@ Chung cho cả hai nhánh 4.0.0:
 ### Sửa
 - Trang Log: dòng ghi chú đầu trang và vạch `› lệnh` hiện chữ đủ; bộ lọc ẩn hết log mà còn vạch lệnh vẫn có **Bỏ lọc**; item của danh sách log không còn tô xám khi rê / chạm.
 - Nút ▶ của ô đối số dùng icon vẽ vector: bản uGUI dựng ▶ bằng ký tự, font hệ thống thiếu glyph đó nên mỗi lần dựng row ghi một warning làm tăng số đếm log.
+- Bàn phím ảo (Android / iOS): nút **Xong** chạy như `Enter` ở ô đối số (▶) và ô gõ của bảng lệnh (bản UI Toolkit 4.0.0 chỉ rời ô); Huỷ / chạm ra ngoài vẫn chỉ rời ô. Chữ gõ bằng bàn phím ảo (ô password, ô số, ô đối số…) không còn hiện nền chọn cả ô; ô password mỗi lần hiện là ô trống.
 - Các sửa của hai nhánh 4.0.0 (xem hai mục bên dưới), gồm cả `LogText.Inert` cho dòng kết quả.
 
 ### Chuyển từ 4.0.0 uGUI

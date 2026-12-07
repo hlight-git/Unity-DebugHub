@@ -202,6 +202,13 @@ namespace Hlight.Debug.Hub.Tests
             field.SendEvent(e);
         }
 
+        /// Ô nhận focus (FocusIn tới ô) mà không đổi focus thật — cặp với <see cref="FocusOut"/>.
+        public static void FocusIn(TextField field)
+        {
+            using var e = FocusInEvent.GetPooled(field, null, FocusChangeDirection.unspecified, field.focusController);
+            field.SendEvent(e);
+        }
+
         /// Đọc một field private của panel mà không mở nó ra public chỉ vì test.
         public static object Field(DebugHubPanel panel, string name) =>
             typeof(DebugHubPanel).GetField(name, ANY).GetValue(panel);

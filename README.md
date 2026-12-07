@@ -154,7 +154,7 @@ Ngưỡng: `RegistryLint.MAX_GROUP_ROWS`, `MAX_LABEL`, `MIN_NUMBERED`. Build th�
 | `ValueNode` | giá trị đơn khác có setter | field tại chỗ, chốt khi Enter hoặc rời ô |
 | `ValueNode` | còn lại (object, collection, `GameObject`…) | row nav → member/phần tử |
 | `ActionNode` | không tham số | row chạy ngay |
-| `ActionNode` | 1–2 tham số đơn giản (số, `string`, `bool`, enum không `[Flags]`), không awaitable | **ô nhập + ▶** trong row; Enter trong ô cũng chạy |
+| `ActionNode` | 1–2 tham số đơn giản (số, `string`, `bool`, enum không `[Flags]`), không awaitable | **ô nhập + ▶** trong row; Enter trong ô (hoặc nút Xong của bàn phím ảo) cũng chạy |
 | `ActionNode` | như trên, cộng **một tham số cuối** là enum không `[Flags]` ≤ 4 giá trị tên ngắn | ô nhập + ▶, tham số cuối là **hàng nút chọn** dưới nhãn (bấm chỉ đổi lựa chọn, ▶ mới chạy; nhớ như ô nhập). Không kèm `.Presets()` |
 | `ActionNode` | còn lại (≥ 3 tham số, object Unity / vector / list, awaitable) | row nav → page nhập liệu + nút **Chạy** |
 | `FolderNode` | `Inline == false` | row nav, không gọi `Children` |
@@ -397,7 +397,7 @@ Gõ tên, gõ luôn tham số, Enter. Hộp nổi gần đỉnh màn hình, ở 
 
 - Chạy đi đúng luồng của row (`CommandsPage.RunNow`): dòng kết quả theo `ResultLine`, Gần đây, `Dismiss` (mặc định đóng panel nếu đang mở) / `HidesHub`. Panel còn mở sau khi chạy thì dựng lại (giá trị, Gần đây).
 - Chạm vào một dòng = `Enter` trên dòng đó. Chân bảng `Enter chạy – Shift+Enter ghim – Tab điền tên – Esc đóng` chỉ ở Gọn.
-- Bàn phím ảo (Thoáng): nút **Xong** của bàn phím chỉ rời ô, **không** chạy như `Enter` (chữ đã gõ vẫn giữ). Gọn luôn giữ con trỏ trong ô; Thoáng chỉ lấy lại sau khi bảng tự điền chữ.
+- Bàn phím ảo (Thoáng): nút **Xong** của bàn phím = `Enter` trên dòng đang chọn; Huỷ / chạm ra ngoài chỉ rời ô (chữ đã gõ vẫn giữ). Gọn luôn giữ con trỏ trong ô; Thoáng chỉ lấy lại sau khi bảng tự điền chữ.
 - Dựng bằng code lần đầu mở (`CommandPalette`), máy chưa mở khoá không có element nào. Widget có trong kết quả tìm: chữ phụ là bản đọc gọn, `Enter` copy; widget không có bản gọn thì báo "widget, xem trong panel" (bảng vẫn mở).
 
 ### Bàn phím
@@ -704,7 +704,7 @@ Debugger của SDK khác (vd `sdk.zego`) do game tự đăng ký.
 - **URL/token của class con gửi nằm trong bản store** khi bản store còn hub: decompile là thấy. Không muốn thì bật `DEBUG_HUB_DISABLE` (gỡ cả object DebugHub cùng Reporter / Messenger trên nó).
 - **`Send` không có timeout** thì kênh đó kẹt "Đang gửi…" tới khi tắt app. Hub cố ý không cắt: hết giờ mà request vẫn thành công thì QA gửi lại thành issue trùng.
 - **Form báo lỗi / message chỉ có ô một dòng.**
-- **Chưa qua máy thật** (checklist QA ở `Documentation~/plans/2026-12-02-uitk-mainline.md` mục 7.7): bàn phím ảo (nút Xong chỉ rời ô), chuột phải thật trong Editor, phím thật qua Input System, font hệ điều hành trên Android / iOS, kéo ngăn kéo / bong bóng bằng ngón, ảnh báo lỗi trên máy, logcat / os_log, số đo hiệu năng trên Development build.
+- **Chưa qua máy thật** (checklist QA ở `Documentation~/plans/2026-12-02-uitk-mainline.md` mục 7.7): bàn phím ảo (nút Xong / Huỷ thật, chữ gõ không nền chọn), chuột phải thật trong Editor, phím thật qua Input System, font hệ điều hành trên Android / iOS, kéo ngăn kéo / bong bóng bằng ngón, ảnh báo lỗi trên máy, logcat / os_log, số đo hiệu năng trên Development build.
 - **GC của trang Live**: 23 row cùng đổi dữ liệu mỗi nhịp tốn ~2,6 KB/nhịp (phần còn lại là chuỗi của giá trị mới), ~0,7 KB khi dữ liệu đứng yên; đo trong Editor, chưa đo trên máy thật.
 
 ## Test

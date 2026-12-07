@@ -141,6 +141,8 @@ namespace Hlight.Debug.Hub
                 searchDue = Time.unscaledTime + 0.12f;
                 clearSearch.Show(e.newValue.Length > 0);
             });
+            // Chữ từ bàn phím ảo không bị bôi. Xong = rời ô (từ khoá vẫn áp sau 0,12 s như lúc gõ).
+            SoftKeyboard.Attach(searchInput);
             searchRow.Show(false);
             header.Add(searchRow);
 

@@ -94,6 +94,11 @@ namespace Hlight.Debug.Hub
             input.RegisterCallback<NavigationMoveEvent>(Swallow, TrickleDown.TrickleDown);
             input.RegisterCallback<NavigationCancelEvent>(Swallow, TrickleDown.TrickleDown);
             input.RegisterCallback<NavigationSubmitEvent>(Swallow, TrickleDown.TrickleDown);
+            // Nút Xong của bàn phím ảo = Enter (onSubmit của TMP ở bản uGUI). Đóng bảng (Close → Blur), Huỷ, chạm ra ngoài: không chạy.
+            SoftKeyboard.Attach(input, () =>
+            {
+                if (IsOpen) Submit(false);
+            });
             box.Add(input);
 
             list = new ScrollView(ScrollViewMode.Vertical) { name = "List" };
