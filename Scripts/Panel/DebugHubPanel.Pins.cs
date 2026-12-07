@@ -51,11 +51,11 @@ namespace Hlight.Debug.Hub
         {
             var row = lastRow;
             if (row == null || target == null) return;
-            row.pinSeen = true;
+            row.Touch(RowPart.Pin);
             if (row.Pin == null)
             {
                 // Row cũ chưa có ghim mà lượt này gắn: cấu trúc đổi.
-                if (!row.fresh) patchFailed = true;
+                if (!row.fresh) FailPatch();
                 // Row ô nhập (nhãn trên, ô dưới): ghim cạnh ô như `…`. Còn lại: cột cuối của row.
                 var host = row.Inline == null && row.input != null ? row.input.parent : (VisualElement)row;
                 row.Pin = new RowPin(row, host, pin =>
@@ -77,10 +77,10 @@ namespace Hlight.Debug.Hub
             pinRows.Add(row);
             if (!Pins.ReadOnly)
             {
-                row.gripSeen = true;
+                row.Touch(RowPart.Grip);
                 if (row.grip == null)
                 {
-                    if (!row.fresh) patchFailed = true;
+                    if (!row.fresh) FailPatch();
                     // Cả dải trái là vùng nắm, không chỉ nét chấm. Absolute, con cuối: nằm trên nút chính (rộng hết row) để nhận chạm.
                     row.grip = new VisualElement { name = GRIP };
                     row.grip.AddToClassList("row__grip");

@@ -401,5 +401,64 @@ namespace Hlight.Debug.Hub.Tests
 
             Assert.AreEqual(500f, scroll.scrollOffset.y, 0.5f);
         }
+        /// Phần gắn thêm có ở lượt trước mà lượt này không gắn: lệch (dựng lại), và chỗ lệch nói đúng phần nào.
+        [Test]
+        public void PartLeftOut_FallsBackToARebuild_AndNamesThePart()
+        {
+            var swatch = true;
+            panel.ShowFromRoot(Page(p =>
+            {
+                p.AddCopyRow("màu", "đỏ");
+                if (swatch) p.AttachSwatch(Color.red);
+                p.AddText("sau");
+            }));
+            Assert.IsNotNull(TestPanel.Rows(panel)[0].swatch, "điều kiện đầu: row có ô màu");
+
+            swatch = false;
+            panel.Refresh();
+
+            Assert.AreEqual(0, panel.PatchCount);
+            StringAssert.Contains("Swatch", panel.LastPatchMiss);
+            StringAssert.Contains("\"màu\"", panel.LastPatchMiss);
+            Assert.IsNull(TestPanel.Rows(panel)[0].swatch, "dựng lại: hết ô màu");
+        }
+
+        /// Trang Live đổi cấu trúc mỗi nhịp: cảnh báo một lần sau LIVE_MISS_WARN nhịp liền, nêu tên trang và chỗ lệch.
+        [Test]
+        public void LivePageThatNeverPatches_WarnsOnce()
+        {
+            var count = 1;
+            panel.ShowFromRoot(new DebugPage("Lớn dần", p =>
+            {
+                for (var i = 0; i < count; i++) p.AddText($"dòng {i}");
+            }, live: true));
+
+            LogAssert.Expect(LogType.Warning, new Regex("Lớn dần.*dựng lại 3 nhịp.*row text"));
+            for (var tick = 0; tick < DebugHubPanel.LIVE_MISS_WARN * 2; tick++)
+            {
+                count++;
+                panel.Refresh();
+            }
+            Assert.AreEqual(0, panel.PatchCount);
+            LogAssert.NoUnexpectedReceived();
+        }
+
+        /// Hỏng vá xen giữa các nhịp vá được không phải "dựng lại mãi": bộ đếm về 0 mỗi lần vá được.
+        [Test]
+        public void LivePageThatPatchesBetweenMisses_DoesNotWarn()
+        {
+            var count = 1;
+            panel.ShowFromRoot(Page(p =>
+            {
+                for (var i = 0; i < count; i++) p.AddText($"dòng {i}");
+            }));
+            for (var tick = 0; tick < DebugHubPanel.LIVE_MISS_WARN * 3; tick++)
+            {
+                if (tick % 2 == 0) count++;
+                panel.Refresh();
+            }
+            Assert.Greater(panel.PatchCount, 0);
+            LogAssert.NoUnexpectedReceived();
+        }
     }
 }

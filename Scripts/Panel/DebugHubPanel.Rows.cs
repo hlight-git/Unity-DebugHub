@@ -91,7 +91,7 @@ namespace Hlight.Debug.Hub
                 return;
             }
             // Có/không chữ phụ, hay chữ phụ đổi chỗ (ngắn cùng dòng ↔ dài dưới nhãn): cấu trúc đổi, dựng lại.
-            if ((row.detail != null) != hasDetail || (hasDetail && row.detailCompact != detail.Length <= 4)) patchFailed = true;
+            if ((row.detail != null) != hasDetail || (hasDetail && row.detailCompact != detail.Length <= 4)) FailPatch();
             else if (hasDetail) row.detail.text = detail;
         }
 
@@ -245,11 +245,11 @@ namespace Hlight.Debug.Hub
         {
             var row = lastRow;
             if (row == null) return;
-            row.swatchSeen = true;
+            row.Touch(RowPart.Swatch);
             if (row.swatch == null)
             {
                 // Row cũ chưa có ô màu mà lượt này gắn: cấu trúc đổi.
-                if (!row.fresh) patchFailed = true;
+                if (!row.fresh) FailPatch();
                 row.swatch = new VisualElement { name = "Swatch" };
                 row.swatch.AddToClassList("row__swatch");
                 if (row.input != null) row.input.parent.Insert(0, row.swatch);
@@ -392,7 +392,7 @@ namespace Hlight.Debug.Hub
             SetLabel(row, label, description);
             // Khoá chỉ có nhãn (không nối tên kiểu: tốn chuỗi mỗi nhịp). Cùng nhãn mà đổi kiểu là ô khác (bàn phím,
             // placeholder, cách parse): dựng lại.
-            if (!fresh && field.type != type) patchFailed = true;
+            if (!fresh && field.type != type) FailPatch();
             field.label = label;
             field.type = type;
             field.allowVars = allowVars;
@@ -409,7 +409,7 @@ namespace Hlight.Debug.Hub
             {
                 // Class --placeholder chỉ được tính lúc gán placeholder (xem trên): rỗng ↔ có chữ mà vá giá trị thì class
                 // sai — dựng lại ô để gán giá trị trước placeholder.
-                if (text.Length == 0 || row.input.value.Length == 0) patchFailed = true;
+                if (text.Length == 0 || row.input.value.Length == 0) FailPatch();
                 else row.input.SetValueWithoutNotify(text);
             }
             // Kiểm chữ chỉ khi chữ / kiểu đổi (TryParse cấp phát: giá trị đóng hộp, Color / Vector tách chuỗi); chữ là biến (`$tên`) thì
@@ -561,11 +561,11 @@ namespace Hlight.Debug.Hub
         /// vá chỉ cần gán hành động mới.
         private Button More(DebugHubRow row, Action action, string text)
         {
-            row.moreSeen = true;
+            row.Touch(RowPart.More);
             if (row.more == null)
             {
                 // Row cũ chưa có `…` mà lượt này gắn: cấu trúc đổi.
-                if (!row.fresh) patchFailed = true;
+                if (!row.fresh) FailPatch();
                 row.more = Ui.NewButton("More", "row__more", () => row.onMore?.Invoke());
                 // Row inline: `…` ở mép phải ngoài hàng điều khiển (hàng xuống dòng thì `…` vẫn ở mép phải). Row ô nhập: cạnh ô.
                 (row.Inline == null && row.input != null ? row.input.parent : row).Add(row.more);

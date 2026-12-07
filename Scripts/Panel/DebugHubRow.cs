@@ -4,6 +4,18 @@ using UnityEngine.UIElements;
 
 namespace Hlight.Debug.Hub
 {
+    /// Phần gắn thêm vào row sau Add* (Attach*, More). Lượt vá so phần có sẵn với phần được gắn lại để biết cấu trúc có đổi.
+    [Flags]
+    internal enum RowPart : byte
+    {
+        None = 0,
+        More = 1,
+        Swatch = 2,
+        Chips = 4,
+        Pin = 8,
+        Grip = 16,
+    }
+
     /// Một row của panel: element nền + tham chiếu tới phần con, để panel và test khỏi tra theo tên. Phần nào row không
     /// có thì null (row text không có button, row nav không có input…).
     public sealed class DebugHubRow : VisualElement
@@ -71,10 +83,21 @@ namespace Hlight.Debug.Hub
         /// Chữ phụ ngắn cùng dòng (true) hay dài dưới nhãn: đổi kiểu là cấu trúc đổi.
         internal bool detailCompact;
 
-        /// Lượt vá có gắn lại `…` / ô màu / dải chip cho row này không — có ở lượt trước mà lượt này không gắn là cấu trúc đổi.
-        internal bool moreSeen;
-        internal bool swatchSeen;
-        internal bool chipsSeen;
+        /// Phần gắn thêm lượt này đã gắn lại (<see cref="Touch"/>). Lượt vá: phần có sẵn (<see cref="Present"/>) mà lượt này không
+        /// gắn là cấu trúc đổi (DebugHubPanel.Settle). Prepare xoá về None mỗi lượt.
+        internal RowPart touched;
+
+        /// Attach* / More gọi khi gắn (hay gắn lại) phần của nó.
+        internal void Touch(RowPart part) => touched |= part;
+
+        /// Phần gắn thêm row đang có, suy từ chính element — không có cờ riêng nào phải nhớ đặt. Thêm phần mới: thêm vào
+        /// <see cref="RowPart"/> và vào đây.
+        internal RowPart Present =>
+            (more != null ? RowPart.More : RowPart.None) |
+            (swatch != null ? RowPart.Swatch : RowPart.None) |
+            (Chips != null && Chips.Count > 0 ? RowPart.Chips : RowPart.None) |
+            (Pin != null ? RowPart.Pin : RowPart.None) |
+            (grip != null ? RowPart.Grip : RowPart.None);
 
         /// Panel dựng row này: hover / tooltip / `…` theo chuột báo về nó.
         internal DebugHubPanel owner;
@@ -202,10 +225,6 @@ namespace Hlight.Debug.Hub
         /// Tay nắm kéo xếp ở đầu row của mục Đã ghim (DebugHubPanel.AttachPinOrder); null ở row khác.
         internal VisualElement grip;
         internal PinGrip gripHandle;
-
-        /// Lượt vá có gắn lại ghim / tay nắm cho row này không (như moreSeen).
-        internal bool pinSeen;
-        internal bool gripSeen;
 
         /// Tooltip có gì để nói: dòng phụ bị cắt, hoặc khác mô tả (trạng thái `.Shows()`).
         internal bool TooltipNeeded =>

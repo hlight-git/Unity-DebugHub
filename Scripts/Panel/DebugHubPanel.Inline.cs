@@ -181,7 +181,7 @@ namespace Hlight.Debug.Hub
             var row = AcquireInline("stepper", label, description, out var controls, out var fresh);
             var type = node.Declared;
             if (fresh) BuildStepper(row, controls, type, current);
-            else if (controls.Value == null || controls.ValueType != type) patchFailed = true;
+            else if (controls.Value == null || controls.ValueType != type) FailPatch();
 
             controls.ValueType = type;
             controls.GesturesEnabled = density == DebugHubDensity.Compact;
@@ -192,7 +192,7 @@ namespace Hlight.Debug.Hub
             // Ô đang gõ hay nút đang giữ: không đè chữ (lượt vá chỉ đổi callback). Còn lại luôn theo game.
             if (!fresh && !Focused(controls.Value) && !controls.Holding && controls.Shown != current)
             {
-                if (string.IsNullOrEmpty(current) || string.IsNullOrEmpty(controls.Value.value)) patchFailed = true;
+                if (string.IsNullOrEmpty(current) || string.IsNullOrEmpty(controls.Value.value)) FailPatch();
                 else controls.SetValueText(current);
             }
             // Kiểm chữ chỉ khi chữ / kiểu đổi: TryParse đóng hộp giá trị mỗi lần (plan 7.5). Ô này không nhận biến.
@@ -272,7 +272,7 @@ namespace Hlight.Debug.Hub
         {
             var row = AcquireInline("segments", label, description, out var controls, out var fresh);
             if (fresh) BuildSegments(row, controls);
-            else if (controls.Segments == null) patchFailed = true;
+            else if (controls.Segments == null) FailPatch();
             if (controls.Segments == null) return;
 
             // Chữ của nút (và danh sách lựa chọn) chỉ dựng lại khi lựa chọn đổi (Escape cấp phát): nhịp Live thường chỉ đổi chỗ sáng.
@@ -285,7 +285,7 @@ namespace Hlight.Debug.Hub
                 }
                 var shown = new string[values.Count];
                 for (var i = 0; i < shown.Length; i++) shown[i] = LogText.Escape(values[i]);
-                if (!controls.SetSegments(shown) && !fresh) patchFailed = true;
+                if (!controls.SetSegments(shown) && !fresh) FailPatch();
                 controls.Options = values;
             }
             controls.Select(controls.Options.IndexOf(current));
@@ -354,7 +354,7 @@ namespace Hlight.Debug.Hub
                 }
                 BuildArgsHandlers(row, controls);
             }
-            else if (controls.Args == null || controls.Args.Length != fields) patchFailed = true;
+            else if (controls.Args == null || controls.Args.Length != fields) FailPatch();
             if (controls.Args == null || controls.Args.Length != fields) return;
 
             for (var i = 0; i < fields; i++)
@@ -363,7 +363,7 @@ namespace Hlight.Debug.Hub
                 var type = node.Parameters[i].Type;
                 if (!fresh && !Focused(input) && input.value != (values[i] ?? string.Empty))
                 {
-                    if (string.IsNullOrEmpty(values[i]) || input.value.Length == 0) patchFailed = true;
+                    if (string.IsNullOrEmpty(values[i]) || input.value.Length == 0) FailPatch();
                     else input.SetValueWithoutNotify(values[i]);
                 }
                 // Kiểm chữ chỉ khi chữ hay kiểu đổi: TryParse cấp phát (giá trị đóng hộp, lời lỗi). Chữ là biến (`$tên`) thì kiểm mỗi
@@ -522,12 +522,12 @@ namespace Hlight.Debug.Hub
         /// như trước: closure đó cấp phát mỗi lượt vá dù không gọi tới.
         private ChipStrip AttachChips(DebugHubRow row, out bool needsLabels)
         {
-            row.chipsSeen = true;
+            row.Touch(RowPart.Chips);
             needsLabels = row.fresh;
             if (row.Chips == null)
             {
                 // Row cũ chưa có dải mà lượt này gắn: cấu trúc đổi.
-                if (!row.fresh) patchFailed = true;
+                if (!row.fresh) FailPatch();
                 row.Chips = new ChipStrip();
                 var host = row.Inline != null ? row.Inline.Body : (VisualElement)row;
                 host.Add(row.Chips.Root);
@@ -541,7 +541,7 @@ namespace Hlight.Debug.Hub
         {
             var strip = AttachChips(row, out var needsLabels);
             if (needsLabels) strip.Set(PresetLabels(presets, isValue));
-            if (strip.Count != presets.Count && !row.fresh) patchFailed = true;
+            if (strip.Count != presets.Count && !row.fresh) FailPatch();
             strip.onPress = press;
         }
 
@@ -594,7 +594,7 @@ namespace Hlight.Debug.Hub
             var row = Acquire("chiprow", "chips", null, out var fresh);
             row.noHover = true;
             var strip = AttachChips(row, out var needsLabels);
-            if (!fresh && strip.Count != labels.Count) patchFailed = true;
+            if (!fresh && strip.Count != labels.Count) FailPatch();
             // Chữ chỉ dựng lại khi tên bộ ghim đổi (Escape cấp phát): nhịp Live thường giữ nguyên.
             if (needsLabels || !SameLabels(row.chipLabels, labels))
             {

@@ -1,4 +1,7 @@
 using System;
+using System.Collections.Generic;
+using System.Runtime.CompilerServices;
+using UnityEngine;
 
 namespace Hlight.Debug.Hub
 {
@@ -32,17 +35,15 @@ namespace Hlight.Debug.Hub
                 {
                     patchCursor++;
                     existing.fresh = false;
-                    existing.moreSeen = false;
-                    existing.swatchSeen = false;
                     fresh = false;
                     return lastRow = Prepare(existing);
                 }
             }
-            if (patching) patchFailed = true;
             var row = patching ? new DebugHubRow(cssKind) : Spawn(cssKind);
             row.kind = kind;
             row.key = key;
             row.Narrow = narrow;
+            if (patching) FailPatch(row, reason: "thứ tự / số row đổi");
             row.fresh = true;
             fresh = true;
             return lastRow = Prepare(row);
@@ -54,9 +55,7 @@ namespace Hlight.Debug.Hub
         {
             row.owner = this;
             row.SetIndent(row.PairRight ? 0 : indentDepth);
-            row.chipsSeen = false;
-            row.pinSeen = false;
-            row.gripSeen = false;
+            row.touched = RowPart.None;
             row.noHover = false;
             if (row.MoreOnHover)
             {
@@ -67,13 +66,88 @@ namespace Hlight.Debug.Hub
             return row;
         }
 
-        /// Row vừa đi qua còn phần gắn thêm (`…`, ô màu) mà lượt này không gắn nữa: cấu trúc đã đổi.
+        /// Row vừa đi qua còn phần gắn thêm (`…`, ô màu, chip, ghim, tay nắm) mà lượt này không gắn nữa: cấu trúc đã đổi.
         private void Settle(DebugHubRow row)
         {
             if (!patching || row == null || row.fresh) return;
-            if ((row.more != null && !row.moreSeen) || (row.swatch != null && !row.swatchSeen) ||
-                (row.Chips != null && row.Chips.Count > 0 && !row.chipsSeen) || (row.Pin != null && !row.pinSeen) ||
-                (row.grip != null && !row.gripSeen)) patchFailed = true;
+            var stale = row.Present & ~row.touched;
+            if (stale != RowPart.None) FailPatch(row, stale);
+        }
+
+        /// Lượt vá này không vá được: Refresh sẽ dựng lại toàn bộ. Ghi chỗ lệch đầu tiên để cảnh báo trang Live dựng lại mãi
+        /// (<see cref="WarnLiveMisses"/>). Tên hàm / file / dòng là hằng lúc biên dịch: không tốn gì trên đường vá.
+        private void FailPatch(DebugHubRow row = null, RowPart stale = RowPart.None, string reason = null,
+            [CallerMemberName] string member = null, [CallerFilePath] string file = null, [CallerLineNumber] int line = 0)
+        {
+            if (patching && !patchFailed)
+            {
+                miss = new PatchMiss(row ?? lastRow, stale, reason, member, file, line);
+            }
+            patchFailed = true;
+        }
+
+        /// Chỗ lượt vá gần nhất bị lệch. Chuỗi mô tả chỉ ghép khi cảnh báo (hay test hỏi).
+        private readonly struct PatchMiss
+        {
+            private readonly string kind;
+            private readonly string key;
+            private readonly RowPart stale;
+            private readonly string reason;
+            private readonly string member;
+            private readonly string file;
+            private readonly int line;
+
+            internal PatchMiss(DebugHubRow row, RowPart stale, string reason, string member, string file, int line)
+            {
+                kind = row?.kind;
+                key = row?.key;
+                this.stale = stale;
+                this.reason = reason;
+                this.member = member;
+                this.file = file;
+                this.line = line;
+            }
+
+            public override string ToString()
+            {
+                var where = kind == null ? "cuối trang" : $"row {kind} \"{key}\"";
+                var why = stale != RowPart.None ? $"lượt này không gắn lại {stale} (lượt trước có)" : reason ?? "cấu trúc row đổi";
+                var at = string.IsNullOrEmpty(file) ? member : $"{member} ({System.IO.Path.GetFileName(file)}:{line})";
+                return $"{where}: {why} — {at}";
+            }
+        }
+
+        private PatchMiss miss;
+
+        /// Chỗ lệch của lượt vá hỏng gần nhất (test đọc).
+        internal string LastPatchMiss => miss.ToString();
+
+        /// Trang Live hỏng vá chừng này nhịp liền thì cảnh báo (bản dev): mỗi nhịp đều dựng lại toàn bộ — tốn GC, mất trạng thái
+        /// element (cuộn ngang, chữ đang chọn). Một hai nhịp hỏng là bình thường (cấu trúc đổi thật).
+        internal const int LIVE_MISS_WARN = 3;
+
+        private int liveMisses;
+        private string liveMissTitle;
+        private readonly HashSet<string> liveMissWarned = new();
+
+        /// Đếm nhịp Live hỏng vá liền nhau của cùng trang; tới <see cref="LIVE_MISS_WARN"/> thì cảnh báo một lần cho trang đó.
+        private void WarnLiveMisses(DebugPage page, bool failed)
+        {
+            if (!page.Live || !failed)
+            {
+                liveMisses = 0;
+                return;
+            }
+            if (page.Title != liveMissTitle)
+            {
+                liveMissTitle = page.Title;
+                liveMisses = 0;
+            }
+            if (++liveMisses < LIVE_MISS_WARN || !(Application.isEditor || UnityEngine.Debug.isDebugBuild)) return;
+            if (!liveMissWarned.Add(page.Title ?? string.Empty)) return;
+            var message = $"[DebugHub] Trang Live \"{page.Title}\" dựng lại {liveMisses} nhịp liền thay vì vá tại chỗ (tốn GC mỗi nhịp). " +
+                $"Chỗ lệch: {miss}. Giữ cùng số row, cùng thứ tự và cùng phần gắn thêm qua các nhịp thì trang vá được.";
+            LogRecorder.Unrecorded(() => UnityEngine.Debug.LogWarning(message));
         }
 
         /// Vá được thì không row nào bị gỡ — khỏi khôi phục vị trí cuộn. Trang Log, lệch, hay trang ném → false: Refresh dựng
@@ -90,6 +164,7 @@ namespace Hlight.Debug.Hub
             ApplyHeader(page);
             patching = true;
             patchFailed = false;
+            miss = default;
             patchCursor = 0;
             footerSet = false;
             lastRow = null;
@@ -101,15 +176,15 @@ namespace Hlight.Debug.Hub
             {
                 BuildContent(page);
                 Settle(lastRow);
-                if (patchCursor != spawnedRows.Count) patchFailed = true;
+                if (patchCursor != spawnedRows.Count) FailPatch(reason: "trang ít row hơn lượt trước");
             }
             catch (Exception exception)
             {
-                // ponytail: lệch cấu trúc thì quay về dựng lại im lặng, không log — trang Live mà PatchCount đứng yên là
-                // lượt vá nào cũng hỏng, đó là cách nhận ra. Ném thì log; ném chỉ ở đường vá mà dựng lại vẫn qua thì log
-                // lại mỗi nhịp (dựng lại xong xoá lastBuildError) — thường là lỗi của chính code vá, ồn là có chủ đích.
+                // Lệch cấu trúc thì quay về dựng lại, không log mỗi lần (trang Live hỏng mãi có WarnLiveMisses). Ném thì log;
+                // ném chỉ ở đường vá mà dựng lại vẫn qua thì log lại mỗi nhịp (dựng lại xong xoá lastBuildError) — thường là
+                // lỗi của chính code vá, ồn là có chủ đích.
                 LogBuildError(exception);
-                patchFailed = true;
+                FailPatch(reason: "hàm dựng ném " + exception.GetType().Name);
             }
             finally
             {
@@ -118,6 +193,7 @@ namespace Hlight.Debug.Hub
                 nextNarrow = false;
                 lastRow = null;
             }
+            WarnLiveMisses(page, patchFailed);
             if (patchFailed) return false;
             if (!footerSet) FooterShown = false;
             lastBuildError = null;

@@ -49,6 +49,7 @@ Chung cho cả hai nhánh 4.0.0:
 - **Nền nhấn của row trễ 70 ms**: vuốt để cuộn không còn làm row dưới ngón loé nền nhấn.
 - **Hiệu năng trang Log khi bộ ghi đầy**: mỗi log mới đẩy một log cũ ra, model trước đây dựng lại cả danh sách (và băm cả stack khi Gộp) mỗi frame; nay cắt đầu danh sách tại chỗ, chỉ dựng lại khi Gộp mất hàng đại diện. Đang đọc giữa danh sách thì các log đang đọc đứng yên thay vì trôi lên. Giờ của mỗi log lấy bằng UTC + độ lệch múi giờ đọc mỗi phút thay `DateTime.Now`. Loé của row chạy bằng transition USS thay việc gán opacity mỗi frame.
 
+- **Trang Live dựng lại mãi thì có cảnh báo** (Editor / Development build): hỏng vá 3 nhịp liền trên cùng một trang thì `LogWarning` một lần cho trang đó, nêu row và lý do lệch (row đổi thứ tự / số lượng, phần gắn thêm như `…` / ô màu / chip / ghim / tay nắm có ở nhịp trước mà nhịp này không gắn). Trước đây lệch là im lặng dựng lại, chỉ thấy qua GC.
 ### Sửa
 - Trang Log: dòng ghi chú đầu trang và vạch `› lệnh` hiện chữ đủ; bộ lọc ẩn hết log mà còn vạch lệnh vẫn có **Bỏ lọc**; item của danh sách log không còn tô xám khi rê / chạm.
 - Nút ▶ của ô đối số dùng icon vẽ vector: bản uGUI dựng ▶ bằng ký tự, font hệ thống thiếu glyph đó nên mỗi lần dựng row ghi một warning làm tăng số đếm log.
