@@ -789,6 +789,7 @@ ngay từ P2 (Gần đây thay thế); P3f làm dòng kết quả **không bấm
   uGUI Expand 1,0), nhưng màn ngang chỉ còn ~3 dòng (2658×960: 1,11); uGUI Expand thì ngang 0,5 — chữ bằng nửa chữ dọc. Trần cho ngang 0,67 (2400×1080:
   0,75): chữ ~2/3 chữ dọc, ~7–8 dòng Thoáng; màn dọc không đổi, iPad ngang 1,07 thay 1,23. Comment "match 0,5 như uGUI" sai (prefab uGUI là Expand) đã sửa.
   Test `HubDocumentTests.ScreenUnit_GeometricMean_CappedByMinCanvasHeight` (7 case). Ảnh ngang của `after/` chụp lại sau.
+- **Sau P6 — chụp lại ảnh ngang (2026-12-07):** 18 ảnh `after/*-ngang.jpg` (01a, 02a–d, 12 × Thoáng/Gọn) chụp lại với công thức cỡ mới (Simulator 2658×960, 0,67). Thoáng: ~7 dòng thấy được (02b: 7 + 1 dòng cắt đáy; 01a: Đã ghim + 6 nhóm + Adjust), to hơn mốc uGUI ~1,33× (trước ~2,2×); Gọn nhỏ hơn mốc ~0,6×. Không chữ cắt / chồng / tràn ở ngăn Nửa / Toàn / Đổi phía; 0 sự cố hub. Dòng ngang trong `compare/index.md` cập nhật. Ảnh dọc không chụp lại (không đổi). Hai ảnh `p3d-12-…-khong-san` driver không còn tạo, giữ nguyên.
 
 ## 9. Cách chạy (đề xuất)
 
