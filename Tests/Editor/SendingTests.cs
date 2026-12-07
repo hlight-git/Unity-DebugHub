@@ -183,6 +183,42 @@ namespace Hlight.Debug.Hub.Tests
             }
         }
 
+        /// API cho code game chụp màn (CreativeCapture của bus-go): ẩn gốc hub tới khi Dispose, không đổi trạng thái panel; lồng nhau
+        /// thì chỉ lượt ngoài hiện lại; Dispose hai lần không hiện lại gốc mà người khác đã ẩn sau đó.
+        [Test]
+        public void HideForCapture_HidesUntilDispose_Nested()
+        {
+            var hub = TestPanel.Build();
+            try
+            {
+                hub.Document.Layer(HubLayer.Panel);
+                var root = hub.Document.Root;
+                Assert.IsTrue(root.Shown());
+
+                var outer = DebugHub.HideForCapture();
+                Assert.IsFalse(root.Shown());
+                var inner = DebugHub.HideForCapture();
+                inner.Dispose();
+                Assert.IsFalse(root.Shown(), "lượt trong không ẩn gì nên không hiện lại");
+                outer.Dispose();
+                Assert.IsTrue(root.Shown());
+
+                root.style.display = UnityEngine.UIElements.DisplayStyle.None;
+                outer.Dispose();
+                Assert.IsFalse(root.Shown(), "Dispose lần hai không đụng gốc");
+            }
+            finally
+            {
+                TestPanel.Destroy(hub);
+            }
+        }
+
+        [Test]
+        public void HideForCapture_WithoutHub_DoesNothing()
+        {
+            using (DebugHub.HideForCapture()) { }
+        }
+
         [Test]
         public void MessageFromCommands_HasNoLogs()
         {

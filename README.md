@@ -192,6 +192,14 @@ Tách tham số bằng `DebugValues.SplitArguments`: quote và ngoặc (lồng �
 ```csharp
 DebugHub.Visible = false;   // đóng panel + ẩn entry (chỉ phiên này, không nhớ qua phiên)
 DebugHub.Visible = true;    // hiện entry lại (chỉ ăn khi đã mở khoá)
+
+// Chụp màn hình sạch: ẩn mọi thứ hub vẽ (panel, bong bóng, dock, ô FPS, ô log, dòng kết quả) tới khi Dispose,
+// không đóng panel hay đổi trạng thái nào — khác Visible = false.
+using (DebugHub.HideForCapture())
+{
+    yield return new WaitForEndOfFrame();
+    var shot = ScreenCapture.CaptureScreenshotAsTexture();
+}
 ```
 
 ## Mở rộng UI
@@ -462,7 +470,7 @@ Hệ số cỡ = max(mật độ, sàn) × hệ số người dùng (`HubScale`)
 `view.fps` bật một ô nhỏ ở góc trên trái (trong safe area): `60 fps  18 ms` = FPS trung bình và khung chậm nhất trong 0,5 s vừa qua (tính bằng giờ thật, không theo `time.scale`). Con số FPS tô màu theo FPS game nhắm tới: xanh ≥ 90%, vàng ≥ 60%, đỏ dưới nữa. FPS nhắm tới: `targetFrameRate`; không đặt thì 30 trên mobile, tần số màn hình trên máy khác; desktop có `vSyncCount` thì theo vSync.
 
 - Lớp `Overlay` của hub (dưới dock, bong bóng, panel), không nhận chạm (`pickingMode = Ignore`): không chặn chạm, panel mở thì che ô.
-- Vẫn hiện khi panel đóng, bong bóng ẩn hay `hub.hide`; chụp ảnh sạch thì tắt `view.fps`.
+- Vẫn hiện khi panel đóng, bong bóng ẩn hay `hub.hide`; chụp ảnh sạch thì tắt `view.fps`, hoặc code game chụp trong `using (DebugHub.HideForCapture())`.
 - Lưu PlayerPrefs `DebugHub.FpsOverlay`, mở app lại tự hiện (chỉ máy đã mở khoá). Dựng lúc bật lần đầu: máy chưa bật không có object nào.
 
 ### Ô log nổi

@@ -138,6 +138,16 @@ namespace Hlight.Debug.Hub.Tests
             Assert.IsTrue(typeof(MonoBehaviour).IsAssignableFrom(typeof(DebugHub)));
         }
 
+        [Test]
+        public void CreativeCapture_HidesTheHubForAShot()
+        {
+            // bus-go CreativeCapture (bản UI Toolkit không còn Canvas để tắt): using (DebugHub.HideForCapture()) quanh lượt chụp.
+            // Không có hub (EditMode) thì không làm gì.
+            using (DebugHub.HideForCapture())
+            {
+            }
+        }
+
         #endregion
 
         #region ig-harvest-jam

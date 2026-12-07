@@ -125,6 +125,36 @@ namespace Hlight.Debug.Hub
             }
         }
 
+        /// Ẩn mọi thứ hub đang vẽ (panel, bảng lệnh, bong bóng, dock ghim, ô FPS, ô log nổi, dòng kết quả) cho tới khi Dispose —
+        /// cho code game chụp màn hình sạch. Khác <see cref="Visible"/>: không đóng panel / bảng lệnh, không đổi trạng thái nào;
+        /// Dispose là hub hiện lại y như trước. Ẩn có hiệu lực ngay frame gọi: chụp ở cuối frame đó (WaitForEndOfFrame) là không
+        /// có hub.
+        ///
+        /// <code>
+        /// using (DebugHub.HideForCapture())
+        /// {
+        ///     yield return new WaitForEndOfFrame();
+        ///     shot = ScreenCapture.CaptureScreenshotAsTexture();
+        /// }
+        /// </code>
+        ///
+        /// Lồng nhau được: lượt trong không ẩn thêm gì nên Dispose của nó không hiện lại; lượt ngoài hiện lại. Dispose hai lần không
+        /// sao. Không có hub (chưa mở khoá, EditMode, DEBUG_HUB_DISABLE) thì không làm gì.
+        public static IDisposable HideForCapture() => new CaptureScope(HubCanvases.HideAll());
+
+        private sealed class CaptureScope : IDisposable
+        {
+            private List<VisualElement> hidden;
+
+            internal CaptureScope(List<VisualElement> hidden) => this.hidden = hidden;
+
+            public void Dispose()
+            {
+                HubCanvases.Restore(hidden);
+                hidden = null;
+            }
+        }
+
         /// Bộ chụp (Tests/HubShots) và widget dựng sẵn mở trang / hiện kết quả qua panel thật. null khi chưa có hub (EditMode).
         internal static DebugHubPanel Panel => instance ? instance.panel : null;
 

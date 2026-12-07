@@ -213,6 +213,7 @@ public static bool Hlight.Debug.Hub.DebugHub.Execute(string)
 public static bool Hlight.Debug.Hub.DebugHub.Execute(string, out string)
 public static bool Hlight.Debug.Hub.DebugHub.SheetFlipped { get; set; }
 public static bool Hlight.Debug.Hub.DebugHub.Visible { get; set; }
+public static System.IDisposable Hlight.Debug.Hub.DebugHub.HideForCapture()
 public static event System.Action<Hlight.Debug.Hub.DebugHubDensity> Hlight.Debug.Hub.DebugHub.DensityChanged
 public static string Hlight.Debug.Hub.Palette.BAD { get; private set; }
 public static string Hlight.Debug.Hub.Palette.DIM { get; private set; }

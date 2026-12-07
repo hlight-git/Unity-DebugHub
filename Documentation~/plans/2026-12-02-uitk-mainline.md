@@ -739,6 +739,12 @@ ngay từ P2 (Gần đây thay thế); P3f làm dòng kết quả **không bấm
   hạn 3 s: `TestPanel.PumpUntil`, `SuggesterTests.WaitFor` — chỉ đỏ khi máy treo > 3 s; `SuggesterTests.ANewRequest_SupersedesTheOneStillRunning` ngủ
   50 ms rồi kiểm — máy chậm thì có thể xanh giả, không đỏ giả). Cổng: bus-go biên dịch sạch; `Hlight.Debug.Hub.Tests` **914/914** xanh (hai lượt);
   `tests.csv` 2 dòng → `viết lại`; Play mode Boostrap không exception của hub; PlayerPrefs hub trả KHỚP.
+- **Sau P6 — `DebugHub.HideForCapture()` (2026-12-07):** API công khai mới (`IDisposable`) cho code game chụp màn sạch: ẩn gốc
+  `HubDocument` qua `HubCanvases.HideAll` tới khi Dispose, không đổi trạng thái panel / bảng lệnh (khác `Visible = false`); lồng nhau được,
+  không có hub thì không làm gì. Lý do: `CreativeCapture` của bus-go tắt Canvas dưới `DebugHub`, bản UI Toolkit không còn Canvas nên ảnh dính hub —
+  sửa `CreativeCapture` (repo bus-go, chưa commit) sang `using (DebugHub.HideForCapture())`. Thêm 3 test (`SendingTests.HideForCapture_*` 2,
+  `ConsumerApiTests.CreativeCapture_HidesTheHubForAShot`); CHANGELOG 5.0.0 > Thêm, README, `api-5.0.0.txt` / `-diff.txt` (C3). Cổng: bus-go biên
+  dịch sạch; `Hlight.Debug.Hub.Tests` **917/917** xanh.
 
 ## 9. Cách chạy (đề xuất)
 

@@ -1,6 +1,6 @@
 # So API 5.0.0 (api-5.0.0.txt, HEAD 610b054) voi hop hai ban 4.0.0 (api.txt: ugui-final 26730a2 + harvest/main 28eaa51)
 # Ngay 2026-12-07 (P6). Cach lam: bo tien to both/ugui/uitk cua api.txt, sort -u, comm voi danh sach 5.0.0.
-# Hop 4.0.0: 268 dong; 5.0.0: 246 dong. Bo: 35 dong (9 la doi gia tri so cua enum). Them: 13 dong (9 la gia tri so moi cua cung enum).
+# Hop 4.0.0: 268 dong; 5.0.0: 246 dong. Bo: 35 dong (9 la doi gia tri so cua enum). Them: 14 dong (9 la gia tri so moi cua cung enum; 1 dong HideForCapture them sau P6).
 # Ket luan: moi dong bo deu co trong CHANGELOG 5.0.0 > "Pha vo tuong thich". Khong co dong bo nao chua ghi.
 # Cot 1 = nhanh co dong do o 4.0.0. Cot cuoi = cho CHANGELOG 5.0.0 ghi.
 
@@ -49,7 +49,7 @@ uitk  public void DebugHubPanel.ShowResult(string, bool, long) — nhu tren (con
 
 (khong co)
 
-## C. Them moi so voi hop (13)
+## C. Them moi so voi hop (14)
 
 # C1. Gia tri so moi cua DebugHubIcon.Symbol (9 dong, = A1)
 Symbol.Plus = 15, Minus = 16, Play = 17, ChevronUp = 18, ChevronDown = 19, Keep = 20, Pin = 21, PinFilled = 22, Grip = 23
@@ -58,8 +58,10 @@ public static string Palette.BAD { get; private set; }
 public static string Palette.DIM { get; private set; }
 public static string Palette.GOOD { get; private set; }
 public static string Palette.WARN { get; private set; }
+# C3. API moi hoan toan (1 dong, them sau P6 cho bus-go CreativeCapture: ban UITK khong con Canvas de tat; CHANGELOG > Them)
+public static System.IDisposable DebugHub.HideForCapture()
 # Ngoai ra moi API cong khai cua 5.0.0 deu da co o mot trong hai ban 4.0.0 (widget tu UITK; Sheet, Density, PinSet,
-# GroupSummary, BugReport.DeviceInfo/Screenshot… tu uGUI): khong co API cong khai nao moi hoan toan.
+# GroupSummary, BugReport.DeviceInfo/Screenshot… tu uGUI).
 
 ## D. Ghi chu ve CHANGELOG
 
