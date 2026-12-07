@@ -50,7 +50,7 @@ namespace Hlight.Debug.Hub.Tests
         private Rect Area()
         {
             TestPanel.Layout(panel);
-            return panel.DockArea();
+            return panel.Sheet.DockArea();
         }
 
         private bool Landscape => HubSheet.IsLandscape(Area());
@@ -68,7 +68,7 @@ namespace Hlight.Debug.Hub.Tests
         {
             var area = Area();
             var rect = WindowRect();
-            const float T = DebugHubPanel.HANDLE_THICKNESS;
+            const float T = SheetController.HANDLE_THICKNESS;
             Assert.Greater(area.width, 10f, "panel EditMode phải có cỡ");
             Assert.AreEqual(edge, panel.DockedEdge);
             if (HubSheet.Spans(edge))
@@ -192,10 +192,10 @@ namespace Hlight.Debug.Hub.Tests
         {
             panel.Show(CommandsPage.Root());
             var window = WindowRect();
-            var strip = panel.Handle.worldBound;
-            var pill = panel.Handle.Q("Pill").worldBound;
+            var strip = panel.Sheet.Handle.worldBound;
+            var pill = panel.Sheet.Handle.Q("Pill").worldBound;
 
-            Assert.AreEqual(DebugHubPanel.HANDLE_THICKNESS, HubSheet.Spans(panel.DockedEdge) ? strip.height : strip.width, 0.5f);
+            Assert.AreEqual(SheetController.HANDLE_THICKNESS, HubSheet.Spans(panel.DockedEdge) ? strip.height : strip.width, 0.5f);
             if (panel.DockedEdge == SheetEdge.Bottom) Assert.AreEqual(window.yMin, strip.yMax, 0.5f, "dải ngay trên window");
             if (panel.DockedEdge == SheetEdge.Right) Assert.AreEqual(window.xMin, strip.xMax, 0.5f, "dải ngay trái window");
             Assert.AreEqual(strip.center.x, pill.center.x, 0.5f, "viên ở giữa");
@@ -232,9 +232,9 @@ namespace Hlight.Debug.Hub.Tests
         {
             panel.Show(CommandsPage.Root());
 
-            TestPanel.Tap(panel.Handle);
+            TestPanel.Tap(panel.Sheet.Handle);
             Assert.AreEqual(DebugHubSheet.Full, HubSheet.Detent);
-            TestPanel.Tap(panel.Handle);
+            TestPanel.Tap(panel.Sheet.Handle);
             Assert.AreEqual(DebugHubSheet.Half, HubSheet.Detent);
         }
 
@@ -248,10 +248,10 @@ namespace Hlight.Debug.Hub.Tests
             var span = HubSheet.Spans(edge) ? area.height : area.width;
             var before = WindowRect().size;
 
-            var at = TestPanel.Press(panel.Handle, Inward(edge) * span * 0.3f);
+            var at = TestPanel.Press(panel.Sheet.Handle, Inward(edge) * span * 0.3f);
             Assert.AreNotEqual(before, WindowRect().size, "ngăn đi theo tay");
             Assert.AreEqual(DebugHubSheet.Half, HubSheet.Detent, "chưa thả: chưa đổi nấc");
-            TestPanel.Mouse(panel.Handle, EventType.MouseUp, at);
+            TestPanel.Mouse(panel.Sheet.Handle, EventType.MouseUp, at);
 
             Assert.AreEqual(DebugHubSheet.Full, HubSheet.Detent, "thả gần Toàn màn");
             AssertSheet(edge, false);
@@ -266,21 +266,21 @@ namespace Hlight.Debug.Hub.Tests
             var area = Area();
             var span = HubSheet.Spans(edge) ? area.height : area.width;
 
-            panel.BeginSheetDrag();
-            panel.DragSheet(Inward(edge) * span * 0.4f);
-            panel.EndSheetDrag();
+            panel.Sheet.BeginDrag();
+            panel.Sheet.Drag(Inward(edge) * span * 0.4f);
+            panel.Sheet.EndDrag();
             Assert.AreEqual(DebugHubSheet.Full, HubSheet.Detent);
             AssertSheet(edge, false);
 
-            panel.BeginSheetDrag();
-            panel.DragSheet(-Inward(edge) * span * 0.6f);
-            panel.EndSheetDrag();
+            panel.Sheet.BeginDrag();
+            panel.Sheet.Drag(-Inward(edge) * span * 0.6f);
+            panel.Sheet.EndDrag();
             Assert.AreEqual(DebugHubSheet.Half, HubSheet.Detent, "về Nửa màn");
             Assert.IsTrue(panel.IsOpen);
 
-            panel.BeginSheetDrag();
-            panel.DragSheet(-Inward(edge) * span);
-            panel.EndSheetDrag();
+            panel.Sheet.BeginDrag();
+            panel.Sheet.Drag(-Inward(edge) * span);
+            panel.Sheet.EndDrag();
             Assert.IsFalse(panel.IsOpen, "kéo về sát cạnh: đóng");
             Assert.AreEqual(DebugHubSheet.Half, HubSheet.Detent, "mở lại vẫn Nửa màn");
         }
@@ -326,14 +326,14 @@ namespace Hlight.Debug.Hub.Tests
         public void Close_DuringADrag_ForgetsTheDrag()
         {
             panel.Show(CommandsPage.Root());
-            TestPanel.Press(panel.Handle, Inward(panel.DockedEdge) * 300f);
+            TestPanel.Press(panel.Sheet.Handle, Inward(panel.DockedEdge) * 300f);
 
             panel.Close();
             panel.Show(CommandsPage.Root());
 
             AssertSheet(NaturalEdge, true);
-            Assert.IsNull(panel.Handle.panel.GetCapturingElement(PointerId.mousePointerId), "tay nắm nhả pointer");
-            TestPanel.Tap(panel.Handle);
+            Assert.IsNull(panel.Sheet.Handle.panel.GetCapturingElement(PointerId.mousePointerId), "tay nắm nhả pointer");
+            TestPanel.Tap(panel.Sheet.Handle);
             Assert.AreEqual(DebugHubSheet.Full, HubSheet.Detent, "bấm tay nắm không bị nuốt");
         }
 
@@ -346,13 +346,13 @@ namespace Hlight.Debug.Hub.Tests
             var area = Area();
             var span = HubSheet.Spans(edge) ? area.height : area.width;
 
-            panel.BeginSheetDrag();
-            panel.DragSheet(Inward(edge) * span * 3f);
+            panel.Sheet.BeginDrag();
+            panel.Sheet.Drag(Inward(edge) * span * 3f);
             var full = WindowRect().size;
-            panel.DragSheet(-Inward(edge) * 100f);
+            panel.Sheet.Drag(-Inward(edge) * 100f);
 
             Assert.AreNotEqual(full, WindowRect().size);
-            panel.EndSheetDrag();
+            panel.Sheet.EndDrag();
         }
 
         /// Nửa màn: lệnh mặc định (đóng panel sau khi chạy) coi như `.Stays()` — panel nằm đó trong lúc chơi. Toàn màn đóng như cũ.
@@ -695,7 +695,7 @@ namespace Hlight.Debug.Hub.Tests
         private float Depth()
         {
             var rect = WindowRect();
-            return (HubSheet.Spans(panel.DockedEdge) ? rect.height : rect.width) + DebugHubPanel.HANDLE_THICKNESS;
+            return (HubSheet.Spans(panel.DockedEdge) ? rect.height : rect.width) + SheetController.HANDLE_THICKNESS;
         }
 
         private VisualElement SheetElement => (VisualElement)TestPanel.Field(panel, "sheet");
@@ -711,9 +711,9 @@ namespace Hlight.Debug.Hub.Tests
         private int Settle()
         {
             var frames = 0;
-            while (panel.SheetMoving && frames < 120)
+            while (panel.Sheet.Moving && frames < 120)
             {
-                panel.TickSheetMotion(1f / 60f);
+                panel.Sheet.Tick(1f / 60f);
                 TestPanel.Layout(panel);
                 frames++;
             }
@@ -727,11 +727,11 @@ namespace Hlight.Debug.Hub.Tests
             panel.Show(CommandsPage.Root());
             var edge = panel.DockedEdge;
 
-            var speed = Span(edge) * 0.4f / DebugHubPanel.SHEET_PROJECTION;
+            var speed = Span(edge) * 0.4f / SheetController.PROJECTION;
 
-            panel.BeginSheetDrag();
-            panel.DragSheet(-Inward(edge) * 40f);
-            panel.EndSheetDrag(-Inward(edge) * speed);
+            panel.Sheet.BeginDrag();
+            panel.Sheet.Drag(-Inward(edge) * 40f);
+            panel.Sheet.EndDrag(-Inward(edge) * speed);
 
             Assert.IsFalse(panel.IsOpen);
             Assert.AreEqual(DebugHubSheet.Half, HubSheet.Detent);
@@ -745,11 +745,11 @@ namespace Hlight.Debug.Hub.Tests
             var edge = panel.DockedEdge;
 
             // Đà chiếu đủ quá giữa Nửa và Toàn (cỡ vùng của panel test khác nhau theo máy).
-            var speed = Span(edge) * 0.4f / DebugHubPanel.SHEET_PROJECTION;
+            var speed = Span(edge) * 0.4f / SheetController.PROJECTION;
 
-            panel.BeginSheetDrag();
-            panel.DragSheet(Inward(edge) * 40f);
-            panel.EndSheetDrag(Inward(edge) * speed);
+            panel.Sheet.BeginDrag();
+            panel.Sheet.Drag(Inward(edge) * 40f);
+            panel.Sheet.EndDrag(Inward(edge) * speed);
 
             Assert.AreEqual(DebugHubSheet.Full, HubSheet.Detent);
             AssertSheet(edge, false);
@@ -765,11 +765,11 @@ namespace Hlight.Debug.Hub.Tests
             var area = Area();
             var half = HubSheet.Spans(edge) ? area.height * HubSheet.HALF_HEIGHT
                 : Mathf.Min(area.width, Mathf.Max(area.width * HubSheet.HALF_WIDTH, HubSheet.MIN_SIDE_WIDTH));
-            var speed = (Span(edge) - half) / DebugHubPanel.SHEET_PROJECTION;
+            var speed = (Span(edge) - half) / SheetController.PROJECTION;
 
-            panel.BeginSheetDrag();
-            panel.DragSheet(-Inward(edge) * 40f);
-            panel.EndSheetDrag(-Inward(edge) * speed);
+            panel.Sheet.BeginDrag();
+            panel.Sheet.Drag(-Inward(edge) * 40f);
+            panel.Sheet.EndDrag(-Inward(edge) * speed);
 
             Assert.IsTrue(panel.IsOpen);
             Assert.AreEqual(DebugHubSheet.Half, HubSheet.Detent);
@@ -790,11 +790,11 @@ namespace Hlight.Debug.Hub.Tests
         [Test]
         public void Animated_Open_SlidesInFromTheEdge()
         {
-            DebugHubPanel.AnimateSheetForTests(true);
+            SheetController.AnimateForTests(true);
             try
             {
                 panel.Show(CommandsPage.Root());
-                Assert.IsTrue(panel.SheetMoving, "mở là trượt vào");
+                Assert.IsTrue(panel.Sheet.Moving, "mở là trượt vào");
                 Assert.IsTrue(Moved(SheetElement), "bắt đầu ngoài mép");
 
                 var frames = Settle();
@@ -802,25 +802,25 @@ namespace Hlight.Debug.Hub.Tests
                 Assert.IsFalse(Moved(SheetElement));
                 AssertSheet(NaturalEdge, true);
             }
-            finally { DebugHubPanel.AnimateSheetForTests(null); }
+            finally { SheetController.AnimateForTests(null); }
         }
 
         /// Bấm tay nắm: nấc đổi ngay (lưu, luật lệnh), độ sâu chạy dần tới Toàn màn.
         [Test]
         public void Animated_DetentChange_RunsTheDepth_ButSwitchesTheStateAtOnce()
         {
-            DebugHubPanel.AnimateSheetForTests(true);
+            SheetController.AnimateForTests(true);
             try
             {
                 panel.Show(CommandsPage.Root());
                 Settle();
                 var half = Depth();
 
-                TestPanel.Tap(panel.Handle);
+                TestPanel.Tap(panel.Sheet.Handle);
                 Assert.AreEqual(DebugHubSheet.Full, HubSheet.Detent, "trạng thái đổi ngay");
                 Assert.IsFalse(panel.SheetHalf);
-                Assert.IsTrue(panel.SheetMoving);
-                panel.TickSheetMotion(1f / 60f);
+                Assert.IsTrue(panel.Sheet.Moving);
+                panel.Sheet.Tick(1f / 60f);
                 var mid = Depth();
                 Assert.Greater(mid, half + 1f, "đã đi");
                 Assert.Less(mid, Span(panel.DockedEdge) - 1f, "chưa tới");
@@ -828,14 +828,14 @@ namespace Hlight.Debug.Hub.Tests
                 Settle();
                 AssertSheet(NaturalEdge, false);
             }
-            finally { DebugHubPanel.AnimateSheetForTests(null); }
+            finally { SheetController.AnimateForTests(null); }
         }
 
         /// Nút ×: trượt ra rồi mới đóng; trong lúc trượt không nhận chạm.
         [Test]
         public void Animated_CloseButton_SlidesOut_ThenCloses()
         {
-            DebugHubPanel.AnimateSheetForTests(true);
+            SheetController.AnimateForTests(true);
             try
             {
                 panel.Show(CommandsPage.Root());
@@ -843,63 +843,63 @@ namespace Hlight.Debug.Hub.Tests
 
                 TestPanel.Click(TestPanel.Find<Button>(panel, "Close"));
                 Assert.IsTrue(panel.IsOpen, "còn đang trượt ra");
-                Assert.IsTrue(panel.SheetClosing);
+                Assert.IsTrue(panel.Sheet.Closing);
 
                 Settle();
                 Assert.IsFalse(panel.IsOpen);
-                Assert.IsFalse(panel.SheetClosing);
+                Assert.IsFalse(panel.Sheet.Closing);
 
                 panel.Show(CommandsPage.Root());
                 Settle();
                 AssertSheet(NaturalEdge, true);
             }
-            finally { DebugHubPanel.AnimateSheetForTests(null); }
+            finally { SheetController.AnimateForTests(null); }
         }
 
         /// Mở lại giữa lúc trượt ra: quay đầu, về đúng chỗ, không đóng.
         [Test]
         public void Animated_ReopenWhileClosing_TurnsBack()
         {
-            DebugHubPanel.AnimateSheetForTests(true);
+            SheetController.AnimateForTests(true);
             try
             {
                 panel.Show(CommandsPage.Root());
                 Settle();
                 panel.Dismiss();
-                panel.TickSheetMotion(1f / 60f);
+                panel.Sheet.Tick(1f / 60f);
 
                 panel.Show(CommandsPage.Root());
-                Assert.IsFalse(panel.SheetClosing);
+                Assert.IsFalse(panel.Sheet.Closing);
                 Settle();
                 Assert.IsTrue(panel.IsOpen);
                 Assert.IsFalse(Moved(SheetElement));
                 AssertSheet(NaturalEdge, true);
             }
-            finally { DebugHubPanel.AnimateSheetForTests(null); }
+            finally { SheetController.AnimateForTests(null); }
         }
 
         /// Thả tay nắm về mép (có chuyển động): trượt ra từ độ sâu lúc thả, đóng hẳn khi khuất.
         [Test]
         public void Animated_DragToTheEdge_SlidesOutFromWhereItWasReleased()
         {
-            DebugHubPanel.AnimateSheetForTests(true);
+            SheetController.AnimateForTests(true);
             try
             {
                 panel.Show(CommandsPage.Root());
                 Settle();
                 var edge = panel.DockedEdge;
 
-                panel.BeginSheetDrag();
-                panel.DragSheet(-Inward(edge) * Span(edge) * 0.4f);
+                panel.Sheet.BeginDrag();
+                panel.Sheet.Drag(-Inward(edge) * Span(edge) * 0.4f);
                 var released = Depth();
-                panel.EndSheetDrag();
+                panel.Sheet.EndDrag();
 
-                Assert.IsTrue(panel.SheetClosing);
+                Assert.IsTrue(panel.Sheet.Closing);
                 Assert.AreEqual(released, Depth(), 1f, "giữ độ sâu lúc thả");
                 Settle();
                 Assert.IsFalse(panel.IsOpen);
             }
-            finally { DebugHubPanel.AnimateSheetForTests(null); }
+            finally { SheetController.AnimateForTests(null); }
         }
 
         #endregion

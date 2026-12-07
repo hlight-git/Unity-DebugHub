@@ -151,7 +151,7 @@ namespace Hlight.Debug.Hub.Tests
             Assert.IsFalse(TestPanel.ScrollOf(panel).contentContainer.Contains(footer), "footer nằm trong vùng cuộn");
             Assert.AreSame(window, footer.parent);
             TestPanel.Layout(panel);
-            var max = window.parent.layout.height - DebugHubPanel.HANDLE_THICKNESS;
+            var max = window.parent.layout.height - SheetController.HANDLE_THICKNESS;
             var height = window.layout.height;
             Assert.AreEqual(max, height, 2f, "trang chi tiết cao theo ngăn kéo, cố định");
             Assert.AreEqual(window.worldBound.yMax - 18f, footer.worldBound.yMax, 2f, "footer ghim đáy window");

@@ -5,7 +5,7 @@ namespace Hlight.Debug.Hub
 {
     /// Khung panel, dựng một lần bằng code. Mọi thứ về nhìn ở UI/*.uss — ở đây chỉ có cấu trúc:
     ///
-    /// Panel (lớp phủ cả màn, không nhận chạm) › Safe (vùng an toàn) › Sheet (ngăn kéo neo cạnh, xem DebugHubPanel.Sheet) › tay nắm +
+    /// Panel (lớp phủ cả màn, không nhận chạm) › Safe (vùng an toàn) › Sheet (ngăn kéo neo cạnh, xem SheetController) › tay nắm +
     /// Window (header, vùng cuộn, footer). Window cỡ theo nấc của ngăn chứ không theo nội dung: đổi trang không làm panel nhảy.
     ///
     /// Header ở gốc tab: hai tab Lệnh / Log (chấm đếm trên Log), nút nấc, `⋯`, `×`; trang Lệnh thêm ô tìm dưới tab. Sâu hơn gốc:
@@ -51,7 +51,7 @@ namespace Hlight.Debug.Hub
             sheet = new VisualElement { name = "Sheet" };
             sheet.AddToClassList("hub-sheet");
             safe.Add(sheet);
-            sheet.Add(BuildHandle());
+            drawer = new SheetController(this, safe, sheet);
 
             window = new VisualElement { name = "Window" };
             window.AddToClassList("hub-window");

@@ -31,7 +31,7 @@ namespace Hlight.Debug.Hub.Tests
         private const float ROUNDING = 1f;
 
         /// Cao của window theo nấc: ngăn kéo (cha của window) trừ dải tay nắm. Panel test chạy Toàn màn.
-        private float SheetBodyHeight => Window.parent.layout.height - DebugHubPanel.HANDLE_THICKNESS;
+        private float SheetBodyHeight => Window.parent.layout.height - SheetController.HANDLE_THICKNESS;
 
         private static DebugPage Rows(string title, int count) => new(title, p =>
         {
@@ -298,7 +298,7 @@ namespace Hlight.Debug.Hub.Tests
             panel.ShowFromRoot(Rows("long", 200));
             TestPanel.Layout(panel);
 
-            Assert.AreEqual(panel.DockArea().height - DebugHubPanel.HANDLE_THICKNESS, Window.layout.height, 1f);
+            Assert.AreEqual(panel.Sheet.DockArea().height - SheetController.HANDLE_THICKNESS, Window.layout.height, 1f);
             foreach (var name in new[] { "maxWindowHeight", "maxScreenHeight", "maxWindowWidth" })
                 Assert.IsNull(typeof(DebugHubPanel).GetField(name,
                     System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic),

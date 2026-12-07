@@ -754,7 +754,7 @@ namespace Hlight.Debug.Hub.Tests
             panel.ShowFromRoot(CommandsPage.Root());
             TestPanel.Layout(panel);
             var window = TestPanel.WindowOf(panel).worldBound;
-            var handle = panel.Handle.worldBound;
+            var handle = panel.Sheet.Handle.worldBound;
             Assert.IsTrue(panel.OverSheet(window.center));
             Assert.IsTrue(panel.OverSheet(handle.center));
             Assert.IsFalse(panel.OverSheet(new Vector2(window.center.x, Mathf.Min(window.yMin, handle.yMin) - 20f)), "phía game");

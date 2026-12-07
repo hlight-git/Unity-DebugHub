@@ -114,7 +114,7 @@ namespace Hlight.Debug.Hub.Tests
             Open();
             TestPanel.Layout(panel);
             // Window là ngăn kéo (cha) trừ dải tay nắm: cao theo nấc, không theo nội dung.
-            var body = Window.parent.layout.height - DebugHubPanel.HANDLE_THICKNESS;
+            var body = Window.parent.layout.height - SheetController.HANDLE_THICKNESS;
             Assert.AreEqual(body, Window.layout.height, 2f);
         }
 
