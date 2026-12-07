@@ -16,8 +16,16 @@ namespace Hlight.Debug.Hub
         /// Dữ liệu game qua TMP: `<noparse>`, và mọi `</` trong chính dữ liệu bị chèn zero-width space.
         /// TMP đóng tag theo tên viết hoa, dừng ở `>`, `=` hoặc khoảng trắng nên `</NoParse>`, `</noparse >`,
         /// `</noparse=x>` đều đóng được noparse: phá cả `</` thì không biến thể hoa/thường hay khoảng trắng nào đóng nổi.
-        internal static string Escape(string text) =>
-            "<noparse>" + Sanitize(text ?? string.Empty).Replace("</", "<\u200B/") + "</noparse>";
+        internal static string Escape(string text) => NOPARSE + EscapeInner(text) + NOPARSE_END;
+
+        /// Vỏ của Escape, để người gọi ghép sẵn vào phần chữ cố định của mình: `open + NOPARSE`, `EscapeInner(dữ liệu)`,
+        /// `NOPARSE_END + close` — một chuỗi mỗi lần thay vì chuỗi Escape rồi chuỗi ghép (plan 7.5: GC nhịp Live). Chữ ra y như
+        /// `open + Escape(dữ liệu) + close`.
+        internal const string NOPARSE = "<noparse>";
+        internal const string NOPARSE_END = "</noparse>";
+
+        /// Phần giữa vỏ `<noparse>` của Escape: ký tự font thiếu thành `?`, `</` bị chặn. Không đổi gì thì trả lại chính chuỗi đó.
+        internal static string EscapeInner(string text) => Sanitize(text ?? string.Empty).Replace("</", "<\u200B/");
 
         /// Chữ của game ghép vào một chuỗi đã có markup của hub (dòng kết quả: lỗi tô `<color>`, `> lệnh`): chèn zero-width space
         /// sau mỗi `<` để TMP không đọc ra tag nào — `<color=red>`, `<size=0>` của log game hiện nguyên chữ, không đổi màu / ẩn

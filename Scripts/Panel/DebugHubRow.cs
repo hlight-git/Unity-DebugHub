@@ -105,7 +105,7 @@ namespace Hlight.Debug.Hub
         internal DescribedText described;
 
         /// Chữ đã ghép của row tiêu đề (DebugHubPanel.Header) và thứ nó ghép từ: kiểu, tên, trạng thái, số, màu mờ của theme. Name =
-        /// tên đã ghép, Open = tên + phần mở của trạng thái (null: kiểu không có trạng thái), Text = nhãn hiện, CountText = chữ số (null ở
+        /// tên đã ghép, Open = tên + phần mở của trạng thái + `<noparse>` (null: kiểu không có trạng thái), Text = nhãn hiện, CountText = chữ số (null ở
         /// khối Nâng cao — số nằm trong nhãn).
         internal readonly struct HeaderText
         {

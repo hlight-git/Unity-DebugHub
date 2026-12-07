@@ -140,12 +140,13 @@ namespace Hlight.Debug.Hub
             _ => $"<b>{title}</b>",
         };
 
-        private const string SUMMARY_CLOSE = "</color></size>";
+        /// Đuôi của trạng thái: đóng vỏ Escape (LogText.NOPARSE_END) + cỡ chữ / màu.
+        private const string SUMMARY_CLOSE = LogText.NOPARSE_END + "</color></size>";
 
-        /// Tên + trạng thái ngắn của nhóm (dữ liệu của game, qua Escape). <paramref name="open"/> = tên + phần mở của trạng thái, ghép
-        /// sẵn: trạng thái đổi mỗi nhịp thì mỗi lần chỉ ghép một chuỗi.
+        /// Tên + trạng thái ngắn của nhóm (dữ liệu của game, qua Escape). <paramref name="open"/> = tên + phần mở của trạng thái + mở vỏ
+        /// Escape, ghép sẵn: trạng thái đổi mỗi nhịp thì mỗi lần chỉ dựng một chuỗi (không dựng chuỗi Escape riêng rồi ghép).
         private static string WithSummary(string name, string open, string summary) =>
-            string.IsNullOrEmpty(summary) ? name : string.Concat(open, LogText.Escape(summary), SUMMARY_CLOSE);
+            string.IsNullOrEmpty(summary) ? name : string.Concat(open, LogText.EscapeInner(summary), SUMMARY_CLOSE);
 
         /// Row tiêu đề: nhãn một dòng (cắt `…`), số ngắn cùng dòng (nếu có), chevron. <paramref name="filled"/>: nền như một row (nhóm
         /// lệnh); không thì trong suốt (mục cố định, Nâng cao).
@@ -162,7 +163,7 @@ namespace Hlight.Debug.Hub
                 !string.Equals(cache.Muted, Palette.MUTED))
             {
                 var name = HeaderName(style, title, count);
-                var summaryOpen = style is HeaderStyle.Group or HeaderStyle.MutedGroup ? $"{name}  <size=85%><color={Palette.MUTED}>" : null;
+                var summaryOpen = style is HeaderStyle.Group or HeaderStyle.MutedGroup ? $"{name}  <size=85%><color={Palette.MUTED}>{LogText.NOPARSE}" : null;
                 row.header = cache = new DebugHubRow.HeaderText((int)style, title, summary, count, Palette.MUTED, name, summaryOpen,
                     summaryOpen == null ? name : WithSummary(name, summaryOpen, summary), style == HeaderStyle.Advanced ? null : count.ToString());
             }

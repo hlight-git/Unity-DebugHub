@@ -46,7 +46,7 @@ namespace Hlight.Debug.Hub
         internal override string Readout()
         {
             var (value, max) = get();
-            return $"{Number(value)} / {Number(max)}";
+            return Pair(value, max);
         }
 
         public override void Update()
@@ -57,10 +57,30 @@ namespace Hlight.Debug.Hub
             if (value.Equals(shownValue) && max.Equals(shownMax)) return;
             shownValue = value;
             shownMax = max;
-            text.text = $"{Number(value)} / {Number(max)}";
+            text.text = Pair(value, max);
         }
 
         /// Số gọn cho chữ của widget: tối đa hai chữ số lẻ, dấu chấm bất kể locale máy.
         internal static string Number(float value) => value.ToString("0.##", CultureInfo.InvariantCulture);
+
+        private const string NUMBER_FORMAT = "0.##";
+        private const string SEPARATOR = " / ";
+
+        /// Bộ đệm của Pair (Update chạy trên main thread).
+        private static readonly char[] PairBuffer = new char[96];
+
+        /// `$"{Number(value)} / {Number(max)}"`, chỉ cấp phát chuỗi kết quả: hai số ghi thẳng vào bộ đệm (Update mỗi nhịp Live, plan 7.5).
+        internal static string Pair(float value, float max)
+        {
+            var span = PairBuffer.AsSpan();
+            if (!value.TryFormat(span, out var first, NUMBER_FORMAT, CultureInfo.InvariantCulture) ||
+                first + SEPARATOR.Length > span.Length)
+                return $"{Number(value)}{SEPARATOR}{Number(max)}";
+            SEPARATOR.AsSpan().CopyTo(span.Slice(first));
+            var at = first + SEPARATOR.Length;
+            if (!max.TryFormat(span.Slice(at), out var second, NUMBER_FORMAT, CultureInfo.InvariantCulture))
+                return $"{Number(value)}{SEPARATOR}{Number(max)}";
+            return new string(PairBuffer, 0, at + second);
+        }
     }
 }

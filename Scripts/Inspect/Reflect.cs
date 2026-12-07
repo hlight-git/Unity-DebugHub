@@ -101,12 +101,18 @@ namespace Hlight.Debug.Hub
 
         internal static void ClearCaches() => methodCounts.Clear();
 
+        /// Số lần MethodCount phải duyệt method của một type (không có trong cache) và số ActionNode method đã dựng (ActionFor). Test
+        /// đọc để kiểm hành vi "đếm không dựng node, lần sau lấy cache" thay cho đo thời gian.
+        internal static int MethodCountScans { get; private set; }
+        internal static int MethodNodesBuilt { get; private set; }
+
         public static int MethodCount(Cursor cursor)
         {
             var type = cursor.Value?.GetType() ?? cursor.Declared;
             if (type == null) return 0;
             if (methodCounts.TryGetValue(type, out var cached)) return cached;
 
+            MethodCountScans++;
             var seen = new HashSet<string>(StringComparer.Ordinal);
             var count = 0;
 
@@ -239,6 +245,7 @@ namespace Hlight.Debug.Hub
 
         private static ActionNode ActionFor(Cursor parent, string address, MethodInfo method)
         {
+            MethodNodesBuilt++;
             var parameters = method.GetParameters();
             var descriptors = new DebugParameter[parameters.Length];
             for (var i = 0; i < parameters.Length; i++)

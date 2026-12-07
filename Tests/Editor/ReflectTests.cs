@@ -273,38 +273,31 @@ namespace Hlight.Debug.Hub.Tests
         [Test]
         public void MethodCount_DoesNotBuildNodes()
         {
+            // Kiểm theo hành vi (bộ đếm của Reflect), không đo ms: bản đo thời gian đỏ ngẫu nhiên trên máy bận.
             var go = new GameObject("probe", typeof(BoxCollider));
             try
             {
                 var cursor = new Cursor(typeof(BoxCollider), go.GetComponent<BoxCollider>(), null);
-                // Một lượt khởi động: lần đầu GetMethods/GetParameters của Unity tự cache, đo nó là đo
-                // reflection chứ không đo việc có dựng node hay không. So tương đối, không so số ms —
-                // máy CI chậm thì cả hai cùng chậm.
-                Reflect.MethodCount(cursor);
-                Reflect.Methods(cursor, null).Count();
 
-                // Xoá cache trước khi đo: đo một lần tra dictionary thì test này đúng cả khi
-                // MethodCount quay lại dựng node.
+                // Xoá cache trước: lần đếm này phải thật sự duyệt method — không thì test đúng cả khi MethodCount quay lại dựng node.
                 Reflect.ClearCaches();
-                var watch = System.Diagnostics.Stopwatch.StartNew();
+                var scans = Reflect.MethodCountScans;
+                var built = Reflect.MethodNodesBuilt;
                 var count = Reflect.MethodCount(cursor);
-                var counting = watch.Elapsed.TotalMilliseconds;
-                watch.Restart();
-                Reflect.Methods(cursor, null).Count();
-                var building = watch.Elapsed.TotalMilliseconds;
-
-                watch.Restart();
-                Reflect.MethodCount(cursor);
-                var cached = watch.Elapsed.TotalMilliseconds;
 
                 Assert.Greater(count, 0);
+                Assert.AreEqual(scans + 1, Reflect.MethodCountScans, "lần đếm đầu sau ClearCaches phải duyệt method");
+                Assert.AreEqual(built, Reflect.MethodNodesBuilt,
+                    "đếm mà dựng cả trăm ActionNode thì mỗi lần mở trang member tốn cho một con số");
 
-                // `counting * 2 < building` từng dùng ở đây là đo sát ngưỡng: tỉ lệ thật ~2,2 lần nên
-                // nhiễu timing lật nó, test đỏ 2/3 lần chạy. So thẳng là đủ và không lật.
-                Assert.Less(counting, building,
-                    $"đếm {counting:0.00}ms vs dựng node {building:0.00}ms — đếm mà dựng cả trăm ActionNode thì mỗi lần mở trang member tốn cho một con số");
-                Assert.Less(cached, counting,
-                    $"lần đếm thứ hai {cached:0.00}ms — metadata method không đổi lúc chạy nên nó phải lấy từ cache");
+                Assert.AreEqual(count, Reflect.MethodCount(cursor));
+                Assert.AreEqual(scans + 1, Reflect.MethodCountScans,
+                    "lần đếm thứ hai: metadata method không đổi lúc chạy nên nó phải lấy từ cache");
+
+                // Con số khớp đúng trang Method sẽ dựng: cùng luật lọc, cùng chữ ký bỏ trùng.
+                var nodes = Reflect.Methods(cursor, null).Count();
+                Assert.AreEqual(count, nodes);
+                Assert.AreEqual(built + nodes, Reflect.MethodNodesBuilt, "bộ đếm node phải thấy trang Method dựng node");
             }
             finally { Object.DestroyImmediate(go); }
         }

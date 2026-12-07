@@ -33,11 +33,16 @@ namespace Hlight.Debug.Hub.Tests
         [Test]
         public void Find_ResolvesAFullNameFast()
         {
-            var watch = System.Diagnostics.Stopwatch.StartNew();
-            var type = TypeFinder.Find("Hlight.Debug.Hub.DebugRegistry");
+            // Kiểm theo hành vi (bộ đếm quét của TypeFinder), không đo ms: bản `< 200 ms` dễ đỏ trên máy chậm / domain mới nạp.
+            var scans = TypeFinder.ShortNameScans;
+            Assert.AreEqual(typeof(DebugRegistry), TypeFinder.Find("Hlight.Debug.Hub.DebugRegistry"));
+            // Full name không có thật, mới mỗi lần chạy (cache theo tên không che): vẫn chỉ tra cứu, không quét mọi type.
+            Assert.IsNull(TypeFinder.Find("Hlight.Debug.Hub.NoSuchType" + System.Guid.NewGuid().ToString("N")));
+            Assert.AreEqual(scans, TypeFinder.ShortNameScans, "full name phải là tra cứu, không phải quét");
 
-            Assert.AreEqual(typeof(DebugRegistry), type);
-            Assert.Less(watch.ElapsedMilliseconds, 200, "full name phải là tra cứu, không phải quét");
+            // Bộ đếm thấy được lần quét thật (tên ngắn mới, chưa cache): test trên không đúng một cách vô nghĩa.
+            Assert.IsNull(TypeFinder.Find("NoSuchType" + System.Guid.NewGuid().ToString("N")));
+            Assert.AreEqual(scans + 1, TypeFinder.ShortNameScans);
         }
 
         [Test]

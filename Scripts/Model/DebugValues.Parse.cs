@@ -273,6 +273,13 @@ namespace Hlight.Debug.Hub
             return ok;
         }
 
+        /// Như ParseFloat (bỏ hậu tố `f` / `F`), trên một mảnh của chuỗi: không cắt chuỗi, không đóng hộp.
+        private static bool ParseFloat(ReadOnlySpan<char> input, out float value)
+        {
+            if (input.Length > 0 && (input[input.Length - 1] == 'f' || input[input.Length - 1] == 'F')) input = input.Slice(0, input.Length - 1);
+            return float.TryParse(input, NumberStyles.Float, CultureInfo.InvariantCulture, out value);
+        }
+
         private static bool ParseDouble(string input, out object output)
         {
             var ok = double.TryParse(TrimSuffix(input, "f"), NumberStyles.Float, CultureInfo.InvariantCulture, out var value);
@@ -378,27 +385,32 @@ namespace Hlight.Debug.Hub
         }
 
         /// Thiếu thành phần thì điền 0 (Color: đen, Quaternion: identity), thừa thì bỏ.
+        /// Tách như `input.Replace(',', ' ').Split(' ')` rồi Trim từng mảnh, bỏ mảnh rỗng — nhưng parse thẳng trên span vào bộ đệm, không
+        /// dựng chuỗi / list / mảng trung gian: ô màu, ô vector kiểm chữ mỗi khi chữ đổi (plan 7.5: GC nhịp Live). Chỉ giữ
+        /// <see cref="MAX_PARTS"/> thành phần đầu (không kiểu nào dùng hơn), các mảnh sau vẫn phải là số.
         private static bool ParseVector(string input, Type type, out object output)
         {
-            var tokens = new List<string>(input.Replace(',', ' ').Trim().Split(' '));
-            for (var i = tokens.Count - 1; i >= 0; i--)
+            var length = input.Length;
+            var v = partsBuffer ??= new float[MAX_PARTS];
+            var count = 0;
+            var start = 0;
+            for (var i = 0; i <= length; i++)
             {
-                tokens[i] = tokens[i].Trim();
-                if (tokens[i].Length == 0) tokens.RemoveAt(i);
-            }
-
-            var v = new float[tokens.Count];
-            for (var i = 0; i < tokens.Count; i++)
-            {
-                if (!ParseFloat(tokens[i], out var parsed))
+                if (i < length && input[i] != ' ' && input[i] != ',') continue;
+                var token = input.AsSpan(start, i - start).Trim();
+                start = i + 1;
+                if (token.Length == 0) continue;
+                if (!ParseFloat(token, out var parsed))
                 {
                     output = type == typeof(Vector3) ? Vector3.zero : type == typeof(Vector2) ? Vector2.zero : (object)Vector4.zero;
                     return false;
                 }
-                v[i] = (float)parsed;
+                if (count < MAX_PARTS) v[count] = parsed;
+                count++;
             }
+            var n = Math.Min(count, MAX_PARTS);
 
-            float At(int i) => i < v.Length ? v[i] : 0f;
+            float At(int i) => i < n ? v[i] : 0f;
             int Round(int i) => Mathf.RoundToInt(At(i));
 
             if (type == typeof(Vector2)) output = new Vector2(At(0), At(1));
@@ -407,22 +419,22 @@ namespace Hlight.Debug.Hub
             else if (type == typeof(Quaternion))
             {
                 var q = Quaternion.identity;
-                for (var i = 0; i < v.Length && i < 4; i++) q[i] = v[i];
+                for (var i = 0; i < n && i < 4; i++) q[i] = v[i];
                 output = q;
             }
             else if (type == typeof(Color))
             {
                 var c = Color.black;
-                for (var i = 0; i < v.Length && i < 4; i++) c[i] = v[i];
+                for (var i = 0; i < n && i < 4; i++) c[i] = v[i];
                 output = c;
             }
             else if (type == typeof(Color32))
             {
                 var c = new Color32(0, 0, 0, 255);
-                if (v.Length > 0) c.r = (byte)Round(0);
-                if (v.Length > 1) c.g = (byte)Round(1);
-                if (v.Length > 2) c.b = (byte)Round(2);
-                if (v.Length > 3) c.a = (byte)Round(3);
+                if (n > 0) c.r = (byte)Round(0);
+                if (n > 1) c.g = (byte)Round(1);
+                if (n > 2) c.b = (byte)Round(2);
+                if (n > 3) c.a = (byte)Round(3);
                 output = c;
             }
             else if (type == typeof(Rect)) output = new Rect(At(0), At(1), At(2), At(3));

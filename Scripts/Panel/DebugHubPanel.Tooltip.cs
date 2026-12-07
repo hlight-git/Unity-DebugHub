@@ -103,9 +103,10 @@ namespace Hlight.Debug.Hub
 
         /// Đuôi mẫu để đo chiều cao "nhãn + n dòng phụ" (cùng cỡ chữ với dòng phụ thật). Chữ mẫu có dấu chồng trên và chân dưới: dòng
         /// cao theo chữ cao nhất, mẫu thấp hơn chữ thật thì mô tả ngắn có dấu cũng bị coi là tràn.
-        private static string DescriptionSample(int lines) => lines <= 1
-            ? $"\n<size={DescriptionSize}>Ặgỷ</size>"
-            : $"\n<size={DescriptionSize}>Ặgỷ\nẶgỷ</size>";
+        private static string DescriptionSample(int lines) => lines <= 1 ? SAMPLE_ONE_LINE : SAMPLE_TWO_LINES;
+
+        private const string SAMPLE_ONE_LINE = "\n<size=" + DescriptionSize + ">Ặgỷ</size>";
+        private const string SAMPLE_TWO_LINES = "\n<size=" + DescriptionSize + ">Ặgỷ\nẶgỷ</size>";
 
         /// Nhãn đo lại mỗi khi đổi cỡ (layout đầu, xoay máy, đổi mật độ). Gắn một lần lúc tạo nhãn.
         private void WatchLabel(DebugHubRow row) =>

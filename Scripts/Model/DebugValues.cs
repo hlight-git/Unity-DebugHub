@@ -10,23 +10,51 @@ namespace Hlight.Debug.Hub
     /// mà parser không tự trả lời: "kiểu này có đường parse không" và "kiểu này có editor gõ tại chỗ không".
     internal static partial class DebugValues
     {
-        /// Kiểu có nhiều thành phần: ToText ghép bằng dấu cách, ParseVector tách lại bằng space/phẩy.
-        private static readonly Dictionary<Type, Func<object, float[]>> VectorParts = new()
+        /// Ghi các thành phần của một giá trị vào <c>into</c> (đủ <see cref="MAX_PARTS"/> chỗ), trả số thành phần.
+        private delegate int PartsWriter(object value, float[] into);
+
+        /// Nhiều nhất bao nhiêu thành phần (Bounds / BoundsInt: 6).
+        private const int MAX_PARTS = 6;
+
+        /// Kiểu có nhiều thành phần: ToText ghép bằng dấu cách, ParseVector tách lại bằng space/phẩy. Ghi vào bộ đệm của người gọi chứ
+        /// không trả mảng mới: ô màu / vector đổi giá trị mỗi nhịp Live (plan 7.5).
+        private static readonly Dictionary<Type, PartsWriter> VectorParts = new()
         {
-            { typeof(Vector2), v => { var x = (Vector2)v; return new[] { x.x, x.y }; } },
-            { typeof(Vector3), v => { var x = (Vector3)v; return new[] { x.x, x.y, x.z }; } },
-            { typeof(Vector4), v => { var x = (Vector4)v; return new[] { x.x, x.y, x.z, x.w }; } },
-            { typeof(Quaternion), v => { var x = (Quaternion)v; return new[] { x.x, x.y, x.z, x.w }; } },
-            { typeof(Color), v => { var x = (Color)v; return new[] { x.r, x.g, x.b, x.a }; } },
-            { typeof(Color32), v => { var x = (Color32)v; return new float[] { x.r, x.g, x.b, x.a }; } },
-            { typeof(Rect), v => { var x = (Rect)v; return new[] { x.x, x.y, x.width, x.height }; } },
-            { typeof(RectInt), v => { var x = (RectInt)v; return new float[] { x.x, x.y, x.width, x.height }; } },
-            { typeof(RectOffset), v => { var x = (RectOffset)v; return new float[] { x.left, x.right, x.top, x.bottom }; } },
-            { typeof(Vector2Int), v => { var x = (Vector2Int)v; return new float[] { x.x, x.y }; } },
-            { typeof(Vector3Int), v => { var x = (Vector3Int)v; return new float[] { x.x, x.y, x.z }; } },
-            { typeof(Bounds), v => { var x = (Bounds)v; return new[] { x.center.x, x.center.y, x.center.z, x.size.x, x.size.y, x.size.z }; } },
-            { typeof(BoundsInt), v => { var x = (BoundsInt)v; return new float[] { x.position.x, x.position.y, x.position.z, x.size.x, x.size.y, x.size.z }; } },
+            { typeof(Vector2), (v, p) => { var x = (Vector2)v; p[0] = x.x; p[1] = x.y; return 2; } },
+            { typeof(Vector3), (v, p) => { var x = (Vector3)v; p[0] = x.x; p[1] = x.y; p[2] = x.z; return 3; } },
+            { typeof(Vector4), (v, p) => { var x = (Vector4)v; p[0] = x.x; p[1] = x.y; p[2] = x.z; p[3] = x.w; return 4; } },
+            { typeof(Quaternion), (v, p) => { var x = (Quaternion)v; p[0] = x.x; p[1] = x.y; p[2] = x.z; p[3] = x.w; return 4; } },
+            { typeof(Color), (v, p) => { var x = (Color)v; p[0] = x.r; p[1] = x.g; p[2] = x.b; p[3] = x.a; return 4; } },
+            { typeof(Color32), (v, p) => { var x = (Color32)v; p[0] = x.r; p[1] = x.g; p[2] = x.b; p[3] = x.a; return 4; } },
+            { typeof(Rect), (v, p) => { var x = (Rect)v; p[0] = x.x; p[1] = x.y; p[2] = x.width; p[3] = x.height; return 4; } },
+            { typeof(RectInt), (v, p) => { var x = (RectInt)v; p[0] = x.x; p[1] = x.y; p[2] = x.width; p[3] = x.height; return 4; } },
+            { typeof(RectOffset), (v, p) => { var x = (RectOffset)v; p[0] = x.left; p[1] = x.right; p[2] = x.top; p[3] = x.bottom; return 4; } },
+            { typeof(Vector2Int), (v, p) => { var x = (Vector2Int)v; p[0] = x.x; p[1] = x.y; return 2; } },
+            { typeof(Vector3Int), (v, p) => { var x = (Vector3Int)v; p[0] = x.x; p[1] = x.y; p[2] = x.z; return 3; } },
+            {
+                typeof(Bounds), (v, p) =>
+                {
+                    var x = (Bounds)v;
+                    p[0] = x.center.x; p[1] = x.center.y; p[2] = x.center.z; p[3] = x.size.x; p[4] = x.size.y; p[5] = x.size.z;
+                    return 6;
+                }
+            },
+            {
+                typeof(BoundsInt), (v, p) =>
+                {
+                    var x = (BoundsInt)v;
+                    p[0] = x.position.x; p[1] = x.position.y; p[2] = x.position.z; p[3] = x.size.x; p[4] = x.size.y; p[5] = x.size.z;
+                    return 6;
+                }
+            },
         };
+
+        /// Bộ đệm của ToText / ParseVector (mỗi thread một bộ: ToText có thể chạy ngoài main thread — log, thread nền của bảng lệnh).
+        [ThreadStatic] private static float[] partsBuffer;
+        [ThreadStatic] private static char[] textBuffer;
+
+        /// Đủ cho 6 thành phần dạng "R" (dài nhất cỡ "-1.17549435E-38", 15 ký tự) + dấu cách.
+        private const int TEXT_BUFFER = 128;
 
         /// Kiểu có đường parse. **Không** nói giá trị nào cũng biểu diễn được (xem TryToArgument).
         public static bool CanParse(Type type)
@@ -57,12 +85,10 @@ namespace Hlight.Debug.Hub
             if (value == null) return string.Empty;
             if (value is bool flag) return flag ? "true" : "false";
 
-            var parts = PartsOf(value);
-            if (parts != null)
+            if (VectorParts.TryGetValue(value.GetType(), out var write))
             {
-                var texts = new string[parts.Length];
-                for (var i = 0; i < parts.Length; i++) texts[i] = parts[i].ToString("R", CultureInfo.InvariantCulture);
-                return string.Join(" ", texts);
+                var parts = partsBuffer ??= new float[MAX_PARTS];
+                return JoinParts(parts, write(value, parts));
             }
 
             if (value is float f) return f.ToString("R", CultureInfo.InvariantCulture);
@@ -220,9 +246,29 @@ namespace Hlight.Debug.Hub
             return string.Empty;
         }
 
-        private static float[] PartsOf(object value)
+        /// Các thành phần dạng "R" (InvariantCulture) nối bằng dấu cách — đúng chữ của `string.Join(" ", part.ToString("R"))`, mà chỉ
+        /// cấp phát chuỗi kết quả: TryFormat ghi thẳng vào bộ đệm.
+        private static string JoinParts(float[] parts, int count)
         {
-            return value != null && VectorParts.TryGetValue(value.GetType(), out var read) ? read(value) : null;
+            var buffer = textBuffer ??= new char[TEXT_BUFFER];
+            var span = buffer.AsSpan();
+            var length = 0;
+            for (var i = 0; i < count; i++)
+            {
+                if (i > 0) span[length++] = ' ';
+                if (!parts[i].TryFormat(span.Slice(length), out var written, "R", CultureInfo.InvariantCulture))
+                    return JoinPartsSlow(parts, count);
+                length += written;
+            }
+            return new string(buffer, 0, length);
+        }
+
+        /// Đường cũ, phòng TryFormat không vừa bộ đệm.
+        private static string JoinPartsSlow(float[] parts, int count)
+        {
+            var texts = new string[count];
+            for (var i = 0; i < count; i++) texts[i] = parts[i].ToString("R", CultureInfo.InvariantCulture);
+            return string.Join(" ", texts);
         }
 
         private static Type ElementTypeOf(Type type)

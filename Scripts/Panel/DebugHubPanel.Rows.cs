@@ -319,7 +319,8 @@ namespace Hlight.Debug.Hub
             {
                 row.choiceTextLabel = label;
                 row.choiceTextCurrent = current;
-                row.choiceText = $"{label}:  <b>{LogText.Escape(current)}</b>";
+                // = `{label}:  <b>{Escape(current)}</b>`, một chuỗi thay vì chuỗi Escape rồi chuỗi ghép.
+                row.choiceText = string.Concat(label, ":  <b>" + LogText.NOPARSE, LogText.EscapeInner(current), LogText.NOPARSE_END + "</b>");
             }
             FillNavigation(row, fresh, row.choiceText, row.choicePage ??= ChoicePage(row, label), description, null);
         }

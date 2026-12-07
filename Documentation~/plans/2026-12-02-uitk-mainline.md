@@ -187,7 +187,7 @@ Mỗi dòng cần bằng chứng: **T** test, **Ả** ảnh so mốc, **M** máy
 | F2 | `DEBUG_HUB_DISABLE` gỡ hub khỏi build | bus-go | T, build | đạt T + compile player (P6, thay build thật theo quyết định của user): T `BuildProcessorTests` (4 + 1 chỉ chạy khi nền tảng là iOS: `Process(scene, disabled: true)` gỡ mọi DebugHub — cả hub lồng / tắt — giữ object game; Play trong Editor (report null) không đụng scene; `NSLocalNetworkUsageDescription` chỉ cho iOS có hub). `PlayerBuildInterface.CompilePlayerScripts` Android Development: thường 183 assembly 0 lỗi (686 s), `extraScriptingDefines = DEBUG_HUB_DISABLE` 183 assembly 0 lỗi (324 s) — `HubBuild.get_Disabled` trong `Hlight.Debug.Hub.dll` của bản này là `ldc.i4.1; ret` (define tới được package). iOS (a): **đỏ vì code game** `Assets/GameFlow/RateUs/Scripts/InAppReviewHelper.cs(39,36)` `UnityEngine.iOS.Device.RequestReview` không còn trong Unity 6 — không phải package; package soát bằng Roslyn với define iOS (thường + `DEBUG_HUB_DISABLE`, cả assembly Editor với `UNITY_IOS` + `UnityEditor.iOS.Extensions.Xcode`): 0 lỗi; `LocalNetworkUsage.AddKey` biên dịch với `UNITY_IOS` chạy trên Info.plist tạm: thêm khoá, giữ lời game đã khai. **Chưa:** build thật (APK / Xcode) và kiểm scene trong bản build, không request mạng trên máy (7.7) |
 | F3 | `HubStore` một key JSON, chuyển key cũ (cả key của bản UITK) | bus-go | T | đạt T (P6): T `HubStoreTests` (5: kiểu như PlayerPrefs, mọi thứ dưới một key `DebugHub.State`, key cũ bus-go chuyển + xoá, **key của UITK 4.0.0** `EntryVisible` / `BubbleEdge` / `RepeatButton` / `Watches` / `CommandCategoryFavorites` / `LastCommand` chuyển + xoá, state hỏng thì bắt đầu rỗng), `RecentsTests.LegacyLastCommand_SeedsTheFirstEntry_ThenIsDeleted`, `LockedDeviceTests` (máy khoá chỉ đọc `DebugHub.Unlock`) |
 | F4 | Node API + hàm nối (`Stays`, `HidesHub`, `Confirms`, `Reports/Silent`, `Defaults`, `Range/Step`, `Priority`, `Presets/Preset`, `Shows`, `Advanced`, `OffPage`), `GroupSummary`, `PinSet` | bus-go | T || đạt T (P6): T `DebugNodeTests`, `DebugRegistryTests` (22), `CheatApiTests` (19: `.Presets()` / `.Shows()` / `GroupSummary` / `.Advanced()` / `PinSet`), `RecentsTests`, `InlineRowsTests` (`Range/Step`, `Defaults`), `ConsumerApiTests` (7, P6: đúng lời gọi của code game bus-go + ig-harvest-jam — `Stays`, `HidesHub`, `Confirms`, `Priority`, `Label`, `Declared`, `Options`, tham số `live:` / `name`, owner bị huỷ thì lệnh rụng) |
-| F5 | Widget bậc 0–3, `Register<T>`, `AddWidget`, vá row tại chỗ | UITK | T | đạt T (P4): T `WidgetTests`, `WidgetCatalogTests`, `WidgetRegistryTests`, `LivePatchTests` (UITK, giữ), `WidgetCommandsTests` (5: nhóm thu gọn / Nâng cao, ghim + Đã ghim, chip dock, bảng lệnh, lưới 2 cột), `LiveRowsTests` (5: trang Live 23 row đủ loại vá tại chỗ không tạo / gỡ element; bỏ nhịp theo từng điều kiện của hai luật). GC nhịp Live: trang Live 23 row: 18,1 → **2,6 KB/nhịp** khi mọi row đổi dữ liệu mỗi nhịp (vượt mục tiêu 2 KB — phần còn lại là chuỗi của giá trị mới), **0,73 KB/nhịp** khi dữ liệu đứng yên; 400/400 nhịp là lượt vá (mục 8 P4) |
+| F5 | Widget bậc 0–3, `Register<T>`, `AddWidget`, vá row tại chỗ | UITK | T | đạt T (P4): T `WidgetTests`, `WidgetCatalogTests`, `WidgetRegistryTests`, `LivePatchTests` (UITK, giữ), `WidgetCommandsTests` (5: nhóm thu gọn / Nâng cao, ghim + Đã ghim, chip dock, bảng lệnh, lưới 2 cột), `LiveRowsTests` (5: trang Live 23 row đủ loại vá tại chỗ không tạo / gỡ element; bỏ nhịp theo từng điều kiện của hai luật). GC nhịp Live: trang Live 23 row: 18,1 → 2,6 (P4) → **1,45 KB/nhịp** (vá sau P6, đạt ≤ 2 KB; phần code hub 1,79 KB, còn lại là sửa bộ đo dựng lười chữ demo) khi mọi row đổi dữ liệu mỗi nhịp, **0,73 KB/nhịp** khi dữ liệu đứng yên; 400/400 nhịp là lượt vá (mục 8 P4) |
 | F6 | `NodeRenderer`: mọi loại row ở bảng README (switch, nút chọn ≤4, stepper, ô đối số + ▶, hàng chọn tham số cuối, nav, Inline folder, Text) | cả hai | T, Ả | đạt (P3b): T `InlineRowsTests`, `NodeRendererTests`, `CheatApiTests`; Ả 02a–02d |
 | F7 | Trang Lệnh: ô tìm → bảng lệnh, Đã ghim, Gần đây (3), nhóm thu gọn một-mở, Hệ thống cuối, Nâng cao, sao, priority, lưới 2 cột Gọn | bus-go | T, Ả | đạt phần P3c: T `CommandSectionsTests`, `CommandsFlowTests`, `BuiltinGroupTests`, `CheatApiTests` (GroupSummary / Advanced), `DensityTests` (lưới), `RegistryLintTests`; Ả 01a–01e, 04, 05b, 06. Ô tìm → bảng lệnh: xong ở P3f (T `DebugHubPanelTests.CommandPage_SearchBarOpensPalette_UnderTheTabs`); chip / ghim của Đã ghim (P3e). Lưới 2 cột hiện trên ảnh dọc Gọn: xong ở P3d (Ả 01b) |
 | F8 | Gần đây: luật ghi, ẩn lệnh chưa đăng ký, chuyển `LastCommand` cũ | bus-go | T | đạt (P3c): T `RecentsTests` (12), Ả 04, kịch bản 7.4 chạy lại từ Gần đây |
@@ -509,9 +509,8 @@ Ghi chú P4 (hoà giải tính năng chỉ UITK có, 2026-12-03):
     tiêu đề nhóm 769 → 268, Nâng cao 306 → 1; trang rỗng 136 → 80 (phần lớn là đóng hộp trong `Bench.Advance`).
   - Dữ liệu **đứng yên**: mọi row ≤ 75 B (copy 24, toggle 41, stepper 44, input 24, segments 44, ô màu 56, args 48, widget 72–75, còn lại 0); trang
     rỗng 26 B. Phần còn lại là đóng hộp của API `object` (`ValueNode.Get()`: int / bool / Color / enum mỗi nhịp) — không bỏ được mà không đổi API.
-  - Phần còn lại khi dữ liệu đổi là **chuỗi của chính giá trị mới** (một chuỗi ghép mỗi row đổi): dòng phụ / nhãn chọn / trạng thái nhóm / chữ widget /
-    `ToText(Color)` + kiểm lại chữ màu. Chưa đạt 2 KB ở kịch bản "23 row cùng đổi mỗi nhịp"; trang Live thật thường chỉ vài row đổi mỗi nhịp. Theo
-    quyết định của điều phối (2026-12-07): ghi số thật, không chặn commit.
+  - (Số P4.) Phần còn lại khi dữ liệu đổi là **chuỗi của chính giá trị mới** (một chuỗi ghép mỗi row đổi): dòng phụ / nhãn chọn / trạng thái nhóm / chữ
+    widget / `ToText(Color)` + kiểm lại chữ màu. Ở P4 chưa đạt 2 KB ở kịch bản "23 row cùng đổi mỗi nhịp" — **đạt ở lượt vá sau P6** (mục dưới).
   - Cách làm (không đổi hành vi): hàm bấm / hàm của ô / trang chọn tạo **một lần mỗi row** và đọc dữ liệu của lượt mới nhất từ field của row
     (`navClick`, `copyClick`, `headerToggle`, `choicePage`, `ArgsNode/ArgsValues`, `OnArg/OnRun`, `ArgPresetPress`, `ArgChoicePress`); chữ ghép giữ ở row
     và chỉ ghép lại khi đầu vào đổi (`Described`, `HeaderText` có phần mở ghép sẵn, chữ chọn, ghim chết, số ghim Gọn, dòng phụ của row đối số,
@@ -519,7 +518,29 @@ Ghi chú P4 (hoà giải tính năng chỉ UITK có, 2026-12-03):
     `NodeRunners.Text` nhớ chữ của giá trị lượt trước; `PinTarget.Live` nhớ đối số đã mã hoá; `NodeRenderer` nhớ tên enum theo kiểu; widget dựng
     sẵn không `Adopt` lại khi factory là cùng delegate (node đăng ký), Status / Progress không định dạng lại chữ khi giá trị không đổi; `IconOf` thay
     `Q<DebugHubIcon>()`.
-  - Muốn xuống dưới 2 KB ở kịch bản xấu nhất: ToText / parse Color không cấp phát, ghép dòng phụ vào bộ đệm dùng lại — để sau (P5 hoặc khi có số máy thật 7.7).
+  - **Vá sau P6 (2026-12-07): đạt ≤ 2 KB.** Trang 23 row, 3 × 400 nhịp, mọi row đổi mỗi nhịp: **2561 / 2578 / 2590 → 1440 / 1448 / 1450 B/nhịp**
+    (Thoáng 1441–1449, Gọn 1443–1450; 400/400 lượt vá). Trong đó phần do code hub: **→ 1774 / 1786 / 1800 B** đo đúng cách cũ; phần còn lại (~330 B) là
+    lỗi của bộ đo: `Bench.TickText` dựng chữ demo **lười**, mỗi nhịp mới là một chuỗi mới cho mỗi tiền tố (6 tiền tố × ~55 B) — chuỗi của dữ liệu game, bị
+    tính vào hub. Sửa: `Bench.Prewarm(ticks)` dựng sẵn chữ của các nhịp sắp đo, `Measure` gọi nó sau khởi động (đúng ý comment cũ "nhịp đo GC không tính
+    chuỗi của chính dữ liệu demo"). Dữ liệu đứng yên: 731 B (không đổi).
+    - Đo từng row trong lượt vá (snippet chép trang: mỗi loại row một bản trong một trang, bộ đếm đọc trước / sau từng Add*; trước = số P4 trừ chuỗi
+      demo): **ô nhập + ô màu 724 → 124** (số P4 530 là 5 row cùng một node — 4 row ăn cache chữ của `NodeRunners.Text`), **tiêu đề nhóm (trạng thái
+      "Lv n") ~246 → 177**, **choice 152 → 90**, widget Block (chữ "n / max") 3 chuỗi → 1 (~−50 B). Không đổi: button 127 (một chuỗi dòng phụ mới),
+      copy 91 (Escape giá trị), stepper + chip 91 (đóng hộp int + chuỗi số), segments 64, args 48, toggle 41, input 24, widget Status ~78 (Escape chữ),
+      TryPatch + EndWidgets ~30. Trang Build của bench còn ~250–400 B là closure của **hàm dựng trang** (`WithoutGrid(() => …)`, `Indented(() => …)`
+      bắt `page` — code của trang như game viết; bản chép đo ~128 B mỗi closure), có cả khi dữ liệu đứng yên.
+    - Cách làm (chữ hiển thị y nguyên): `DebugValues.ToText` của Color / Vector / Rect / Bounds… ghi thành phần vào bộ đệm (`PartsWriter`) và định dạng
+      bằng `float.TryFormat("R")` vào bộ đệm char — chỉ cấp phát chuỗi kết quả (trước: `float[]`, `string[]`, 4–6 chuỗi số, `Join`; 244 → 37 B);
+      `ParseVector` tách và parse thẳng trên span (`float.TryParse(ReadOnlySpan<char>)`) vào bộ đệm, chỉ còn đóng hộp kết quả (trước: `Replace`, `Trim`,
+      `Split`, `List`, `Trim` từng mảnh, `float[]`, đóng hộp từng số; ~400 B → chỉ còn đóng hộp kết quả, Color 32 B); tiêu đề nhóm và nhãn chọn ghép vỏ `<noparse>` vào phần chữ cố định
+      (`LogText.EscapeInner` + `NOPARSE` / `NOPARSE_END`) — một chuỗi thay vì chuỗi Escape + chuỗi ghép; `ProgressWidget.Pair` định dạng "n / max" vào bộ
+      đệm (Update và Readout); `DescriptionSample` thành hằng (đường đo nhãn khi có layout — bench không chạm vì không có layout giữa các nhịp). Kiểm
+      tương đương bằng snippet: 240.000 giá trị ToText / Pair (số đặc biệt: NaN, ±∞, −0, denormal, max/min) và 260.000 chuỗi ParseVector (13 kiểu, mảnh
+      ngẫu nhiên: phẩy, tab, NBSP, hậu tố f, số hỏng) so với đường cũ chép lại — lệch 0.
+    - Không bỏ được mà không đổi API / hành vi: đóng hộp của `ValueNode.Get()` (API `object`: int / bool 24 B, Color 32 B mỗi row mỗi nhịp, cả khi đứng
+      yên); một chuỗi mới cho mỗi chữ hiển thị đổi (dòng phụ, giá trị copy, Escape chữ widget, chữ số) — trừ khi tách phần đổi ra Label riêng (đổi cây
+      element / cách cắt `…`, không làm). Còn có thể làm nếu cần: cache chữ theo vài giá trị gần nhất (`NodeRunners.Text`, nhãn chọn theo lựa chọn) — giá
+      trị luân phiên vài trạng thái sẽ về 0 B, giá trị tăng dần thì không đỡ.
 - **Theme Override.** Mọi màu của P3 đã là biến `--hub-*` trong `UI/Tokens.uss`; bảng: dock `--hub-dock-chip/-header/-armed/-armed-text/-text`; chip trong row
   `--hub-sunken`, đang bật `--hub-accent-wash` / `--hub-raised`; ghim `--hub-pin-idle` + `--hub-accent`; viền dòng chọn **`--hub-focus` (mới ở P4**, trước dùng
   `--hub-accent` — tách để project đổi viền mà không đổi màu nhấn); lên cò `--hub-armed`; loé `--hub-flash`; tooltip `--hub-tooltip/-text`; bảng lệnh `--hub-surface`,
@@ -707,6 +728,17 @@ ngay từ P2 (Gần đây thay thế); P3f làm dòng kết quả **không bấm
   F26. **Chưa kiểm** (phiên sau / user): build APK / Xcode thật và chạy trên máy (7.7, cả bản `DEBUG_HUB_DISABLE`: scene build không có hub, không request mạng);
   ig-harvest-jam mở trong editor (compile, scene, cheat `Node.Section/Table`, Play mode) — mới đọc code; F23 (SDK rows) và F24 (font tiếng Việt, máy thật) chưa có
   bằng chứng; `CreativeCapture` của bus-go sẽ chụp dính hub UITK — chờ user chọn cách sửa (mục 8 ghi chú P6); con trỏ submodule ở hai project chưa đổi (P6.4).
+
+- **Vá sau P6 (2026-12-07):** GC nhịp Live và test đo thời gian. **GC**: trang Live 23 row (mọi row đổi mỗi nhịp, 3 × 400 nhịp, Play mode Boostrap)
+  2,58 → **1,45 KB/nhịp** — đạt ≤ 2 KB (7.5); code hub 2,58 → 1,79 KB đo cùng cách cũ, phần còn lại là sửa bộ đo (`Bench.Prewarm`: chữ demo dựng
+  sẵn, trước đây dựng lười trong nhịp đo); đứng yên 0,73 KB không đổi. Thay đổi: `DebugValues.ToText` (vector / màu) và `ParseVector` không cấp
+  phát trung gian (bộ đệm + `TryFormat` / parse trên span), tiêu đề nhóm và nhãn chọn ghép vỏ `<noparse>` một lần (`LogText.EscapeInner`),
+  `ProgressWidget.Pair`, `DescriptionSample` hằng; chữ hiển thị y nguyên (kiểm tương đương 500.000 mẫu, lệch 0). Chi tiết theo row ở mục 8 "GC nhịp
+  Live". **Test**: `ReflectTests.MethodCount_DoesNotBuildNodes` và `TypeFinderTests.Find_ResolvesAFullNameFast` bỏ đo ms, kiểm theo bộ đếm nội bộ
+  (`Reflect.MethodCountScans` / `MethodNodesBuilt`, `TypeFinder.ShortNameScans`); quét `Tests/Editor` không còn test nào so thời gian thực (còn chờ có
+  hạn 3 s: `TestPanel.PumpUntil`, `SuggesterTests.WaitFor` — chỉ đỏ khi máy treo > 3 s; `SuggesterTests.ANewRequest_SupersedesTheOneStillRunning` ngủ
+  50 ms rồi kiểm — máy chậm thì có thể xanh giả, không đỏ giả). Cổng: bus-go biên dịch sạch; `Hlight.Debug.Hub.Tests` **914/914** xanh (hai lượt);
+  `tests.csv` 2 dòng → `viết lại`; Play mode Boostrap không exception của hub; PlayerPrefs hub trả KHỚP.
 
 ## 9. Cách chạy (đề xuất)
 

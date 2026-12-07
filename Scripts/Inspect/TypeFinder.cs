@@ -19,6 +19,9 @@ namespace Hlight.Debug.Hub
         /// Khoá bằng lock: Suggester gọi Search (→ TypesOf) từ thread nền trong lúc main thread gọi Find.
         private static readonly Dictionary<Assembly, Type[]> typesOf = new();
 
+        /// Số lần Find phải quét type của mọi assembly (tên ngắn chưa có trong cache). Test đọc: full name là tra cứu, không quét.
+        internal static int ShortNameScans { get; private set; }
+
         public static Type Find(string name)
         {
             if (string.IsNullOrEmpty(name)) return null;
@@ -41,6 +44,7 @@ namespace Hlight.Debug.Hub
             // BrowsePage sinh ra luôn mang full name.
             if (name.IndexOf('.') >= 0) return null;
 
+            ShortNameScans++;
             Type match = null;
             foreach (var assembly in AppDomain.CurrentDomain.GetAssemblies())
             {

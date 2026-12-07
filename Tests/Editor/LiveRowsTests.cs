@@ -214,12 +214,23 @@ namespace Hlight.Debug.Hub.Tests
 
             private void Track(DebugNode node) => nodes.Add(node);
 
-            /// Chữ theo nhịp, dựng sẵn mỗi giá trị một lần: nhịp đo GC không tính chuỗi của chính dữ liệu demo.
+            /// Chữ theo nhịp, mỗi giá trị dựng một lần. Bộ đo gọi <see cref="Prewarm"/> trước khi đếm: nhịp đo GC không tính chuỗi của
+            /// chính dữ liệu demo (dựng lười ở đây thì mỗi nhịp mới là một chuỗi mới cho mỗi tiền tố — dữ liệu của game, không phải hub).
             private string TickText(string prefix)
             {
                 if (!tickTexts.TryGetValue(prefix, out var texts)) tickTexts[prefix] = texts = new string[4096];
                 var index = tick % texts.Length;
                 return texts[index] ??= prefix + tick;
+            }
+
+            /// Dựng sẵn chữ của <paramref name="ticks"/> nhịp tới cho mọi tiền tố trang đã dùng (gọi sau vài nhịp khởi động).
+            internal void Prewarm(int ticks)
+            {
+                foreach (var pair in tickTexts)
+                {
+                    var texts = pair.Value;
+                    for (var t = tick; t <= tick + ticks; t++) texts[t % texts.Length] ??= pair.Key + t;
+                }
             }
 
             internal DebugPage Page() => new("Live", Build, live: true);
@@ -318,6 +329,7 @@ namespace Hlight.Debug.Hub.Tests
                 {
                     // Khởi động: chuỗi dựng sẵn, cache của panel.
                     Tick(panel, 8);
+                    Prewarm(ticks);
                     var patches = panel.PatchCount;
                     var start = recorder.CurrentValue;
                     Tick(panel, ticks);
