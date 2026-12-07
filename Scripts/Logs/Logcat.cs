@@ -142,6 +142,14 @@ namespace Hlight.Debug.Hub
         /// Giữ tham chiếu: Timer không ai giữ có thể bị GC thu trước khi chạy.
         private static Timer backlogTimeout;
 
+        /// Tiến trình logcat đang đọc, để <see cref="Stop"/> giết được. Khoá bằng <see cref="Gate"/>.
+        private static AndroidJavaObject running;
+
+        /// Game đang tắt: không chạy logcat mới, không báo "logcat dừng".
+        private static volatile bool stopped;
+
+        private static readonly object Gate = new();
+
         /// Không bao giờ chặn main thread: chạy logcat là việc của tiến trình ngoài (logd bận ngay sau khi tiến trình cũ bị
         /// giết, ROM chậm) — chặn ở pha SubsystemRegistration thì game không vẽ được khung nào và Android báo ANR. Trên thread
         /// nền: dump phần buffer còn giữ từ lúc tiến trình khởi động (kể cả log Unity ghi trước unityBefore, lúc gắn callback),
@@ -164,7 +172,24 @@ namespace Hlight.Debug.Hub
                         "logcat chưa trả phần log cũ sau " + BACKLOG_TIMEOUT_MS / 1000 + " s: log Unity hiện trước, log cũ tới sau", null);
             }, null, BACKLOG_TIMEOUT_MS, Timeout.Infinite);
 
+            stopped = false;
+            Application.quitting -= Stop;
+            Application.quitting += Stop;
             new Thread(() => Run(unityBefore, Finish)) { IsBackground = true, Name = "DebugHub logcat" }.Start();
+        }
+
+        /// Giết tiến trình logcat để readLine trả về và thread thoát. Thread nằm trong JNI thì IL2CPP không dừng được nó, mà lúc
+        /// tắt (CleanupIl2Cpp) lại chờ mọi thread managed: thiếu bước này thì Back/vuốt đóng app (activity bị huỷ) treo
+        /// GameActivity.onDestroy, tiến trình còn sống, mở lại chỉ thấy màn tối rồi ANR (Xiaomi HyperOS, 2026-12-07).
+        private static void Stop()
+        {
+            lock (Gate)
+            {
+                stopped = true;
+                backlogTimeout?.Dispose();
+                backlogTimeout = null;
+                running?.Call("destroy");
+            }
         }
 
         private static void Run(DateTime unityBefore, Func<bool> finish)
@@ -197,6 +222,7 @@ namespace Hlight.Debug.Hub
                 }, null);
                 dump.Flush();
                 finish();
+                if (stopped) return;
 
                 // Có dòng mà không dòng nào khớp threadtime: ROM đổi định dạng. Báo, không thì trang log im lặng thiếu log native.
                 if (lines > 0 && parsed == 0)
@@ -208,7 +234,8 @@ namespace Hlight.Debug.Hub
             }
             catch (Exception e)
             {
-                LogRecorder.ReceiveNative(DateTime.Now, LogType.Warning, "DebugHub", "Không đọc được logcat: " + e.Message, null);
+                if (!stopped)
+                    LogRecorder.ReceiveNative(DateTime.Now, LogType.Warning, "DebugHub", "Không đọc được logcat: " + e.Message, null);
             }
             finally
             {
@@ -231,11 +258,13 @@ namespace Hlight.Debug.Hub
                 sink.Flush();
                 // Stream chỉ hết khi tiến trình logcat thoát (từ chối tham số, bị giết): báo, không thì trang log im
                 // lặng thiếu log native.
-                LogRecorder.ReceiveNative(DateTime.Now, LogType.Warning, "DebugHub", "logcat đã dừng, không còn log native mới", null);
+                if (!stopped)
+                    LogRecorder.ReceiveNative(DateTime.Now, LogType.Warning, "DebugHub", "logcat đã dừng, không còn log native mới", null);
             }
             catch (Exception e)
             {
-                LogRecorder.ReceiveNative(DateTime.Now, LogType.Warning, "DebugHub", "logcat dừng: " + e.Message, null);
+                if (!stopped)
+                    LogRecorder.ReceiveNative(DateTime.Now, LogType.Warning, "DebugHub", "logcat dừng: " + e.Message, null);
             }
         }
 
@@ -246,14 +275,30 @@ namespace Hlight.Debug.Hub
             using var runtimeClass = new AndroidJavaClass("java.lang.Runtime");
             using var runtime = runtimeClass.CallStatic<AndroidJavaObject>("getRuntime");
             using var process = runtime.Call<AndroidJavaObject>("exec", (object)command);
-            using var input = process.Call<AndroidJavaObject>("getInputStream");
-            using var streamReader = new AndroidJavaObject("java.io.InputStreamReader", input);
-            using var reader = new AndroidJavaObject("java.io.BufferedReader", streamReader);
-            string raw;
-            while ((raw = reader.Call<string>("readLine")) != null)
+            lock (Gate)
             {
-                onLine(raw);
-                if (onIdle != null && !reader.Call<bool>("ready")) onIdle();
+                if (stopped)
+                {
+                    process.Call("destroy");
+                    return;
+                }
+                running = process;
+            }
+            try
+            {
+                using var input = process.Call<AndroidJavaObject>("getInputStream");
+                using var streamReader = new AndroidJavaObject("java.io.InputStreamReader", input);
+                using var reader = new AndroidJavaObject("java.io.BufferedReader", streamReader);
+                string raw;
+                while (!stopped && (raw = reader.Call<string>("readLine")) != null)
+                {
+                    onLine(raw);
+                    if (onIdle != null && !reader.Call<bool>("ready")) onIdle();
+                }
+            }
+            finally
+            {
+                lock (Gate) running = null;
             }
         }
 #endif
