@@ -103,6 +103,7 @@ namespace Hlight.Debug.Hub
                 nextSeq = 1;
                 dropped = 0;
                 held = null;
+                offsetUntil = 0;
                 Array.Clear(unityCounts, 0, unityCounts.Length);
                 Budget = DEFAULT_BUDGET;
             }
@@ -130,10 +131,10 @@ namespace Hlight.Debug.Hub
                 unityCounts[(int)LogModel.GroupOf(type)]++;
                 if (held != null)
                 {
-                    held.Add((DateTime.Now, type, message, stack));
+                    held.Add((Now(), type, message, stack));
                     return;
                 }
-                Append(new LogEntry(nextSeq++, DateTime.Now, type, message, stack, LogKind.Log, LogSource.Unity));
+                Append(new LogEntry(nextSeq++, Now(), type, message, stack, LogKind.Log, LogSource.Unity));
             }
         }
 
@@ -177,7 +178,7 @@ namespace Hlight.Debug.Hub
             lock (Gate)
             {
                 if (!Recording) return 0;
-                var entry = new LogEntry(nextSeq++, DateTime.Now, LogType.Log, line, null, LogKind.Command, LogSource.Unity);
+                var entry = new LogEntry(nextSeq++, Now(), LogType.Log, line, null, LogKind.Command, LogSource.Unity);
                 Append(entry);
                 return entry.Seq;
             }
@@ -194,6 +195,22 @@ namespace Hlight.Debug.Hub
                 for (var i = skip; i < count; i++) into.Add(ring[(head + i) % ring.Length]);
                 return count - skip;
             }
+        }
+
+        private static long offsetTicks;
+        private static long offsetUntil;
+
+        /// Giờ địa phương cho một log, gọi trong lock Gate (mọi thread ghi log đi qua). DateTime.Now tra múi giờ mỗi lần gọi; ở đây là
+        /// UTC cộng độ lệch múi giờ đọc lại mỗi phút — cùng kết quả, trừ đúng phút đổi giờ mùa hè.
+        private static DateTime Now()
+        {
+            var utc = DateTime.UtcNow;
+            if (utc.Ticks >= offsetUntil)
+            {
+                offsetTicks = TimeZoneInfo.Local.GetUtcOffset(utc).Ticks;
+                offsetUntil = utc.Ticks + TimeSpan.TicksPerMinute;
+            }
+            return new DateTime(utc.Ticks + offsetTicks, DateTimeKind.Local);
         }
 
         private static void Append(LogEntry entry)

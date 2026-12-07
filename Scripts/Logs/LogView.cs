@@ -8,7 +8,7 @@ namespace Hlight.Debug.Hub
     /// Panel thường dựng mọi row nên không chứa nổi vài nghìn log. Khi trang log mở, danh sách thay vùng cuộn của panel.
     internal sealed class LogView
     {
-        internal const float ROW_HEIGHT = 176f;
+        internal const float ROW_HEIGHT = 128f;
 
         /// ListView cần một IList; dữ liệu thật đọc theo chỉ số từ LogModel.RowAt, list này chỉ giữ số phần tử.
         private readonly List<object> items = new();
@@ -172,6 +172,14 @@ namespace Hlight.Debug.Hub
             {
                 Resize();
                 list.RefreshItems();
+                // Bộ ghi bỏ log cũ cắt hàng ở đầu: đang đọc giữa danh sách (không bám đáy) thì lùi vị trí cuộn đúng chừng ấy hàng, để
+                // các log đang đọc đứng yên thay vì trôi lên mỗi khi có log mới.
+                if (!model.Follow && model.TrimmedRows > 0)
+                {
+                    autoScrolling = true;
+                    try { listScroll.ScrollClamped(listScroll.scrollOffset.y - model.TrimmedRows * ROW_HEIGHT); }
+                    finally { autoScrolling = false; }
+                }
             }
 
             if (pendingBottom || (changed && model.Follow))

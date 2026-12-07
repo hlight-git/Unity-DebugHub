@@ -157,6 +157,10 @@ namespace Hlight.Debug.Hub
             Rebuild();
         }
 
+        /// Số hàng bị cắt khỏi đầu danh sách ở lần <see cref="Pull"/> vừa rồi vì bộ ghi bỏ log cũ (0 khi phải dựng lại cả danh sách). View
+        /// dùng để giữ đúng các hàng đang đọc khi không bám đáy.
+        public int TrimmedRows { get; private set; }
+
         public void Unclear()
         {
             clearedAt = 0;
@@ -167,8 +171,11 @@ namespace Hlight.Debug.Hub
         public int Pull()
         {
             incoming.Clear();
+            TrimmedRows = 0;
             LogRecorder.CopySince(lastSeq, incoming);
-            var evicted = DropEvicted();
+            // Bộ ghi đầy thì mỗi log mới đẩy một log cũ ra: cắt phần đầu tại chỗ, không dựng lại cả danh sách mỗi frame (O(số log), băm
+            // cả stack khi Gộp). Chỉ dựng lại khi log bị bỏ là hàng đại diện của một nhóm Gộp còn lần lặp sau nó.
+            var evicted = DropEvicted(out var rebuild);
             if (incoming.Count == 0 && !evicted) return 0;
 
             var before = rows.Count;
@@ -177,12 +184,17 @@ namespace Hlight.Debug.Hub
                 lastSeq = entry.Seq;
                 var item = new LogItem(entry);
                 items.Add(item);
-                if (!evicted) Admit(item);
+                if (!rebuild) Admit(item);
             }
-            if (!evicted) return rows.Count - before;
+            if (!rebuild)
+            {
+                // Hàng dời chỉ số (cắt đầu): view gắn lại hàng đang hiện.
+                if (evicted) Version++;
+                return rows.Count - before;
+            }
 
             Rebuild();
-            // ponytail: sau khi bỏ log cũ thì đếm xấp xỉ bằng số entry vừa tới — con số chỉ để hiện "N log mới".
+            // ponytail: sau khi dựng lại thì đếm xấp xỉ bằng số entry vừa tới — con số chỉ để hiện "N log mới".
             return incoming.Count;
         }
 
@@ -272,13 +284,41 @@ namespace Hlight.Debug.Hub
             return $"[{item.Time}] [{LogText.TypeLabel(item.Entry.Type)}]{repeat} {tag}{item.Plain}{stack}";
         }
 
-        private bool DropEvicted()
+        /// Bỏ các item mà bộ ghi đã bỏ (luôn ở đầu, theo Seq), cắt hàng tương ứng ở đầu <c>rows</c>, trừ bộ đếm. <paramref name="rebuild"/>
+        /// = phải dựng lại (Gộp: item bị bỏ đại diện cho các lần lặp còn giữ — đại diện chuyển sang lần lặp kế, hàng đổi chỗ).
+        private bool DropEvicted(out bool rebuild)
         {
+            rebuild = false;
             var oldest = LogRecorder.OldestSeq;
             var drop = 0;
             while (drop < items.Count && items[drop].Entry.Seq < oldest) drop++;
             if (drop == 0) return false;
+            var front = 0;
+            for (var i = 0; i < drop && !rebuild; i++)
+            {
+                var item = items[i];
+                // Admit bỏ qua mọi thứ trước mốc Xoá: không đếm, không có hàng.
+                if (item.Entry.Seq <= clearedAt) continue;
+                if (!item.IsMarker) counts[(int)item.Group]--;
+                if (front >= rows.Count || rows[front] != item) continue;
+                front++;
+                if (item.IsMarker) continue;
+                entryRows--;
+                if (!collapse) continue;
+                if (item.Repeat > 1)
+                {
+                    rebuild = true;
+                    continue;
+                }
+                var key = (item.Entry.Type, item.Entry.Message, item.Entry.Stack, item.Entry.Tag);
+                if (firsts.TryGetValue(key, out var first) && first == item) firsts.Remove(key);
+            }
             items.RemoveRange(0, drop);
+            if (!rebuild)
+            {
+                rows.RemoveRange(0, front);
+                TrimmedRows = front;
+            }
             return true;
         }
 

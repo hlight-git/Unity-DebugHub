@@ -440,6 +440,25 @@ namespace Hlight.Debug.Hub.Tests
             Assert.IsTrue(LogModel.Shared.Follow);
         }
 
+        /// Bộ ghi đầy và log mới tới khi đang đọc giữa danh sách: các log đang đọc đứng yên (vị trí lùi đúng số hàng bị cắt ở đầu).
+        [Test]
+        public void Eviction_WhileScrolledUp_KeepsTheReadRowsInPlace()
+        {
+            LogRecorder.Budget = new LogEntry(0, default, LogType.Log, "log 100", null, LogKind.Log, LogSource.Unity).Cost * 300;
+            ScrollIntoTheMiddle(300);
+            var reading = LogModel.Shared.RowAt(101).Entry.Seq;
+
+            for (var i = 0; i < 20; i++) LogRecorder.Receive($"new {i:000}", null, LogType.Log);
+            Frame();
+
+            // Log ngắn ("log 5") tốn ít hơn log mới: số hàng bị cắt đọc từ model, không đoán.
+            var trimmed = LogModel.Shared.TrimmedRows;
+            Assert.Greater(trimmed, 0, "bộ ghi đầy phải bỏ log cũ");
+            Assert.AreEqual((100 - trimmed) * LogView.ROW_HEIGHT, view.ScrollView.scrollOffset.y, 1f);
+            Assert.AreEqual(reading, LogModel.Shared.RowAt(101 - trimmed).Entry.Seq, "cùng log ở cùng chỗ trên màn");
+            Assert.IsFalse(LogModel.Shared.Follow);
+        }
+
         private void ScrollIntoTheMiddle(int logs)
         {
             Logs(logs);

@@ -174,6 +174,61 @@ namespace Hlight.Debug.Hub.Tests
             Assert.Greater(appended, 0);
         }
 
+        private static readonly System.Reflection.FieldInfo ClearedAt = typeof(LogModel).GetField("clearedAt",
+            System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic);
+
+        /// Bộ ghi đầy, mỗi lượt kéo vừa thêm vừa bỏ log: cắt tại chỗ (và dựng lại khi Gộp mất hàng đại diện) phải cho đúng danh sách,
+        /// bộ đếm của một model mới kéo một lần — với bộ lọc loại, Gộp bật / tắt, và mốc Xoá giữa chừng.
+        [TestCase(false)]
+        [TestCase(true)]
+        public void Eviction_InPlace_MatchesAFreshModel(bool collapse)
+        {
+            LogRecorder.Budget = new LogEntry(0, default, LogType.Log, "m0", null, LogKind.Log, LogSource.Unity).Cost * 20;
+            model.Collapse = collapse;
+            model.Toggle(LogGroup.Warning);
+            var random = new System.Random(7);
+            for (var round = 0; round < 80; round++)
+            {
+                var n = random.Next(1, 6);
+                for (var i = 0; i < n; i++)
+                {
+                    var type = random.Next(3) switch { 0 => LogType.Log, 1 => LogType.Warning, _ => LogType.Error };
+                    Log("m" + random.Next(4), type);
+                }
+                if (round == 30) model.Clear();
+                model.Pull();
+
+                var fresh = new LogModel { Collapse = collapse };
+                fresh.Toggle(LogGroup.Warning);
+                if (round >= 30) ClearedAt.SetValue(fresh, ClearedAt.GetValue(model));
+                fresh.Pull();
+                Assert.AreEqual(fresh.RowCount, model.RowCount, $"lượt {round}: số hàng");
+                Assert.AreEqual(fresh.EntryRowCount, model.EntryRowCount, $"lượt {round}: số hàng log");
+                for (var g = 0; g < 3; g++)
+                    Assert.AreEqual(fresh.Count((LogGroup)g), model.Count((LogGroup)g), $"lượt {round}: đếm nhóm {g}");
+                for (var i = 1; i < fresh.RowCount; i++)
+                {
+                    Assert.AreEqual(fresh.RowAt(i).Entry.Seq, model.RowAt(i).Entry.Seq, $"lượt {round}: hàng {i}");
+                    Assert.AreEqual(fresh.RowAt(i).Repeat, model.RowAt(i).Repeat, $"lượt {round}: số lặp hàng {i}");
+                }
+            }
+        }
+
+        /// Không Gộp: bỏ log cũ chỉ cắt đầu danh sách, báo số hàng cắt cho view giữ chỗ đọc.
+        [Test]
+        public void Eviction_ReportsTheRowsTrimmedFromTheTop()
+        {
+            LogRecorder.Budget = new LogEntry(0, default, LogType.Log, "x0", null, LogKind.Log, LogSource.Unity).Cost * 5;
+            for (var i = 0; i < 5; i++) Log("x" + i);
+            model.Pull();
+            Assert.AreEqual(0, model.TrimmedRows);
+
+            Log("x5"); Log("x6");
+            Assert.AreEqual(2, model.Pull());
+            Assert.AreEqual(2, model.TrimmedRows);
+            Assert.AreEqual("x2", model.RowAt(1).Entry.Message);
+        }
+
         [Test]
         public void CopyAll_KeepsTheTail_WhenTheNewestBlockAloneIsOverTheLimit()
         {
