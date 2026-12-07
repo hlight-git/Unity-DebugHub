@@ -134,7 +134,7 @@ namespace Hlight.Debug.Hub
         /// Đầu mỗi lần dựng. Trang trên cùng khác trang đang giữ (Push, Pop, Replace, ShowFromRoot) thì Release hết trước.
         private void BeginWidgets()
         {
-            var top = stack.Count > 0 ? stack.Peek() : null;
+            var top = nav.TopOrNull;
             if (top != widgetsPage) ReleaseWidgets();
             widgetsPage = top;
             widgetPass++;

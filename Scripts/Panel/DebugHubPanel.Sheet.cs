@@ -64,12 +64,12 @@ namespace Hlight.Debug.Hub
         /// Nửa màn → đóng (còn dock ghim cạnh bong bóng).
         internal void Back()
         {
-            if (stack.Count > 1)
+            if (nav.Depth > 1)
             {
                 Pop();
                 return;
             }
-            if (stack.Count == 1 && stack.Peek().SearchOpen)
+            if (nav.Depth == 1 && nav.Top.SearchOpen)
             {
                 CloseSearch();
                 return;

@@ -155,7 +155,7 @@ namespace Hlight.Debug.Hub
         /// dựng của trang trên cùng và gán lại mọi chữ, mọi callback — cùng cấu trúc thì kết quả như dựng lại.
         private bool TryPatch()
         {
-            var page = stack.Peek().Page;
+            var page = nav.Top.Page;
             if (page.IsLog || logView.IsOpen) return false;
             // Lưới hai cột bật / tắt (đổi mật độ, qua ngưỡng bề ngang, tìm / thôi tìm): cặp row đổi, dựng lại.
             if (GridWanted(page) != gridBuilt) return false;

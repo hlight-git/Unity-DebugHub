@@ -76,8 +76,8 @@ namespace Hlight.Debug.Hub
         /// Nút `⋯`. Ở gốc tab: thao tác của trang (nếu có) + mục của hub (HubMenu); trang khác: chỉ thao tác của trang.
         internal void OpenMenu()
         {
-            if (stack.Count == 0) return;
-            var page = stack.Peek().Page;
+            if (nav.Depth == 0) return;
+            var page = nav.Top.Page;
             var atRoot = TabsShown;
             if (!atRoot && page.Menu == null) return;
             Push(HubMenu.Page(page, atRoot));

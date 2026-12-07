@@ -33,7 +33,7 @@ namespace Hlight.Debug.Hub
 
         /// Trang này lúc này có dựng thành lưới không: Gọn, trang lưới, đang duyệt (không tìm), window đủ rộng.
         private bool GridWanted(DebugPage page) =>
-            density == DebugHubDensity.Compact && page.Grid && (string.IsNullOrEmpty(query) || !page.Searchable) &&
+            density == DebugHubDensity.Compact && page.Grid && (string.IsNullOrEmpty(nav.Query) || !page.Searchable) &&
             WideEnoughForGrid();
 
         /// Window đủ rộng cho hai cột. Chưa đo được bề ngang (chưa layout lần nào) thì một cột: lần layout đầu đo ra rộng thì
@@ -59,7 +59,7 @@ namespace Hlight.Debug.Hub
         }
 
         private bool GridStale() =>
-            IsOpen && stack.Count > 0 && !logView.IsOpen && GridWanted(stack.Peek().Page) != gridBuilt;
+            IsOpen && nav.Depth > 0 && !logView.IsOpen && GridWanted(nav.Top.Page) != gridBuilt;
 
         /// Dựng <paramref name="build"/> mà không ghép row hẹp thành hai cột (mục Đã ghim: row có tay nắm và số thứ tự).
         internal void WithoutGrid(Action build)

@@ -41,7 +41,7 @@ namespace Hlight.Debug.Hub
         /// Bound the number of expensive UI rows while keeping every result reachable.
         internal void AddPaged<T>(IReadOnlyList<T> items, Action<T> render, int pageSize = 40)
         {
-            var state = stack.Peek();
+            var state = nav.Top;
             state.Offset = items.Count == 0 ? 0 : Mathf.Min(state.Offset, (items.Count - 1) / pageSize * pageSize);
             var end = Mathf.Min(state.Offset + pageSize, items.Count);
             if (items.Count > pageSize) AddText($"{state.Offset + 1}–{end} / {items.Count}");
@@ -52,7 +52,7 @@ namespace Hlight.Debug.Hub
 
         private void ChangePage(int delta)
         {
-            stack.Peek().Offset = Mathf.Max(0, stack.Peek().Offset + delta);
+            nav.Top.Offset = Mathf.Max(0, nav.Top.Offset + delta);
             Rebuild();
             RestoreScroll(0f);
         }
@@ -349,9 +349,9 @@ namespace Hlight.Debug.Hub
                 {
                     // Pop sau onChanged (ParamsPage phải StoreArgs trước khi dựng lại), nhưng chỉ khi onChanged không
                     // mở trang mới: node có Confirms() push trang xác nhận, Pop mù là gỡ luôn trang đó.
-                    var depth = stack.Count;
+                    var depth = nav.Depth;
                     onChanged?.Invoke(picked);
-                    if (stack.Count == depth) page.Pop();
+                    if (nav.Depth == depth) page.Pop();
                 });
             }
             if (!any) page.AddText("Chưa có lựa chọn nào.");

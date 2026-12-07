@@ -137,8 +137,7 @@ namespace Hlight.Debug.Hub
             clearSearch.AddToClassList("hub-header__clear");
             searchInput.RegisterValueChangedCallback(e =>
             {
-                pendingQuery = e.newValue;
-                searchDue = Time.unscaledTime + 0.12f;
+                nav.Type(e.newValue, Time.unscaledTime + 0.12f);
                 clearSearch.Show(e.newValue.Length > 0);
             });
             // Chữ từ bàn phím ảo không bị bôi. Xong = rời ô (từ khoá vẫn áp sau 0,12 s như lúc gõ).
@@ -178,8 +177,8 @@ namespace Hlight.Debug.Hub
 
         private void CopySubtitle()
         {
-            if (stack.Count == 0 || string.IsNullOrEmpty(stack.Peek().Page.Subtitle)) return;
-            GUIUtility.systemCopyBuffer = stack.Peek().Page.Subtitle;
+            if (nav.Depth == 0 || string.IsNullOrEmpty(nav.Top.Page.Subtitle)) return;
+            GUIUtility.systemCopyBuffer = nav.Top.Page.Subtitle;
             ShowResult("đã copy address", false);
         }
 
@@ -200,10 +199,10 @@ namespace Hlight.Debug.Hub
         #region Tab
 
         /// Panel đang ở gốc một tab (đáy stack là trang Lệnh / Log): header hiện hai tab thay cho tiêu đề.
-        internal bool TabsShown => stack.Count == 1 && stack.Peek().Page.Tab.HasValue;
+        internal bool TabsShown => nav.Depth == 1 && nav.Top.Page.Tab.HasValue;
 
         /// Tab đang mở; null khi đang ở trang sâu hơn gốc.
-        internal HubTab? CurrentTab => TabsShown ? stack.Peek().Page.Tab : null;
+        internal HubTab? CurrentTab => TabsShown ? nav.Top.Page.Tab : null;
 
         /// Vị trí cuộn (px từ đầu) của từng tab lúc rời nó: quay lại tab Lệnh là về đúng chỗ đang đọc. Trang log tự lo vị trí của nó
         /// (bám log mới).
@@ -212,17 +211,15 @@ namespace Hlight.Debug.Hub
         /// Đổi tab = thay gốc stack (tab chỉ hiện ở gốc nên không có gì phía trên để mất).
         internal void ShowTab(HubTab tab)
         {
-            if (stack.Count == 0 || !IsOpen) return;
-            if (stack.Count == 1 && stack.Peek().Page.Tab == tab) return;
-            if (TabsShown && !stack.Peek().Page.IsLog)
-                tabScroll[(int)stack.Peek().Page.Tab.Value] = VisibleScroll.scrollOffset.y;
-            stack.Clear();
-            query = string.Empty;
-            pendingQuery = null;
+            if (nav.Depth == 0 || !IsOpen) return;
+            if (nav.Depth == 1 && nav.Top.Page.Tab == tab) return;
+            if (TabsShown && !nav.Top.Page.IsLog)
+                tabScroll[(int)nav.Top.Page.Tab.Value] = VisibleScroll.scrollOffset.y;
+            nav.Reset();
             var page = HubTabs.PageOf(tab);
-            stack.Push(new PageState { Page = page, Scroll = page.IsLog ? 0f : tabScroll[(int)tab] });
+            nav.Push(page, page.IsLog ? 0f : tabScroll[(int)tab]);
             Rebuild();
-            RestoreScroll(stack.Peek().Scroll);
+            RestoreScroll(nav.Top.Scroll);
         }
 
         private void PaintTabs(HubTab current)

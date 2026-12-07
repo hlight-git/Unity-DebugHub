@@ -304,9 +304,9 @@ namespace Hlight.Debug.Hub
                 var picked = values[index];
                 // Node có Confirms() mở trang xác nhận: chưa gán gì thì chưa đổi chỗ sáng. Lựa chọn dựng lại trang (mật độ, nấc
                 // ngăn kéo): row này đã rời panel, trang mới đã tô đúng.
-                var depth = stack.Count;
+                var depth = nav.Depth;
                 controls.PickAction(picked);
-                if (stack.Count != depth || row.panel == null) return;
+                if (nav.Depth != depth || row.panel == null) return;
                 string now;
                 try { now = controls.PickRead != null ? controls.PickRead() : picked; }
                 catch (Exception) { now = picked; }
@@ -571,11 +571,11 @@ namespace Hlight.Debug.Hub
         {
             var node = row.presetNode;
             var text = NodeExtras.ArgumentOf(row.presets[index].Value, node.Declared);
-            var depth = stack.Count;
+            var depth = nav.Depth;
             row.Flash();
             row.presetSubmit(text);
             // `.Confirms()` mở trang xác nhận; lệnh dựng lại trang: row này đã rời panel.
-            if (stack.Count != depth || row.panel == null) return;
+            if (nav.Depth != depth || row.panel == null) return;
             string now;
             try { now = DebugValues.ToText(node.Get()); }
             catch (Exception) { now = text; }

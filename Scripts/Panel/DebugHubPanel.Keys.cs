@@ -116,9 +116,9 @@ namespace Hlight.Debug.Hub
         /// Chọn đúng <paramref name="row"/> (Esc rời ô nhập của nó, Enter chốt ô số).
         internal void FocusRow(DebugHubRow row)
         {
-            if (row == null || stack.Count == 0) return;
+            if (row == null || nav.Depth == 0) return;
             keyboardUsed = true;
-            focusState = stack.Peek();
+            focusState = nav.Top;
             var rows = FocusableRows();
             var index = rows.IndexOf(row);
             if (index >= 0) SetFocus(rows, index, true);
@@ -127,9 +127,9 @@ namespace Hlight.Debug.Hub
         /// ↑/↓: dòng kế / trước (kẹp hai đầu); chưa chọn gì thì dòng đầu.
         internal void MoveFocus(int delta)
         {
-            if (!IsOpen || stack.Count == 0) return;
+            if (!IsOpen || nav.Depth == 0) return;
             keyboardUsed = true;
-            focusState = stack.Peek();
+            focusState = nav.Top;
             var rows = FocusableRows();
             if (rows.Count == 0) return;
             var index = FocusedRow != null ? rows.IndexOf(FocusedRow) : -1;
@@ -141,7 +141,7 @@ namespace Hlight.Debug.Hub
         /// Chưa dùng phím thì không làm gì (không cấp phát). Lượt vá không qua đây: element giữ nguyên, viền giữ nguyên.
         private void ReapplyFocus()
         {
-            var state = stack.Count > 0 ? stack.Peek() : null;
+            var state = nav.TopOrNull;
             if (!ReferenceEquals(state, focusState))
             {
                 focusState = state;
@@ -493,7 +493,7 @@ namespace Hlight.Debug.Hub
             // Ô tìm của trang (kính lúp): Enter / ↓ xuống dòng đầu của kết quả (áp từ khoá đang chờ trước).
             if (field == searchInput && (down || enter))
             {
-                if (pendingQuery != null) Query = pendingQuery;
+                if (nav.Pending != null) Query = nav.Pending;
                 LeaveField(field, false);
                 MoveFocus(1);
                 return true;

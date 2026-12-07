@@ -17,55 +17,40 @@ namespace Hlight.Debug.Hub
         [Tooltip("Dòng kết quả nổi cạnh bong bóng. Nằm ngoài panel nên vẫn thấy sau khi panel đóng.")]
         [SerializeField] private DebugHubToast toast;
 
-        private string query = string.Empty;
-
-        private sealed class PageState
-        {
-            public DebugPage Page;
-            public string Query = string.Empty;
-            public bool SearchOpen;
-
-            /// Px từ đầu danh sách (UI Toolkit: 0 = đầu).
-            public float Scroll;
-
-            public int Offset;
-        }
-
-        private readonly Stack<PageState> stack = new();
+        /// Stack trang, từ khoá, trạng thái từng tầng (PageNavigator). Panel đổi đường đi ở đó rồi tự dựng lại.
+        private readonly PageNavigator nav = new();
         private float nextRefresh;
         private bool refreshLater;
-        private string pendingQuery;
-        private float searchDue;
         private string lastBuildError;
         private float restoreTo;
 
         public bool IsOpen => gameObject.activeSelf;
 
         /// Trang trên cùng là danh sách log (không tính trang chi tiết).
-        internal bool TopIsLog => stack.Count > 0 && stack.Peek().Page.IsLog;
+        internal bool TopIsLog => nav.Depth > 0 && nav.Top.Page.IsLog;
 
         /// Nội dung dòng kết quả lần cuối (rỗng khi đã ẩn / chưa hiện gì). Test đọc cái này thay vì bới vào toast.
         public string LastResult { get; private set; } = string.Empty;
 
         /// Số tầng đang mở. Test dùng để biết một cú bấm đã pop hay chưa.
-        internal int StackDepth => stack.Count;
+        internal int StackDepth => nav.Depth;
 
         /// Từ khoá của trang hiện tại. Ô nhập ở Header để giữ focus khi content được dựng lại.
         /// Gán trực tiếp áp ngay; thao tác gõ qua UI được gom trong 120 ms để tránh dựng lại mỗi ký tự.
         internal string Query
         {
-            get => query;
+            get => nav.Query;
             set
             {
                 value ??= string.Empty;
-                pendingQuery = null;
-                if (query == value) return;
-                query = value;
+                nav.Pending = null;
+                if (nav.Query == value) return;
+                nav.Query = value;
                 Build();
-                searchInput.SetValueWithoutNotify(query);
-                if (stack.Count == 0) return;
-                stack.Peek().Offset = 0;
-                if (query.Length > 0) stack.Peek().SearchOpen = true;
+                searchInput.SetValueWithoutNotify(value);
+                if (nav.Depth == 0) return;
+                nav.Top.Offset = 0;
+                if (value.Length > 0) nav.Top.SearchOpen = true;
                 Rebuild();
                 RestoreScroll(0f);
             }
@@ -73,26 +58,26 @@ namespace Hlight.Debug.Hub
 
         internal void OpenSearch()
         {
-            if (stack.Count == 0 || !stack.Peek().Page.Searchable) return;
-            stack.Peek().SearchOpen = true;
+            if (nav.Depth == 0 || !nav.Top.Page.Searchable) return;
+            nav.Top.SearchOpen = true;
             // Header theo trạng thái tìm: ô tìm của trang Lệnh nhường chỗ cho ô thật, kính lúp hiện để đóng.
-            ApplyHeader(stack.Peek().Page);
+            ApplyHeader(nav.Top.Page);
             searchInput.Focus();
         }
 
         internal void CloseSearch()
         {
-            if (stack.Count > 0) stack.Peek().SearchOpen = false;
+            if (nav.Depth > 0) nav.Top.SearchOpen = false;
             Build();
             searchRow.Show(false);
             searchButton.EnableInClassList("hub-tool--on", false);
             Query = string.Empty;
-            if (stack.Count > 0) ApplyHeader(stack.Peek().Page);
+            if (nav.Depth > 0) ApplyHeader(nav.Top.Page);
         }
 
         private void Update()
         {
-            if (!IsOpen || stack.Count == 0) return;
+            if (!IsOpen || nav.Depth == 0) return;
             // Trượt vào / ra, chạy về nấc (SheetController). Trượt ra xong là Close: panel không còn mở thì thôi frame này.
             drawer.Tick(Time.unscaledDeltaTime);
             if (!IsOpen) return;
@@ -101,9 +86,9 @@ namespace Hlight.Debug.Hub
             drawer.KeepPlaced();
             // Rẻ mỗi frame lúc panel mở: so một số nguyên, chỉ gán chữ khi đổi.
             if (TabsShown) RefreshLogBadge(false);
-            if (pendingQuery != null)
+            if (nav.Pending != null)
             {
-                if (Time.unscaledTime >= searchDue) Query = pendingQuery;
+                if (Time.unscaledTime >= nav.PendingDue) Query = nav.Pending;
                 return;
             }
             TickLive(Time.unscaledTime);
@@ -112,8 +97,8 @@ namespace Hlight.Debug.Hub
         /// Nhịp làm mới của trang Live (4 lần/giây) và của RefreshLater. true khi vừa làm mới. Update gọi với giờ thật; test gọi tay.
         internal bool TickLive(float now)
         {
-            if (stack.Count == 0 || !IsOpen) return false;
-            if (!stack.Peek().Page.Live && !refreshLater) return false;
+            if (nav.Depth == 0 || !IsOpen) return false;
+            if (!nav.Top.Page.Live && !refreshLater) return false;
             if (now < nextRefresh) return false;
             nextRefresh = now + 0.25f;
 
@@ -167,22 +152,19 @@ namespace Hlight.Debug.Hub
         /// <paramref name="root"/> chỉ dùng khi chưa có gì trong stack.
         internal void Show(DebugPage root)
         {
-            if (stack.Count > 0 && IsOpen) SavePageState();
-            if (stack.Count == 0) stack.Push(new PageState { Page = root });
+            if (IsOpen) SavePageState();
+            nav.Resume(root);
             var opening = !IsOpen;
             SetOpen(true);
             drawer.Opened(opening);
-            query = stack.Peek().Query;
             Rebuild();
-            RestoreScroll(stack.Peek().Scroll);
+            RestoreScroll(nav.Top.Scroll);
         }
 
         /// Về page gốc, bỏ đường đã đi.
         internal void ShowFromRoot(DebugPage root)
         {
-            stack.Clear();
-            query = string.Empty;
-            pendingQuery = null;
+            nav.Reset();
             Show(root);
         }
 
@@ -218,17 +200,14 @@ namespace Hlight.Debug.Hub
         internal void Push(DebugPage page)
         {
             SavePageState();
-            stack.Push(new PageState { Page = page });
-            query = string.Empty;
+            nav.Push(page);
             Rebuild();
             RestoreScroll(0f);
         }
 
         internal void Pop()
         {
-            pendingQuery = null;
-            if (stack.Count > 0) stack.Pop();
-            if (stack.Count == 0)
+            if (!nav.Pop())
             {
                 drawer.Closed();
                 ForgetFocus();
@@ -237,18 +216,15 @@ namespace Hlight.Debug.Hub
                 SetOpen(false);
                 return;
             }
-            query = stack.Peek().Query;
             Rebuild();
-            RestoreScroll(stack.Peek().Scroll);
+            RestoreScroll(nav.Top.Scroll);
         }
 
         /// Thay trang trên cùng (Trước/Sau ở trang chi tiết): đi qua mười log không chất mười tầng stack.
         internal void Replace(DebugPage page)
         {
             SavePageState();
-            if (stack.Count > 0) stack.Pop();
-            stack.Push(new PageState { Page = page });
-            query = string.Empty;
+            nav.Replace(page);
             Rebuild();
             RestoreScroll(0f);
         }
@@ -275,7 +251,7 @@ namespace Hlight.Debug.Hub
         /// này 4 lần/giây.
         internal void Refresh()
         {
-            if (stack.Count == 0 || !IsOpen) return;
+            if (nav.Depth == 0 || !IsOpen) return;
             if (TryPatch())
             {
                 keepAnchor = null;
@@ -314,11 +290,7 @@ namespace Hlight.Debug.Hub
 
         private void SavePageState()
         {
-            if (stack.Count == 0) return;
-            var state = stack.Peek();
-            state.Query = pendingQuery ?? query;
-            state.Scroll = VisibleScroll.scrollOffset.y;
-            pendingQuery = null;
+            if (nav.Depth > 0) nav.Save(VisibleScroll.scrollOffset.y);
         }
 
         /// Đặt ngay (đúng khi nội dung giữ chiều cao) và đặt lại ở lần layout kế: nội dung vừa dựng lại thì phải chờ
@@ -349,7 +321,7 @@ namespace Hlight.Debug.Hub
 
         private void Rebuild()
         {
-            if (stack.Count == 0 || !IsOpen) return;
+            if (nav.Depth == 0 || !IsOpen) return;
             Build();
             refreshLater = false;
             // Mọi trang đều qua đây: rời trang log thì trả vùng cuộn của row về.
@@ -358,7 +330,7 @@ namespace Hlight.Debug.Hub
             // Sau Clear: row của trang cũ đã tháo khỏi panel (FocusOut, detach của widget chạy xong) rồi mới tới Release,
             // cùng thứ tự với Close().
             BeginWidgets();
-            var page = stack.Peek().Page;
+            var page = nav.Top.Page;
             ApplyHeader(page);
             gridBuilt = buildingGrid = GridWanted(page);
 
@@ -402,17 +374,17 @@ namespace Hlight.Debug.Hub
         /// chung cho dựng lại và vá.
         private void ApplyHeader(DebugPage page)
         {
-            var searching = page.Searchable && stack.Peek().SearchOpen;
+            var searching = page.Searchable && nav.Top.SearchOpen;
             var tabbed = TabsShown;
             searchRow.Show(searching);
-            searchInput.SetValueWithoutNotify(query);
-            clearSearch.Show(query.Length > 0);
+            searchInput.SetValueWithoutNotify(nav.Query);
+            clearSearch.Show(nav.Query.Length > 0);
             searchInput.textEdition.placeholder = page.CommandBar ? "Tìm tất cả lệnh…" : SearchPlaceholder(page.Title);
             title.Show(!tabbed);
             title.text = page.Title;
             tabStrip.Show(tabbed);
             if (tabbed) PaintTabs(page.Tab.Value);
-            backButton.Show(stack.Count > 1);
+            backButton.Show(nav.Depth > 1);
             // Trang Lệnh có ô tìm riêng dưới tab: kính lúp chỉ hiện lúc đang tìm, để đóng ô tìm.
             searchButton.Show(page.Searchable && (!page.CommandBar || searching));
             searchButton.EnableInClassList("hub-tool--on", searching);
@@ -440,8 +412,8 @@ namespace Hlight.Debug.Hub
         private void BuildContent(DebugPage page)
         {
             // Trang nhập liệu/xác nhận không bị thay bằng kết quả command search.
-            if (string.IsNullOrEmpty(query) || !page.Searchable) page.Build?.Invoke(this);
-            else if (page.Search != null) page.Search(this, query);
+            if (string.IsNullOrEmpty(nav.Query) || !page.Searchable) page.Build?.Invoke(this);
+            else if (page.Search != null) page.Search(this, nav.Query);
         }
     }
 }
