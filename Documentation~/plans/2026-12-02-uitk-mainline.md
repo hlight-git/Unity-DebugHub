@@ -783,6 +783,7 @@ ngay từ P2 (Gần đây thay thế); P3f làm dòng kết quả **không bấm
   như bàn phím ảo): trước vá `•••` nền ngọc, sau vá `••••` + con trỏ không nền; password Xong (sai) → ô đóng, hiện lại trống; Huỷ → đóng không rung; bảng lệnh Huỷ →
   còn mở, Xong → chạy, đóng. Ảnh 19 (Gọn / Thoáng) chụp lại, `compare/index.md` ghi chú. Không exception của hub; PlayerPrefs hub trả KHỚP; scene không dirty.
   Chờ máy thật (7.7): bàn phím thật báo Done / Canceled / LostFocus đúng, trạng thái giữ sau `active = false`.
+- **Chụp lại 9 ảnh mốc uGUI Thoáng-ngang (2026-12-07):** `ugui-final`, Simulator 2658x960, hệ số thật 1,0 (`scaleFactor` 0,5). Không phải chụp nhầm Gọn: mốc cũ bị sàn chữ `HubScale` (cửa sổ editor nhỏ) đẩy lên 1,25 cho cả hai mật độ. uGUI ngang nhỏ vì prefab dùng CanvasScaler Expand (theo chiều cao), UITK dùng căn(W·H/…) = 1,109 → to hơn ~2,2×. Chi tiết `before/index.md`; `compare/index.md` 9 dòng cập nhật. Không sửa code UITK; PlayerPrefs hub trả KHỚP.
 
 ## 9. Cách chạy (đề xuất)
 
