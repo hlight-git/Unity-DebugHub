@@ -69,11 +69,14 @@ namespace Hlight.Debug.Hub
             public bool value;
         }
 
-        private static readonly List<Item> items = new();
-        private static bool loaded;
+        /// Bản trong RAM của kho này, giữ ở HubState (thay cả bộ là đọc lại HubStore).
+        internal sealed class State
+        {
+            internal readonly List<Item> items = new();
+            internal bool loaded;
+        }
 
-        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-        private static void ResetStatics() => Unload();
+        private static State S => HubState.Current.Saved.recents;
 
         /// Mọi mục đã lưu, kể cả mục mà lệnh của nó đang không đăng ký (ẩn, không xoá: vào lại scene là có lại).
         internal static IReadOnlyList<Item> All
@@ -81,7 +84,7 @@ namespace Hlight.Debug.Hub
             get
             {
                 Load();
-                return items;
+                return S.items;
             }
         }
 
@@ -103,19 +106,19 @@ namespace Hlight.Debug.Hub
         {
             Load();
             var item = new Item(path, arguments, isValue);
-            if (items.Count > 0 && Same(items[0], item) && items[0].Arguments == item.Arguments) return;
+            if (S.items.Count > 0 && Same(S.items[0], item) && S.items[0].Arguments == item.Arguments) return;
 
-            items.RemoveAll(old => Same(old, item));
-            items.Insert(0, item);
-            if (items.Count > MAX) items.RemoveRange(MAX, items.Count - MAX);
+            S.items.RemoveAll(old => Same(old, item));
+            S.items.Insert(0, item);
+            if (S.items.Count > MAX) S.items.RemoveRange(MAX, S.items.Count - MAX);
             Save();
         }
 
         /// Quên bản đã đọc: lần hỏi kế tiếp đọc lại PlayerPrefs (và chuyển khoá cũ nếu còn). Cho test.
         internal static void Unload()
         {
-            loaded = false;
-            items.Clear();
+            S.loaded = false;
+            S.items.Clear();
         }
 
         /// Cùng chỗ trong danh sách: value theo path, action theo path + đối số. Path không phân biệt hoa thường như
@@ -128,9 +131,9 @@ namespace Hlight.Debug.Hub
 
         private static void Load()
         {
-            if (loaded) return;
-            loaded = true;
-            items.Clear();
+            if (S.loaded) return;
+            S.loaded = true;
+            S.items.Clear();
 
             var json = HubStore.GetString(KEY, string.Empty);
             if (json.Length > 0)
@@ -143,10 +146,10 @@ namespace Hlight.Debug.Hub
                 {
                     foreach (var item in saved.items)
                     {
-                        if (string.IsNullOrEmpty(item?.path) || items.Count >= MAX) continue;
+                        if (string.IsNullOrEmpty(item?.path) || S.items.Count >= MAX) continue;
                         // Đối số cú pháp cũ của lệnh có sẵn (`time.scale ×2`) đổi sang cú pháp hiện tại; lần ghi kế tiếp lưu bản mới.
                         var upgraded = new Item(item.path, LegacyArguments.Upgrade(item.path, item.args), item.value);
-                        if (!items.Exists(old => Same(old, upgraded))) items.Add(upgraded);
+                        if (!S.items.Exists(old => Same(old, upgraded))) S.items.Add(upgraded);
                     }
                 }
             }
@@ -176,9 +179,9 @@ namespace Hlight.Debug.Hub
                 var arguments = line.Substring(line.IndexOf(path, StringComparison.Ordinal) + path.Length).Trim();
                 var isValue = DebugRegistry.Find(path, split.Count - 1, out var entry) && entry.Node is ValueNode;
                 var item = new Item(path, arguments, isValue);
-                items.RemoveAll(old => Same(old, item));
-                items.Insert(0, item);
-                if (items.Count > MAX) items.RemoveRange(MAX, items.Count - MAX);
+                S.items.RemoveAll(old => Same(old, item));
+                S.items.Insert(0, item);
+                if (S.items.Count > MAX) S.items.RemoveRange(MAX, S.items.Count - MAX);
             }
             Save();
         }
@@ -187,7 +190,7 @@ namespace Hlight.Debug.Hub
         private static void Save()
         {
             var saved = new Saved();
-            foreach (var item in items)
+            foreach (var item in S.items)
                 saved.items.Add(new SavedItem { path = item.Path, args = item.Arguments, value = item.IsValue });
             HubStore.SetString(KEY, JsonUtility.ToJson(saved));
             HubPrefs.Save();

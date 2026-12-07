@@ -43,9 +43,15 @@ namespace Hlight.Debug.Hub
         /// Bề ngang tối thiểu của ngăn cạnh bên, đơn vị canvas (cùng thước với nhãn row 54): đủ một row nhãn + điều khiển.
         internal const float MIN_SIDE_WIDTH = 1000f;
 
-        private static DebugHubSheet? detent;
-        private static bool? flipPortrait;
-        private static bool? flipLandscape;
+        /// Bản trong RAM của kho này, giữ ở HubState (thay cả bộ là đọc lại HubStore).
+        internal sealed class State
+        {
+            internal DebugHubSheet? detent;
+            internal bool? flipPortrait;
+            internal bool? flipLandscape;
+        }
+
+        private static State S => HubState.Current.Saved.sheet;
 
         /// Bắn sau khi nấc hoặc phía đổi (không bắn khi gán lại đúng giá trị đang dùng).
         internal static event Action Changed;
@@ -53,13 +59,13 @@ namespace Hlight.Debug.Hub
         /// Nấc mở panel lần sau. Mặc định Nửa màn.
         internal static DebugHubSheet Detent
         {
-            get => detent ??= HubStore.GetString(KEY, string.Empty) == nameof(DebugHubSheet.Full)
+            get => S.detent ??= HubStore.GetString(KEY, string.Empty) == nameof(DebugHubSheet.Full)
                 ? DebugHubSheet.Full
                 : DebugHubSheet.Half;
             set
             {
                 if (Detent == value) return;
-                detent = value;
+                S.detent = value;
                 HubStore.SetString(KEY, value.ToString());
                 HubPrefs.Save();
                 Changed?.Invoke();
@@ -72,15 +78,15 @@ namespace Hlight.Debug.Hub
         internal static bool Flipped(bool landscape)
         {
             return landscape
-                ? flipLandscape ??= HubStore.GetInt(FLIP_LANDSCAPE_KEY, 0) == 1
-                : flipPortrait ??= HubStore.GetInt(FLIP_PORTRAIT_KEY, 0) == 1;
+                ? S.flipLandscape ??= HubStore.GetInt(FLIP_LANDSCAPE_KEY, 0) == 1
+                : S.flipPortrait ??= HubStore.GetInt(FLIP_PORTRAIT_KEY, 0) == 1;
         }
 
         internal static void SetFlipped(bool landscape, bool value)
         {
             if (Flipped(landscape) == value) return;
-            if (landscape) flipLandscape = value;
-            else flipPortrait = value;
+            if (landscape) S.flipLandscape = value;
+            else S.flipPortrait = value;
             HubStore.SetInt(landscape ? FLIP_LANDSCAPE_KEY : FLIP_PORTRAIT_KEY, value ? 1 : 0);
             HubPrefs.Save();
             Changed?.Invoke();
@@ -106,24 +112,20 @@ namespace Hlight.Debug.Hub
         /// phía: các luật cũ của panel (lệnh đóng panel, phím dòng) là luật của Toàn màn.
         internal static void Assume(DebugHubSheet value, bool flipped = false)
         {
-            detent = value;
-            flipPortrait = flipped;
-            flipLandscape = flipped;
+            S.detent = value;
+            S.flipPortrait = flipped;
+            S.flipLandscape = flipped;
         }
 
         /// Quên bản đã đọc: lần hỏi kế tiếp đọc lại PlayerPrefs. Cho test.
         internal static void Unload()
         {
-            detent = null;
-            flipPortrait = null;
-            flipLandscape = null;
+            S.detent = null;
+            S.flipPortrait = null;
+            S.flipLandscape = null;
         }
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-        private static void ResetStatics()
-        {
-            Unload();
-            Changed = null;
-        }
+        private static void ResetStatics() => Changed = null;
     }
 }

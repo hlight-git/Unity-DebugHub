@@ -92,14 +92,20 @@ namespace Hlight.Debug.Hub
                 Arguments == (arguments ?? string.Empty).Trim();
         }
 
-        private static readonly List<Pin> items = new();
-        private static bool loaded;
+        /// Bản trong RAM của kho này, giữ ở HubState (thay cả bộ là đọc lại HubStore).
+        internal sealed class State
+        {
+            internal readonly List<Pin> items = new();
+            internal bool loaded;
+            internal string activeSaved;
+        }
+
+        private static State S => HubState.Current.Saved.pins;
 
         /// Bộ đặt sẵn của game theo thứ tự đặt. Code đặt nên không lưu, không Unload.
         private static readonly List<(string Name, List<Pin> Pins)> sets = new();
 
         /// Tên bộ đang xem như đã lưu (có thể là bộ game chưa đặt ở cảnh này); null = chưa đọc PlayerPrefs.
-        private static string activeSaved;
 
         /// Bắn sau mỗi lần bộ ghim đổi (thêm, bỏ, xếp lại, dán). Dock và DebugHub nghe.
         internal static event Action Changed;
@@ -107,7 +113,6 @@ namespace Hlight.Debug.Hub
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         private static void ResetStatics()
         {
-            Unload();
             sets.Clear();
             Changed = null;
         }
@@ -120,7 +125,7 @@ namespace Hlight.Debug.Hub
                 var set = ActiveIndex();
                 if (set >= 0) return sets[set].Pins;
                 Load();
-                return items;
+                return S.items;
             }
         }
 
@@ -145,9 +150,9 @@ namespace Hlight.Debug.Hub
         private static int ActiveIndex()
         {
             if (sets.Count == 0) return -1;
-            activeSaved ??= HubStore.GetString(SET_KEY, string.Empty);
-            if (activeSaved.Length == 0) return -1;
-            return sets.FindIndex(set => string.Equals(set.Name, activeSaved, StringComparison.OrdinalIgnoreCase));
+            S.activeSaved ??= HubStore.GetString(SET_KEY, string.Empty);
+            if (S.activeSaved.Length == 0) return -1;
+            return sets.FindIndex(set => string.Equals(set.Name, S.activeSaved, StringComparison.OrdinalIgnoreCase));
         }
 
         /// Chọn bộ để xem: tên một bộ đặt sẵn, hoặc null / rỗng / "Của tôi" = bộ của người dùng. Nhớ qua phiên.
@@ -155,9 +160,9 @@ namespace Hlight.Debug.Hub
         {
             if (string.Equals(name, MINE, StringComparison.Ordinal)) name = null;
             name ??= string.Empty;
-            activeSaved ??= HubStore.GetString(SET_KEY, string.Empty);
-            if (string.Equals(activeSaved, name, StringComparison.OrdinalIgnoreCase)) return;
-            activeSaved = name;
+            S.activeSaved ??= HubStore.GetString(SET_KEY, string.Empty);
+            if (string.Equals(S.activeSaved, name, StringComparison.OrdinalIgnoreCase)) return;
+            S.activeSaved = name;
             HubStore.SetString(SET_KEY, name);
             HubPrefs.Save();
             Changed?.Invoke();
@@ -193,14 +198,14 @@ namespace Hlight.Debug.Hub
         internal static void ClearSets()
         {
             sets.Clear();
-            activeSaved = null;
+            S.activeSaved = null;
         }
 
         /// Sửa bộ ghim khi đang xem bộ đặt sẵn: về "Của tôi" trước. true khi vừa chuyển.
         private static bool LeavePreset()
         {
             if (ActiveIndex() < 0) return false;
-            activeSaved = string.Empty;
+            S.activeSaved = string.Empty;
             HubStore.SetString(SET_KEY, string.Empty);
             return true;
         }
@@ -212,9 +217,9 @@ namespace Hlight.Debug.Hub
         /// Quên bản đã đọc: lần hỏi kế tiếp đọc lại PlayerPrefs. Cho test.
         internal static void Unload()
         {
-            loaded = false;
-            items.Clear();
-            activeSaved = null;
+            S.loaded = false;
+            S.items.Clear();
+            S.activeSaved = null;
         }
 
         internal static int IndexOf(string path, string arguments)
@@ -253,7 +258,7 @@ namespace Hlight.Debug.Hub
                 if (switched) Save();
                 return switched;
             }
-            items.Add(pin);
+            S.items.Add(pin);
             Save();
             return true;
         }
@@ -268,7 +273,7 @@ namespace Hlight.Debug.Hub
                 if (switched) Save();
                 return switched;
             }
-            items.RemoveAt(index);
+            S.items.RemoveAt(index);
             Save();
             return true;
         }
@@ -291,9 +296,9 @@ namespace Hlight.Debug.Hub
             if (from < 0 || from >= all.Count) return false;
             to = Mathf.Clamp(to, 0, all.Count - 1);
             if (from == to) return false;
-            var pin = items[from];
-            items.RemoveAt(from);
-            items.Insert(to, pin);
+            var pin = S.items[from];
+            S.items.RemoveAt(from);
+            S.items.Insert(to, pin);
             Save();
             return true;
         }
@@ -307,7 +312,7 @@ namespace Hlight.Debug.Hub
             get
             {
                 Load();
-                return items;
+                return S.items;
             }
         }
 
@@ -338,12 +343,12 @@ namespace Hlight.Debug.Hub
 
             var switched = LeavePreset();
             Load();
-            if (replace) items.Clear();
+            if (replace) S.items.Clear();
             var added = 0;
             foreach (var pin in parsed)
             {
                 if (IndexOf(pin.Path, pin.Arguments) >= 0) continue;
-                items.Add(pin);
+                S.items.Add(pin);
                 added++;
             }
             if (added > 0 || replace || switched) Save();
@@ -429,13 +434,13 @@ namespace Hlight.Debug.Hub
 
         private static void Load()
         {
-            if (loaded) return;
-            loaded = true;
-            items.Clear();
+            if (S.loaded) return;
+            S.loaded = true;
+            S.items.Clear();
             foreach (var line in HubStore.GetString(KEY, string.Empty).Split('\n'))
             {
                 if (!TryParse(line, out var pin)) continue;
-                if (IndexOf(pin.Path, pin.Arguments) < 0) items.Add(pin);
+                if (IndexOf(pin.Path, pin.Arguments) < 0) S.items.Add(pin);
             }
         }
 

@@ -122,16 +122,22 @@ namespace Hlight.Debug.Hub
         internal static readonly Color ChipColor = new(19f / 255f, 26f / 255f, 38f / 255f, 0.80f);
         internal static readonly Color TextColor = new(127f / 255f, 216f / 255f, 203f / 255f, 1f);
 
-        private static bool? savedEnabled;
-        private static bool? savedCollapsed;
+        /// Bản trong RAM của kho này, giữ ở HubState (thay cả bộ là đọc lại HubStore).
+        internal sealed class State
+        {
+            internal bool? savedEnabled;
+            internal bool? savedCollapsed;
+        }
+
+        private static State S => HubState.Current.Saved.dock;
 
         /// `hub.pins`: dock có hiện hay không (mặc định có). Lưu `DebugHub.PinDock` trong HubStore, đọc lần đầu có người hỏi.
         internal static bool Enabled
         {
-            get => savedEnabled ??= HubStore.GetInt(ENABLED_KEY, 1) == 1;
+            get => S.savedEnabled ??= HubStore.GetInt(ENABLED_KEY, 1) == 1;
             set
             {
-                savedEnabled = value;
+                S.savedEnabled = value;
                 HubStore.SetInt(ENABLED_KEY, value ? 1 : 0);
                 HubPrefs.Save();
             }
@@ -140,11 +146,11 @@ namespace Hlight.Debug.Hub
         /// Dock thu gọn còn chip "N ghim". Lưu `DebugHub.PinDockCollapsed`. Ghim thêm một lệnh thì mở ra.
         internal static bool Collapsed
         {
-            get => savedCollapsed ??= HubStore.GetInt(COLLAPSED_KEY, 0) == 1;
+            get => S.savedCollapsed ??= HubStore.GetInt(COLLAPSED_KEY, 0) == 1;
             set
             {
                 if (Collapsed == value) return;
-                savedCollapsed = value;
+                S.savedCollapsed = value;
                 HubStore.SetInt(COLLAPSED_KEY, value ? 1 : 0);
                 HubPrefs.Save();
             }
@@ -153,12 +159,9 @@ namespace Hlight.Debug.Hub
         /// Quên bản đã đọc của hai cờ trên. Cho test.
         internal static void Unload()
         {
-            savedEnabled = null;
-            savedCollapsed = null;
+            S.savedEnabled = null;
+            S.savedCollapsed = null;
         }
-
-        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-        private static void ResetStatics() => Unload();
 
         /// Dock có hiện không. Tách riêng để test đủ các luật ẩn mà không cần dựng gì.
         internal static bool ShouldShow(int pins, bool dockEnabled, bool hubVisible, bool panelOpen, bool bubbleDragging) =>

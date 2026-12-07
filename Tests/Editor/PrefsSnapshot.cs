@@ -59,17 +59,9 @@ namespace Hlight.Debug.Hub.Tests
         /// Bản đọc sẵn trong RAM của các kho có cache: lần hỏi sau đọc lại PlayerPrefs.
         private static void UnloadCaches()
         {
-            Recents.Unload();
-            LastArgs.Unload();
-            Pins.Unload();
-            PinDock.Unload();
-            HubDensity.Unload();
-            ResultLine.Unload();
-            HubSheet.Unload();
+            HubState.ReloadPrefs();
             // Panel dựng cho test chạy theo luật Toàn màn (lệnh đóng panel, phím dòng); test của ngăn kéo tự Unload để lấy mặc định.
             HubSheet.Assume(DebugHubSheet.Full);
-            CollapsedSections.Unload();
-            OpenGroup.Unload();
         }
 
         /// Các khoá trang Lệnh ghi: Gần đây (và khoá cũ của nút repeat), mục thu gọn, nhóm yêu thích, đối số lần chạy trước của row

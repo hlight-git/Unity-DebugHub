@@ -31,7 +31,7 @@ Chung cho cả hai nhánh 4.0.0:
 - **Demo widget** (`hub.demo.widgets`) ở **Hệ thống › Nâng cao**, chỉ Editor / Development build (không còn nhóm `demo` ở gốc trang Lệnh).
 - **Font hệ điều hành** cho chữ nội dung (`HubDocument.systemFont`, mặc định bật): Roboto, SF Pro Text, Helvetica Neue, Segoe UI, Noto Sans; font mặc định của game (TMP, Dynamic) làm fallback.
 - **Token USS tách theo vùng** (`UI/Tokens.uss`, `Base` / `Panel` / `Rows` / `Log` / `Overlay` / `Widgets.uss`): 71 biến `--hub-*` (dock, chip, ghim, viền dòng chọn `--hub-focus`, lên cò `--hub-armed`, loé `--hub-flash`, tooltip, bảng lệnh, dòng kết quả `--hub-result`, ô FPS / log nổi, ô password…). `Palette` đọc lại màu trong rich text từ theme nên USS ghi đè được cả những màu này.
-- Bộ test là hợp của hai nhánh (914 test, `Hlight.Debug.Hub.Tests`, gồm `ConsumerApiTests` — mọi API mà code game bus-go / ig-harvest-jam đang gọi — và `BuildProcessorTests` cho `DEBUG_HUB_DISABLE`); `Documentation~/` có plan, bảng ánh xạ test (`tests.csv`), danh sách API (`api.txt`, `api-5.0.0.txt`, `api-5.0.0-diff.txt`) và ảnh so sánh uGUI / UI Toolkit.
+- Bộ test là hợp của hai nhánh (963 test, `Hlight.Debug.Hub.Tests`, gồm `ConsumerApiTests` — mọi API mà code game bus-go / ig-harvest-jam đang gọi — và `BuildProcessorTests` cho `DEBUG_HUB_DISABLE`); `Documentation~/` có plan, bảng ánh xạ test (`tests.csv`), danh sách API (`api.txt`, `api-5.0.0.txt`, `api-5.0.0-diff.txt`) và ảnh so sánh uGUI / UI Toolkit.
 
 ### Thay đổi
 - **Cỡ hub theo màn**: khung tham chiếu 1080×1920 lấy trung bình nhân hai chiều (chữ cùng cỡ khi xoay máy), khung không thấp hơn 1440 đơn vị — màn ngang điện thoại chữ ~2/3 màn dọc, đủ ~7–8 dòng. Bản uGUI (CanvasScaler Expand) cho màn ngang chữ chỉ bằng nửa màn dọc.
@@ -48,8 +48,9 @@ Chung cho cả hai nhánh 4.0.0:
 - **Dòng kết quả** mờ dần khi hiện / ẩn (0,12 s), và đứng lâu hơn khi chữ dài: thêm 0,04 s mỗi ký tự quá 24 ký tự, trần 4 s (thành công) / 6 s (lỗi).
 - **Nền nhấn của row trễ 70 ms**: vuốt để cuộn không còn làm row dưới ngón loé nền nhấn.
 - **Hiệu năng trang Log khi bộ ghi đầy**: mỗi log mới đẩy một log cũ ra, model trước đây dựng lại cả danh sách (và băm cả stack khi Gộp) mỗi frame; nay cắt đầu danh sách tại chỗ, chỉ dựng lại khi Gộp mất hàng đại diện. Đang đọc giữa danh sách thì các log đang đọc đứng yên thay vì trôi lên. Giờ của mỗi log lấy bằng UTC + độ lệch múi giờ đọc mỗi phút thay `DateTime.Now`. Loé của row chạy bằng transition USS thay việc gán opacity mỗi frame.
-
 - **Trang Live dựng lại mãi thì có cảnh báo** (Editor / Development build): hỏng vá 3 nhịp liền trên cùng một trang thì `LogWarning` một lần cho trang đó, nêu row và lý do lệch (row đổi thứ tự / số lượng, phần gắn thêm như `…` / ô màu / chip / ghim / tay nắm có ở nhịp trước mà nhịp này không gắn). Trước đây lệch là im lặng dựng lại, chỉ thấy qua GC.
+- **Bên trong** (không đổi API dùng từ game): ngăn kéo tách khỏi panel thành `SheetController` (xếp chỗ, kéo, chuyển động; panel nối qua `ISheetHost`), stack trang thành `PageNavigator`; năm cờ "đã gắn lại" của row khi vá thành một `RowPart` suy từ chính element; bản đọc sẵn của mọi cài đặt lưu theo máy (ghim, Gần đây, đối số lần trước, mục thu gọn, nhóm mở, nấc ngăn kéo, mật độ, cỡ chữ, dòng kết quả, dock) và model trang Log gom vào `HubState` — một chỗ reset khi vào Play (cả khi tắt domain reload) thay cho mười `ResetStatics`. `DebugRegistry` và `LogRecorder` vẫn tĩnh. Test chạy trên màn giả lập cố định 1080×1920 (`HubScreen.Simulate`), không còn phụ thuộc cỡ Game view đang mở.
+
 ### Sửa
 - Trang Log: dòng ghi chú đầu trang và vạch `› lệnh` hiện chữ đủ; bộ lọc ẩn hết log mà còn vạch lệnh vẫn có **Bỏ lọc**; item của danh sách log không còn tô xám khi rê / chạm.
 - Nút ▶ của ô đối số dùng icon vẽ vector: bản uGUI dựng ▶ bằng ký tự, font hệ thống thiếu glyph đó nên mỗi lần dựng row ghi một warning làm tăng số đếm log.

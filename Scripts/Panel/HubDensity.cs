@@ -56,8 +56,14 @@ namespace Hlight.Debug.Hub
             "GeForce", "Radeon", "Intel", "SwiftShader", "llvmpipe", "Emulator", "Translator",
         };
 
-        private static bool loaded;
-        private static DebugHubDensity current;
+        /// Bản trong RAM của kho này, giữ ở HubState (thay cả bộ là đọc lại HubStore).
+        internal sealed class State
+        {
+            internal bool loaded;
+            internal DebugHubDensity current;
+        }
+
+        private static State S => HubState.Current.Saved.density;
 
         /// Bắn khi mật độ đổi (không bắn khi gán lại đúng giá trị đang dùng).
         internal static event Action<DebugHubDensity> Changed;
@@ -66,8 +72,8 @@ namespace Hlight.Debug.Hub
         {
             get
             {
-                if (!loaded) Load();
-                return current;
+                if (!S.loaded) Load();
+                return S.current;
             }
         }
 
@@ -75,7 +81,6 @@ namespace Hlight.Debug.Hub
         private static void ResetStatics()
         {
             hover = null;
-            loaded = false;
             Changed = null;
         }
 
@@ -86,17 +91,17 @@ namespace Hlight.Debug.Hub
             var was = Current;
             HubStore.SetString(KEY, value.ToString());
             HubPrefs.Save();
-            current = value;
+            S.current = value;
             if (was != value) Changed?.Invoke(value);
         }
 
         /// Quên giá trị đã đọc: lần hỏi kế tiếp đọc lại PlayerPrefs / đoán lại. Cho test.
-        internal static void Unload() => loaded = false;
+        internal static void Unload() => S.loaded = false;
 
         private static void Load()
         {
-            loaded = true;
-            current = Resolve(HubStore.GetString(KEY, string.Empty),
+            S.loaded = true;
+            S.current = Resolve(HubStore.GetString(KEY, string.Empty),
                 () => AutoPick(Application.isMobilePlatform, MousePresent(), SystemInfo.deviceModel,
                     SystemInfo.graphicsDeviceName));
         }

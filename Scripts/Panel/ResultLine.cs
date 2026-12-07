@@ -18,16 +18,22 @@ namespace Hlight.Debug.Hub
 
         internal static readonly IReadOnlyList<string> Options = new[] { ERRORS, ALL };
 
-        private static bool? savedAll;
+        /// Bản trong RAM của kho này, giữ ở HubState (thay cả bộ là đọc lại HubStore).
+        internal sealed class State
+        {
+            internal bool? savedAll;
+        }
+
+        private static State S => HubState.Current.Saved.resultLine;
 
         /// Bật "Tất cả": lệnh thành công mà có in gì cũng hiện. Mặc định tắt.
         internal static bool All
         {
-            get => savedAll ??= HubStore.GetString(KEY, ERRORS) == ALL;
+            get => S.savedAll ??= HubStore.GetString(KEY, ERRORS) == ALL;
             set
             {
                 if (All == value) return;
-                savedAll = value;
+                S.savedAll = value;
                 HubStore.SetString(KEY, value ? ALL : ERRORS);
                 HubPrefs.Save();
             }
@@ -41,9 +47,6 @@ namespace Hlight.Debug.Hub
         }
 
         /// Quên bản đã đọc: lần hỏi kế tiếp đọc lại PlayerPrefs. Cho test.
-        internal static void Unload() => savedAll = null;
-
-        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-        private static void ResetStatics() => Unload();
+        internal static void Unload() => S.savedAll = null;
     }
 }

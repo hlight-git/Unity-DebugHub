@@ -63,35 +63,38 @@ namespace Hlight.Debug.Hub
             public string[] args;
         }
 
-        private static readonly Dictionary<string, string[]> map = new();
-        private static readonly HashSet<string> restored = new();
-        private static bool loaded;
+        /// Bản trong RAM của kho này, giữ ở HubState (thay cả bộ là đọc lại HubStore).
+        internal sealed class State
+        {
+            internal readonly Dictionary<string, string[]> map = new();
+            internal readonly HashSet<string> restored = new();
+            internal bool loaded;
+        }
 
-        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-        private static void ResetStatics() => Unload();
+        private static State S => HubState.Current.Saved.lastArgs;
 
         /// Quên bản đã đọc: lần hỏi kế tiếp đọc lại PlayerPrefs. Cho test.
         internal static void Unload()
         {
-            loaded = false;
-            map.Clear();
-            restored.Clear();
+            S.loaded = false;
+            S.map.Clear();
+            S.restored.Clear();
         }
 
         /// Đưa đối số đã lưu vào DebugRegistry.ArgsFor — một lần mỗi phiên cho mỗi lệnh. Sau đó trang nhập và row cùng đọc một
         /// chỗ: gõ ở trang nhập (chưa lưu đĩa) không bị lần dựng row sau ghi đè bằng bản cũ.
         internal static void Restore(ActionNode node)
         {
-            if (node.Key == null || !restored.Add(node.Key)) return;
+            if (node.Key == null || !S.restored.Add(node.Key)) return;
             Load();
-            if (map.TryGetValue(node.Key, out var saved) && saved.Length == node.Parameters.Length)
+            if (S.map.TryGetValue(node.Key, out var saved) && saved.Length == node.Parameters.Length)
                 DebugRegistry.StoreArgs(node, (string[])saved.Clone());
         }
 
         /// Node bị gỡ (DebugHub.Remove đã xoá đối số của nó ở registry): lần Restore sau ở cùng key đọc lại bản đã lưu.
         internal static void Forget(string key)
         {
-            if (key != null) restored.Remove(key);
+            if (key != null) S.restored.Remove(key);
         }
 
         /// Ghi đối số vừa chạy. Y hệt bản đã lưu thì không ghi đĩa lại.
@@ -99,8 +102,8 @@ namespace Hlight.Debug.Hub
         {
             if (node.Key == null || args.Length != node.Parameters.Length) return;
             Load();
-            if (map.TryGetValue(node.Key, out var old) && SameArgs(old, args)) return;
-            map[node.Key] = (string[])args.Clone();
+            if (S.map.TryGetValue(node.Key, out var old) && SameArgs(old, args)) return;
+            S.map[node.Key] = (string[])args.Clone();
             Save();
         }
 
@@ -109,7 +112,7 @@ namespace Hlight.Debug.Hub
             args = null;
             if (node.Key == null) return false;
             Load();
-            return map.TryGetValue(node.Key, out args);
+            return S.map.TryGetValue(node.Key, out args);
         }
 
         private static bool SameArgs(string[] a, string[] b)
@@ -124,9 +127,9 @@ namespace Hlight.Debug.Hub
 
         private static void Load()
         {
-            if (loaded) return;
-            loaded = true;
-            map.Clear();
+            if (S.loaded) return;
+            S.loaded = true;
+            S.map.Clear();
             var json = HubStore.GetString(KEY, string.Empty);
             if (json.Length == 0) return;
 
@@ -137,7 +140,7 @@ namespace Hlight.Debug.Hub
             if (saved?.items == null) return;
             foreach (var item in saved.items)
             {
-                if (!string.IsNullOrEmpty(item?.key) && item.args != null) map[item.key] = item.args;
+                if (!string.IsNullOrEmpty(item?.key) && item.args != null) S.map[item.key] = item.args;
             }
         }
 
@@ -145,7 +148,7 @@ namespace Hlight.Debug.Hub
         private static void Save()
         {
             var saved = new Saved();
-            foreach (var pair in map) saved.items.Add(new SavedItem { key = pair.Key, args = pair.Value });
+            foreach (var pair in S.map) saved.items.Add(new SavedItem { key = pair.Key, args = pair.Value });
             HubStore.SetString(KEY, JsonUtility.ToJson(saved));
             HubPrefs.Save();
         }

@@ -52,10 +52,10 @@ namespace Hlight.Debug.Hub
         internal const int COPY_LIMIT = 500_000;
 
         /// Sống suốt phiên: lọc / gộp / xoá giữ nguyên qua các lần mở trang.
-        internal static LogModel Shared { get; private set; } = new();
+        internal static LogModel Shared => HubState.Current.Log;
 
-        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-        internal static void ResetShared() => Shared = new LogModel();
+        /// Model mới cho cả phiên (test). Vào Play thì HubState.Reset lo.
+        internal static void ResetShared() => HubState.Current.Log = new LogModel();
 
         private readonly List<LogItem> items = new();
         private readonly List<LogItem> rows = new();

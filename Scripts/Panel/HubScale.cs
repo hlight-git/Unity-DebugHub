@@ -44,7 +44,13 @@ namespace Hlight.Debug.Hub
         /// ngang về ~2/3 chữ dọc, ~7–8 dòng Thoáng. Màn dọc không chạm; máy tính bảng ngang chạm nhẹ (iPad 2048×1536: 1,07 thay 1,23).
         internal const float MIN_CANVAS_HEIGHT = 1440f;
 
-        private static float? user;
+        /// Bản trong RAM của kho này, giữ ở HubState (thay cả bộ là đọc lại HubStore).
+        internal sealed class State
+        {
+            internal float? user;
+        }
+
+        private static State S => HubState.Current.Saved.scale;
         private static Vector2 viewPixels;
         private static float nextViewPoll;
 
@@ -59,13 +65,13 @@ namespace Hlight.Debug.Hub
         /// <see cref="USER_STEP"/>, lưu ngay (vuốt tắt app trên Android không có OnApplicationQuit).
         internal static float User
         {
-            get => user ??= Normalize(HubStore.GetFloat(KEY, 1f));
+            get => S.user ??= Normalize(HubStore.GetFloat(KEY, 1f));
             set
             {
                 var was = User;
                 var now = Normalize(value);
                 if (Mathf.Approximately(was, now)) return;
-                user = now;
+                S.user = now;
                 HubStore.SetFloat(KEY, now);
                 HubPrefs.Save();
                 Changed?.Invoke();
@@ -123,7 +129,7 @@ namespace Hlight.Debug.Hub
         }
 
         /// Quên bản đã đọc: lần hỏi kế tiếp đọc lại PlayerPrefs. Cho test.
-        internal static void Unload() => user = null;
+        internal static void Unload() => S.user = null;
 
         private static float Normalize(float value)
         {
@@ -143,7 +149,6 @@ namespace Hlight.Debug.Hub
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         private static void ResetStatics()
         {
-            Unload();
             Changed = null;
             nextViewPoll = 0f;
         }

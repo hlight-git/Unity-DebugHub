@@ -10,25 +10,31 @@ namespace Hlight.Debug.Hub
     {
         internal const string KEY = "DebugHub.OpenGroup";
 
-        private static string id;
-        private static bool loaded;
+        /// Bản trong RAM của kho này, giữ ở HubState (thay cả bộ là đọc lại HubStore).
+        internal sealed class State
+        {
+            internal string id;
+            internal bool loaded;
+        }
+
+        private static State S => HubState.Current.Saved.openGroup;
 
         internal static string Id
         {
             get
             {
-                if (!loaded)
+                if (!S.loaded)
                 {
-                    loaded = true;
-                    id = HubStore.GetString(KEY, string.Empty);
+                    S.loaded = true;
+                    S.id = HubStore.GetString(KEY, string.Empty);
                 }
-                return id;
+                return S.id;
             }
             private set
             {
-                loaded = true;
-                id = value ?? string.Empty;
-                HubStore.SetString(KEY, id);
+                S.loaded = true;
+                S.id = value ?? string.Empty;
+                HubStore.SetString(KEY, S.id);
                 HubPrefs.Save();
             }
         }
@@ -43,11 +49,8 @@ namespace Hlight.Debug.Hub
         /// Quên bản trong RAM: lần hỏi sau đọc lại PlayerPrefs. Cho test.
         internal static void Unload()
         {
-            loaded = false;
-            id = null;
+            S.loaded = false;
+            S.id = null;
         }
-
-        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-        private static void ResetStatics() => Unload();
     }
 }

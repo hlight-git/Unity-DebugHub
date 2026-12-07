@@ -17,13 +17,19 @@ namespace Hlight.Debug.Hub
     {
         internal const string KEY = "DebugHub.CollapsedSections";
 
-        private static List<string> saved;
-        private static HashSet<string> lookup;
+        /// Bản trong RAM của kho này, giữ ở HubState (thay cả bộ là đọc lại HubStore).
+        internal sealed class State
+        {
+            internal List<string> saved;
+            internal HashSet<string> lookup;
+        }
+
+        private static State S => HubState.Current.Saved.collapsed;
 
         internal static bool Contains(string id)
         {
             Load();
-            return id != null && lookup.Contains(id);
+            return id != null && S.lookup.Contains(id);
         }
 
         /// Mục đang thu gọn, theo mặc định của nó: <paramref name="collapsedByDefault"/> = mục thu gọn khi chưa ai bấm.
@@ -32,11 +38,11 @@ namespace Hlight.Debug.Hub
         internal static void Set(string id, bool collapsed)
         {
             Load();
-            var removed = saved.RemoveAll(item => string.Equals(item, id, StringComparison.OrdinalIgnoreCase)) > 0;
-            if (collapsed) saved.Add(id);
+            var removed = S.saved.RemoveAll(item => string.Equals(item, id, StringComparison.OrdinalIgnoreCase)) > 0;
+            if (collapsed) S.saved.Add(id);
             else if (!removed) return;
-            lookup = new HashSet<string>(saved, StringComparer.OrdinalIgnoreCase);
-            HubStore.SetString(KEY, string.Join("\n", saved));
+            S.lookup = new HashSet<string>(S.saved, StringComparer.OrdinalIgnoreCase);
+            HubStore.SetString(KEY, string.Join("\n", S.saved));
             HubPrefs.Save();
         }
 
@@ -45,20 +51,17 @@ namespace Hlight.Debug.Hub
         /// Quên bản trong RAM: lần hỏi sau đọc lại PlayerPrefs. Cho test.
         internal static void Unload()
         {
-            saved = null;
-            lookup = null;
+            S.saved = null;
+            S.lookup = null;
         }
 
         private static void Load()
         {
-            if (saved != null) return;
-            saved = new List<string>();
+            if (S.saved != null) return;
+            S.saved = new List<string>();
             foreach (var id in HubStore.GetString(KEY, string.Empty).Split('\n'))
-                if (!string.IsNullOrWhiteSpace(id)) saved.Add(id);
-            lookup = new HashSet<string>(saved, StringComparer.OrdinalIgnoreCase);
+                if (!string.IsNullOrWhiteSpace(id)) S.saved.Add(id);
+            S.lookup = new HashSet<string>(S.saved, StringComparer.OrdinalIgnoreCase);
         }
-
-        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-        private static void ResetStatics() => Unload();
     }
 }
