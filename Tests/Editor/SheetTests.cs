@@ -173,6 +173,19 @@ namespace Hlight.Debug.Hub.Tests
             AssertSheet(NaturalEdge, true);
         }
 
+        /// Nửa màn không phí một dòng cho Đã ghim rỗng; Toàn màn vẫn có (mở ra là lời chỉ cách ghim).
+        [Test]
+        public void Half_HidesAnEmptyPinsSection_FullKeepsIt()
+        {
+            Assert.AreEqual(0, Pins.Count);
+            panel.Show(CommandsPage.Root());
+            Assert.IsTrue(panel.SheetHalf);
+            CollectionAssert.DoesNotContain(panel.SectionIds, CommandsPage.PINS_SECTION);
+
+            panel.SetDetent(DebugHubSheet.Full);
+            CollectionAssert.Contains(panel.SectionIds, CommandsPage.PINS_SECTION);
+        }
+
         /// Tay nắm: dải ở phía game của window, viên ở giữa.
         [Test]
         public void Handle_SitsOnTheGameSide_OfTheWindow()
@@ -667,6 +680,226 @@ namespace Hlight.Debug.Hub.Tests
 
             Assert.AreEqual(1, Pins.Count);
             Assert.AreEqual("Đã thêm 1 ghim, bỏ 0 dòng", panel.LastResult);
+        }
+
+        #endregion
+
+        #region Hất và chuyển động
+
+        private float Span(SheetEdge edge)
+        {
+            var area = Area();
+            return HubSheet.Spans(edge) ? area.height : area.width;
+        }
+
+        private float Depth()
+        {
+            var rect = WindowRect();
+            return (HubSheet.Spans(panel.DockedEdge) ? rect.height : rect.width) + DebugHubPanel.HANDLE_THICKNESS;
+        }
+
+        private VisualElement SheetElement => (VisualElement)TestPanel.Field(panel, "sheet");
+
+        private static bool Moved(VisualElement element)
+        {
+            var translate = element.style.translate;
+            if (translate.keyword != StyleKeyword.Undefined) return false;
+            return translate.value.x.value != 0f || translate.value.y.value != 0f;
+        }
+
+        /// Chạy chuyển động tới khi xong (tối đa 2 s giờ panel), như Update ở 60 fps.
+        private int Settle()
+        {
+            var frames = 0;
+            while (panel.SheetMoving && frames < 120)
+            {
+                panel.TickSheetMotion(1f / 60f);
+                TestPanel.Layout(panel);
+                frames++;
+            }
+            return frames;
+        }
+
+        /// Hất nhẹ tay về mép: dịch rất ít nhưng đà đủ thì đóng — không phải kéo qua 40% Nửa màn.
+        [Test]
+        public void Fling_TowardTheEdge_Closes()
+        {
+            panel.Show(CommandsPage.Root());
+            var edge = panel.DockedEdge;
+
+            var speed = Span(edge) * 0.4f / DebugHubPanel.SHEET_PROJECTION;
+
+            panel.BeginSheetDrag();
+            panel.DragSheet(-Inward(edge) * 40f);
+            panel.EndSheetDrag(-Inward(edge) * speed);
+
+            Assert.IsFalse(panel.IsOpen);
+            Assert.AreEqual(DebugHubSheet.Half, HubSheet.Detent);
+        }
+
+        /// Hất ra phía game: lên Toàn màn dù chỉ dịch một chút.
+        [Test]
+        public void Fling_AwayFromTheEdge_GoesFull()
+        {
+            panel.Show(CommandsPage.Root());
+            var edge = panel.DockedEdge;
+
+            // Đà chiếu đủ quá giữa Nửa và Toàn (cỡ vùng của panel test khác nhau theo máy).
+            var speed = Span(edge) * 0.4f / DebugHubPanel.SHEET_PROJECTION;
+
+            panel.BeginSheetDrag();
+            panel.DragSheet(Inward(edge) * 40f);
+            panel.EndSheetDrag(Inward(edge) * speed);
+
+            Assert.AreEqual(DebugHubSheet.Full, HubSheet.Detent);
+            AssertSheet(edge, false);
+        }
+
+        /// Hất về mép từ Toàn màn với đà vừa phải: xuống Nửa màn, không đóng luôn.
+        [Test]
+        public void Fling_FromFull_LowersToHalf()
+        {
+            HubSheet.Assume(DebugHubSheet.Full);
+            panel.Show(CommandsPage.Root());
+            var edge = panel.DockedEdge;
+            var area = Area();
+            var half = HubSheet.Spans(edge) ? area.height * HubSheet.HALF_HEIGHT
+                : Mathf.Min(area.width, Mathf.Max(area.width * HubSheet.HALF_WIDTH, HubSheet.MIN_SIDE_WIDTH));
+            var speed = (Span(edge) - half) / DebugHubPanel.SHEET_PROJECTION;
+
+            panel.BeginSheetDrag();
+            panel.DragSheet(-Inward(edge) * 40f);
+            panel.EndSheetDrag(-Inward(edge) * speed);
+
+            Assert.IsTrue(panel.IsOpen);
+            Assert.AreEqual(DebugHubSheet.Half, HubSheet.Detent);
+        }
+
+        /// Thả chậm sau khi dừng tay: không có đà (cửa sổ vận tốc trống).
+        [Test]
+        public void VelocityTracker_IsZero_AfterTheFingerStops()
+        {
+            var tracker = new VelocityTracker();
+            tracker.Sample(Vector2.zero, 0f);
+            tracker.Sample(new Vector2(0f, 100f), 0.05f);
+
+            Assert.AreEqual(2000f, tracker.VelocityAt(new Vector2(0f, 100f), 0.05f).y, 1f, "đang đi");
+            Assert.AreEqual(Vector2.zero, tracker.VelocityAt(new Vector2(0f, 100f), 0.5f), "dừng rồi mới nhấc");
+        }
+
+        [Test]
+        public void Animated_Open_SlidesInFromTheEdge()
+        {
+            DebugHubPanel.AnimateSheetForTests(true);
+            try
+            {
+                panel.Show(CommandsPage.Root());
+                Assert.IsTrue(panel.SheetMoving, "mở là trượt vào");
+                Assert.IsTrue(Moved(SheetElement), "bắt đầu ngoài mép");
+
+                var frames = Settle();
+                Assert.Less(frames, 40, "xong trong khoảng nửa giây");
+                Assert.IsFalse(Moved(SheetElement));
+                AssertSheet(NaturalEdge, true);
+            }
+            finally { DebugHubPanel.AnimateSheetForTests(null); }
+        }
+
+        /// Bấm tay nắm: nấc đổi ngay (lưu, luật lệnh), độ sâu chạy dần tới Toàn màn.
+        [Test]
+        public void Animated_DetentChange_RunsTheDepth_ButSwitchesTheStateAtOnce()
+        {
+            DebugHubPanel.AnimateSheetForTests(true);
+            try
+            {
+                panel.Show(CommandsPage.Root());
+                Settle();
+                var half = Depth();
+
+                TestPanel.Tap(panel.Handle);
+                Assert.AreEqual(DebugHubSheet.Full, HubSheet.Detent, "trạng thái đổi ngay");
+                Assert.IsFalse(panel.SheetHalf);
+                Assert.IsTrue(panel.SheetMoving);
+                panel.TickSheetMotion(1f / 60f);
+                var mid = Depth();
+                Assert.Greater(mid, half + 1f, "đã đi");
+                Assert.Less(mid, Span(panel.DockedEdge) - 1f, "chưa tới");
+
+                Settle();
+                AssertSheet(NaturalEdge, false);
+            }
+            finally { DebugHubPanel.AnimateSheetForTests(null); }
+        }
+
+        /// Nút ×: trượt ra rồi mới đóng; trong lúc trượt không nhận chạm.
+        [Test]
+        public void Animated_CloseButton_SlidesOut_ThenCloses()
+        {
+            DebugHubPanel.AnimateSheetForTests(true);
+            try
+            {
+                panel.Show(CommandsPage.Root());
+                Settle();
+
+                TestPanel.Click(TestPanel.Find<Button>(panel, "Close"));
+                Assert.IsTrue(panel.IsOpen, "còn đang trượt ra");
+                Assert.IsTrue(panel.SheetClosing);
+
+                Settle();
+                Assert.IsFalse(panel.IsOpen);
+                Assert.IsFalse(panel.SheetClosing);
+
+                panel.Show(CommandsPage.Root());
+                Settle();
+                AssertSheet(NaturalEdge, true);
+            }
+            finally { DebugHubPanel.AnimateSheetForTests(null); }
+        }
+
+        /// Mở lại giữa lúc trượt ra: quay đầu, về đúng chỗ, không đóng.
+        [Test]
+        public void Animated_ReopenWhileClosing_TurnsBack()
+        {
+            DebugHubPanel.AnimateSheetForTests(true);
+            try
+            {
+                panel.Show(CommandsPage.Root());
+                Settle();
+                panel.Dismiss();
+                panel.TickSheetMotion(1f / 60f);
+
+                panel.Show(CommandsPage.Root());
+                Assert.IsFalse(panel.SheetClosing);
+                Settle();
+                Assert.IsTrue(panel.IsOpen);
+                Assert.IsFalse(Moved(SheetElement));
+                AssertSheet(NaturalEdge, true);
+            }
+            finally { DebugHubPanel.AnimateSheetForTests(null); }
+        }
+
+        /// Thả tay nắm về mép (có chuyển động): trượt ra từ độ sâu lúc thả, đóng hẳn khi khuất.
+        [Test]
+        public void Animated_DragToTheEdge_SlidesOutFromWhereItWasReleased()
+        {
+            DebugHubPanel.AnimateSheetForTests(true);
+            try
+            {
+                panel.Show(CommandsPage.Root());
+                Settle();
+                var edge = panel.DockedEdge;
+
+                panel.BeginSheetDrag();
+                panel.DragSheet(-Inward(edge) * Span(edge) * 0.4f);
+                var released = Depth();
+                panel.EndSheetDrag();
+
+                Assert.IsTrue(panel.SheetClosing);
+                Assert.AreEqual(released, Depth(), 1f, "giữ độ sâu lúc thả");
+                Settle();
+                Assert.IsFalse(panel.IsOpen);
+            }
+            finally { DebugHubPanel.AnimateSheetForTests(null); }
         }
 
         #endregion

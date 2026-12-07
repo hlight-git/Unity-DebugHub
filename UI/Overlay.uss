@@ -9,6 +9,9 @@
     text-overflow: ellipsis;
 }
 .hub .hub-toast--error { color: var(--hub-invalid); }
+/* Hiện / ẩn mờ dần (chỉ Play: DebugHubToast bật class này trước khi hiện, gỡ ở frame sau; ẩn thì bật lại rồi mới tắt hẳn). */
+.hub .hub-toast { transition-property: opacity; transition-duration: 0.12s; transition-timing-function: ease-out; }
+.hub .hub-toast--faded { opacity: 0; }
 
 /* ---- Bubble ---- */
 .hub-entry {

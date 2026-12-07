@@ -93,6 +93,9 @@ namespace Hlight.Debug.Hub
         private void Update()
         {
             if (!IsOpen || stack.Count == 0) return;
+            // Trượt vào / ra, chạy về nấc (DebugHubPanel.Motion). Trượt ra xong là Close: panel không còn mở thì thôi frame này.
+            TickSheetMotion(Time.unscaledDeltaTime);
+            if (!IsOpen) return;
             TickTimers();
             // Xoay máy, ẩn / hiện status bar, đổi cỡ Game view: xếp lại ngăn (qua ngưỡng lưới thì OnWindowSized dựng lại trang).
             KeepSheetPlaced();
@@ -166,8 +169,19 @@ namespace Hlight.Debug.Hub
         {
             if (stack.Count > 0 && IsOpen) SavePageState();
             if (stack.Count == 0) stack.Push(new PageState { Page = root });
+            var opening = !IsOpen;
             SetOpen(true);
             PlaceSheet();
+            // Mở lại giữa lúc trượt ra: quay đầu từ chỗ đang đứng. Mở từ đóng: trượt vào từ ngoài mép.
+            if (SheetClosing)
+            {
+                var from = MotionStart();
+                CancelClosing();
+                ForgetSheetDrag();
+                PlaceSheet();
+                AnimateExtentFrom(from, 0f);
+            }
+            else if (opening) SlideIn();
             query = stack.Peek().Query;
             Rebuild();
             RestoreScroll(stack.Peek().Scroll);
@@ -227,6 +241,7 @@ namespace Hlight.Debug.Hub
             if (stack.Count == 0)
             {
                 ForgetSheetDrag();
+                StopSheetMotion();
                 ForgetFocus();
                 loweredByBack = false;
                 Clear();
@@ -261,6 +276,7 @@ namespace Hlight.Debug.Hub
             // dựng cả panel chỉ để ẩn nó.
             if (!built) return;
             ForgetSheetDrag();
+            StopSheetMotion();
             ForgetFocus();
             loweredByBack = false;
             if (IsOpen) SavePageState();

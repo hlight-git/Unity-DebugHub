@@ -56,17 +56,33 @@ namespace Hlight.Debug.Hub
         internal void LowerForNow()
         {
             if (SheetHalf) return;
+            var from = MotionStart();
             loweredByBack = true;
             ApplySheet();
+            AnimateExtentFrom(from, 0f);
         }
 
         /// Đổi nấc: lưu, rồi áp ngay lên panel đang mở. DebugHub cũng nghe <see cref="HubSheet.Changed"/> (cho lệnh `hub.half`) và gọi
         /// <see cref="ApplySheet"/> — lần gọi sau thấy trang đã dựng theo nấc mới thì chỉ xếp lại chỗ.
-        internal void SetDetent(DebugHubSheet value)
+        internal void SetDetent(DebugHubSheet value) => SetDetent(value, MotionStart(), 0f);
+
+        /// Đổi nấc, rồi cho độ sâu chạy từ <paramref name="from"/> (độ sâu đang vẽ) tới nấc mới với vận tốc ban đầu
+        /// <paramref name="velocity"/> (DebugHubPanel.Motion).
+        private void SetDetent(DebugHubSheet value, float from, float velocity)
         {
             loweredByBack = false;
             HubSheet.Detent = value;
             ApplySheet();
+            AnimateExtentFrom(from, velocity);
+        }
+
+        /// Độ sâu đang vẽ, làm điểm xuất phát của chuyển động (NaN = chưa có layout, không chạy).
+        private float MotionStart()
+        {
+            if (!IsOpen || sheet == null) return float.NaN;
+            if (motionExtent.HasValue) return motionExtent.Value;
+            var rect = sheet.layout;
+            return HubSheet.Spans(DockedEdge) ? rect.height : rect.width;
         }
 
         /// Bấm tay nắm / nút nấc ở header: Nửa ↔ Toàn.
@@ -100,7 +116,7 @@ namespace Hlight.Debug.Hub
                 LowerForNow();
                 return;
             }
-            Close();
+            Dismiss();
         }
 
         /// Vùng an toàn trong toạ độ của lớp phủ (đơn vị panel, gốc trên-trái, y xuống). Chưa layout lần nào thì rỗng.
@@ -162,6 +178,7 @@ namespace Hlight.Debug.Hub
             StyleLength min = StyleKeyword.Auto;
             StyleLength max = StyleKeyword.None;
             if (dragExtent.HasValue) depth = dragExtent.Value;
+            else if (motionExtent.HasValue) depth = motionExtent.Value;
             else if (spans) depth = Length.Percent(half ? HubSheet.HALF_HEIGHT * 100f : 100f);
             else if (!half) depth = Length.Percent(100f);
             else
@@ -218,6 +235,9 @@ namespace Hlight.Debug.Hub
         private void KeepSheetPlaced()
         {
             if (Screen.safeArea == placedSafeArea && Screen.width == placedScreen.x && Screen.height == placedScreen.y) return;
+            // Đích của chuyển động đo theo vùng cũ: bỏ, về thẳng nấc theo vùng mới.
+            motionExtent = null;
+            motionVelocity = 0f;
             PlaceSheet();
         }
 
@@ -251,19 +271,26 @@ namespace Hlight.Debug.Hub
             return float.IsNaN(extent) ? ExtentOf(DockArea(), DockedEdge, SheetHalf) : extent;
         }
 
-        internal void BeginSheetDrag() => dragExtent = CurrentExtent();
+        internal void BeginSheetDrag()
+        {
+            // Nắm lại giữa lúc ngăn đang chạy: bắt lấy đúng chỗ đang vẽ, thôi chạy; đang trượt vào / ra thì về chỗ.
+            dragExtent = CurrentExtent();
+            motionExtent = null;
+            motionVelocity = 0f;
+            if (slide.HasValue)
+            {
+                slide = null;
+                slideVelocity = 0f;
+                CancelClosing();
+                sheet.style.translate = StyleKeyword.Null;
+            }
+        }
 
         /// <paramref name="delta"/>: dịch chuyển của con trỏ trong toạ độ panel (y xuống). Kéo về phía game là sâu thêm.
         internal void DragSheet(Vector2 delta)
         {
             dragExtent ??= CurrentExtent();
-            var grow = DockedEdge switch
-            {
-                SheetEdge.Bottom => -delta.y,
-                SheetEdge.Top => delta.y,
-                SheetEdge.Right => -delta.x,
-                _ => delta.x,
-            };
+            var grow = GrowOf(DockedEdge, delta);
             // Kẹp ngay ở đây (không chỉ lúc vẽ): kéo quá Toàn màn rồi kéo ngược thì ngăn đi theo tay ngay.
             var area = DockArea();
             var full = HubSheet.Spans(DockedEdge) ? area.height : area.width;
@@ -271,8 +298,10 @@ namespace Hlight.Debug.Hub
             PlaceSheet();
         }
 
-        /// Thả: nông hơn <see cref="CLOSE_FRACTION"/> Nửa màn thì đóng (về dock ghim), còn lại về nấc gần nhất.
-        internal void EndSheetDrag()
+        /// Thả: chiếu điểm dừng = độ sâu lúc thả + vận tốc × <see cref="SHEET_PROJECTION"/> (hất nhanh là đi tiếp theo đà, như bong
+        /// bóng). Điểm chiếu nông hơn <see cref="CLOSE_FRACTION"/> Nửa màn thì đóng (về dock ghim), còn lại về nấc gần nó nhất.
+        /// <paramref name="velocity"/>: vận tốc con trỏ lúc nhấc tay, toạ độ panel (y xuống), đơn vị panel / giây.
+        internal void EndSheetDrag(Vector2 velocity = default)
         {
             if (dragExtent == null) return;
             var extent = dragExtent.Value;
@@ -281,16 +310,34 @@ namespace Hlight.Debug.Hub
             var edge = EdgeNow();
             var half = ExtentOf(area, edge, true);
             var full = ExtentOf(area, edge, false);
-            if (extent < half * CLOSE_FRACTION)
+            // Cú hất cực mạnh chiếu không quá một lần cả vùng (đơn vị panel tuỳ cỡ màn, nên kẹp theo vùng chứ không theo số cố định).
+            var grow = Mathf.Clamp(GrowOf(edge, velocity), -full / SHEET_PROJECTION, full / SHEET_PROJECTION);
+            var projected = extent + grow * SHEET_PROJECTION;
+            if (projected < half * CLOSE_FRACTION)
             {
-                Close();
+                // Trượt ra từ chỗ đang đứng: giữ độ sâu lúc thả (dragExtent) tới khi đóng hẳn — Close quên nó.
+                if (SheetAnimates) dragExtent = extent;
+                Dismiss();
                 return;
             }
-            var target = Mathf.Abs(extent - half) <= Mathf.Abs(extent - full) ? DebugHubSheet.Half : DebugHubSheet.Full;
-            // Thả về đúng nấc đang có (kể cả nấc hạ tạm bằng Esc): chỉ xếp lại.
-            if ((target == DebugHubSheet.Half) == SheetHalf) PlaceSheet();
-            else SetDetent(target);
+            var target = Mathf.Abs(projected - half) <= Mathf.Abs(projected - full) ? DebugHubSheet.Half : DebugHubSheet.Full;
+            // Thả về đúng nấc đang có (kể cả nấc hạ tạm bằng Esc): chỉ chạy về chỗ.
+            if ((target == DebugHubSheet.Half) == SheetHalf)
+            {
+                PlaceSheet();
+                AnimateExtentFrom(extent, grow);
+            }
+            else SetDetent(target, extent, grow);
         }
+
+        /// Thành phần "sâu thêm" của một vector trong toạ độ panel (y xuống), theo cạnh neo.
+        private static float GrowOf(SheetEdge edge, Vector2 delta) => edge switch
+        {
+            SheetEdge.Bottom => -delta.y,
+            SheetEdge.Top => delta.y,
+            SheetEdge.Right => -delta.x,
+            _ => delta.x,
+        };
 
         #endregion
 
@@ -310,6 +357,7 @@ namespace Hlight.Debug.Hub
         internal const float THRESHOLD = 12f;
 
         private readonly DebugHubPanel panel;
+        private readonly VelocityTracker velocity = new();
         private int pointerId = -1;
         private Vector2 start;
         private Vector2 last;
@@ -348,6 +396,8 @@ namespace Hlight.Debug.Hub
             pointerId = e.pointerId;
             start = last = e.position;
             dragging = false;
+            velocity.Reset();
+            velocity.Sample(start, Time.realtimeSinceStartup);
             target.CapturePointer(pointerId);
             e.StopPropagation();
         }
@@ -356,11 +406,13 @@ namespace Hlight.Debug.Hub
         {
             if (e.pointerId != pointerId) return;
             Vector2 position = e.position;
+            velocity.Sample(position, Time.realtimeSinceStartup);
             if (!dragging)
             {
                 var moved = position - start;
                 var along = HubSheet.Spans(panel.DockedEdge) ? Mathf.Abs(moved.y) : Mathf.Abs(moved.x);
-                if (along < THRESHOLD) return;
+                // Bấm tay nắm là đổi nấc: rung tay khi bấm (dưới touch slop 8 dp) không được thành kéo, cũng không được nuốt cú bấm.
+                if (along < Ui.Slop(target, e.pointerType, THRESHOLD)) return;
                 dragging = true;
                 panel.BeginSheetDrag();
                 last = start;
@@ -374,8 +426,9 @@ namespace Hlight.Debug.Hub
         {
             if (e.pointerId != pointerId) return;
             var dragged = dragging;
+            var speed = velocity.VelocityAt(e.position, Time.realtimeSinceStartup);
             Forget();
-            if (dragged) panel.EndSheetDrag();
+            if (dragged) panel.EndSheetDrag(speed);
             else panel.ToggleDetent();
             e.StopPropagation();
         }

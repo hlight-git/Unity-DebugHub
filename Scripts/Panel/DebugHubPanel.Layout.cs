@@ -109,7 +109,7 @@ namespace Hlight.Debug.Hub
             keepButton.AddToClassList("hub-header__keep");
             tools.Add(moreButton = Ui.NewIconButton("More", DebugHubIcon.Symbol.More, OpenMenu));
             top.Add(tools);
-            top.Add(closeButton = Ui.NewButton("Close", "hub-header__close", Close, "×"));
+            top.Add(closeButton = Ui.NewButton("Close", "hub-header__close", Dismiss, "×"));
             header.Add(top);
 
             // Dòng address dưới tiêu đề: drill 4 tầng thì tiêu đề chỉ còn tên lá, dòng này nói mình đang ở đâu. Bấm là copy.

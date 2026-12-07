@@ -14,8 +14,11 @@
 /* Nhấn là thấy: mọi nút mờ đi lúc giữ (Clickable đặt :active). Không làm :hover — trên máy cảm ứng hover có thể kẹt lại
    sau cú chạm. Row và nút … sáng nền thay vì mờ chữ. */
 .hub .unity-button:active { opacity: 0.6; }
+/* Nền nhấn của row hiện sau 70 ms giữ: vuốt để cuộn cũng bắt đầu bằng một cú chạm xuống, :active bật ngay rồi tắt khi vùng cuộn
+   giành pointer — không trễ thì mỗi lần cuộn row dưới ngón loé nền. Nhả / mất pointer thì tắt ngay (rule thường không có transition). */
 .hub .row__main:active, .hub .row__more:active {
     opacity: 1; background-color: var(--hub-pressed); border-radius: var(--hub-radius);
+    transition-property: background-color; transition-duration: 0.01s; transition-delay: 0.07s;
 }
 .hub .unity-label { margin: 0; padding: 0; }
 .hub .unity-base-text-field { margin: 0; }

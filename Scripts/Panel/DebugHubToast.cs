@@ -14,7 +14,8 @@ namespace Hlight.Debug.Hub
     /// Chỗ: cạnh bong bóng, phía trong màn hình, kẹp trong vùng an toàn; đứng ở phía **ngược** với dock ghim (cùng luật hướng của
     /// <see cref="PinDock.Place"/>: dock mọc lên thì dòng này nằm từ đỉnh bong bóng xuống, mọc xuống thì từ đáy bong bóng lên) nên không đè
     /// dock. Bong bóng ẩn thì về giữa đáy vùng an toàn. Ngăn Nửa màn neo Dưới đang mở thì dòng đứng trên mép ngăn (<see cref="SetFloor"/>).
-    /// Tự ẩn sau <see cref="SUCCESS_SECONDS"/> (thành công) / <see cref="ERROR_SECONDS"/> (lỗi), giờ thật.
+    /// Tự ẩn sau <see cref="SUCCESS_SECONDS"/> (thành công) / <see cref="ERROR_SECONDS"/> (lỗi), cộng thời gian đọc phần chữ dài hơn
+    /// <see cref="GLANCE_CHARS"/> ký tự, giờ thật (<see cref="DurationOf(bool, string)"/>). Hiện / ẩn mờ dần <see cref="FADE_SECONDS"/>.
     ///
     /// Toán chỗ đứng giữ hệ y-lên của bản uGUI (Place, test port nguyên); đổi sang toạ độ panel (gốc trên-trái, y xuống) lúc gán style.
     /// Cỡ theo PanelSettings của hub như mọi lớp: hằng dưới đây là đơn vị panel (canvas 1080 cũ).
@@ -22,6 +23,18 @@ namespace Hlight.Debug.Hub
     {
         internal const float SUCCESS_SECONDS = 1.5f;
         internal const float ERROR_SECONDS = 3f;
+
+        /// Chừng này ký tự đọc kịp trong thời gian gốc; mỗi ký tự thêm cộng <see cref="SECONDS_PER_CHAR"/> (~25 ký tự / giây).
+        internal const int GLANCE_CHARS = 24;
+        internal const float SECONDS_PER_CHAR = 0.04f;
+
+        /// Trần: thành công / lỗi dài cỡ nào cũng không đứng quá chừng này (toàn văn ở trang Log).
+        internal const float MAX_SUCCESS_SECONDS = 4f;
+        internal const float MAX_ERROR_SECONDS = 6f;
+
+        /// Mờ dần lúc hiện / ẩn (USS `hub-toast--faded`, transition opacity cùng số).
+        internal const float FADE_SECONDS = 0.12f;
+        private const string FADED = "hub-toast--faded";
 
         internal const float GAP = 16f;
         internal const float EDGE = 8f;
@@ -44,8 +57,29 @@ namespace Hlight.Debug.Hub
         private Func<VisualElement> bubble;
         private Func<float?> floor;
 
-        /// Hiện dòng này bao lâu theo loại.
-        internal static float DurationOf(bool error) => error ? ERROR_SECONDS : SUCCESS_SECONDS;
+        /// Hiện dòng này bao lâu theo loại và độ dài chữ thấy được (không đếm tag `<…>`).
+        internal static float DurationOf(bool error, string text = null)
+        {
+            var extra = Mathf.Max(0, VisibleLength(text) - GLANCE_CHARS) * SECONDS_PER_CHAR;
+            return error
+                ? Mathf.Min(ERROR_SECONDS + extra, MAX_ERROR_SECONDS)
+                : Mathf.Min(SUCCESS_SECONDS + extra, MAX_SUCCESS_SECONDS);
+        }
+
+        /// Số ký tự ngoài tag rich text.
+        internal static int VisibleLength(string text)
+        {
+            if (string.IsNullOrEmpty(text)) return 0;
+            var count = 0;
+            var inTag = false;
+            foreach (var c in text)
+            {
+                if (c == '<') inTag = true;
+                else if (c == '>' && inTag) inTag = false;
+                else if (!inTag) count++;
+            }
+            return count;
+        }
 
         /// Dựng lười: prefab để object này tắt (Awake chỉ chạy ở lần Show đầu), EditMode test không gọi Awake.
         internal Label View
@@ -84,15 +118,24 @@ namespace Hlight.Debug.Hub
 
             // Bật object trước: StartCoroutine chỉ chạy khi object đang bật.
             gameObject.SetActive(true);
-            View.text = Truncate(text, characterLimit);
+            var shown = View.text = Truncate(text, characterLimit);
             View.EnableInClassList("hub-toast--error", error);
+            var appearing = !View.Shown() || View.ClassListContains(FADED);
             View.Show(true);
             Place();
 
             if (hide != null) StopCoroutine(hide);
             hide = null;
-            // EditMode test không tick player loop nên coroutine không bao giờ resume sau yield.
-            if (Application.isPlaying) hide = StartCoroutine(HideAfter(DurationOf(error)));
+            // EditMode test không tick player loop nên coroutine không bao giờ resume sau yield; không mờ dần luôn.
+            if (!Application.isPlaying) return;
+            // Mới hiện (hoặc đang mờ đi): bắt đầu trong suốt, frame sau gỡ class để transition chạy tới rõ. Đang hiện thì chỉ đổi chữ.
+            if (appearing)
+            {
+                View.AddToClassList(FADED);
+                // Trễ một chút: cùng lượt cập nhật với lúc bật thì style chưa kịp tính bản trong suốt, transition không có điểm đầu.
+                View.schedule.Execute(() => View.RemoveFromClassList(FADED)).StartingIn(20);
+            }
+            hide = StartCoroutine(HideAfter(DurationOf(error, shown)));
         }
 
         /// Cắt ở giới hạn nhưng không cắt giữa một tag `<…>` (lỗi được tô bằng `<color>`): nửa tag hiện ra thành chữ
@@ -111,6 +154,7 @@ namespace Hlight.Debug.Hub
         {
             if (hide != null) StopCoroutine(hide);
             hide = null;
+            view?.RemoveFromClassList(FADED);
             view?.Show(false);
             gameObject.SetActive(false);
         }
@@ -242,7 +286,10 @@ namespace Hlight.Debug.Hub
         {
             // Realtime: cheat set time scale = 0 thì WaitForSeconds không bao giờ xong.
             yield return new WaitForSecondsRealtime(seconds);
+            view.AddToClassList(FADED);
+            yield return new WaitForSecondsRealtime(FADE_SECONDS);
             hide = null;
+            view.RemoveFromClassList(FADED);
             view.Show(false);
             gameObject.SetActive(false);
         }

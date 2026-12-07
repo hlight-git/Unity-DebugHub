@@ -34,6 +34,25 @@ namespace Hlight.Debug.Hub
 
         internal static bool Shown(this VisualElement element) => element.style.display.value != DisplayStyle.None;
 
+        /// Ngưỡng "ngón đã trượt" của Android (ViewConfiguration touch slop), dp. Ngón thật rung chừng 1–2 mm khi giữ yên: ngưỡng tính
+        /// bằng pixel tham chiếu (8–12 đơn vị panel ≈ dưới 1 mm trên điện thoại) làm giữ row bị huỷ, vuốt hơi chéo thành tua giá trị.
+        internal const float TOUCH_SLOP_DP = 8f;
+
+        /// DPI giả định khi máy không báo (Screen.dpi = 0): mdpi.
+        private const float FALLBACK_DPI = 160f;
+
+        /// Ngưỡng trượt cho <paramref name="element"/>, đơn vị panel. Chuột / bút: <paramref name="floor"/> (ngưỡng cũ, trỏ chính xác).
+        /// Chạm: lớn hơn giữa <paramref name="floor"/> và <paramref name="dp"/> dp quy ra pixel thật rồi ra đơn vị panel (một đơn vị
+        /// panel = PanelSettings.scale pixel).
+        internal static float Slop(VisualElement element, string pointerType, float floor, float dp = TOUCH_SLOP_DP)
+        {
+            if (pointerType != UnityEngine.UIElements.PointerType.touch) return floor;
+            var dpi = Screen.dpi > 1f ? Screen.dpi : FALLBACK_DPI;
+            var scale = (element?.panel as IRuntimePanel)?.panelSettings?.scale ?? 1f;
+            if (scale <= 0f) scale = 1f;
+            return Mathf.Max(floor, dp * dpi / 160f / scale);
+        }
+
         /// Một nấc lăn = WheelEvent.scrollDeltaPerTick (3) × mouseWheelScrollSize. 96 → 288, đúng một nấc của ScrollRect
         /// bản uGUI (ScrollSensitivity 48 × scrollDeltaPerTick 6 của InputSystemUIInputModule), khoảng hai row. Không đặt
         /// thì ScrollView lấy chiều cao dòng của theme (36): 108, chậm gần ba lần.

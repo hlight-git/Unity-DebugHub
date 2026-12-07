@@ -1,3 +1,4 @@
+using System;
 using UnityEngine;
 using UnityEngine.UIElements;
 
@@ -12,10 +13,13 @@ namespace Hlight.Debug.Hub
     {
         internal const string NAME = "Flash";
         internal const float SECONDS = 0.5f;
+        private const string ON = "row__flash--on";
 
         private readonly VisualElement overlay;
-        private IVisualElementScheduledItem fade;
-        private float start;
+        private readonly Action fadeOut;
+        private readonly Action stop;
+        private IVisualElementScheduledItem fading;
+        private IVisualElementScheduledItem ending;
 
         internal FlashOverlay(VisualElement host)
         {
@@ -24,35 +28,31 @@ namespace Hlight.Debug.Hub
             overlay.Show(false);
             // Dưới chữ, trên nền của host.
             host.Insert(0, overlay);
+            fadeOut = () => overlay.RemoveFromClassList(ON);
+            stop = Stop;
         }
 
-        /// Đang hiện (chưa mờ hết).
         internal bool Playing => overlay.Shown();
 
+        /// Rõ ngay rồi mờ dần bằng transition opacity của USS (Rows.uss), tắt hẳn khi hết <see cref="SECONDS"/>. Trước đây là một
+        /// việc lặp mỗi frame gán opacity: nay không có code nào chạy mỗi frame.
         internal void Play()
         {
-            start = Time.unscaledTime;
-            overlay.style.opacity = 1f;
+            overlay.AddToClassList(ON);
             overlay.Show(true);
-            fade ??= overlay.schedule.Execute(Step).Every(0);
-            fade.Resume();
+            // Gỡ `--on` ở lượt sau, khi style đã tính bản rõ: cùng lượt thì transition không có điểm đầu.
+            fading?.Pause();
+            fading = overlay.schedule.Execute(fadeOut).StartingIn(20);
+            ending?.Pause();
+            ending = overlay.schedule.Execute(stop).StartingIn((long)(SECONDS * 1000f) + 20);
         }
 
         internal void Stop()
         {
-            fade?.Pause();
+            fading?.Pause();
+            ending?.Pause();
+            overlay.RemoveFromClassList(ON);
             overlay.Show(false);
-        }
-
-        private void Step()
-        {
-            var t = (Time.unscaledTime - start) / SECONDS;
-            if (t >= 1f)
-            {
-                Stop();
-                return;
-            }
-            overlay.style.opacity = 1f - t;
         }
     }
 }

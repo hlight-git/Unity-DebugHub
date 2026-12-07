@@ -233,7 +233,9 @@ namespace Hlight.Debug.Hub
         private void OnPressMove(PointerMoveEvent e)
         {
             if (pressingRow == null || e.pointerId != pressPointer) return;
-            if (((Vector2)e.position - pressStart).sqrMagnitude > LONG_PRESS_SLOP * LONG_PRESS_SLOP) CancelLongPress();
+            // Sàn LONG_PRESS_SLOP (chuột), trên điện thoại là touch slop 8 dp — ngón giữ yên vẫn rung quá 8 pixel.
+            var slop = Ui.Slop(pressingRow, e.pointerType, LONG_PRESS_SLOP);
+            if (((Vector2)e.position - pressStart).sqrMagnitude > slop * slop) CancelLongPress();
         }
 
         private void OnHolderUp(PointerUpEvent e)

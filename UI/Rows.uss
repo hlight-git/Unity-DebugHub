@@ -84,7 +84,9 @@
     position: absolute; left: 0; top: 0; right: 0; bottom: 0; border-radius: var(--hub-radius);
 }
 .row__armed { background-color: var(--hub-armed); }
-.row__flash { background-color: var(--hub-flash); }
+/* Loé: bật `--on` là rõ ngay (transition 0), gỡ là mờ về 0 trong 0.5 s (FlashOverlay.SECONDS) — Yoga / style tự chạy, không tick C#. */
+.row__flash { background-color: var(--hub-flash); opacity: 0; transition-property: opacity; transition-duration: 0.5s; transition-timing-function: linear; }
+.row__flash.row__flash--on { opacity: 1; transition-duration: 0s; }
 /* Thụt bậc: 48 mỗi bậc (INDENT_STEP). Row có nút chính: lề 28 nằm trong row__main, row chỉ thêm phần thụt. Row tự đệm 28: 28 + thụt. */
 .row.row--indent1 { padding-left: 48px; }
 .row.row--indent2 { padding-left: 96px; }

@@ -329,7 +329,9 @@ namespace Hlight.Debug.Hub
                 if (!scrubbing)
                 {
                     var delta = (Vector2)e.position - start;
-                    if (Mathf.Abs(delta.x) < DECIDE && Mathf.Abs(delta.y) < DECIDE) return;
+                    // Sàn DECIDE (chuột); điện thoại: touch slop 8 dp, để rung tay lúc chạm không thành tua giá trị.
+                    var decide = Ui.Slop(Body, e.pointerType, DECIDE);
+                    if (Mathf.Abs(delta.x) < decide && Mathf.Abs(delta.y) < decide) return;
                     if (Mathf.Abs(delta.x) <= Mathf.Abs(delta.y))
                     {
                         pressing = false;

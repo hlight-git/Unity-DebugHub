@@ -229,9 +229,12 @@ namespace Hlight.Debug.Hub
         }
 
         /// Các mục của trang Lệnh, đúng thứ tự hiện: Đã ghim, Gần đây (khi có), rồi các nhóm — nhóm có sao lên đầu.
-        internal static List<Section> Sections()
+        /// <paramref name="half"/>: ngăn Nửa màn — Đã ghim rỗng (chưa ghim, game không đặt bộ ghim) bị bỏ: ở đó nó chỉ là một dòng
+        /// "0" trong khoảng bốn dòng nhìn thấy; Toàn màn vẫn có, mở ra là lời chỉ cách ghim.
+        internal static List<Section> Sections(bool half = false)
         {
-            var sections = new List<Section> { PinsSection() };
+            var sections = new List<Section>();
+            if (!half || Pins.Count > 0 || Pins.SetNames.Count > 0) sections.Add(PinsSection());
             var recent = RecentSection();
             if (recent != null) sections.Add(recent);
 
@@ -281,7 +284,7 @@ namespace Hlight.Debug.Hub
         {
             // Editor: nhắc người viết cheat (nhóm quá dài, nhãn dài, lệnh chỉ khác số), một lần mỗi phiên bản registry.
             RegistryLint.Check();
-            var sections = Sections();
+            var sections = Sections(panel.SheetHalf);
             foreach (var section in sections) AddSection(panel, section);
             if (!sections.Exists(section => section.Group)) panel.AddText("Chưa có command nào.");
         }
