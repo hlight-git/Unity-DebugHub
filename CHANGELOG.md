@@ -41,6 +41,13 @@ Chung cho cả hai nhánh 4.0.0:
 - **Luật bỏ nhịp trang Live** = hợp hai luật: row lên cò / giữ −/+ (bản uGUI) **và** đang gõ trong ô / đang giữ pointer trong nội dung (bản UI Toolkit). Mọi loại row (kể cả row mới của bản uGUI) vá tại chỗ: trang Live 23 row đủ loại tốn 18,1 → 2,6 KB rác mỗi nhịp khi mọi row đổi dữ liệu, 0,7 KB khi dữ liệu đứng yên (đo trong Editor).
 - Máy chưa mở khoá không dựng UI nào (gốc `UIDocument` rỗng, không bàn phím / dock / mật độ / ghim, `HubStore` chỉ đọc cờ mở khoá).
 - Tên token và class: `--hub-toast` và `--hub-repeat*` (chỉ có ở nhánh thử `redesign`, chưa từng phát hành) đã gỡ — dòng kết quả dùng `--hub-result` và `--hub-toast-text`. `Arming.Tint` bỏ (màu lên cò là `--hub-armed`).
+- **Ngăn kéo có chuyển động và nhận cú hất**: mở là trượt vào từ mép, nút × / Esc / thả tay nắm về mép là trượt ra rồi mới đóng (`DebugHubPanel.Dismiss`), đổi nấc thì độ sâu chạy bằng lò xo (~0,2 s). Thả tay nắm chọn nấc theo điểm chiếu `độ sâu + vận tốc × 0,2 s`: hất nhẹ về mép là đóng, hất ra phía game là Toàn màn, hất xuống từ Toàn màn là về Nửa. Trạng thái (nấc, luật lệnh) đổi ngay, chỉ phần vẽ đi sau; ngoài Play (test) về đích ngay.
+- **Ngưỡng chạm theo dp** (`Ui.Slop`, touch slop 8 dp như Android): giữ row để mở menu ghim, tua giá trị −/+ hay cuộn, bấm hay kéo tay nắm. Trước đây 8–12 đơn vị panel (dưới 1 mm trên điện thoại): ngón giữ yên vẫn huỷ cú giữ, vuốt hơi chéo thành tua giá trị. Chuột / màn mật độ thấp giữ ngưỡng cũ.
+- **Hàng log một dòng** (`LogView.ROW_HEIGHT` 176 → 128, nội dung cắt `…`, đủ ở trang chi tiết): Nửa màn đọc được nhiều log hơn, log một dòng không còn 1/3 hàng trống.
+- **Nửa màn bỏ mục Đã ghim rỗng** (chưa ghim, game không đặt bộ ghim); Toàn màn vẫn có, mở ra là lời chỉ cách ghim.
+- **Dòng kết quả** mờ dần khi hiện / ẩn (0,12 s), và đứng lâu hơn khi chữ dài: thêm 0,04 s mỗi ký tự quá 24 ký tự, trần 4 s (thành công) / 6 s (lỗi).
+- **Nền nhấn của row trễ 70 ms**: vuốt để cuộn không còn làm row dưới ngón loé nền nhấn.
+- **Hiệu năng trang Log khi bộ ghi đầy**: mỗi log mới đẩy một log cũ ra, model trước đây dựng lại cả danh sách (và băm cả stack khi Gộp) mỗi frame; nay cắt đầu danh sách tại chỗ, chỉ dựng lại khi Gộp mất hàng đại diện. Đang đọc giữa danh sách thì các log đang đọc đứng yên thay vì trôi lên. Giờ của mỗi log lấy bằng UTC + độ lệch múi giờ đọc mỗi phút thay `DateTime.Now`. Loé của row chạy bằng transition USS thay việc gán opacity mỗi frame.
 
 ### Sửa
 - Trang Log: dòng ghi chú đầu trang và vạch `› lệnh` hiện chữ đủ; bộ lọc ẩn hết log mà còn vạch lệnh vẫn có **Bỏ lọc**; item của danh sách log không còn tô xám khi rê / chạm.
