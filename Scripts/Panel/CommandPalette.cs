@@ -455,7 +455,26 @@ namespace Hlight.Debug.Hub
                     }
                     Fill(item);
                     return;
+
+                case WidgetNode widget:
+                    CopyWidget(item, widget);
+                    return;
             }
+        }
+
+        /// Widget (`DebugHub.AddWidget`) không chạy được: Enter copy bản đọc gọn như ô chỉ đọc; widget không có bản gọn thì nói nó chỉ
+        /// xem được trong panel (bảng vẫn mở).
+        private void CopyWidget(PaletteItem item, WidgetNode node)
+        {
+            var text = WidgetReadout.Read(node);
+            if (string.IsNullOrEmpty(text))
+            {
+                panel.ShowReport($"{item.Name}: widget, xem trong panel", false);
+                return;
+            }
+            Close();
+            GUIUtility.systemCopyBuffer = text;
+            panel.ShowResult($"đã copy {item.Name}: {LogText.Escape(text)}", false);
         }
 
         private void Run(PaletteItem item, string[] values, bool rememberArgs)
@@ -681,6 +700,11 @@ namespace Hlight.Debug.Hub
                 case ValueNode value:
                     try { return $"<color={Palette.DIM}>{LogText.Escape(DebugValues.ToText(value.Get()))}</color>"; }
                     catch (Exception) { return string.Empty; }
+                case WidgetNode widget:
+                {
+                    var text = WidgetReadout.Read(widget);
+                    return string.IsNullOrEmpty(text) ? string.Empty : $"<color={Palette.DIM}>{LogText.Escape(text)}</color>";
+                }
                 default:
                     return string.Empty;
             }

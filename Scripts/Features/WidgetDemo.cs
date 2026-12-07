@@ -51,8 +51,14 @@ namespace Hlight.Debug.Hub
                     var health = (Health)node.Get();
                     return (health.Current, health.Max);
                 }));
-            DebugHub.AddFolder(owner, "hub.demo.widgets", "Demo widget theo từng bậc (chỉ Editor / Development).", Page,
+            // Demo cho người viết cheat (xem widget mỗi bậc trông ra sao), không phải lệnh của game: theo UX bus-go, lệnh của chính hub
+            // nằm trong nhóm Hệ thống cuối trang Lệnh, không chen vào nhóm của game (trước đây hiện thành nhóm `demo` ở gốc). Hiếm
+            // dùng: khối Nâng cao của Hệ thống. Path giữ nguyên — bảng lệnh / Execute vẫn tìm được `hub.demo.widgets`.
+            var folder = DebugHub.AddFolder(owner, "hub.demo.widgets", "Widget theo từng bậc (chỉ Editor / Development).", Page,
                 live: true);
+            if (folder == null) return;
+            folder.system = true;
+            folder.Advanced().Label = "Demo widget";
         }
 
         private static IEnumerable<DebugNode> Page()

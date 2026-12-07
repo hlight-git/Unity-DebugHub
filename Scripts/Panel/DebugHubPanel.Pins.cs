@@ -96,17 +96,48 @@ namespace Hlight.Debug.Hub
             }
             if (density != DebugHubDensity.Compact || index >= 9 || row.label == null) return;
             var badge = PinBadge(index);
-            if (!row.label.text.StartsWith(badge, StringComparison.Ordinal)) row.label.text = badge + row.label.text;
+            var text = row.label.text;
+            if (text.StartsWith(badge, StringComparison.Ordinal)) return;
+            // Nhãn + số ghép một lần cho mỗi cặp (nhãn, số): SetLabel trả nhãn ghép sẵn (cùng chuỗi) mỗi lượt, khỏi nối chuỗi mới mỗi nhịp.
+            if (!ReferenceEquals(row.badgeBase, text) || !ReferenceEquals(row.badge, badge))
+            {
+                row.badgeBase = text;
+                row.badge = badge;
+                row.badgeText = badge + text;
+            }
+            row.label.text = row.badgeText;
         }
 
-        /// Số thứ tự trước nhãn (Gọn): số của phím Alt+N ở bước bàn phím.
-        internal static string PinBadge(int index) => $"<color={Palette.MUTED}><size=80%>{index + 1}</size></color>  ";
+        private static readonly string[] pinBadges = new string[9];
+        private static string pinBadgeMuted;
+
+        /// Số thứ tự trước nhãn (Gọn): số của phím Alt+N ở bước bàn phím. Ghép sẵn 1–9, ghép lại khi theme đổi màu mờ.
+        internal static string PinBadge(int index)
+        {
+            if (index < 0 || index >= pinBadges.Length) return $"<color={Palette.MUTED}><size=80%>{index + 1}</size></color>  ";
+            if (!string.Equals(pinBadgeMuted, Palette.MUTED))
+            {
+                Array.Clear(pinBadges, 0, pinBadges.Length);
+                pinBadgeMuted = Palette.MUTED;
+            }
+            return pinBadges[index] ??= $"<color={Palette.MUTED}><size=80%>{index + 1}</size></color>  ";
+        }
 
         /// Ghim chết: nhãn mờ gạch ngang, dòng phụ "chưa có trong cảnh này". Bấm là báo lại ở dòng kết quả. Khoá là nhãn gốc (chữ
         /// hiện có markup). Tay nắm / biểu tượng ghim như mọi row của Đã ghim (AttachPin, AttachPinOrder).
-        internal void AddDeadPin(string label, Action onClick) =>
-            Clickable("deadpin", null, label, $"<color={Palette.MUTED}><s>{label}</s></color>", "chưa có trong cảnh này", onClick,
-                out _);
+        internal void AddDeadPin(string label, Action onClick)
+        {
+            var row = Acquire("deadpin", null, label, out var fresh);
+            if (fresh) BuildClickable(row);
+            // Khoá là nhãn nên chữ gạch ngang của row không đổi, trừ khi theme đổi màu mờ: ghép một lần (plan 7.5).
+            if (row.deadText == null || !string.Equals(row.deadMuted, Palette.MUTED))
+            {
+                row.deadMuted = Palette.MUTED;
+                row.deadText = $"<color={Palette.MUTED}><s>{label}</s></color>";
+            }
+            SetLabel(row, row.deadText, "chưa có trong cảnh này");
+            row.onClick = onClick;
+        }
 
         /// Quên row Đã ghim, cú giữ và cú kéo dở: trang sắp dựng lại / đóng.
         private void ForgetPinRows()

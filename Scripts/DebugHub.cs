@@ -227,7 +227,8 @@ namespace Hlight.Debug.Hub
                 return;
             }
 
-            DontDestroyOnLoad(this);
+            // Chỉ Play: EditMode (test của máy chưa mở khoá gọi Awake) không có DontDestroyOnLoad.
+            if (Application.isPlaying) DontDestroyOnLoad(this);
             instance = this;
             // Đăng ký command từ đây chứ không từ Awake của BuiltinCommands: bản trùng bị huỷ ngay trên kia thì
             // không đăng ký gì.

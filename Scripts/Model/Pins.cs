@@ -392,8 +392,9 @@ namespace Hlight.Debug.Hub
             return PinKind.Readout;
         }
 
-        /// Ghim được: lệnh và giá trị đã đăng ký (thư mục, chữ thì không).
-        internal static bool CanPin(DebugNode node) => node is ActionNode || node is ValueNode;
+        /// Ghim được: lệnh, giá trị và widget đã đăng ký (thư mục, chữ thì không). Widget (`DebugHub.AddWidget`) ghim như ô đọc
+        /// (<see cref="PinKind.Readout"/>): ở Đã ghim là cả widget, chip trên dock là bản đọc gọn của nó (WidgetReadout).
+        internal static bool CanPin(DebugNode node) => node is ActionNode || node is ValueNode || node is WidgetNode;
 
         /// Nhãn của một ghim / dòng lệnh: `tên đối số`, giá trị cố định là `tên = giá trị`. Đối số là chữ người dùng gõ: qua Escape.
         internal static string LabelOf(string name, string arguments, bool isValue)

@@ -1,0 +1,4 @@
+.hub {
+    --hub-armed: #FF0000; --hub-focus: #00FF00; --hub-pin-idle: #0000FF; --hub-result: #FFFF00; --hub-dock-chip: #FF00FF;
+    --hub-raised: #00FFFF;
+}

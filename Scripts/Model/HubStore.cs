@@ -57,12 +57,23 @@ namespace Hlight.Debug.Hub
         private static Dictionary<string, Item> items;
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-        private static void ResetStatics() => items = null;
+        private static void ResetStatics()
+        {
+            items = null;
+            Reading = null;
+        }
 
         /// Bỏ bản trong RAM: lần hỏi sau đọc lại từ PlayerPrefs. Cho test và code ghi thẳng key <see cref="STATE_KEY"/>.
         internal static void Reload() => items = null;
 
-        internal static bool HasKey(string key) => Items.ContainsKey(key);
+        /// Test của máy chưa mở khoá (F27) nghe mọi lần đọc: không đọc gì ngoài cờ mở khoá. null ngoài test — một phép so null mỗi lần đọc.
+        internal static Action<string> Reading;
+
+        internal static bool HasKey(string key)
+        {
+            Reading?.Invoke(key);
+            return Items.ContainsKey(key);
+        }
 
         internal static void DeleteKey(string key)
         {
@@ -70,19 +81,25 @@ namespace Hlight.Debug.Hub
         }
 
         internal static string GetString(string key, string defaultValue = "") =>
-            Items.TryGetValue(key, out var item) && item.t == STRING ? item.v : defaultValue;
+            Find(key, out var item) && item.t == STRING ? item.v : defaultValue;
 
         internal static int GetInt(string key, int defaultValue = 0) =>
-            Items.TryGetValue(key, out var item) && item.t == INT &&
+            Find(key, out var item) && item.t == INT &&
             int.TryParse(item.v, NumberStyles.Integer, CultureInfo.InvariantCulture, out var value)
                 ? value
                 : defaultValue;
 
         internal static float GetFloat(string key, float defaultValue = 0f) =>
-            Items.TryGetValue(key, out var item) && item.t == FLOAT &&
+            Find(key, out var item) && item.t == FLOAT &&
             float.TryParse(item.v, NumberStyles.Float, CultureInfo.InvariantCulture, out var value)
                 ? value
                 : defaultValue;
+
+        private static bool Find(string key, out Item item)
+        {
+            Reading?.Invoke(key);
+            return Items.TryGetValue(key, out item);
+        }
 
         internal static void SetString(string key, string value) => Set(key, STRING, value ?? string.Empty);
         internal static void SetInt(string key, int value) => Set(key, INT, value.ToString(CultureInfo.InvariantCulture));

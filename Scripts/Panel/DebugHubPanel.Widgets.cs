@@ -18,6 +18,10 @@ namespace Hlight.Debug.Hub
             /// Hàm factory đã dựng widget này. Lượt sau cùng khoá mà factory khác = game đổi loại widget: dựng cái mới.
             public MethodInfo Factory;
 
+            /// Delegate factory của lượt gần nhất (đã dựng / Adopt). Lượt sau đưa đúng delegate đó (node đăng ký) thì widget dựng sẵn đã
+            /// có getter của nó: khỏi Adopt — mỗi lần Adopt là một widget mới để lấy getter (plan 7.5: GC mỗi nhịp).
+            public Func<DebugWidget> Create;
+
             /// Đọc một lần lúc Create (trong try): getter ném thì chỉ row này lỗi, và mỗi lần dựng khỏi gọi lại getter.
             public WidgetLayout Layout;
 
@@ -43,7 +47,7 @@ namespace Hlight.Debug.Hub
         internal void AddWidget(string label, string description, string key, Func<DebugWidget> create)
         {
             key = WidgetKey(key ?? label ?? string.Empty);
-            if (widgets.TryGetValue(key, out var slot) && !Equals(slot.Factory, create.Method))
+            if (widgets.TryGetValue(key, out var slot) && !ReferenceEquals(slot.Create, create) && !Equals(slot.Factory, create.Method))
             {
                 // Cùng nhãn mà game đổi loại widget (Progress hôm qua, Status hôm nay): giữ cái cũ là hiện sai loại, và
                 // Update của nó đọc getter của loại cũ. Bỏ cái cũ rồi đi tiếp như khoá mới.
@@ -52,7 +56,7 @@ namespace Hlight.Debug.Hub
             }
             if (slot == null)
             {
-                slot = widgets[key] = new WidgetSlot { Fresh = true, Factory = create.Method };
+                slot = widgets[key] = new WidgetSlot { Fresh = true, Factory = create.Method, Create = create };
                 try
                 {
                     // Biên cô lập lỗi của callback do game viết: null hay getter ném đều chỉ làm hỏng row này.
@@ -66,13 +70,14 @@ namespace Hlight.Debug.Hub
                     Fail(slot, exception);
                 }
             }
-            else if (slot.Error == null && slot.Widget.Adopts)
+            else if (slot.Error == null && slot.Widget.Adopts && !ReferenceEquals(slot.Create, create))
             {
                 // Node mỗi nhịp là node mới: widget dựng sẵn lấy getter của nó, khỏi đóng băng ở dữ liệu lượt đầu. Factory
                 // của project không gọi lại — nó chạy một lần như hợp đồng, project tự đọc trạng thái sống trong lambda.
                 try
                 {
                     slot.Widget.Adopt(create());
+                    slot.Create = create;
                 }
                 catch (Exception exception)
                 {
@@ -98,7 +103,9 @@ namespace Hlight.Debug.Hub
                 row.widgetContent.AddToClassList("row__widget");
                 row.Add(row.widgetContent);
             }
-            row.label.text = Describe(label, description);
+            // Chữ ghép giữ ở row (Described): lượt vá cùng nhãn, cùng mô tả khỏi ghép lại.
+            var text = Described(row, label, description);
+            if (row.label.text != text) row.label.text = text;
             // Khe vừa dựng lại (factory đổi) thì element mới: thay vào. Cùng element thì để yên — không tháo ra gắn lại.
             if (slot.Element.parent != row.widgetContent)
             {

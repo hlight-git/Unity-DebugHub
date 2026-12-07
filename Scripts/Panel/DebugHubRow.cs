@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using UnityEngine.UIElements;
 
 namespace Hlight.Debug.Hub
@@ -33,6 +34,32 @@ namespace Hlight.Debug.Hub
         internal bool fresh;
 
         internal Action onClick;
+
+        /// Row lên cò được (AddAction, AddRecent): cò và hành động của lượt mới nhất, hàm bấm tạo một lần (ArmOnClick).
+        internal bool armConfirm;
+        internal Action armAction;
+        internal Action armClick;
+
+        /// Nút `…` của row giá trị (AttachActions): đích của lượt mới nhất, hàm mở trang Thao tác tạo một lần.
+        internal ValueNode actionsNode;
+        internal object actionsCurrent;
+        internal Action<DebugNode, string[]> actionsRun;
+        internal Action openActions;
+
+        /// Công tắc của ô bool (AddField): hàm gạt tạo một lần.
+        internal Action<bool> fieldToggle;
+
+        /// Chip đặt sẵn của row giá trị (AttachValuePresets): node / chip / hàm gán của lượt mới nhất, hàm bấm tạo một lần.
+        internal ValueNode presetNode;
+        internal System.Collections.Generic.IReadOnlyList<NodePreset> presets;
+        internal Action<string> presetSubmit;
+        internal Action<int> pressPreset;
+
+        /// Hàng chip bộ ghim (AddChipRow): tên đang hiện (chưa Escape), chip đang chọn, hàm chọn của lượt mới nhất, hàm bấm tạo một lần.
+        internal string[] chipLabels;
+        internal int chipSelected;
+        internal Action<int> chipPick;
+        internal Action<int> chipPress;
         internal Action<bool> onToggle;
         internal Action onMore;
         internal FieldState field;
@@ -55,6 +82,95 @@ namespace Hlight.Debug.Hub
         /// Nhãn không kèm dòng phụ, và dòng phụ (mô tả / trạng thái `.Shows()`) như Add* nhận. Panel đo hai phần riêng để cắt dòng
         /// phụ còn một dòng (Gọn) / hai dòng (Thoáng).
         internal string LabelOnly { get; set; }
+
+        /// Chữ nhãn đã ghép lần trước và các phần làm ra nó (DebugHubPanel.Described): lượt vá cùng phần thì khỏi ghép lại.
+        internal readonly struct DescribedText
+        {
+            internal readonly string Label;
+            internal readonly string Description;
+            internal readonly bool Narrow;
+            internal readonly string Dim;
+            internal readonly string Text;
+
+            internal DescribedText(string label, string description, bool narrow, string dim, string text)
+            {
+                Label = label;
+                Description = description;
+                Narrow = narrow;
+                Dim = dim;
+                Text = text;
+            }
+        }
+
+        internal DescribedText described;
+
+        /// Chữ đã ghép của row tiêu đề (DebugHubPanel.Header) và thứ nó ghép từ: kiểu, tên, trạng thái, số, màu mờ của theme. Name =
+        /// tên đã ghép, Open = tên + phần mở của trạng thái (null: kiểu không có trạng thái), Text = nhãn hiện, CountText = chữ số (null ở
+        /// khối Nâng cao — số nằm trong nhãn).
+        internal readonly struct HeaderText
+        {
+            internal readonly int Style;
+            internal readonly string Title;
+            internal readonly string Summary;
+            internal readonly int Count;
+            internal readonly string Muted;
+            internal readonly string Name;
+            internal readonly string Open;
+            internal readonly string Text;
+            internal readonly string CountText;
+
+            internal HeaderText(int style, string title, string summary, int count, string muted, string name, string open, string text,
+                string countText)
+            {
+                Style = style;
+                Title = title;
+                Summary = summary;
+                Count = count;
+                Muted = muted;
+                Name = name;
+                Open = open;
+                Text = text;
+                CountText = countText;
+            }
+
+            /// Cùng tiêu đề, trạng thái mới.
+            internal HeaderText WithSummary(string summary, string text) =>
+                new(Style, Title, summary, Count, Muted, Name, Open, text, CountText);
+        }
+
+        internal HeaderText header;
+
+        /// Row copy (DebugHubPanel.AddCopyRow): nhãn / giá trị của lượt mới nhất và hàm bấm tạo một lần.
+        internal string copyLabel;
+        internal string copyValue;
+        internal Action copyClick;
+
+        /// Row chevron (DebugHubPanel.Navigation): trang của lượt mới nhất và hàm bấm tạo một lần.
+        internal DebugPage navPage;
+        internal Action navClick;
+
+        /// Row chọn (DebugHubPanel.AddChoice): lựa chọn / giá trị / hàm đổi của lượt mới nhất, trang chọn tạo một lần (đọc các field
+        /// này lúc dựng), và chữ "nhãn: giá trị" đã ghép.
+        internal IReadOnlyList<string> choiceOptions;
+        internal string choiceCurrent;
+        internal Action<string> choiceChanged;
+        internal DebugPage? choicePage;
+        internal string choiceText;
+        internal string choiceTextLabel;
+        internal string choiceTextCurrent;
+
+        /// Ghim chết (DebugHubPanel.AddDeadPin): nhãn gạch ngang đã ghép và màu mờ lúc ghép.
+        internal string deadText;
+        internal string deadMuted;
+
+        /// Số ghim trước nhãn (Gọn, DebugHubPanel.AttachPinOrder): nhãn gốc, số, và chuỗi đã ghép của hai thứ đó.
+        internal string badgeBase;
+        internal string badge;
+        internal string badgeText;
+
+        /// Tiêu đề là nhóm lệnh (mở / thu qua OpenGroup) hay không (CollapsedSections); hàm bấm của tiêu đề, tạo một lần.
+        internal bool headerGroup;
+        internal Action headerToggle;
         internal string Secondary { get; set; }
 
         /// Mô tả đầy đủ cho tooltip (Gọn) và dòng đầu của menu giữ dòng. NodeRenderer đặt mô tả của node (dòng phụ có thể là trạng
@@ -131,6 +247,13 @@ namespace Hlight.Debug.Hub
             public bool liveCheck;
             public Action<string> onChanged;
             public Action<string> onSubmit;
+
+            /// Lần kiểm (tô đỏ) gần nhất của chữ game đưa: chữ, kiểu, có nhận biến không, và kết quả. Cùng cả ba thì lượt vá khỏi
+            /// TryParse lại (plan 7.5: Color / Vector tách chuỗi, giá trị đóng hộp).
+            public string checkedText;
+            public Type checkedType;
+            public bool checkedVars;
+            public bool checkedValid;
         }
 
         internal DebugHubRow(string kind)

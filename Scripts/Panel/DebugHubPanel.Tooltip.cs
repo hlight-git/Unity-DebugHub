@@ -51,7 +51,7 @@ namespace Hlight.Debug.Hub
             // từ và hàng cao lệch với row bên cạnh.
             // Cờ hẹp không đổi trên một row (đổi là lượt vá lệch, dựng lại), nên chỉ cần bật.
             if (row.Narrow) row.label.AddToClassList("row__label--single");
-            var text = row.Narrow ? DescribeInline(label, description) : Describe(label, description);
+            var text = Described(row, label, description);
             if (ReferenceEquals(rowArming?.Armed, row))
             {
                 armedLabel = text;
@@ -64,13 +64,42 @@ namespace Hlight.Debug.Hub
             if (row.label.panel != null) ClampLabel(row);
         }
 
+        /// Nhãn + dòng phụ đã ghép của row: lượt vá cùng nhãn, cùng mô tả, cùng màu dòng phụ thì dùng lại chuỗi của lượt trước — ghép
+        /// lại là một chuỗi mới mỗi row mỗi nhịp Live (plan 7.5: GC mỗi nhịp). So chuỗi theo nội dung (game hay dựng chuỗi mới cùng chữ).
+        private static string Described(DebugHubRow row, string label, string description)
+        {
+            var cache = row.described;
+            if (cache.Text != null && cache.Narrow == row.Narrow && string.Equals(cache.Dim, Palette.DIM) &&
+                string.Equals(cache.Label, label) && string.Equals(cache.Description, description)) return cache.Text;
+            var text = row.Narrow ? DescribeInline(label, description) : Describe(label, description);
+            row.described = new DebugHubRow.DescribedText(label, description, row.Narrow, Palette.DIM, text);
+            return text;
+        }
+
         private static string Describe(string label, string description) => string.IsNullOrEmpty(description)
             ? label
-            : $"{label}\n<size={DescriptionSize}><color={Palette.DIM}>{description}</color></size>";
+            : string.Concat(label, DescribeOpen(false), description, "</color></size>");
 
         private static string DescribeInline(string label, string description) => string.IsNullOrEmpty(description)
             ? label
-            : $"{label}  <size={DescriptionSize}><color={Palette.DIM}>{description}</color></size>";
+            : string.Concat(label, DescribeOpen(true), description, "</color></size>");
+
+        private static string describeDim;
+        private static string describeOpen;
+        private static string describeOpenInline;
+
+        /// Phần mở của dòng phụ (cỡ chữ + màu mờ của theme), ghép sẵn: dòng phụ đổi mỗi nhịp thì mỗi lần ghép chỉ một chuỗi (Concat bốn
+        /// đoạn không cần mảng tham số), không phải mảng + chuỗi (plan 7.5).
+        private static string DescribeOpen(bool inline)
+        {
+            if (describeOpen == null || !string.Equals(describeDim, Palette.DIM))
+            {
+                describeDim = Palette.DIM;
+                describeOpen = $"\n<size={DescriptionSize}><color={Palette.DIM}>";
+                describeOpenInline = $"  <size={DescriptionSize}><color={Palette.DIM}>";
+            }
+            return inline ? describeOpenInline : describeOpen;
+        }
 
         /// Đuôi mẫu để đo chiều cao "nhãn + n dòng phụ" (cùng cỡ chữ với dòng phụ thật). Chữ mẫu có dấu chồng trên và chân dưới: dòng
         /// cao theo chữ cao nhất, mẫu thấp hơn chữ thật thì mô tả ngắn có dấu cũng bị coi là tràn.

@@ -405,7 +405,7 @@ namespace Hlight.Debug.Hub
             searchRow.Show(searching);
             searchInput.SetValueWithoutNotify(query);
             clearSearch.Show(query.Length > 0);
-            searchInput.textEdition.placeholder = page.CommandBar ? "Tìm tất cả lệnh…" : $"Tìm trong {page.Title}…";
+            searchInput.textEdition.placeholder = page.CommandBar ? "Tìm tất cả lệnh…" : SearchPlaceholder(page.Title);
             title.Show(!tabbed);
             title.text = page.Title;
             tabStrip.Show(tabbed);
@@ -422,6 +422,17 @@ namespace Hlight.Debug.Hub
             window.EnableInClassList("hub-window--compact", density == DebugHubDensity.Compact);
             RefreshLogBadge(true);
             ShowSubtitle(page.Subtitle);
+        }
+
+        private string placeholderTitle;
+        private string placeholder;
+
+        /// Chữ mờ của ô tìm theo tên trang, ghép lại chỉ khi tên đổi: ApplyHeader chạy mỗi lượt vá (plan 7.5: GC nhịp Live).
+        private string SearchPlaceholder(string pageTitle)
+        {
+            if (placeholder != null && string.Equals(placeholderTitle, pageTitle)) return placeholder;
+            placeholderTitle = pageTitle;
+            return placeholder = $"Tìm trong {pageTitle}…";
         }
 
         private void BuildContent(DebugPage page)

@@ -63,6 +63,9 @@ namespace Hlight.Debug.Hub
         /// với cheat của game. Path giữ nguyên (Execute, ghim, Gần đây).
         internal bool system;
 
+        /// Hàm chạy row tạo sẵn cho node này (NodeRunners): node đăng ký sống qua các nhịp Live, row vá tại chỗ dùng lại.
+        internal NodeRunners runners;
+
         /// Nút đặt sẵn trên row (xem DebugNodeExtensions.Presets): giá trị và nhãn (null = tự định dạng). null = không có.
         internal List<NodePreset> presets;
 

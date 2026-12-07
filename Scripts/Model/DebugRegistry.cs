@@ -22,6 +22,12 @@ namespace Hlight.Debug.Hub
             /// Đã rời registry (DebugHub.Remove, hoặc owner chết và entry bị dọn). Ghim giữ entry để khỏi tra lại mỗi nhịp: cờ này
             /// (cùng Alive) nói khi nào phải tra lại.
             public bool Detached;
+
+            /// Trang Lệnh dựng row của entry này mỗi nhịp (vá): hàm chạy (CommandsPage.Dispatch theo panel) và đích ghim sống tạo
+            /// một lần, khỏi cấp phát mỗi row mỗi nhịp Live (plan 7.5). Panel / tên khác lần trước thì tạo lại.
+            internal object DispatchOwner;
+            internal Action<DebugNode, string[]> Dispatch;
+            internal PinTarget LivePin;
         }
 
         private static readonly List<Entry> entries = new();

@@ -51,6 +51,11 @@ namespace Hlight.Debug.Hub
 
         /// Chỉ widget có `Adopt` mới đáng để hub gọi lại factory mỗi nhịp: factory của project chạy một lần, như hợp đồng.
         internal virtual bool Adopts => false;
+
+        /// Bản đọc gọn một dòng cho chip ghim trên dock / chữ phụ của bảng lệnh (`DebugHub.AddWidget` ghim được như ô đọc). Đọc thẳng
+        /// từ getter, không cần Create (chip không dựng element của widget). null = widget không có dạng chữ gọn (thanh nhiều hàng,
+        /// UI tự dựng): chip chỉ có tên, chạm là mở panel ở mục Đã ghim — nơi widget hiện đủ. Chỉ widget dựng sẵn có bản này.
+        internal virtual string Readout() => null;
     }
 
     /// Node.Custom: widget từ hai lambda, cho UI dùng một chỗ.

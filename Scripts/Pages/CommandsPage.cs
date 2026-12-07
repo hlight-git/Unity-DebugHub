@@ -472,10 +472,23 @@ namespace Hlight.Debug.Hub
         /// Row của một lệnh đã đăng ký, qua NodeRenderer như mọi row. Tab Công cụ dùng lại cho hub.report / hub.message.
         internal static void Render(DebugHubPanel panel, DebugRegistry.Entry entry, string label)
         {
-            NodeRenderer.Render(panel, entry.Node, (node, values) => Dispatch(panel, entry, node, values), label);
-            // Lệnh và giá trị (một row mỗi node) ghim được; thư mục, chữ thì không.
-            if (Pins.CanPin(entry.Node)) panel.AttachPin(PinTarget.Live(entry, DisplayName(entry)));
+            // Hàm chạy và đích ghim giữ trên entry qua các nhịp (cùng panel, cùng tên): row vá tại chỗ không cấp phát chúng lại.
+            if (entry.Dispatch == null || !ReferenceEquals(entry.DispatchOwner, panel))
+            {
+                entry.DispatchOwner = panel;
+                entry.Dispatch = DispatcherOf(panel, entry);
+            }
+            NodeRenderer.Render(panel, entry.Node, entry.Dispatch, label);
+            // Lệnh, giá trị và widget (một row mỗi node) ghim được; thư mục, chữ thì không.
+            if (!Pins.CanPin(entry.Node)) return;
+            var name = DisplayName(entry);
+            if (entry.LivePin == null || entry.LivePin.Name != name) entry.LivePin = PinTarget.Live(entry, name);
+            panel.AttachPin(entry.LivePin);
         }
+
+        /// Tách khỏi Render: lambda bắt tham số làm C# cấp phát vùng bắt ngay đầu hàm, kể cả lượt không tạo lambda.
+        private static Action<DebugNode, string[]> DispatcherOf(DebugHubPanel panel, DebugRegistry.Entry entry) =>
+            (node, values) => Dispatch(panel, entry, node, values);
 
         /// Chỉ tìm trong nhánh đang mở (ở trang Lệnh là cả registry). Không gọi Children của folder động khi tìm.
         private static void SearchFolder(DebugHubPanel panel, string query, string[] prefix)

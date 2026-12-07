@@ -49,11 +49,15 @@ namespace Hlight.Debug.Hub
             return true;
         }
 
+        internal override string Readout() => get().Text;
+
         public override void Update()
         {
             var status = get();
-            current = status.Text ?? string.Empty;
-            text.text = LogText.Escape(current);
+            var now = status.Text ?? string.Empty;
+            // Chữ không đổi thì khỏi escape lại: Update chạy mỗi nhịp Live (plan 7.5).
+            if (text.text.Length == 0 || !string.Equals(now, current)) text.text = LogText.Escape(now);
+            current = now;
             var active = ClassOf(status.Level);
             foreach (var name in Classes) root.EnableInClassList(name, name == active);
         }

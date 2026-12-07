@@ -12,6 +12,10 @@ namespace Hlight.Debug.Hub
         private VisualElement fill;
         private Label text;
 
+        /// Cặp số đang hiện: cùng cặp thì Update khỏi định dạng lại chữ (mỗi nhịp Live, plan 7.5). NaN = chưa hiện lần nào.
+        private float shownValue = float.NaN;
+        private float shownMax = float.NaN;
+
         public ProgressWidget(Func<(float value, float max)> get) => this.get = get;
 
         public override WidgetLayout Layout => WidgetLayout.Block;
@@ -39,11 +43,20 @@ namespace Hlight.Debug.Hub
             return true;
         }
 
+        internal override string Readout()
+        {
+            var (value, max) = get();
+            return $"{Number(value)} / {Number(max)}";
+        }
+
         public override void Update()
         {
             var (value, max) = get();
             var ratio = max > 0f ? Mathf.Clamp01(value / max) : 0f;
             fill.style.width = Length.Percent(ratio * 100f);
+            if (value.Equals(shownValue) && max.Equals(shownMax)) return;
+            shownValue = value;
+            shownMax = max;
             text.text = $"{Number(value)} / {Number(max)}";
         }
 

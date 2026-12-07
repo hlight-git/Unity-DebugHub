@@ -68,12 +68,46 @@ namespace Hlight.Debug.Hub
         internal Type ValueType;
         internal Action<string> OnSubmit;
 
+        /// Stepper của panel: node / nhãn / hàm gán của lượt mới nhất (OnStep / OnSubmit tạo một lần, đọc từ đây).
+        internal ValueNode StepNode;
+        internal string StepLabel;
+        internal Action<string> StepSubmit;
+
+        /// Lần kiểm (tô đỏ) gần nhất của ô stepper: chữ, kiểu, kết quả.
+        internal string StepCheckedText;
+        internal Type StepCheckedType;
+        internal bool StepCheckedValid;
+
+        /// Nút chọn của panel: hàm gán và hàm đọc lại giá trị thật của lượt mới nhất (OnPick tạo một lần, đọc từ đây).
+        internal Action<string> PickAction;
+        internal Func<string> PickRead;
+
         /// Số nút chọn đang dùng và nút đang sáng (-1 = không nút nào).
         internal int SegmentCount { get; set; }
         internal int Selected { get; private set; } = -1;
 
-        /// Kiểu của từng ô đối số.
+        /// Kiểu của từng ô đối số, và chữ đã kiểm (tô đỏ) lần cuối của từng ô: chữ không đổi thì lượt vá khỏi kiểm lại.
         internal Type[] ArgTypes { get; set; }
+        internal string[] ArgChecked;
+
+        /// Row đối số của panel: node / đối số / hàm chạy của lượt mới nhất (OnArg / OnRun / nút đặt sẵn / chip chọn tạo một lần, đọc từ
+        /// đây). <see cref="ArgsSeeded"/>: <see cref="ArgsValues"/> là bộ mặc định chưa nhớ ở registry — lượt vá dùng lại thay vì xin
+        /// mảng mới.
+        internal ActionNode ArgsNode;
+        internal string[] ArgsValues;
+        internal bool ArgsSeeded;
+        internal Action<DebugNode, string[]> ArgsRun;
+        internal System.Collections.Generic.IReadOnlyList<NodePreset> ArgPresets;
+        internal Action<int> ArgPresetPress;
+        internal Type ArgChoiceType;
+        internal string[] ArgChoiceNames;
+        internal Action<int> ArgChoicePress;
+
+        /// Dòng phụ đã ghép của row đối số và thứ nó ghép từ (danh sách tham số, số ô, mô tả).
+        internal string ArgsText;
+        internal DebugParameter[] ArgsTextParameters;
+        internal int ArgsTextFields;
+        internal string ArgsTextDescription;
 
         internal bool HasArgs => Args != null;
         internal bool HasStepper => Minus != null;
@@ -234,12 +268,19 @@ namespace Hlight.Debug.Hub
         /// Lựa chọn (chuỗi gốc) mà chữ của nút đang hiện.
         internal System.Collections.Generic.List<string> Options;
 
-        internal bool SameOptions(System.Collections.Generic.List<string> values)
+        /// Lựa chọn lượt này (bỏ phần tử null) giống hệt danh sách đang hiện — so tại chỗ, không dựng danh sách mới.
+        internal bool SameOptions(System.Collections.Generic.IReadOnlyList<string> options)
         {
-            if (Options == null || Options.Count != values.Count) return false;
-            for (var i = 0; i < values.Count; i++)
-                if (Options[i] != values[i]) return false;
-            return true;
+            if (Options == null) return false;
+            var n = 0;
+            for (var i = 0; i < options.Count; i++)
+            {
+                var option = options[i];
+                if (option == null) continue;
+                if (n >= Options.Count || Options[n] != option) return false;
+                n++;
+            }
+            return n == Options.Count;
         }
 
         internal void Select(int index)

@@ -135,7 +135,7 @@ namespace Hlight.Debug.Hub
         /// Row inline: hàng (Body) gồm cột chữ + khối điều khiển, `…` (nếu có) ở mép phải ngoài hàng. Nút bấm cả row không có — chạm
         /// vào điều khiển mới có việc.
         private DebugHubRow AcquireInline(string kind, string label, string description, out InlineControls controls,
-            out bool fresh)
+            out bool fresh, bool setLabel = true)
         {
             var row = Acquire(kind, "inline", label, out fresh);
             if (fresh)
@@ -148,7 +148,7 @@ namespace Hlight.Debug.Hub
                 row.Inline = new InlineControls(this, body);
             }
             controls = row.Inline;
-            SetLabel(row, label, description);
+            if (setLabel) SetLabel(row, label, description);
             return row;
         }
 
@@ -180,42 +180,56 @@ namespace Hlight.Debug.Hub
         {
             var row = AcquireInline("stepper", label, description, out var controls, out var fresh);
             var type = node.Declared;
-            if (fresh)
-            {
-                controls.BuildStepper();
-                var input = row.input = controls.Value;
-                input.keyboardType = KeyboardFor(type);
-                // Giá trị trước placeholder (xem AddField).
-                controls.SetValueText(current);
-                input.textEdition.placeholder = DebugValues.ReadableName(type);
-                input.RegisterValueChangedCallback(e =>
-                    input.EnableInClassList("inline__field--invalid",
-                        !DebugValues.TryParse(e.newValue, row.Inline.ValueType, out _, out _)));
-            }
+            if (fresh) BuildStepper(row, controls, type, current);
             else if (controls.Value == null || controls.ValueType != type) patchFailed = true;
 
             controls.ValueType = type;
             controls.GesturesEnabled = density == DebugHubDensity.Compact;
-            controls.OnStep = units => ApplyStep(node, label, controls, units);
-            controls.OnSubmit = value =>
-            {
-                if (clearing || controls.Value.panel == null || value == controls.Shown) return;
-                if (!DebugValues.TryParse(value, type, out _, out var error))
-                {
-                    ShowResult($"{label}: {error}", true);
-                    return;
-                }
-                controls.Shown = value;
-                onSubmit(value);
-            };
+            // Hàm bước / chốt tạo một lần (BuildStepper), đọc node / nhãn / hàm gán của lượt mới nhất từ đây: lượt vá không cấp phát.
+            controls.StepNode = node;
+            controls.StepLabel = label;
+            controls.StepSubmit = onSubmit;
             // Ô đang gõ hay nút đang giữ: không đè chữ (lượt vá chỉ đổi callback). Còn lại luôn theo game.
             if (!fresh && !Focused(controls.Value) && !controls.Holding && controls.Shown != current)
             {
                 if (string.IsNullOrEmpty(current) || string.IsNullOrEmpty(controls.Value.value)) patchFailed = true;
                 else controls.SetValueText(current);
             }
-            controls.Value.EnableInClassList("inline__field--invalid",
-                !DebugValues.TryParse(controls.Value.value, type, out _, out _));
+            // Kiểm chữ chỉ khi chữ / kiểu đổi: TryParse đóng hộp giá trị mỗi lần (plan 7.5). Ô này không nhận biến.
+            var text = controls.Value.value;
+            if (controls.StepCheckedType != type || !string.Equals(controls.StepCheckedText, text))
+            {
+                controls.StepCheckedType = type;
+                controls.StepCheckedText = text;
+                controls.StepCheckedValid = DebugValues.TryParse(text, type, out _, out _);
+            }
+            controls.Value.EnableInClassList("inline__field--invalid", !controls.StepCheckedValid);
+        }
+
+        /// Phần dựng một lần của row stepper (hàm riêng: lambda bắt biến cục bộ cấp phát ngay đầu hàm chứa nó, cả ở lượt vá).
+        private void BuildStepper(DebugHubRow row, InlineControls controls, Type type, string current)
+        {
+            controls.BuildStepper();
+            var input = row.input = controls.Value;
+            input.keyboardType = KeyboardFor(type);
+            // Giá trị trước placeholder (xem AddField).
+            controls.SetValueText(current);
+            input.textEdition.placeholder = DebugValues.ReadableName(type);
+            input.RegisterValueChangedCallback(e =>
+                input.EnableInClassList("inline__field--invalid",
+                    !DebugValues.TryParse(e.newValue, row.Inline.ValueType, out _, out _)));
+            controls.OnStep = units => ApplyStep(controls.StepNode, controls.StepLabel, controls, units);
+            controls.OnSubmit = value =>
+            {
+                if (clearing || controls.Value.panel == null || value == controls.Shown) return;
+                if (!DebugValues.TryParse(value, controls.ValueType, out _, out var error))
+                {
+                    ShowResult($"{controls.StepLabel}: {error}", true);
+                    return;
+                }
+                controls.Shown = value;
+                controls.StepSubmit(value);
+            };
         }
 
         /// Áp <paramref name="units"/> bước lên node: tính từ giá trị đang có (game có thể đã đổi nó), ghi qua DebugRegistry.Run
@@ -256,39 +270,47 @@ namespace Hlight.Debug.Hub
         internal void AddSegments(string label, IReadOnlyList<string> options, string current, Action<string> onPick,
             Func<string> read, string description = null)
         {
-            var values = new List<string>(options.Count);
-            foreach (var option in options)
-            {
-                if (option != null) values.Add(option);
-            }
-
             var row = AcquireInline("segments", label, description, out var controls, out var fresh);
-            if (fresh) controls.BuildSegments();
+            if (fresh) BuildSegments(row, controls);
             else if (controls.Segments == null) patchFailed = true;
             if (controls.Segments == null) return;
 
-            // Chữ của nút chỉ dựng lại khi lựa chọn đổi (Escape cấp phát): nhịp Live thường chỉ đổi chỗ sáng.
-            if (fresh || !controls.SameOptions(values))
+            // Chữ của nút (và danh sách lựa chọn) chỉ dựng lại khi lựa chọn đổi (Escape cấp phát): nhịp Live thường chỉ đổi chỗ sáng.
+            if (fresh || !controls.SameOptions(options))
             {
+                var values = new List<string>(options.Count);
+                foreach (var option in options)
+                {
+                    if (option != null) values.Add(option);
+                }
                 var shown = new string[values.Count];
                 for (var i = 0; i < shown.Length; i++) shown[i] = LogText.Escape(values[i]);
                 if (!controls.SetSegments(shown) && !fresh) patchFailed = true;
                 controls.Options = values;
             }
-            controls.Select(values.IndexOf(current));
+            controls.Select(controls.Options.IndexOf(current));
+            controls.PickAction = onPick;
+            controls.PickRead = read;
+        }
+
+        /// Phần dựng một lần của row nút chọn: hàm chọn đọc lựa chọn / hàm gán / hàm đọc lại của lượt mới nhất từ InlineControls.
+        private void BuildSegments(DebugHubRow row, InlineControls controls)
+        {
+            controls.BuildSegments();
             controls.OnPick = index =>
             {
-                if (index < 0 || index >= values.Count) return;
+                var values = controls.Options;
+                if (values == null || index < 0 || index >= values.Count) return;
                 var picked = values[index];
                 // Node có Confirms() mở trang xác nhận: chưa gán gì thì chưa đổi chỗ sáng. Lựa chọn dựng lại trang (mật độ, nấc
                 // ngăn kéo): row này đã rời panel, trang mới đã tô đúng.
                 var depth = stack.Count;
-                onPick(picked);
+                controls.PickAction(picked);
                 if (stack.Count != depth || row.panel == null) return;
                 string now;
-                try { now = read != null ? read() : picked; }
+                try { now = controls.PickRead != null ? controls.PickRead() : picked; }
                 catch (Exception) { now = picked; }
-                controls.Select(values.IndexOf(now));
+                controls.Select(controls.Options.IndexOf(now));
             };
         }
 
@@ -299,35 +321,38 @@ namespace Hlight.Debug.Hub
         /// Lệnh 1–2 tham số đơn giản: `tên [ô] [ô] [▶]`. Enter trong ô hoặc ▶ chạy; đối số lần trước (rồi tới `.Defaults()`) điền
         /// sẵn và nhớ qua phiên (<see cref="LastArgs"/>). `.Confirms()` thì ▶ lần đầu chỉ lên cò row. ▶ là icon vẽ (DebugHubIcon),
         /// không phải ký tự: font hệ thống có thể thiếu glyph U+25B6.
+        ///
+        /// Lượt vá không cấp phát (plan 7.5): node / đối số / hàm chạy của lượt mới nhất nằm ở field của InlineControls, hàm của ô và ▶
+        /// tạo một lần lúc dựng row; dòng phụ ghép sẵn, chỉ ghép lại khi mô tả đổi.
         internal void AddArgsAction(string label, ActionNode node, Action<DebugNode, string[]> run,
             string description = null)
         {
             LastArgs.Restore(node);
-            var values = DebugRegistry.ArgsFor(node);
             var count = node.Parameters.Length;
             // Ô nhập cho mọi tham số trừ tham số cuối chọn bằng nút (enum ít lựa chọn, xem InlineArgs.HasChoiceTail).
             var fields = InlineArgs.FieldCount(node);
-
+            var row = AcquireInline("args", label, null, out var controls, out var fresh, setLabel: false);
             // Ô không có nhãn riêng: tên tham số nằm ở dòng phụ của row (và placeholder của ô).
-            var names = new string[fields];
-            for (var i = 0; i < fields; i++) names[i] = node.Parameters[i].Name;
-            var hint = string.Join(", ", names);
-            var row = AcquireInline("args", label, string.IsNullOrEmpty(description) ? hint : $"{description} ({hint})",
-                out var controls, out var fresh);
+            SetLabel(row, label, ArgsDescription(controls, node, fields, description));
+            var values = ArgsOf(node, controls);
+            controls.ArgsNode = node;
+            controls.ArgsValues = values;
+            controls.ArgsRun = run;
 
             if (fresh)
             {
                 controls.BuildArgs(fields);
                 controls.ArgTypes = new Type[fields];
+                controls.ArgChecked = new string[fields];
                 for (var i = 0; i < fields; i++)
                 {
                     var type = node.Parameters[i].Type;
-                    controls.ArgTypes[i] = type;
                     var input = controls.Args[i];
                     input.keyboardType = KeyboardFor(Nullable.GetUnderlyingType(type) ?? type);
                     input.SetValueWithoutNotify(values[i] ?? string.Empty);
                     input.textEdition.placeholder = node.Parameters[i].Name;
                 }
+                BuildArgsHandlers(row, controls);
             }
             else if (controls.Args == null || controls.Args.Length != fields) patchFailed = true;
             if (controls.Args == null || controls.Args.Length != fields) return;
@@ -341,84 +366,151 @@ namespace Hlight.Debug.Hub
                     if (string.IsNullOrEmpty(values[i]) || input.value.Length == 0) patchFailed = true;
                     else input.SetValueWithoutNotify(values[i]);
                 }
+                // Kiểm chữ chỉ khi chữ hay kiểu đổi: TryParse cấp phát (giá trị đóng hộp, lời lỗi). Chữ là biến (`$tên`) thì kiểm mỗi
+                // lượt — biến được gán / gỡ mà chữ không đổi.
+                var text = input.value;
+                if (controls.ArgTypes[i] == type && string.Equals(controls.ArgChecked[i], text) &&
+                    (text.Length == 0 || text[0] != '$')) continue;
+                controls.ArgChecked[i] = text;
+                controls.ArgTypes[i] = type;
                 input.EnableInClassList("inline__field--invalid",
-                    !DebugValues.TryParse(input.value, type, out _, out _, allowVars: true));
+                    !DebugValues.TryParse(text, type, out _, out _, allowVars: true));
             }
-
-            controls.OnArg = (index, value) =>
-            {
-                values[index] = value;
-                DebugRegistry.StoreArgs(node, values);
-                // Biểu tượng ghim theo đối số đang gõ: đặc = đúng bộ này đã ghim.
-                row.Pin?.Repaint();
-                controls.Args[index].EnableInClassList("inline__field--invalid",
-                    !DebugValues.TryParse(value, node.Parameters[index].Type, out _, out _, allowVars: true));
-            };
-
-            void RunNow(string key = null, string note = null)
-            {
-                for (var i = 0; i < count; i++)
-                {
-                    if (DebugValues.TryParse(values[i], node.Parameters[i].Type, out _, out var error, allowVars: true))
-                        continue;
-                    ShowResult($"{node.Parameters[i].Name}: {error}", true);
-                    return;
-                }
-                var snapshot = (string[])values.Clone();
-                DebugRegistry.StoreArgs(node, values);
-                ArmOrRun(row, node.Confirm, () =>
-                {
-                    LastArgs.Set(node, snapshot);
-                    run(node, snapshot);
-                }, key, note);
-            }
-
-            controls.OnRun = () => RunNow();
 
             if (fields < count)
             {
-                AttachArgChoice(row, node, values);
+                AttachArgChoice(row, controls);
                 return;
             }
 
             // Nút đặt sẵn: tham số đầu = giá trị của nút (ô đầu hiện luôn giá trị đó), rồi chạy như ▶ — đối số lần trước, lên cò.
             var presets = NodeExtras.PresetsOf(node);
             if (presets == null) return;
-            AttachPresets(row, presets, false, index =>
-            {
-                var text = NodeExtras.ArgumentOf(presets[index].Value, node.Parameters[0].Type);
-                values[0] = text;
-                var first = controls.Args[0];
-                first.SetValueWithoutNotify(text);
-                first.RemoveFromClassList("inline__field--invalid");
-                RunNow("preset:" + index, NodeExtras.LabelOf(presets[index], false));
-            });
+            controls.ArgPresets = presets;
+            AttachPresets(row, presets, false, controls.ArgPresetPress ??= ArgPresetHandler(row, controls));
         }
+
+        /// Đối số của row: bộ đã nhớ ở registry; chưa nhớ thì bộ mặc định của lượt trước (registry dựng mảng mới mỗi lần hỏi —
+        /// mỗi nhịp Live một mảng). Ô đổi chữ / chạy / chọn thì bộ đó được nhớ, thôi là bộ mặc định.
+        private static string[] ArgsOf(ActionNode node, InlineControls controls)
+        {
+            var stored = DebugRegistry.HasArgs(node);
+            if (!stored && controls.ArgsSeeded && ReferenceEquals(controls.ArgsNode, node) && controls.ArgsValues != null &&
+                controls.ArgsValues.Length == node.Parameters.Length) return controls.ArgsValues;
+            controls.ArgsSeeded = !stored;
+            return DebugRegistry.ArgsFor(node);
+        }
+
+        /// Dòng phụ của row đối số: mô tả + tên tham số. Ghép lại chỉ khi node, số ô hay mô tả đổi.
+        private static string ArgsDescription(InlineControls controls, ActionNode node, int fields, string description)
+        {
+            if (controls.ArgsText != null && ReferenceEquals(controls.ArgsTextParameters, node.Parameters) &&
+                controls.ArgsTextFields == fields && string.Equals(controls.ArgsTextDescription, description))
+                return controls.ArgsText;
+            var names = new string[fields];
+            for (var i = 0; i < fields; i++) names[i] = node.Parameters[i].Name;
+            var hint = string.Join(", ", names);
+            controls.ArgsTextParameters = node.Parameters;
+            controls.ArgsTextFields = fields;
+            controls.ArgsTextDescription = description;
+            return controls.ArgsText = string.IsNullOrEmpty(description) ? hint : $"{description} ({hint})";
+        }
+
+        /// Hàm của ô đối số và ▶, tạo một lần mỗi row: đọc node / đối số của lượt mới nhất từ <paramref name="controls"/>.
+        private void BuildArgsHandlers(DebugHubRow row, InlineControls controls)
+        {
+            controls.OnArg = (index, value) =>
+            {
+                var node = controls.ArgsNode;
+                var values = controls.ArgsValues;
+                values[index] = value;
+                controls.ArgsSeeded = false;
+                DebugRegistry.StoreArgs(node, values);
+                // Biểu tượng ghim theo đối số đang gõ: đặc = đúng bộ này đã ghim.
+                row.Pin?.Repaint();
+                controls.ArgChecked[index] = value;
+                controls.Args[index].EnableInClassList("inline__field--invalid",
+                    !DebugValues.TryParse(value, node.Parameters[index].Type, out _, out _, allowVars: true));
+            };
+            controls.OnRun = () => RunArgs(row, controls);
+        }
+
+        private void RunArgs(DebugHubRow row, InlineControls controls, string key = null, string note = null)
+        {
+            var node = controls.ArgsNode;
+            var values = controls.ArgsValues;
+            var run = controls.ArgsRun;
+            for (var i = 0; i < node.Parameters.Length; i++)
+            {
+                if (DebugValues.TryParse(values[i], node.Parameters[i].Type, out _, out var error, allowVars: true))
+                    continue;
+                ShowResult($"{node.Parameters[i].Name}: {error}", true);
+                return;
+            }
+            var snapshot = (string[])values.Clone();
+            controls.ArgsSeeded = false;
+            DebugRegistry.StoreArgs(node, values);
+            ArmOrRun(row, node.Confirm, () =>
+            {
+                LastArgs.Set(node, snapshot);
+                run(node, snapshot);
+            }, key, note);
+        }
+
+        private Action<int> ArgPresetHandler(DebugHubRow row, InlineControls controls) => index =>
+        {
+            var node = controls.ArgsNode;
+            var presets = controls.ArgPresets;
+            var text = NodeExtras.ArgumentOf(presets[index].Value, node.Parameters[0].Type);
+            controls.ArgsValues[0] = text;
+            var first = controls.Args[0];
+            first.SetValueWithoutNotify(text);
+            first.RemoveFromClassList("inline__field--invalid");
+            controls.ArgChecked[0] = text;
+            RunArgs(row, controls, "preset:" + index, NodeExtras.LabelOf(presets[index], false));
+        };
 
         /// Tham số cuối chọn bằng nút: hàng chip dưới nhãn (`String | Int | Float`), chip đang chọn sáng. Bấm chỉ đổi lựa chọn — chạy
         /// vẫn là ▶ / Enter. Lựa chọn nhớ như ô nhập (ArgsFor, LastArgs sau khi chạy); chưa có hoặc không đọc được thì lấy giá trị đầu.
-        private void AttachArgChoice(DebugHubRow row, ActionNode node, string[] values)
+        private void AttachArgChoice(DebugHubRow row, InlineControls controls)
         {
+            var node = controls.ArgsNode;
+            var values = controls.ArgsValues;
             var last = node.Parameters.Length - 1;
-            var names = Enum.GetNames(node.Parameters[last].Type);
-            var current = Array.FindIndex(names, name => string.Equals(name, values[last], StringComparison.OrdinalIgnoreCase));
+            var type = node.Parameters[last].Type;
+            if (controls.ArgChoiceType != type)
+            {
+                controls.ArgChoiceType = type;
+                controls.ArgChoiceNames = Enum.GetNames(type);
+            }
+            var names = controls.ArgChoiceNames;
+            var current = -1;
+            for (var i = 0; i < names.Length && current < 0; i++)
+                if (string.Equals(names[i], values[last], StringComparison.OrdinalIgnoreCase)) current = i;
             if (current < 0)
             {
                 current = 0;
                 values[last] = names[0];
+                controls.ArgsSeeded = false;
                 DebugRegistry.StoreArgs(node, values);
             }
 
-            var strip = AttachChips(row, () => Array.ConvertAll(names, LogText.Escape));
+            var strip = AttachChips(row, out var needsLabels);
+            if (needsLabels) strip.Set(Array.ConvertAll(names, LogText.Escape));
             strip.Root.AddToClassList("row__chips--choice");
             strip.Select(current);
-            strip.onPress = index =>
-            {
-                values[last] = names[index];
-                DebugRegistry.StoreArgs(node, values);
-                strip.Select(index);
-            };
+            strip.onPress = controls.ArgChoicePress ??= ArgChoiceHandler(row, controls);
         }
+
+        private static Action<int> ArgChoiceHandler(DebugHubRow row, InlineControls controls) => index =>
+        {
+            var node = controls.ArgsNode;
+            var values = controls.ArgsValues;
+            values[node.Parameters.Length - 1] = controls.ArgChoiceNames[index];
+            controls.ArgsSeeded = false;
+            DebugRegistry.StoreArgs(node, values);
+            row.Chips?.Select(index);
+        };
 
         #endregion
 
@@ -426,9 +518,12 @@ namespace Hlight.Debug.Hub
 
         /// Dải chip của row (dưới nhãn; row inline: trong hàng của nó, dòng riêng). Tạo lần đầu; lượt vá dùng lại, chỉ dựng chữ khi
         /// row mới (<paramref name="labels"/> gọi lười — nhãn của preset không đổi giữa các nhịp, khỏi cấp phát mỗi nhịp Live).
-        private ChipStrip AttachChips(DebugHubRow row, Func<IReadOnlyList<string>> labels, bool always = false)
+        /// <paramref name="needsLabels"/> = true khi dải vừa tạo hoặc row vừa dựng: người gọi đặt chữ (Set). Không nhận hàm dựng chữ
+        /// như trước: closure đó cấp phát mỗi lượt vá dù không gọi tới.
+        private ChipStrip AttachChips(DebugHubRow row, out bool needsLabels)
         {
             row.chipsSeen = true;
+            needsLabels = row.fresh;
             if (row.Chips == null)
             {
                 // Row cũ chưa có dải mà lượt này gắn: cấu trúc đổi.
@@ -436,24 +531,26 @@ namespace Hlight.Debug.Hub
                 row.Chips = new ChipStrip();
                 var host = row.Inline != null ? row.Inline.Body : (VisualElement)row;
                 host.Add(row.Chips.Root);
-                row.Chips.Set(labels());
+                needsLabels = true;
             }
-            else if (row.fresh || always) row.Chips.Set(labels());
             return row.Chips;
         }
 
         /// Nút đặt sẵn dưới nhãn của row vừa dựng. Bấm chip <c>i</c> gọi <paramref name="press"/>(i).
         private void AttachPresets(DebugHubRow row, IReadOnlyList<NodePreset> presets, bool isValue, Action<int> press)
         {
-            var strip = AttachChips(row, () =>
-            {
-                var labels = new string[presets.Count];
-                // Nhãn do code đặt (như mô tả): rich text dùng được.
-                for (var i = 0; i < labels.Length; i++) labels[i] = NodeExtras.LabelOf(presets[i], isValue);
-                return labels;
-            });
+            var strip = AttachChips(row, out var needsLabels);
+            if (needsLabels) strip.Set(PresetLabels(presets, isValue));
             if (strip.Count != presets.Count && !row.fresh) patchFailed = true;
             strip.onPress = press;
+        }
+
+        /// Nhãn do code đặt (như mô tả): rich text dùng được.
+        private static string[] PresetLabels(IReadOnlyList<NodePreset> presets, bool isValue)
+        {
+            var labels = new string[presets.Count];
+            for (var i = 0; i < labels.Length; i++) labels[i] = NodeExtras.LabelOf(presets[i], isValue);
+            return labels;
         }
 
         /// Nút đặt sẵn của một giá trị số (row vừa dựng: −/+ hoặc ô nhập): bấm là gán qua đúng đường của ô giá trị
@@ -463,25 +560,32 @@ namespace Hlight.Debug.Hub
             var presets = NodeExtras.PresetsOf(node);
             var row = lastRow;
             if (presets == null || row == null) return;
-            AttachPresets(row, presets, true, index =>
-            {
-                var text = NodeExtras.ArgumentOf(presets[index].Value, node.Declared);
-                var depth = stack.Count;
-                row.Flash();
-                submit(text);
-                // `.Confirms()` mở trang xác nhận; lệnh dựng lại trang: row này đã rời panel.
-                if (stack.Count != depth || row.panel == null) return;
-                string now;
-                try { now = DebugValues.ToText(node.Get()); }
-                catch (Exception) { now = text; }
-                if (row.Inline != null && row.Inline.HasStepper) row.Inline.SetValueText(now);
-                else if (row.input != null)
-                {
-                    row.input.SetValueWithoutNotify(now);
-                    if (row.field != null) row.field.current = now;
-                }
-            });
+            // Hàm bấm chip tạo một lần mỗi row, đọc node / chip / hàm gán của lượt mới nhất từ row (lượt vá không cấp phát).
+            row.presetNode = node;
+            row.presets = presets;
+            row.presetSubmit = submit;
+            AttachPresets(row, presets, true, row.pressPreset ??= ValuePresetHandler(row));
         }
+
+        private Action<int> ValuePresetHandler(DebugHubRow row) => index =>
+        {
+            var node = row.presetNode;
+            var text = NodeExtras.ArgumentOf(row.presets[index].Value, node.Declared);
+            var depth = stack.Count;
+            row.Flash();
+            row.presetSubmit(text);
+            // `.Confirms()` mở trang xác nhận; lệnh dựng lại trang: row này đã rời panel.
+            if (stack.Count != depth || row.panel == null) return;
+            string now;
+            try { now = DebugValues.ToText(node.Get()); }
+            catch (Exception) { now = text; }
+            if (row.Inline != null && row.Inline.HasStepper) row.Inline.SetValueText(now);
+            else if (row.input != null)
+            {
+                row.input.SetValueWithoutNotify(now);
+                if (row.field != null) row.field.current = now;
+            }
+        };
 
         /// Hàng chip chọn một trong vài lựa chọn (bộ ghim): chip đang chọn sáng, bấm chip khác gọi <paramref name="pick"/>. Không phải
         /// một dòng bấm được: không nền, không sáng khi rê chuột.
@@ -489,20 +593,37 @@ namespace Hlight.Debug.Hub
         {
             var row = Acquire("chiprow", "chips", null, out var fresh);
             row.noHover = true;
-            var strip = AttachChips(row, () =>
+            var strip = AttachChips(row, out var needsLabels);
+            if (!fresh && strip.Count != labels.Count) patchFailed = true;
+            // Chữ chỉ dựng lại khi tên bộ ghim đổi (Escape cấp phát): nhịp Live thường giữ nguyên.
+            if (needsLabels || !SameLabels(row.chipLabels, labels))
             {
                 var escaped = new string[labels.Count];
                 for (var i = 0; i < escaped.Length; i++) escaped[i] = LogText.Escape(labels[i]);
-                return escaped;
-            }, true);
-            if (!fresh && strip.Count != labels.Count) patchFailed = true;
+                strip.Set(escaped);
+                var raw = new string[labels.Count];
+                for (var i = 0; i < raw.Length; i++) raw[i] = labels[i];
+                row.chipLabels = raw;
+            }
             // Chip chưa chọn mờ như hàng chọn tham số cuối (ảnh mốc 03a/03b): chỉ bộ đang xem sáng ngọc.
             strip.Root.AddToClassList("row__chips--choice");
             strip.Select(selected);
-            strip.onPress = index =>
-            {
-                if (index != selected) pick(index);
-            };
+            row.chipSelected = selected;
+            row.chipPick = pick;
+            strip.onPress = row.chipPress ??= ChipRowHandler(row);
+        }
+
+        private static Action<int> ChipRowHandler(DebugHubRow row) => index =>
+        {
+            if (index != row.chipSelected) row.chipPick(index);
+        };
+
+        private static bool SameLabels(string[] shown, IReadOnlyList<string> labels)
+        {
+            if (shown == null || shown.Length != labels.Count) return false;
+            for (var i = 0; i < shown.Length; i++)
+                if (!string.Equals(shown[i], labels[i])) return false;
+            return true;
         }
 
         #endregion

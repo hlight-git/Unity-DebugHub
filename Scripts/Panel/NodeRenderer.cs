@@ -73,18 +73,18 @@ namespace Hlight.Debug.Hub
                 }
                 // Lựa chọn là dữ liệu, không phải biến (xem DebugValues.Literal).
                 var selected = current as string ?? string.Empty;
-                void Pick(string value) => run(node, new[] { DebugValues.Literal(value) });
+                var runners = NodeRunners.Of(node, run);
                 // Vài lựa chọn thì hiện cả ra trong row; nhiều thì trang chọn như trước.
                 if (DebugHubPanel.CanSegment(options))
-                    panel.AddSegments(label, options, selected, Pick, () => ReadText(node, selected), secondary);
-                else panel.AddChoice(label, options, selected, Pick, secondary);
+                    panel.AddSegments(label, options, selected, runners.Assign, runners.Read, secondary);
+                else panel.AddChoice(label, options, selected, runners.Assign, secondary);
                 return;
             }
 
             // Bậc 2: project đăng ký widget cho đúng kiểu này. Sau Node.Choice (khai báo rõ thắng), trước mọi row mặc định.
             if (node.Declared != null && WidgetRegistry.TryGet(node.Declared, out var widget))
             {
-                panel.AddWidget(label, node.Description, node.Key, () => widget(node));
+                panel.AddWidget(label, node.Description, node.Key, RegisteredWidget(widget, node));
                 panel.AttachActions(node, current, run);
                 return;
             }
@@ -103,30 +103,29 @@ namespace Hlight.Debug.Hub
 
             if (DebugValues.IsInlineValue(node.Declared))
             {
+                var runners = NodeRunners.Of(node, run);
+                var assign = runners.Assign;
                 if (node.Set == null)
                 {
-                    var text = DebugValues.ToText(current);
+                    var text = runners.Text(current);
                     panel.AddCopyRow(label, text, secondary);
                 }
                 else if (IsSegmentEnum(node.Declared, out var names))
                 {
                     // enum không Flags ít giá trị: nút chọn ngay trong row (nhiều giá trị: trang chọn qua AddField).
-                    var shown = DebugValues.ToText(current);
-                    panel.AddSegments(label, names, shown, value => run(node, new[] { DebugValues.Literal(value) }),
-                        () => ReadText(node, shown), secondary);
+                    var shown = runners.Text(current);
+                    panel.AddSegments(label, names, shown, assign, runners.Read, secondary);
                 }
                 else if (NumberStep.CanStep(node))
                 {
-                    panel.AddStepper(label, node, DebugValues.ToText(current),
-                        value => run(node, new[] { DebugValues.Literal(value) }), secondary);
-                    panel.AttachValuePresets(node, value => run(node, new[] { DebugValues.Literal(value) }));
+                    panel.AddStepper(label, node, runners.Text(current), assign, secondary);
+                    panel.AttachValuePresets(node, assign);
                 }
                 else
                 {
-                    panel.AddField(label, node.Declared, DebugValues.ToText(current), null,
-                        value => run(node, new[] { DebugValues.Literal(value) }), secondary,
+                    panel.AddField(label, node.Declared, runners.Text(current), null, assign, secondary,
                         narrow: IsNarrow(node));
-                    panel.AttachValuePresets(node, value => run(node, new[] { DebugValues.Literal(value) }));
+                    panel.AttachValuePresets(node, assign);
                 }
                 if (current is Color color) panel.AttachSwatch(color);
                 panel.AttachActions(node, current, run);
@@ -139,20 +138,29 @@ namespace Hlight.Debug.Hub
         }
 
         /// enum không Flags đủ ít giá trị để thành nút chọn trong row.
+        ///
+        /// Kết quả nhớ theo kiểu (kiểu enum không đổi): Enum.GetNames dựng mảng mới mỗi lần gọi — mỗi row enum mỗi nhịp Live (plan 7.5).
+        /// Mảng tên dùng chung: người nhận không được sửa (AddSegments chỉ đọc).
         private static bool IsSegmentEnum(Type declared, out string[] names)
         {
             names = null;
-            if (!declared.IsEnum || Attribute.IsDefined(declared, typeof(FlagsAttribute))) return false;
-            names = Enum.GetNames(declared);
-            return DebugHubPanel.CanSegment(names);
+            if (!declared.IsEnum) return false;
+            if (!SegmentEnums.TryGetValue(declared, out names))
+            {
+                if (!Attribute.IsDefined(declared, typeof(FlagsAttribute)))
+                {
+                    var all = Enum.GetNames(declared);
+                    if (DebugHubPanel.CanSegment(all)) names = all;
+                }
+                SegmentEnums[declared] = names;
+            }
+            return names != null;
         }
 
-        /// Đọc lại giá trị của node sau khi chọn, để row tô đúng cái setter thật sự giữ. Getter ném thì giữ chữ cũ.
-        private static string ReadText(ValueNode node, string fallback)
-        {
-            try { return DebugValues.ToText(node.Get()); }
-            catch (Exception) { return fallback; }
-        }
+        /// Tên nút chọn của từng kiểu enum; null = kiểu đó không thành nút chọn (Flags, nhiều / dài quá).
+        private static readonly Dictionary<Type, string[]> SegmentEnums = new();
+
+        private static Func<DebugWidget> RegisteredWidget(Func<ValueNode, DebugWidget> widget, ValueNode node) => () => widget(node);
 
         private static void RenderAction(DebugHubPanel panel, ActionNode node, Action<DebugNode, string[]> run,
             string label)
@@ -162,8 +170,7 @@ namespace Hlight.Debug.Hub
             if (IsNarrow(node))
             {
                 // `.Confirms()`: bấm hai lần ngay trên row, không qua trang xác nhận.
-                panel.AddAction(label, () => run(node, Array.Empty<string>()), secondary, narrow: true,
-                    confirm: node.Confirm);
+                panel.AddAction(label, NodeRunners.Of(node, run).RunEmpty, secondary, narrow: true, confirm: node.Confirm);
                 return;
             }
             // 1–2 tham số đơn giản: ô nhập + ▶ ngay trong row. Còn lại (nhiều tham số, object Unity, awaitable) mở trang nhập.

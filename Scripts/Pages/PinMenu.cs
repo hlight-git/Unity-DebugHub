@@ -46,6 +46,21 @@ namespace Hlight.Debug.Hub
                     });
                 }
 
+                // Widget không chạy được: không có dòng lệnh để copy; có bản đọc gọn thì copy chữ đó.
+                if (target.Node is WidgetNode widget)
+                {
+                    if (!string.IsNullOrEmpty(WidgetReadout.Read(widget)))
+                    {
+                        page.AddButton("Copy giá trị", () =>
+                        {
+                            GUIUtility.systemCopyBuffer = WidgetReadout.Read(widget) ?? string.Empty;
+                            page.Pop();
+                            page.ShowResult($"đã copy {target.Name}", false);
+                        });
+                    }
+                    return;
+                }
+
                 var line = target.Line(arguments ?? target.Fixed);
                 page.AddButton("Copy dòng lệnh", () =>
                 {

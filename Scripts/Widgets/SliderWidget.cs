@@ -74,6 +74,8 @@ namespace Hlight.Debug.Hub
             return true;
         }
 
+        internal override string Readout() => ProgressWidget.Number(get());
+
         public override void Update()
         {
             if (dragging || field.Shown()) return;

@@ -37,13 +37,44 @@ namespace Hlight.Debug.Hub
         {
             if (entry.Node is ActionNode action && action.Parameters.Length > 0)
             {
-                return new PinTarget(entry.Path, name, entry.Node, null, action.Parameters.Length, () =>
-                {
-                    LastArgs.Restore(action);
-                    return DebugRegistry.TryEncode(action, DebugRegistry.ArgsFor(action), out var encoded) ? encoded : null;
-                });
+                return new PinTarget(entry.Path, name, entry.Node, null, action.Parameters.Length, new EncodedArgs(action).Encode);
             }
             return new PinTarget(entry.Path, name, entry.Node, null, 0, null);
+        }
+
+        /// Mã hoá đối số đang có của một lệnh (null = chưa hợp lệ), nhớ lần trước: cùng chữ thì trả lại kết quả cũ. Biểu tượng ghim hỏi
+        /// mỗi lượt vá, hai lần (Pinned, PinnedOtherArguments) — TryEncode parse, đóng hộp, dựng chuỗi mới mỗi lần, và registry dựng
+        /// mảng mặc định mới mỗi lần hỏi khi lệnh chưa có đối số nhớ (plan 7.5: GC nhịp Live). Có chữ là biến (`$tên`) thì mã hoá lại:
+        /// biến được gán / gỡ mà chữ không đổi.
+        private sealed class EncodedArgs
+        {
+            private readonly ActionNode action;
+            private string[] defaults;
+            private string[] last;
+            private string encoded;
+
+            internal EncodedArgs(ActionNode action) => this.action = action;
+
+            internal string Encode()
+            {
+                LastArgs.Restore(action);
+                var args = DebugRegistry.HasArgs(action) ? DebugRegistry.ArgsFor(action) : defaults ??= DebugRegistry.ArgsFor(action);
+                if (Same(args)) return encoded;
+                encoded = DebugRegistry.TryEncode(action, args, out var text) ? text : null;
+                last = (string[])args.Clone();
+                return encoded;
+            }
+
+            private bool Same(string[] args)
+            {
+                if (last == null || last.Length != args.Length) return false;
+                for (var i = 0; i < args.Length; i++)
+                {
+                    var arg = args[i];
+                    if (!string.Equals(last[i], arg) || (arg != null && arg.StartsWith("$"))) return false;
+                }
+                return true;
+            }
         }
 
         /// Dòng mang sẵn đối số (Gần đây, preset trong Đã ghim).

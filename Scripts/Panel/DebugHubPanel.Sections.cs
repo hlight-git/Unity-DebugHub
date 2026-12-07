@@ -89,17 +89,8 @@ namespace Hlight.Debug.Hub
             bool group = false, string summary = null, bool muted = false, bool reserveStar = false)
         {
             var collapsed = group ? !OpenGroup.Is(id) : CollapsedSections.Contains(id);
-            var name = muted ? $"<color={Palette.MUTED}>{title}</color>" : $"<b>{title}</b>";
-            var text = group
-                ? name + (string.IsNullOrEmpty(summary)
-                    ? string.Empty
-                    : $"  <size=85%><color={Palette.MUTED}>{LogText.Escape(summary)}</color></size>")
-                : $"<color={Palette.MUTED}><b>{title}</b></color>";
-            var row = Header("section", id, text, count.ToString(), !collapsed, group, () => ToggleKeeping(id, () =>
-            {
-                if (group) OpenGroup.Toggle(id);
-                else CollapsedSections.Toggle(id);
-            }));
+            var style = !group ? HeaderStyle.Heading : muted ? HeaderStyle.MutedGroup : HeaderStyle.Group;
+            var row = Header("section", id, style, title, summary, count, !collapsed, group);
 
             if (favorite != null)
             {
@@ -114,7 +105,7 @@ namespace Hlight.Debug.Hub
             {
                 // Cột sao chừa trống: không icon, không nhận chạm (chạm rơi xuống row, không làm gì).
                 var blank = More(row, null, string.Empty);
-                blank.Q<DebugHubIcon>()?.RemoveFromHierarchy();
+                IconOf(blank)?.RemoveFromHierarchy();
                 blank.pickingMode = PickingMode.Ignore;
             }
             sectionMarks.Add(new SectionMark(id, title, row, group));
@@ -127,31 +118,83 @@ namespace Hlight.Debug.Hub
         internal bool AddAdvanced(string id, int count)
         {
             var open = !CollapsedSections.Collapsed(id, true);
-            Header("advanced", id, $"<color={Palette.MUTED}>Nâng cao ({count})</color>", null, open, false,
-                () => ToggleKeeping(id, () => CollapsedSections.Toggle(id)));
+            Header("advanced", id, HeaderStyle.Advanced, null, null, count, open, false);
             return open;
         }
 
+        /// Kiểu chữ của tiêu đề: mục cố định (mờ, đậm), nhóm lệnh (đậm, hay mờ không đậm — Hệ thống), khối Nâng cao (mờ, số trong ngoặc).
+        private enum HeaderStyle
+        {
+            Heading,
+            Group,
+            MutedGroup,
+            Advanced,
+        }
+
+        /// Chữ ghép của tiêu đề, không kể trạng thái: tên (khối Nâng cao: cả số). Tên là chữ của code (không escape).
+        private static string HeaderName(HeaderStyle style, string title, int count) => style switch
+        {
+            HeaderStyle.Advanced => $"<color={Palette.MUTED}>Nâng cao ({count})</color>",
+            HeaderStyle.Heading => $"<color={Palette.MUTED}><b>{title}</b></color>",
+            HeaderStyle.MutedGroup => $"<color={Palette.MUTED}>{title}</color>",
+            _ => $"<b>{title}</b>",
+        };
+
+        private const string SUMMARY_CLOSE = "</color></size>";
+
+        /// Tên + trạng thái ngắn của nhóm (dữ liệu của game, qua Escape). <paramref name="open"/> = tên + phần mở của trạng thái, ghép
+        /// sẵn: trạng thái đổi mỗi nhịp thì mỗi lần chỉ ghép một chuỗi.
+        private static string WithSummary(string name, string open, string summary) =>
+            string.IsNullOrEmpty(summary) ? name : string.Concat(open, LogText.Escape(summary), SUMMARY_CLOSE);
+
         /// Row tiêu đề: nhãn một dòng (cắt `…`), số ngắn cùng dòng (nếu có), chevron. <paramref name="filled"/>: nền như một row (nhóm
         /// lệnh); không thì trong suốt (mục cố định, Nâng cao).
-        private DebugHubRow Header(string kind, string id, string text, string count, bool open, bool filled, Action toggle)
+        ///
+        /// Lượt vá cùng dữ liệu không cấp phát (plan 7.5): chữ ghép và chữ số giữ ở row, chỉ ghép lại khi tên / trạng thái / số / màu mờ
+        /// của theme đổi; hàm bấm tạo một lần mỗi row, đọc id và kiểu thu gọn từ row.
+        private DebugHubRow Header(string kind, string id, HeaderStyle style, string title, string summary, int count, bool open,
+            bool filled)
         {
-            var row = Clickable(kind, "section", id, text, null, toggle, out var fresh);
+            var row = Acquire(kind, "section", id, out var fresh);
+            if (fresh) BuildClickable(row);
+            var cache = row.header;
+            if (cache.Text == null || cache.Style != (int)style || cache.Count != count || !string.Equals(cache.Title, title) ||
+                !string.Equals(cache.Muted, Palette.MUTED))
+            {
+                var name = HeaderName(style, title, count);
+                var summaryOpen = style is HeaderStyle.Group or HeaderStyle.MutedGroup ? $"{name}  <size=85%><color={Palette.MUTED}>" : null;
+                row.header = cache = new DebugHubRow.HeaderText((int)style, title, summary, count, Palette.MUTED, name, summaryOpen,
+                    summaryOpen == null ? name : WithSummary(name, summaryOpen, summary), style == HeaderStyle.Advanced ? null : count.ToString());
+            }
+            else if (!string.Equals(cache.Summary, summary))
+                row.header = cache = cache.WithSummary(summary, cache.Open == null ? cache.Name : WithSummary(cache.Name, cache.Open, summary));
+            SetLabel(row, cache.Text, null);
+            row.headerGroup = style is HeaderStyle.Group or HeaderStyle.MutedGroup;
+            row.onClick = row.headerToggle ??= HeaderToggle(row);
+            var countText = cache.CountText;
             if (fresh)
             {
                 row.label.AddToClassList("row__label--single");
-                if (count != null) Detail(row, count, true);
+                if (countText != null) Detail(row, countText, true);
                 row.chevron = new DebugHubIcon(DebugHubIcon.Symbol.ChevronDown) { name = "Chevron" };
                 row.chevron.AddToClassList("row__chevron-icon");
                 row.button.Add(row.chevron);
             }
-            else if (row.detail != null && count != null && row.detail.text != count) row.detail.text = count;
+            else if (row.detail != null && countText != null && row.detail.text != countText) row.detail.text = countText;
             row.EnableInClassList("row--group", filled);
             row.EnableInClassList("row--heading", !filled);
             row.chevron.EnableInClassList("row__chevron-icon--closed", !open);
             anchors[id] = row;
             return row;
         }
+
+        /// Bấm tiêu đề: mở / thu (nhóm lệnh: OpenGroup, mỗi lúc một nhóm; mục cố định và Nâng cao: CollapsedSections), giữ tiêu đề
+        /// đứng yên.
+        private Action HeaderToggle(DebugHubRow row) => () => ToggleKeeping(row.key, () =>
+        {
+            if (row.headerGroup) OpenGroup.Toggle(row.key);
+            else CollapsedSections.Toggle(row.key);
+        });
 
         /// Chevron của một tiêu đề đang chỉ xuống (mục đang mở). Test đọc.
         internal static bool ChevronOpen(DebugHubRow row) =>
@@ -219,8 +262,8 @@ namespace Hlight.Debug.Hub
         /// <paramref name="confirm"/> (lệnh `.Confirms()`): lần bấm đầu lên cò row, lần hai chạy lại.
         internal void AddRecent(string label, Action onClick, string description = null, bool confirm = false)
         {
-            DebugHubRow row = null;
-            row = Clickable("recent", "recent", label, label, description, () => ArmOrRun(row, confirm, onClick), out var fresh);
+            var row = Clickable("recent", "recent", label, label, description, null, out var fresh);
+            ArmOnClick(row, confirm, onClick);
             if (!fresh) return;
             row.label.AddToClassList("row__label--accent");
             row.lead = new DebugHubIcon(DebugHubIcon.Symbol.Replay) { name = "Lead" };

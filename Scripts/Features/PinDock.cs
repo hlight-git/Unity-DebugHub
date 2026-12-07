@@ -34,6 +34,10 @@ namespace Hlight.Debug.Hub
 
         internal bool IsValue => Entry?.Node is ValueNode;
 
+        /// Ghim một widget (`DebugHub.AddWidget`): instance để đọc bản gọn mỗi nhịp (không Create, không element của widget). Tạo lúc
+        /// dựng chip, Release lúc dựng lại / gỡ dock.
+        internal DebugWidget Widget;
+
         /// Chữ cuối cùng vừa hiện ở ô giá trị (so để khỏi gán chữ khi không đổi — nhịp 4 Hz không cấp phát khi giá trị đứng yên).
         internal string Shown;
 
@@ -301,6 +305,7 @@ namespace Hlight.Debug.Hub
             DebugRegistry.Added -= OnRegistryChanged;
             DebugRegistry.Removed -= OnRegistryChanged;
             Pins.Changed -= MarkDirty;
+            foreach (var chip in chips) ReleaseWidget(chip);
             steps.Flush();
             dock?.RemoveFromHierarchy();
         }
@@ -458,7 +463,11 @@ namespace Hlight.Debug.Hub
             steps.Flush();
             holding?.EndHold();
             holding = null;
-            foreach (var chip in chips) chip.Root?.RemoveFromHierarchy();
+            foreach (var chip in chips)
+            {
+                chip.Root?.RemoveFromHierarchy();
+                ReleaseWidget(chip);
+            }
             chips.Clear();
 
             dock.EnableInClassList("hub-dock--compact", builtDensity == DebugHubDensity.Compact);
@@ -505,6 +514,12 @@ namespace Hlight.Debug.Hub
                 chip.Entry = entry;
                 chip.Name = CommandsPage.DisplayName(entry);
                 chip.Kind = Pins.KindOf(entry.Node, pin.HasArguments);
+                if (entry.Node is WidgetNode widget)
+                {
+                    // Factory do game viết: ném / null thì chip vẫn có tên (chữ `?` như getter ném), không làm hỏng cả dock.
+                    try { chip.Widget = widget.Widget?.Invoke(); }
+                    catch (Exception) { chip.Widget = null; }
+                }
             }
             else chip.Kind = pin.HasArguments ? PinKind.Preset : PinKind.Run;
             return chip;
@@ -634,7 +649,13 @@ namespace Hlight.Debug.Hub
         /// Đọc lại giá trị của một chip sống. Getter ném thì hiện `?` (lỗi đầy đủ xem ở row trong panel). Chữ chỉ gán khi đổi.
         private static void Refresh(PinChip chip)
         {
-            if (chip.Root == null || chip.Dead || chip.Entry.Node is not ValueNode node || chip.Kind == PinKind.Preset) return;
+            if (chip.Root == null || chip.Dead || chip.Kind == PinKind.Preset) return;
+            if (chip.Entry.Node is WidgetNode)
+            {
+                RefreshWidget(chip);
+                return;
+            }
+            if (chip.Entry.Node is not ValueNode node) return;
             string text;
             try { text = DebugValues.ToText(node.Get()); }
             catch (Exception) { text = "?"; }
@@ -652,6 +673,24 @@ namespace Hlight.Debug.Hub
                 return;
             }
             if (chip.Value != null) chip.Value.text = LogText.Escape(text);
+        }
+
+        /// Chip của một widget: bản đọc gọn (Status: chữ, Progress: `3 / 5`, Slider: số). Widget không có bản gọn thì chỉ tên.
+        private static void RefreshWidget(PinChip chip)
+        {
+            string text;
+            try { text = chip.Widget?.Readout() ?? string.Empty; }
+            catch (Exception) { text = "?"; }
+            if (text == chip.Shown || chip.Value == null) return;
+            chip.Shown = text;
+            chip.Value.text = LogText.Escape(text);
+            chip.Value.Show(text.Length > 0);
+        }
+
+        private static void ReleaseWidget(PinChip chip)
+        {
+            WidgetReadout.Release(chip.Widget);
+            chip.Widget = null;
         }
 
         #endregion
@@ -699,12 +738,35 @@ namespace Hlight.Debug.Hub
                     return;
                 default:
                 {
+                    if (node is WidgetNode)
+                    {
+                        ActivateWidget(chip);
+                        return;
+                    }
                     var text = ReadText((ValueNode)node);
                     HubClipboard.Text = text;
                     panel.ShowResult($"đã copy {chip.Name}: {LogText.Escape(text)}", false);
                     return;
                 }
             }
+        }
+
+        /// Chạm chip của một widget: có bản đọc gọn thì copy như ô đọc; không có (biểu đồ, UI tự dựng) thì mở panel ở trang Lệnh với
+        /// mục Đã ghim mở — nơi widget hiện đủ.
+        private void ActivateWidget(PinChip chip)
+        {
+            string text;
+            try { text = chip.Widget?.Readout(); }
+            catch (Exception) { text = null; }
+            if (!string.IsNullOrEmpty(text))
+            {
+                HubClipboard.Text = text;
+                panel.ShowResult($"đã copy {chip.Name}: {LogText.Escape(text)}", false);
+                return;
+            }
+            if (CollapsedSections.Contains(CommandsPage.PINS_SECTION)) CollapsedSections.Set(CommandsPage.PINS_SECTION, false);
+            // Như phím mở panel: hub đang ẩn (Alt+N lúc `hub.hide`) thì hiện lại trước.
+            panel.OpenTab(HubTab.Commands);
         }
 
         private void Run(PinChip chip, string[] values)

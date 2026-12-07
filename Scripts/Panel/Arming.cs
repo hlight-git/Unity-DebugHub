@@ -11,9 +11,6 @@ namespace Hlight.Debug.Hub
         internal const float SECONDS = 2.5f;
         internal const string PREFIX = "Bấm lần nữa: ";
 
-        /// Nền đỏ mờ của chỗ đang lên cò.
-        internal static readonly Color Tint = new(0.90f, 0.28f, 0.30f, 0.32f);
-
         private readonly Action<object, bool> paint;
         private float until;
 

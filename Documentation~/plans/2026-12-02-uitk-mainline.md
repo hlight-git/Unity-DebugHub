@@ -183,7 +183,7 @@ Mỗi dòng cần bằng chứng: **T** test, **Ả** ảnh so mốc, **M** máy
 | F2 | `DEBUG_HUB_DISABLE` gỡ hub khỏi build | bus-go | T, build | |
 | F3 | `HubStore` một key JSON, chuyển key cũ (cả key của bản UITK) | bus-go | T | |
 | F4 | Node API + hàm nối (`Stays`, `HidesHub`, `Confirms`, `Reports/Silent`, `Defaults`, `Range/Step`, `Priority`, `Presets/Preset`, `Shows`, `Advanced`, `OffPage`), `GroupSummary`, `PinSet` | bus-go | T | |
-| F5 | Widget bậc 0–3, `Register<T>`, `AddWidget`, vá row tại chỗ | UITK | T | |
+| F5 | Widget bậc 0–3, `Register<T>`, `AddWidget`, vá row tại chỗ | UITK | T | đạt T (P4): T `WidgetTests`, `WidgetCatalogTests`, `WidgetRegistryTests`, `LivePatchTests` (UITK, giữ), `WidgetCommandsTests` (5: nhóm thu gọn / Nâng cao, ghim + Đã ghim, chip dock, bảng lệnh, lưới 2 cột), `LiveRowsTests` (5: trang Live 23 row đủ loại vá tại chỗ không tạo / gỡ element; bỏ nhịp theo từng điều kiện của hai luật). GC nhịp Live: trang Live 23 row: 18,1 → **2,6 KB/nhịp** khi mọi row đổi dữ liệu mỗi nhịp (vượt mục tiêu 2 KB — phần còn lại là chuỗi của giá trị mới), **0,73 KB/nhịp** khi dữ liệu đứng yên; 400/400 nhịp là lượt vá (mục 8 P4) |
 | F6 | `NodeRenderer`: mọi loại row ở bảng README (switch, nút chọn ≤4, stepper, ô đối số + ▶, hàng chọn tham số cuối, nav, Inline folder, Text) | cả hai | T, Ả | đạt (P3b): T `InlineRowsTests`, `NodeRendererTests`, `CheatApiTests`; Ả 02a–02d |
 | F7 | Trang Lệnh: ô tìm → bảng lệnh, Đã ghim, Gần đây (3), nhóm thu gọn một-mở, Hệ thống cuối, Nâng cao, sao, priority, lưới 2 cột Gọn | bus-go | T, Ả | đạt phần P3c: T `CommandSectionsTests`, `CommandsFlowTests`, `BuiltinGroupTests`, `CheatApiTests` (GroupSummary / Advanced), `DensityTests` (lưới), `RegistryLintTests`; Ả 01a–01e, 04, 05b, 06. Ô tìm → bảng lệnh: xong ở P3f (T `DebugHubPanelTests.CommandPage_SearchBarOpensPalette_UnderTheTabs`); chip / ghim của Đã ghim (P3e). Lưới 2 cột hiện trên ảnh dọc Gọn: xong ở P3d (Ả 01b) |
 | F8 | Gần đây: luật ghi, ẩn lệnh chưa đăng ký, chuyển `LastCommand` cũ | bus-go | T | đạt (P3c): T `RecentsTests` (12), Ả 04, kịch bản 7.4 chạy lại từ Gần đây |
@@ -203,9 +203,9 @@ Mỗi dòng cần bằng chứng: **T** test, **Ả** ảnh so mốc, **M** máy
 | F22 | Advanced: Objects, Duyệt, address, member, theo dõi | cả hai | T | |
 | F23 | SDK rows (MAX, AdMob, Proxima), `time.*`, `prefs.*`, `view.*` | bus-go | T | |
 | F24 | Font: chữ tiếng Việt đủ dấu, không sinh glyph vào asset game | cả hai | T, M | |
-| F25 | Theme Override đổi được mọi màu | UITK (+P1 redesign) | T | |
+| F25 | Theme Override đổi được mọi màu | UITK (+P1 redesign) | T | đạt T (P4): T `HubDocumentTests.ThemeOverride_*` (accent / cỡ row, rich text), `WidgetCatalogTests.Status_WarnColor_*`, `ThemeTokensTests` (2: `--hub-armed`, `--hub-focus`, `--hub-pin-idle`, `--hub-result`, `--hub-dock-chip`, `--hub-raised`); quét USS + C# không còn màu literal ngoài Tokens.uss (mục 8 P4) |
 | F26 | `RegistryLint` (Editor) | bus-go | T | |
-| F27 | Chưa mở khoá: không dựng UI, không đọc gì của ngăn kéo / ghim / bàn phím | cả hai | T, profiler | |
+| F27 | Chưa mở khoá: không dựng UI, không đọc gì của ngăn kéo / ghim / bàn phím | cả hai | T, profiler | đạt T (P4): T `LockedDeviceTests.Locked_*` (Awake thật + Update + `Visible` / `RunPin` / ô FPS / ô log khi state còn mồi của phiên cũ: gốc UIDocument rỗng, không bàn phím / dock / mật độ / ghim / ghi log, HubStore chỉ đọc `DebugHub.Unlock`), `HubDocumentTests.LockedHiddenHub_*`, `HubKeyboardTests.Locked_IgnoresEveryKey`; Play mode Boostrap chưa mở khoá: đạt (2026-12-07): xoá cờ mở khoá, dựng `DebugHub` mới từ prefab với tự mở khoá tắt (máy dev nằm trong mạng công ty nên hub gốc tự mở khoá) — sau ~6000 frame: gốc UIDocument 0 con, không bàn phím / dock / mật độ / ghim, HubStore chỉ đọc `DebugHub.Unlock` (1 lần), không exception của hub (chỉ có lỗi "chưa điền password" — prefab trần không có password, hub thật được game điền). Profiler máy thật: chờ 7.7 |
 
 ## 7. Kiểm chứng (validate / verify)
 
@@ -478,6 +478,65 @@ Ghi chú P3i (bong bóng, 2026-12-02):
 - Driver ảnh: `Ctl.BubbleAt` nhận đơn vị panel (±500, = đơn vị canvas uGUI từ P3d) thay phần chiều cao màn — trước đó ảnh Gọn 15/16/20 đặt bong bóng
   cao hơn mốc ~180 px (ghi chú "chỗ đứng bong bóng hơi khác mốc" của P3e). Chụp lại 15a–16c: khớp mốc, dock / dòng kết quả vẫn đúng phía.
 
+Ghi chú P4 (hoà giải tính năng chỉ UITK có, 2026-12-03):
+- **Widget trong cây Lệnh mới.** `DebugHub.AddWidget` / `WidgetNode` đi qua `NodeRenderer` như mọi row nên có mặt ở mọi chỗ của trang Lệnh: nhóm thu gọn (thu thì không dựng
+  widget nào; mở thì thụt một bậc), khối Nâng cao (`.Advanced()`, hai bậc), Đã ghim, kết quả tìm, trang thư mục. Lưới 2 cột Gọn: widget (Inline lẫn Block) không phải
+  row hẹp (`NodeRenderer.IsNarrow`) nên không ghép cặp, và cắt mạch ghép của hai lệnh hẹp hai bên nó (test `WidgetCommandsTests.CompactGrid_NeverPairsAWidget`).
+- **Quyết định: widget đăng ký ghim được như ô đọc** (đề xuất của plan). `Pins.CanPin` gồm `WidgetNode`, `PinKind.Readout`. Ở Đã ghim là **cả widget** (tay nắm, số
+  1–9 như mọi ghim). Chip trên dock là **bản đọc gọn** `DebugWidget.Readout()` (mới, `internal virtual`, mặc định null): Status = chữ, Progress = `3 / 10`, Slider = số;
+  chip giữ một instance (factory gọi một lần mỗi lần dựng chip, không Create, Release khi dựng lại / gỡ dock), đọc 4 Hz như ô đọc, chạm = copy. **Widget không có bản
+  gọn** (Bars, `Node.Custom`, lớp con của project): vẫn cho ghim — ghim là đưa widget lên đầu trang Lệnh — chip chỉ có tên, chạm mở panel ở tab Lệnh với Đã ghim mở
+  (widget hiện đủ ở đó). Lý do không chặn: biểu đồ / UI tự dựng không có dạng chữ một dòng nhưng vẫn đáng ghim; chặn thì phải gọi factory của project để biết (sai
+  hợp đồng "factory chạy một lần"). Bảng lệnh: widget có trong kết quả tìm, chữ phụ = bản gọn, Enter copy; không bản gọn thì báo "widget, xem trong panel" (bảng vẫn
+  mở). Menu ghim: không "Copy dòng lệnh" (widget không chạy được), có "Copy giá trị" khi có bản gọn. **Đã quyết (điều phối, 2026-12-07)**: `Readout` giữ
+  `internal` ở 5.0.0; mở thành API public (project tự cho widget của mình chữ trên chip) là thay đổi không phá vỡ, để làm sau nếu cần.
+- **Vá row mọi loại row mới** (D3): `LiveRowsTests` dựng trang Live 23 row gồm 18 loại (`section`, `advanced`, `recent`, `deadpin`, `chiprow`, `text`, `button`, `action`
+  thường / lên cò, `nav`, `choice`, `copy`, `toggle`, `input` (+ ô màu), `stepper` (+ chip đặt sẵn), `segments`, `args`, `widget`, `widget-block`, ghim + tay nắm), đổi dữ
+  liệu mọi row mỗi nhịp: 3 nhịp = 3 lượt vá, cùng row, cùng tập VisualElement (không tạo / gỡ). Không loại nào phải "dựng lại".
+- **Luật bỏ nhịp trang Live** = hợp hai luật: `LiveRefreshPaused = TypingInContent || HoldingPointerInContent || InlineBusy` (bus-go: row lên cò / giữ −/+; UITK: đang gõ
+  ô / đang giữ pointer trong nội dung) — có từ P3a/b, P4 thêm một test cho từng điều kiện (`LiveRowsTests.LiveTick_Skips_*`).
+- **GC nhịp Live** (plan 7.5, Play mode Boostrap, bộ đếm `GC Allocated In Frame` của Unity — `GC.GetAllocatedBytesForCurrentThread` luôn 0 trên Mono của Unity):
+  - Đo bằng snippet gọi `LiveRowsTests.Bench` qua reflection (`Measure`: 3 × 400 nhịp; từng loại row: 5 row × 100 nhịp, trừ trang rỗng). Trang 23 row
+    (Thoáng / Gọn như nhau): **trước 18,1 KB/nhịp → sau 2,6 KB/nhịp** khi mọi row đổi chữ / giá trị mỗi nhịp (kịch bản xấu nhất của bench),
+    **0,73 KB/nhịp** khi dữ liệu đứng yên. 400/400 nhịp là lượt vá, không lượt nào dựng lại.
+  - Byte mỗi row mỗi nhịp, dữ liệu **đổi** mỗi nhịp (trước → sau): text 12 → 13, button 246 → 142, action 807 → 0, action lên cò 810 → 0, nav 246 → 6,
+    choice 569 → 152, copy 969 → 104, toggle 1222 → 41, stepper + chip 1689 → 71, input 1047 → 25, segments 1426 → 49, input + ô màu 1752 → 530,
+    args 1762 → 49, widget 809 → 163, widget Block 815 → 172, Gần đây 405 → 1, hàng chip bộ ghim 488 → 1, ghim + tay nắm 809 → 1, ghim chết 484 → 1,
+    tiêu đề nhóm 769 → 268, Nâng cao 306 → 1; trang rỗng 136 → 80 (phần lớn là đóng hộp trong `Bench.Advance`).
+  - Dữ liệu **đứng yên**: mọi row ≤ 75 B (copy 24, toggle 41, stepper 44, input 24, segments 44, ô màu 56, args 48, widget 72–75, còn lại 0); trang
+    rỗng 26 B. Phần còn lại là đóng hộp của API `object` (`ValueNode.Get()`: int / bool / Color / enum mỗi nhịp) — không bỏ được mà không đổi API.
+  - Phần còn lại khi dữ liệu đổi là **chuỗi của chính giá trị mới** (một chuỗi ghép mỗi row đổi): dòng phụ / nhãn chọn / trạng thái nhóm / chữ widget /
+    `ToText(Color)` + kiểm lại chữ màu. Chưa đạt 2 KB ở kịch bản "23 row cùng đổi mỗi nhịp"; trang Live thật thường chỉ vài row đổi mỗi nhịp. Theo
+    quyết định của điều phối (2026-12-07): ghi số thật, không chặn commit.
+  - Cách làm (không đổi hành vi): hàm bấm / hàm của ô / trang chọn tạo **một lần mỗi row** và đọc dữ liệu của lượt mới nhất từ field của row
+    (`navClick`, `copyClick`, `headerToggle`, `choicePage`, `ArgsNode/ArgsValues`, `OnArg/OnRun`, `ArgPresetPress`, `ArgChoicePress`); chữ ghép giữ ở row
+    và chỉ ghép lại khi đầu vào đổi (`Described`, `HeaderText` có phần mở ghép sẵn, chữ chọn, ghim chết, số ghim Gọn, dòng phụ của row đối số,
+    placeholder ô tìm); `TryParse` để tô đỏ chỉ chạy khi chữ đổi (ô nhập, stepper, ô đối số — chữ là biến `$` thì vẫn kiểm mỗi lượt);
+    `NodeRunners.Text` nhớ chữ của giá trị lượt trước; `PinTarget.Live` nhớ đối số đã mã hoá; `NodeRenderer` nhớ tên enum theo kiểu; widget dựng
+    sẵn không `Adopt` lại khi factory là cùng delegate (node đăng ký), Status / Progress không định dạng lại chữ khi giá trị không đổi; `IconOf` thay
+    `Q<DebugHubIcon>()`.
+  - Muốn xuống dưới 2 KB ở kịch bản xấu nhất: ToText / parse Color không cấp phát, ghép dòng phụ vào bộ đệm dùng lại — để sau (P5 hoặc khi có số máy thật 7.7).
+- **Theme Override.** Mọi màu của P3 đã là biến `--hub-*` trong `UI/Tokens.uss`; bảng: dock `--hub-dock-chip/-header/-armed/-armed-text/-text`; chip trong row
+  `--hub-sunken`, đang bật `--hub-accent-wash` / `--hub-raised`; ghim `--hub-pin-idle` + `--hub-accent`; viền dòng chọn **`--hub-focus` (mới ở P4**, trước dùng
+  `--hub-accent` — tách để project đổi viền mà không đổi màu nhấn); lên cò `--hub-armed`; loé `--hub-flash`; tooltip `--hub-tooltip/-text`; bảng lệnh `--hub-surface`,
+  `--hub-raised`, `--hub-backdrop`; dòng kết quả `--hub-result` + `--hub-toast-text`; ô FPS / log nổi `--hub-overlay-fps/-log`; ô password `--hub-password-border`. Quét
+  `UI/*.uss`: ngoài Tokens.uss chỉ còn `rgba(0,0,0,0)` (trong suốt, không phải màu). Quét C#: `Arming.Tint` (màu nền lên cò của uGUI, không ai dùng) **gỡ**; còn
+  `PinDock.ChipColor/TextColor` (chỉ test tương phản đọc, ghi khớp token), màu của `WidgetDemo` (code demo viết như project), ô màu (dữ liệu của game). Màu vẽ bằng code
+  đều qua `Palette` (sao: `FAVORITE`/`MUTED`; rich text). **Gỡ `--hub-toast`** (không USS nào dùng từ P3f — dòng kết quả là `--hub-result`). `--hub-toast` và
+  `--hub-repeat*` (gỡ ở P3) chỉ có ở `redesign` P1, **không** có ở UITK 4.0.0 `main` → không breaking với project dùng 4.0.0 UITK; CHANGELOG P5 ghi "token đổi tên / gỡ
+  so với nhánh redesign".
+- **Quyết định: demo widget (`WidgetDemo`) vào Hệ thống › Nâng cao.** Đó là trang xem widget từng bậc cho người viết cheat (bản UITK ghi "ponytail: bản để xem"), không
+  phải lệnh của game; path `hub.demo.widgets` trước hiện thành nhóm `demo` ở gốc trang Lệnh, chen giữa nhóm của game — trái UX bus-go (lệnh của hub nằm trong Hệ thống).
+  Nay `system = true` + `.Advanced()`, tên "Demo widget", vẫn chỉ Editor / Development build; path giữ nguyên (bảng lệnh, Execute). Ảnh 01* không còn nhóm `demo`; 01d
+  khối Nâng cao của Hệ thống 6 dòng (mốc 5) — lệch có chủ đích. **Đã quyết (điều phối, 2026-12-07)**: giữ demo trong 5.0.0 ở Hệ thống › Nâng cao, chỉ
+  Editor / Development build.
+- **F27 (máy chưa mở khoá).** Rà các đường mới của P3: dock chỉ dựng ở `WirePins` (sau `Visible = true`, chặn khi chưa mở khoá) / `RunPin` (chặn), `FpsOverlay` /
+  `LogOverlay.Refresh` chỉ gọi khi `unlocked` (Awake) hoặc từ lệnh (chỉ chạy được từ hub), `Tick` của chúng là phép so null, `HubKeyboard` chỉ tạo lúc mở khoá,
+  `HubScale` / mật độ chỉ nghe ở `ApplyDensity` (lúc hub hiện / ô password). Không đường nào lọt. `HubStore.Reading` (móc test, null ngoài test) để test chứng minh
+  "chỉ đọc cờ mở khoá"; `DebugHub.Awake` gọi `DontDestroyOnLoad` chỉ khi Play (test gọi Awake thật ở EditMode).
+- Bộ đo `LiveRowsTests.Bench` (`Measure`, `Profile`) nằm trong assembly test, gọi qua reflection từ `script-execute` trong Play mode — thay cho `hub.bench.*` của plan 7.5
+  (không thêm lệnh vào package, khỏi gỡ trước P5). Số máy thật (Development build Android) chờ 7.7.
+
 Quyết định sau P2 (theo D2 — UX đích là bus-go; 2026-12-02): bỏ `RepeatButton` / `hub.repeat` / `DebugRegistry.LastCommand`
 ngay từ P2 (Gần đây thay thế); P3f làm dòng kết quả **không bấm được** như bus-go; `HelpPage` dùng chữ bus-go — phải
 đúng với UI thật khi xong P3.
@@ -600,6 +659,11 @@ ngay từ P2 (Gần đây thay thế); P3f làm dòng kết quả **không bấm
   15–20 dọc; ngang) + chụp lại 07e / 12 sau khi driver `Data.Clean` trả bong bóng về chỗ mặc định (kịch bản 7.4 của P3i đã lưu mép / độ cao), ghép,
   điền lại cột "đạt / lệch" mọi dòng: 117 đạt, 9 đạt bố cục (Thoáng-ngang to hơn mốc ~1,8× — nghi mốc, chờ user), 2 lệch có chủ đích (ô password).
   Play mode Boostrap không exception của hub.
+
+- **P4 (2026-12-03):** hoà giải tính năng chỉ UITK có: widget trong cây Lệnh (nhóm, Nâng cao, Đã ghim, dock, bảng lệnh, lưới 2 cột), widget đăng ký ghim được như ô đọc
+  (`DebugWidget.Readout`, `WidgetReadout`, chip dock / bảng lệnh / menu ghim), vá row mọi loại row mới + luật bỏ nhịp hợp hai luật (test từng điều kiện), GC nhịp Live
+  18,1 → 2,6 KB/nhịp (23 row cùng đổi mỗi nhịp; 0,73 KB khi dữ liệu đứng yên), `--hub-focus` mới, gỡ `--hub-toast` / `Arming.Tint`, demo widget vào Hệ thống › Nâng cao, F27 có test Awake thật (`HubStore.Reading`). Test: 13 test mới
+  (`LiveRowsTests` 5, `WidgetCommandsTests` 5, `ThemeTokensTests` 2, `LockedDeviceTests` 1), `tests.csv` 921 dòng. Cổng: bus-go biên dịch sạch; 903/903 test xanh (`Hlight.Debug.Hub.Tests`, sau mỗi lượt tối ưu GC); chụp lại 01a–01e, 02a–02d (28 ảnh, dọc + ngang, hai mật độ) và 15a–15d (8 ảnh), ghép, `compare/index.md` cập nhật — row không đổi (02: dồn lên một row vì không còn nhóm `demo`; 15: dock y hệt, chỉ nền game khác); Play mode Boostrap không exception của hub; F27 trong Play mode đạt.
 
 ## 9. Cách chạy (đề xuất)
 
