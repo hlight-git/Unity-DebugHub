@@ -168,8 +168,14 @@ namespace Hlight.Debug.Hub.Tests
         {
             var ui = instance.GetComponent<UIDocument>();
             var asset = ui.panelSettings;
-            instance.GetComponent<HubDocument>().Layer(HubLayer.Bubble);
-            Assert.AreSame(asset, ui.panelSettings);
+            // Màn giả lập của assembly test cần bản riêng (targetTexture): tắt cho test này để thấy luật dùng chung của máy thật.
+            HubScreen.StopSimulating();
+            try
+            {
+                instance.GetComponent<HubDocument>().Layer(HubLayer.Bubble);
+                Assert.AreSame(asset, ui.panelSettings);
+            }
+            finally { HubScreen.Simulate(RegistryIsolation.SCREEN); }
 
             var other = Object.Instantiate(AssetDatabase.LoadAssetAtPath<GameObject>(PREFAB_PATH));
             try
@@ -196,7 +202,7 @@ namespace Hlight.Debug.Hub.Tests
             var asset = ui.panelSettings;
             Assert.AreEqual(PanelScaleMode.ConstantPixelSize, asset.scaleMode);
             Assert.AreEqual(1f, asset.scale);
-            var unit = HubScale.ScreenUnit(Screen.width, Screen.height);
+            var unit = HubScale.ScreenUnit(HubScreen.Width, HubScreen.Height);
             var panel = instance.GetComponentInChildren<DebugHubPanel>(true);
 
             panel.UiScale = HubDensity.COMPACT_SCALE;

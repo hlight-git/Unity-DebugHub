@@ -13,6 +13,13 @@ namespace Hlight.Debug.Hub.Tests
     [SetUpFixture]
     public class RegistryIsolation
     {
+        /// Màn tham chiếu của hub (1080 × 1920, HubScale.Reference).
+        internal static readonly UnityEngine.Vector2Int SCREEN = new(1080, 1920);
+
+        /// PanelSettings.ApplyPanelSettings (internal): panel đọc lại cỡ của targetTexture ngay, không đợi player loop.
+        private static readonly System.Reflection.MethodInfo ApplyPanelSettings = typeof(UnityEngine.UIElements.PanelSettings).GetMethod(
+            "ApplyPanelSettings", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic);
+
         private List<DebugRegistry.Entry> saved;
         private PrefsSnapshot prefs;
 
@@ -20,6 +27,10 @@ namespace Hlight.Debug.Hub.Tests
         public void StashGameNodes()
         {
             saved = DebugRegistry.StashEntries();
+            // Màn cố định cho cả assembly: cỡ chữ, vùng an toàn, layout không đổi theo cỡ Game view đang mở (346×756 của Simulator
+            // từng làm đỏ 7 test layout / bấm).
+            HubScreen.Simulate(SCREEN);
+            HubScreen.ApplySimulated = settings => ApplyPanelSettings?.Invoke(settings, null);
             HubPrefs.Deferred = true;
             prefs = PrefsSnapshot.CommandPage();
         }
@@ -28,6 +39,8 @@ namespace Hlight.Debug.Hub.Tests
         public void RestoreGameNodes()
         {
             prefs.Restore();
+            HubScreen.StopSimulating();
+            HubScreen.ApplySimulated = null;
             HubPrefs.Deferred = false;
             UnityEngine.PlayerPrefs.Save();
             DebugRegistry.RestoreEntries(saved);

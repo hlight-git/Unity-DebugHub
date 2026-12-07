@@ -760,7 +760,7 @@ namespace Hlight.Debug.Hub.Tests
             Assert.IsFalse(panel.OverSheet(new Vector2(window.center.x, Mathf.Min(window.yMin, handle.yMin) - 20f)), "phía game");
             Assert.IsFalse(panel.OverWindow(null), "không có thiết bị trỏ");
             panel.Close();
-            Assert.IsFalse(panel.OverWindow(new Vector2(Screen.width * 0.5f, 10f)), "panel đóng");
+            Assert.IsFalse(panel.OverWindow(new Vector2(HubScreen.Width * 0.5f, 10f)), "panel đóng");
         }
 
         #endregion

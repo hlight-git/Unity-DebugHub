@@ -8,7 +8,7 @@ namespace Hlight.Debug.Hub
     /// phía game: kéo để đổi nấc (kéo về sát cạnh = đóng, còn dock ghim cạnh bong bóng), bấm để đổi Nửa ↔ Toàn.
     ///
     /// Cỡ theo nấc đặt bằng phần trăm của vùng an toàn (Yoga tự tính, không phải đo cỡ màn hình ở đây); lúc kéo thì đặt số đơn vị
-    /// panel. Vùng an toàn là element "Safe" có lề theo `Screen.safeArea` tính bằng phần trăm màn hình: đúng cả khi panel vẽ vào
+    /// panel. Vùng an toàn là element "Safe" có lề theo `HubScreen.SafeArea` tính bằng phần trăm màn hình: đúng cả khi panel vẽ vào
     /// RenderTexture, và không phụ thuộc hệ số cỡ của PanelSettings.
     ///
     /// Nửa màn giữ luật của "giữ mở khi chơi": lệnh đóng panel coi như ở lại (NodeRenderer, CommandsPage đọc <see cref="SheetHalf"/>);
@@ -219,14 +219,14 @@ namespace Hlight.Debug.Hub
         /// Lề của "Safe" = phần màn ngoài vùng an toàn, phần trăm của màn (trái / phải theo bề ngang, trên / dưới theo chiều cao).
         private void PlaceSafeArea()
         {
-            float width = Mathf.Max(1, Screen.width), height = Mathf.Max(1, Screen.height);
+            float width = Mathf.Max(1, HubScreen.Width), height = Mathf.Max(1, HubScreen.Height);
             var area = HubScreen.SafeArea;
-            placedSafeArea = Screen.safeArea;
-            placedScreen = new Vector2Int(Screen.width, Screen.height);
+            placedSafeArea = HubScreen.SafeArea;
+            placedScreen = new Vector2Int(HubScreen.Width, HubScreen.Height);
             var style = safe.style;
             style.left = Length.Percent(area.xMin / width * 100f);
             style.right = Length.Percent((width - area.xMax) / width * 100f);
-            // Screen.safeArea gốc dưới-trái, panel gốc trên-trái.
+            // HubScreen.SafeArea gốc dưới-trái, panel gốc trên-trái.
             style.top = Length.Percent((height - area.yMax) / height * 100f);
             style.bottom = Length.Percent(area.yMin / height * 100f);
         }
@@ -234,7 +234,7 @@ namespace Hlight.Debug.Hub
         /// Update gọi mỗi frame lúc panel mở: hai phép so, xếp lại khi màn / vùng an toàn đổi.
         private void KeepSheetPlaced()
         {
-            if (Screen.safeArea == placedSafeArea && Screen.width == placedScreen.x && Screen.height == placedScreen.y) return;
+            if (HubScreen.SafeArea == placedSafeArea && HubScreen.Width == placedScreen.x && HubScreen.Height == placedScreen.y) return;
             // Đích của chuyển động đo theo vùng cũ: bỏ, về thẳng nấc theo vùng mới.
             motionExtent = null;
             motionVelocity = 0f;

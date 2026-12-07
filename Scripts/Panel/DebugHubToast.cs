@@ -237,7 +237,7 @@ namespace Hlight.Debug.Hub
             size = LayerSize(view.parent);
             // Vùng an toàn theo phần trăm màn (như ngăn kéo, dock): không phụ thuộc hệ số cỡ. Safe area gốc dưới-trái, y lên.
             var safe = HubScreen.SafeArea;
-            float sw = Mathf.Max(1f, Screen.width), sh = Mathf.Max(1f, Screen.height);
+            float sw = Mathf.Max(1f, HubScreen.Width), sh = Mathf.Max(1f, HubScreen.Height);
             area = Rect.MinMaxRect(safe.xMin / sw * size.x, safe.yMin / sh * size.y, safe.xMax / sw * size.x,
                 safe.yMax / sh * size.y);
             if (floor?.Invoke() is { } top && !float.IsNaN(top))
@@ -263,7 +263,7 @@ namespace Hlight.Debug.Hub
             if (!float.IsNaN(size.x) && size.x >= 1f && size.y >= 1f) return size;
             var tree = layer.panel?.visualTree.layout.size ?? new Vector2(float.NaN, float.NaN);
             if (!float.IsNaN(tree.x) && tree.x >= 1f && tree.y >= 1f) return tree;
-            return new Vector2(Mathf.Max(1f, Screen.width), Mathf.Max(1f, Screen.height));
+            return new Vector2(Mathf.Max(1f, HubScreen.Width), Mathf.Max(1f, HubScreen.Height));
         }
 
         /// Bong bóng (hệ y-lên của lớp) nếu đang hiện và đã có layout.

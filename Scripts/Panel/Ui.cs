@@ -47,7 +47,7 @@ namespace Hlight.Debug.Hub
         internal static float Slop(VisualElement element, string pointerType, float floor, float dp = TOUCH_SLOP_DP)
         {
             if (pointerType != UnityEngine.UIElements.PointerType.touch) return floor;
-            var dpi = Screen.dpi > 1f ? Screen.dpi : FALLBACK_DPI;
+            var dpi = HubScreen.Dpi > 1f ? HubScreen.Dpi : FALLBACK_DPI;
             var scale = (element?.panel as IRuntimePanel)?.panelSettings?.scale ?? 1f;
             if (scale <= 0f) scale = 1f;
             return Mathf.Max(floor, dp * dpi / 160f / scale);

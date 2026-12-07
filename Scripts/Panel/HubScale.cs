@@ -79,14 +79,14 @@ namespace Hlight.Debug.Hub
         internal static float Effective(DebugHubDensity density)
         {
             PollView(true);
-            return Compute(HubDensity.ScaleOf(density), User, Screen.width, Screen.height, DisplayFactor());
+            return Compute(HubDensity.ScaleOf(density), User, HubScreen.Width, HubScreen.Height, DisplayFactor());
         }
 
         /// Đổi khi màn hình / cửa sổ chiếu game đổi cỡ: ai áp <see cref="Effective"/> giữ bản cũ, khác thì áp lại. Rẻ, gọi mỗi frame.
         internal static Vector4 Signature()
         {
             PollView(false);
-            return new Vector4(Screen.width, Screen.height, Mathf.Round(viewPixels.x), Mathf.Round(viewPixels.y));
+            return new Vector4(HubScreen.Width, HubScreen.Height, Mathf.Round(viewPixels.x), Mathf.Round(viewPixels.y));
         }
 
         /// <paramref name="display"/>: pixel thật trên một pixel buffer (≤ 1 khi khung game bị thu nhỏ).
@@ -112,7 +112,9 @@ namespace Hlight.Debug.Hub
         /// và bản PC là 1.
         internal static float DisplayFactor()
         {
-            float width = Mathf.Max(1f, Screen.width), height = Mathf.Max(1f, Screen.height);
+            // Màn giả lập (test): không có Game view nào đứng sau nó.
+            if (HubScreen.Simulated) return 1f;
+            float width = Mathf.Max(1f, HubScreen.Width), height = Mathf.Max(1f, HubScreen.Height);
             if (viewPixels.x > 0f && viewPixels.y > 0f) return Mathf.Min(1f, viewPixels.x / width, viewPixels.y / height);
             if (Application.isMobilePlatform &&
                 HubDensity.LooksLikeEmulator(SystemInfo.deviceModel, SystemInfo.graphicsDeviceName))

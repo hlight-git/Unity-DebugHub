@@ -288,7 +288,7 @@ namespace Hlight.Debug.Hub.Tests
                 var bubble = fake.worldBound;
                 var size = layer.layout.size;
                 var safe = HubScreen.SafeArea;
-                var middle = safe.center.x / Mathf.Max(1f, Screen.width) * size.x;
+                var middle = safe.center.x / Mathf.Max(1f, HubScreen.Width) * size.x;
                 Assume.That(size.x > 300f && !float.IsNaN(bubble.x), "EditMode không dựng được panel có cỡ");
 
                 panel.SetResultAnchor(() => fake);

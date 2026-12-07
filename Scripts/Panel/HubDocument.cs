@@ -106,6 +106,12 @@ namespace Hlight.Debug.Hub
                 if (!shared) shared = document.panelSettings;
                 // Trùng asset thì dùng chung: khỏi một PanelSettings mỗi lần instantiate (test dựng prefab hàng trăm lần).
                 if (!Mathf.Approximately(sortingOrder, shared.sortingOrder)) Own().sortingOrder = sortingOrder;
+                // Màn giả lập (test): layout theo cỡ giả, không theo Game view của editor.
+                if (HubScreen.SimulatedTarget is { } simulated)
+                {
+                    Own().targetTexture = simulated;
+                    HubScreen.ApplySimulated?.Invoke(document.panelSettings);
+                }
                 for (var i = 0; i < layers.Length; i++)
                 {
                     layers[i] = new VisualElement { name = ((HubLayer)i).ToString(), pickingMode = PickingMode.Ignore };
@@ -146,7 +152,7 @@ namespace Hlight.Debug.Hub
             var settings = document ? document.panelSettings : null;
             if (!settings || value <= 0f) return;
             var target = settings.targetTexture;
-            var scale = HubScale.ScreenUnit(target ? target.width : Screen.width, target ? target.height : Screen.height) * value;
+            var scale = HubScale.ScreenUnit(target ? target.width : HubScreen.Width, target ? target.height : HubScreen.Height) * value;
             if (Mathf.Approximately(settings.scale, scale)) return;
             Own().scale = scale;
         }

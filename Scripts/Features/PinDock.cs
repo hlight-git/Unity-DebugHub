@@ -593,7 +593,7 @@ namespace Hlight.Debug.Hub
             placedLayer = size;
             // Vùng an toàn theo phần trăm màn (như phần tử "Safe" của ngăn kéo): không phụ thuộc hệ số cỡ. Safe area gốc dưới-trái, y lên.
             var safe = HubScreen.SafeArea;
-            float sw = Mathf.Max(1f, Screen.width), sh = Mathf.Max(1f, Screen.height);
+            float sw = Mathf.Max(1f, HubScreen.Width), sh = Mathf.Max(1f, HubScreen.Height);
             var area = Rect.MinMaxRect(safe.xMin / sw * size.x, safe.yMin / sh * size.y, safe.xMax / sw * size.x,
                 safe.yMax / sh * size.y);
             Rect up;

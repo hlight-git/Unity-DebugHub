@@ -426,8 +426,8 @@ namespace Hlight.Debug.Hub
         {
             var half = Size * 0.5f;
             var safe = HubScreen.SafeArea;
-            var sx = canvasSize.x / Mathf.Max(1f, Screen.width);
-            var sy = canvasSize.y / Mathf.Max(1f, Screen.height);
+            var sx = canvasSize.x / Mathf.Max(1f, HubScreen.Width);
+            var sy = canvasSize.y / Mathf.Max(1f, HubScreen.Height);
             var origin = -canvasSize * 0.5f;
             var min = new Vector2(origin.x + safe.xMin * sx, origin.y + safe.yMin * sy);
             var max = new Vector2(origin.x + safe.xMax * sx, origin.y + safe.yMax * sy);
@@ -437,7 +437,7 @@ namespace Hlight.Debug.Hub
 
         private void PositionDismissTarget()
         {
-            var safeBottom = -canvasSize.y * 0.5f + HubScreen.SafeArea.yMin / Mathf.Max(1f, Screen.height) * canvasSize.y;
+            var safeBottom = -canvasSize.y * 0.5f + HubScreen.SafeArea.yMin / Mathf.Max(1f, HubScreen.Height) * canvasSize.y;
             dismissPosition = new Vector2(0f, safeBottom + 105f);
             Ui.PlaceCentered(dismissTarget, dismissPosition);
         }

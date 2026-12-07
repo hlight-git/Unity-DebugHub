@@ -229,7 +229,7 @@ namespace Hlight.Debug.Hub
         {
             if (!screen.HasValue || !built || !IsOpen || sheet.panel == null) return false;
             var point = RuntimePanelUtils.ScreenToPanel(sheet.panel,
-                new Vector2(screen.Value.x, Screen.height - screen.Value.y));
+                new Vector2(screen.Value.x, HubScreen.Height - screen.Value.y));
             return OverSheet(point);
         }
 
