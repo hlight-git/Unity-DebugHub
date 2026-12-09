@@ -347,6 +347,27 @@ namespace Hlight.Debug.Hub.Tests
             Assert.AreEqual("pal.a\npal.b 5", GUIUtility.systemCopyBuffer);
         }
 
+        /// "Mở Công cụ dev" / "Mở Log" về gốc tab trước: gọi nhiều lần không chất chồng trang (mỗi tab giữ chồng riêng).
+        [Test]
+        public void OpenToolsAndLog_StartFromTheTabRoot()
+        {
+            for (var i = 0; i < 3; i++)
+            {
+                panel.OpenPalette();
+                palette.Query = "mo cong cu dev";
+                Assert.AreEqual("Mở Công cụ dev", palette.SelectedItem.Hub?.Name);
+                palette.Submit(false);
+            }
+            Assert.IsTrue(panel.LogJumpShown, "trang sâu trong chồng của tab Lệnh");
+            Assert.AreEqual(2, panel.StackDepth, "gốc Lệnh + Công cụ dev, không thêm tầng mỗi lần gọi");
+
+            panel.OpenPalette();
+            palette.Query = "mo log";
+            palette.Submit(false);
+            Assert.AreEqual(HubTab.Log, panel.CurrentTab);
+            Assert.AreEqual(1, panel.StackDepth, "danh sách log, không phải trang đã cất");
+        }
+
         #endregion
 
         #region Keys in the field, taps

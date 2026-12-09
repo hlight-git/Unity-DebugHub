@@ -13,6 +13,13 @@ namespace Hlight.Debug.Hub
     {
         public const int ELEMENT_LIMIT = 100;
 
+        /// Đầu Key của node method do reflection sinh (<see cref="ActionFor"/>).
+        private const string METHOD_KEY = "reflect:";
+
+        /// Node là method do bộ Duyệt sinh (không phải lệnh đăng ký, không phải ô của form / trang dựng sẵn).
+        internal static bool IsMethodNode(DebugNode node) =>
+            node is ActionNode && node.Key != null && node.Key.StartsWith(METHOD_KEY, StringComparison.Ordinal);
+
         private const BindingFlags ALL = BindingFlags.Static | BindingFlags.Instance |
                                          BindingFlags.NonPublic | BindingFlags.Public |
                                          BindingFlags.DeclaredOnly;
@@ -46,6 +53,7 @@ namespace Hlight.Debug.Hub
         public static IEnumerable<DebugNode> Members(Cursor cursor, string address)
         {
             var type = cursor.Value?.GetType() ?? cursor.Declared;
+            var staticOnly = cursor.Value == null;
             var seen = new HashSet<string>(StringComparer.Ordinal);
 
             for (var level = type; level != null && level != typeof(object); level = level.BaseType)
@@ -54,12 +62,13 @@ namespace Hlight.Debug.Hub
 
                 foreach (var field in level.GetFields(ALL))
                 {
-                    if (Skip(field) || !seen.Add(field.Name)) continue;
+                    if (Skip(field) || staticOnly && !field.IsStatic || !seen.Add(field.Name)) continue;
                     rows.Add(ValueFor(cursor, address, field.Name, field.FieldType));
                 }
                 foreach (var property in level.GetProperties(ALL))
                 {
                     if (Skip(property) || property.GetIndexParameters().Length > 0) continue;
+                    if (staticOnly && !IsStatic(property)) continue;
                     if (!seen.Add(property.Name)) continue;
                     rows.Add(ValueFor(cursor, address, property.Name, property.PropertyType));
                 }
@@ -77,14 +86,15 @@ namespace Hlight.Debug.Hub
         public static IEnumerable<DebugNode> Methods(Cursor cursor, string address)
         {
             var type = cursor.Value?.GetType() ?? cursor.Declared;
+            var staticOnly = cursor.Value == null;
             var seen = new HashSet<string>(StringComparer.Ordinal);
 
-            // Đi tới tận `object` (khác Members): ToString/GetType là method gọi được thật.
-            for (var level = type; level != null; level = level.BaseType)
+            // Đi tới tận `object` (khác Members): ToString/GetType là method gọi được thật — khi có instance.
+            for (var level = type; level != null && !(staticOnly && level == typeof(object)); level = level.BaseType)
             {
                 foreach (var method in level.GetMethods(ALL))
                 {
-                    if (!Keep(method) || !seen.Add(Signature(method))) continue;
+                    if (!Keep(method) || staticOnly && !method.IsStatic || !seen.Add(Signature(method))) continue;
                     yield return ActionFor(cursor, address, method);
                 }
             }
@@ -97,7 +107,7 @@ namespace Hlight.Debug.Hub
         /// số này một lần. Không cache thì mỗi lần mở một trang tốn 4,5 ms chỉ để in một con số —
         /// duyệt hết method và dựng chuỗi chữ ký cho từng cái vẫn là phần đắt, kể cả khi đã thôi
         /// dựng ActionNode.
-        private static readonly Dictionary<Type, int> methodCounts = new();
+        private static readonly Dictionary<(Type, bool), int> methodCounts = new();
 
         internal static void ClearCaches() => methodCounts.Clear();
 
@@ -110,23 +120,27 @@ namespace Hlight.Debug.Hub
         {
             var type = cursor.Value?.GetType() ?? cursor.Declared;
             if (type == null) return 0;
-            if (methodCounts.TryGetValue(type, out var cached)) return cached;
+            var staticOnly = cursor.Value == null;
+            if (methodCounts.TryGetValue((type, staticOnly), out var cached)) return cached;
 
             MethodCountScans++;
             var seen = new HashSet<string>(StringComparer.Ordinal);
             var count = 0;
 
-            for (var level = type; level != null; level = level.BaseType)
+            for (var level = type; level != null && !(staticOnly && level == typeof(object)); level = level.BaseType)
             {
                 foreach (var method in level.GetMethods(ALL))
                 {
-                    if (Keep(method) && seen.Add(Signature(method))) count++;
+                    if (Keep(method) && (!staticOnly || method.IsStatic) && seen.Add(Signature(method))) count++;
                 }
             }
 
-            methodCounts[type] = count;
+            methodCounts[(type, staticOnly)] = count;
             return count;
         }
+
+        /// Property static: accessor nào có thì xét accessor đó (property chỉ có setter vẫn có SetMethod).
+        private static bool IsStatic(PropertyInfo property) => (property.GetMethod ?? property.SetMethod)?.IsStatic == true;
 
         /// Chữ ký đầy đủ, không phải `Tên#số-tham-số`: `GetComponent(String)` và `GetComponent(Type)`
         /// cùng arity, dedupe theo arity là **nuốt một cái** — đo trên Transform: 327 chữ ký thật chỉ
@@ -270,10 +284,12 @@ namespace Hlight.Debug.Hub
                 Description = ReturnTypeName(method.ReturnType),
                 Parameters = descriptors,
                 // Theo chữ ký: hai overload cùng arity phải có hai ô nhớ tham số riêng.
-                Key = $"reflect:{owner}.{Signature(method)}",
+                Key = $"{METHOD_KEY}{owner}.{Signature(method)}",
                 Dismiss = DismissMode.Stay,
                 Awaitable = awaitable,
             };
+            // Gọi method qua bộ duyệt là để xem nó trả gì / in gì: luôn hiện dòng kết quả, không đợi cài đặt "Tất cả".
+            node.showsResult = true;
             node.Invoke = args =>
             {
                 var result = method.Invoke(method.IsStatic ? null : source, args);

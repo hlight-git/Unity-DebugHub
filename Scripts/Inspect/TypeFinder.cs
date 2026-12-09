@@ -58,33 +58,59 @@ namespace Hlight.Debug.Hub
             return match;
         }
 
-        /// Assembly khớp chuỗi con. 496 cái, lọc là micro-giây — đây là bước đầu của bộ chọn.
+        /// Assembly khớp chữ gõ, khớp rõ nhất trước (SearchRank); chưa gõ gì thì mọi assembly theo chữ cái. 496 cái, micro-giây — đây
+        /// là bước đầu của bộ chọn.
         public static IReadOnlyList<Assembly> Assemblies(string fragment)
         {
+            var tokens = SearchRank.Tokens(fragment);
             // GetName() dựng AssemblyName mới mỗi lần gọi — lấy tên một lần, không gọi trong comparer.
-            var found = new List<(string Name, Assembly Assembly)>();
+            var found = new List<(int Score, string Name, Assembly Assembly)>();
             foreach (var assembly in AppDomain.CurrentDomain.GetAssemblies())
             {
                 var name = assembly.GetName().Name;
-                if (!string.IsNullOrEmpty(fragment) &&
-                    name.IndexOf(fragment, StringComparison.OrdinalIgnoreCase) < 0) continue;
-                found.Add((name, assembly));
+                var score = SearchRank.Score(name, tokens, name);
+                if (score == SearchRank.NONE) continue;
+                found.Add((score, name, assembly));
             }
-            found.Sort((a, b) => string.CompareOrdinal(a.Name, b.Name));
-            return found.ConvertAll(pair => pair.Assembly);
+            if (tokens.Length == 0) found.Sort((a, b) => string.CompareOrdinal(a.Name, b.Name));
+            else found.Sort((a, b) => SearchRank.Compare(a.Score, a.Name, b.Score, b.Name));
+            return found.ConvertAll(entry => entry.Assembly);
         }
 
         public const int SEARCH_LIMIT = 200;
         public const int SEARCH_ALL_LIMIT = 100;
 
-        /// Type trong **một** assembly. Một assembly của game có vài trăm–vài nghìn type, lọc xong
-        /// dưới một mili-giây. N cái đầu **theo tên**, không phải N cái đầu theo thứ tự GetTypes.
+        /// Type trong **một** assembly khớp chữ gõ: N cái khớp rõ nhất (SearchRank — tên ngắn, không phải full name, là thứ được so;
+        /// namespace chỉ là ngữ cảnh). Một assembly của game có vài trăm–vài nghìn type, dưới một mili-giây.
         public static IReadOnlyList<Type> Search(Assembly assembly, string fragment, int limit = SEARCH_LIMIT)
         {
-            var found = new TopByName(limit);
-            foreach (var type in TypesOf(assembly)) Offer(found, type, fragment);
+            var tokens = SearchRank.Tokens(fragment);
+            var found = new TopByScore(limit);
+            foreach (var type in TypesOf(assembly)) Offer(found, type, tokens);
             return found.ToList();
         }
+
+        /// Mọi type mở được của một assembly, theo tên ngắn (không phân biệt hoa thường) — danh sách của trang assembly khi chưa gõ gì.
+        /// Nhớ theo assembly: type không đổi lúc chạy.
+        public static IReadOnlyList<Type> Listed(Assembly assembly)
+        {
+            lock (listed)
+            {
+                if (listed.TryGetValue(assembly, out var cached)) return cached;
+                var types = new List<Type>();
+                foreach (var type in TypesOf(assembly))
+                    if (Browsable(type)) types.Add(type);
+                types.Sort((a, b) =>
+                {
+                    var byName = string.Compare(a.Name, b.Name, StringComparison.OrdinalIgnoreCase);
+                    return byName != 0 ? byName : string.CompareOrdinal(a.FullName, b.FullName);
+                });
+                listed[assembly] = types;
+                return types;
+            }
+        }
+
+        private static readonly Dictionary<Assembly, List<Type>> listed = new();
 
         /// Tìm type trên **mọi** assembly. Đắt (80k type) nên chỉ gọi từ worker của Suggester, và có
         /// trần kết quả. Đây là đường cho trường hợp thường gặp nhất: biết tên type, không biết nó nằm ở
@@ -93,63 +119,65 @@ namespace Hlight.Debug.Hub
         /// `GetTypes()` không trả chúng).
         public static IReadOnlyList<Type> SearchAll(string fragment, int limit = SEARCH_ALL_LIMIT)
         {
-            if (string.IsNullOrEmpty(fragment)) return new List<Type>();
+            var tokens = SearchRank.Tokens(fragment);
+            if (tokens.Length == 0) return new List<Type>();
 
-            // Giữ N cái nhỏ nhất theo tên trong lúc quét, không gom hết rồi sắp: chuỗi ngắn ("e") khớp gần hết 80k type, sắp cả
-            // đống (mỗi lần so dựng lại FullName) là hàng chục giây.
-            var found = new TopByName(limit);
+            // Giữ N cái tốt nhất trong lúc quét, không gom hết rồi sắp: chuỗi ngắn ("e") khớp gần hết 80k type.
+            var found = new TopByScore(limit);
             foreach (var assembly in AppDomain.CurrentDomain.GetAssemblies())
             {
-                foreach (var type in TypesOf(assembly)) Offer(found, type, fragment);
+                foreach (var type in TypesOf(assembly)) Offer(found, type, tokens);
             }
             return found.ToList();
         }
 
         /// Type do compiler sinh (`<>c`, `<Start>d__5`, anonymous type) đều có '<' trong tên: không ai
-        /// mở chúng, và chúng chiếm chỗ trong trần kết quả. FullName đọc một lần cho cả lọc lẫn xếp.
-        private static void Offer(TopByName found, Type type, string fragment)
+        /// mở chúng, và chúng chiếm chỗ trong trần kết quả.
+        private static bool Browsable(Type type) => type.Name.IndexOf('<') < 0;
+
+        private static void Offer(TopByScore found, Type type, string[] tokens)
         {
-            if (type.Name.IndexOf('<') >= 0) return;
-            var name = type.FullName ?? type.Name;
-            if (!string.IsNullOrEmpty(fragment) && name.IndexOf(fragment, StringComparison.OrdinalIgnoreCase) < 0) return;
-            found.Offer(name, type);
+            if (!Browsable(type)) return;
+            var full = type.FullName ?? type.Name;
+            var score = SearchRank.Score(type.Name, tokens, full);
+            if (score == SearchRank.NONE) return;
+            found.Offer(score, type.Name, full, type);
         }
 
-        /// N type có tên (so ordinal) nhỏ nhất đã gặp, giữ sẵn thứ tự. Cái mới lớn hơn cái cuối khi đã đủ N thì bỏ ngay, không chèn.
-        private sealed class TopByName
+        /// N type tốt nhất đã gặp (SearchRank.Compare, rồi full name cho hai type trùng tên ngắn), giữ sẵn thứ tự. Cái mới không hơn
+        /// cái cuối khi đã đủ N thì bỏ ngay, không chèn.
+        private sealed class TopByScore
         {
             private readonly int limit;
-            private readonly List<string> names = new();
-            private readonly List<Type> types = new();
+            private readonly List<(int Score, string Name, string Full, Type Type)> items = new();
 
-            internal TopByName(int limit) => this.limit = Math.Max(0, limit);
+            internal TopByScore(int limit) => this.limit = Math.Max(0, limit);
 
-            internal void Offer(string name, Type type)
+            private static int Order((int Score, string Name, string Full, Type Type) a, (int Score, string Name, string Full, Type Type) b)
             {
-                var count = names.Count;
-                if (limit == 0 || (count == limit && string.CompareOrdinal(name, names[count - 1]) >= 0)) return;
-                var index = UpperBound(name);
-                names.Insert(index, name);
-                types.Insert(index, type);
-                if (names.Count <= limit) return;
-                names.RemoveAt(limit);
-                types.RemoveAt(limit);
+                var order = SearchRank.Compare(a.Score, a.Name, b.Score, b.Name);
+                return order != 0 ? order : string.CompareOrdinal(a.Full, b.Full);
             }
 
-            /// Chỗ chèn sau mọi tên bằng nó: hai type trùng FullName (hai assembly) giữ thứ tự gặp.
-            private int UpperBound(string name)
+            internal void Offer(int score, string name, string full, Type type)
             {
-                int low = 0, high = names.Count;
+                if (limit == 0) return;
+                var item = (score, name, full, type);
+                var count = items.Count;
+                if (count == limit && Order(item, items[count - 1]) >= 0) return;
+                // Chỗ chèn sau mọi cái bằng nó: hai type trùng hết (hai assembly) giữ thứ tự gặp.
+                int low = 0, high = count;
                 while (low < high)
                 {
                     var middle = (low + high) / 2;
-                    if (string.CompareOrdinal(names[middle], name) <= 0) low = middle + 1;
+                    if (Order(items[middle], item) <= 0) low = middle + 1;
                     else high = middle;
                 }
-                return low;
+                items.Insert(low, item);
+                if (items.Count > limit) items.RemoveAt(limit);
             }
 
-            internal List<Type> ToList() => new(types);
+            internal List<Type> ToList() => items.ConvertAll(item => item.Type);
         }
 
         /// Ranh giới root/step của address: lấy **prefix dài nhất** phân giải được thành một

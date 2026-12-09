@@ -243,14 +243,16 @@ namespace Hlight.Debug.Hub.Tests
             Assert.AreEqual(1, probe.Reads, $"getter chạy {probe.Reads} lần cho một lần dựng + một lần hiện");
         }
 
+        /// Root static (không có object): member instance không đọc / ghi / gọi được — không liệt kê; member static thì có.
         [Test]
-        public void Members_InstanceMemberOnAStaticRoot_IsNotWritable()
+        public void Members_OnAStaticRoot_ListOnlyStaticMembers()
         {
             var cursor = new Cursor(typeof(AddressFixture), null, null);
-            var number = Reflect.Members(cursor, "Hlight.Debug.Hub.Tests.AddressFixture")
-                .OfType<ValueNode>().First(n => n.Label == "Number");
+            var labels = Reflect.Members(cursor, "Hlight.Debug.Hub.Tests.AddressFixture")
+                .OfType<ValueNode>().Select(n => n.Label).ToList();
 
-            Assert.IsNull(number.Set, "không có object nào để ghi vào");
+            CollectionAssert.Contains(labels, "Instance");
+            CollectionAssert.DoesNotContain(labels, "Number", "không có object nào để đọc / ghi");
         }
 
         [Test]

@@ -94,7 +94,7 @@ namespace Hlight.Debug.Hub
 
         /// Phần tử tự kéo (slider, biểu đồ kéo ngang) gắn class hub-drag: cú bấm trong đó không thành kéo-cuộn (spec ⑥ §5). Row số ở
         /// Gọn chỉ gắn nó lúc đã quyết định tua (kéo ngang) — kéo dọc trên row đó vẫn cuộn trang.
-        private static bool OwnsDrag(VisualElement element)
+        internal static bool OwnsDrag(VisualElement element)
         {
             for (; element != null; element = element.parent)
                 if (element.ClassListContains("hub-drag")) return true;

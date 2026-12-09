@@ -226,10 +226,11 @@ namespace Hlight.Debug.Hub
 
         private static DebugPage MembersPage(ValueNode node)
         {
+            var view = new MemberView();
             return new DebugPage(node.Label, panel =>
             {
                 if (!TryCursor(panel, node, out var cursor)) return;
-                RenderMembers(panel, cursor, node.Address);
+                RenderMembers(panel, cursor, node.Address, view);
                 if (node.Address != null) AddWatchToggle(panel, node.Address);
             },
             search: (panel, query) =>
@@ -239,9 +240,28 @@ namespace Hlight.Debug.Hub
             subtitle: node.Address);
         }
 
-        /// Thân của một trang member: danh sách giá trị + một row Method ở cuối. Dùng bởi MembersPage
-        /// (drill từ một row), BrowsePage.At (đứng tại một address) và AdvancedPage.
-        internal static void RenderMembers(DebugHubPanel panel, Cursor cursor, string address)
+        /// Loại member đang xem của một trang member (chip Giá trị / Method).
+        internal enum MemberKind { Values, Methods }
+
+        /// Chip đang chọn của một trang member: sống cùng trang (closure của DebugPage), lùi về vẫn đúng chip. Trang mới mở theo lần chọn
+        /// gần nhất trong phiên (<see cref="HubState.MemberKind"/>), đọc lúc trang dựng lần đầu chứ không lúc tạo trang: đang đi tìm
+        /// method thì type kế tiếp cũng mở ở Method.
+        internal sealed class MemberView
+        {
+            private MemberKind? kind;
+
+            internal MemberKind Kind
+            {
+                get => kind ??= HubState.Current.MemberKind;
+                set => kind = HubState.Current.MemberKind = value;
+            }
+        }
+
+        /// Thân của một trang member. Có cả giá trị (field, property) lẫn method thì hàng chip **Giá trị N · Method N** ở đầu trang
+        /// chọn xem loại nào — method không còn nằm ở một dòng cuối danh sách phải cuộn hết mới thấy. Chỉ có một loại thì hiện thẳng
+        /// loại đó. Dùng bởi MembersPage (drill từ một row) và BrowsePage.At (đứng tại một address). <paramref name="view"/> null = không
+        /// chip: giá trị + row Method dẫn sang trang riêng như cũ.
+        internal static void RenderMembers(DebugHubPanel panel, Cursor cursor, string address, MemberView view = null)
         {
             if (Reflect.IsCollection(cursor.Value))
             {
@@ -249,15 +269,57 @@ namespace Hlight.Debug.Hub
                 return;
             }
 
-            foreach (var child in Reflect.Members(cursor, address))
+            var members = new List<DebugNode>(Reflect.Members(cursor, address));
+            var enumerable = Reflect.IsEnumerable(cursor.Value);
+            var values = enumerable ? 1 : 0;
+            foreach (var member in members)
+                if (member is not TextNode) values++;
+            var methods = Reflect.MethodCount(cursor);
+
+            // Field / property đang null: không có instance để đọc member instance, chỉ còn member static của kiểu khai báo — nói ra,
+            // không thì trang mang tên field trông như object rỗng. Trang không có gì thì một dòng chỉ cách, không phải trang trắng.
+            if (cursor.Value == null && !cursor.Static)
+                panel.AddText(Palette.Wrap("Đang là null: chưa có object. Bên dưới chỉ là member static của kiểu này.", TextStyle.Note));
+            if (values == 0 && methods == 0)
+            {
+                if (cursor.Value != null)
+                    panel.AddText(Palette.Wrap("Không có field, property hay method nào để hiện.", TextStyle.Note));
+                else if (cursor.Static)
+                    panel.AddText(Palette.Wrap("Kiểu này không có member static. Xem member instance: mở một object ở Objects, gõ " +
+                        "#TênType[0], hoặc đi từ field của một object khác.", TextStyle.Note));
+                return;
+            }
+
+            if (view == null)
+            {
+                RenderValues(panel, cursor, address, members, enumerable);
+                if (methods > 0) panel.AddNavigation("Method", MethodsPage(cursor, address), null, methods.ToString());
+                return;
+            }
+
+            var kind = values == 0 ? MemberKind.Methods : methods == 0 ? MemberKind.Values : view.Kind;
+            if (values > 0 && methods > 0)
+            {
+                panel.AddChipRow(new[] { $"Giá trị {values}", $"Method {methods}" }, (int)kind, index =>
+                {
+                    view.Kind = (MemberKind)index;
+                    panel.RebuildFromTop();
+                });
+            }
+
+            if (kind == MemberKind.Values) RenderValues(panel, cursor, address, members, enumerable);
+            else panel.AddPaged(new List<DebugNode>(Reflect.Methods(cursor, address)),
+                child => Render(panel, child, (n, args) => RunInspect(panel, n, args)));
+        }
+
+        private static void RenderValues(DebugHubPanel panel, Cursor cursor, string address, List<DebugNode> members, bool enumerable)
+        {
+            foreach (var child in members)
                 Render(panel, child, (n, values) => RunInspect(panel, n, values));
 
-            if (Reflect.IsEnumerable(cursor.Value))
+            if (enumerable)
                 panel.AddNavigation("Phần tử", new DebugPage("Phần tử", page => RenderElements(page, cursor, address),
                     search: (page, query) => Filter(page, Reflect.Elements(cursor, address), query, "Không có phần tử nào khớp.")));
-
-            var methods = Reflect.MethodCount(cursor);
-            if (methods > 0) panel.AddNavigation("Method", MethodsPage(cursor, address), null, methods.ToString());
         }
 
         private static void RenderElements(DebugHubPanel panel, Cursor cursor, string address)
@@ -280,13 +342,30 @@ namespace Hlight.Debug.Hub
             });
         }
 
-        /// Phần `search` của một trang member: lọc chính danh sách này, không phải tìm command toàn cục.
+        /// Phần `search` của một trang member: lọc chính danh sách này, không phải tìm command toàn cục. Tìm cả giá trị lẫn method
+        /// (không theo chip): gõ tên là để tìm, không phải để nhớ nó thuộc loại nào. Hai nhóm, mỗi nhóm khớp rõ nhất trước.
         internal static void FilterMembers(DebugHubPanel panel, Cursor cursor, string address, string query)
         {
-            var children = Reflect.IsCollection(cursor.Value)
-                ? Reflect.Elements(cursor, address)
-                : Reflect.Members(cursor, address);
-            Filter(panel, children, query, "Không có member nào khớp.");
+            if (Reflect.IsCollection(cursor.Value))
+            {
+                Filter(panel, Reflect.Elements(cursor, address), query, "Không có phần tử nào khớp.");
+                return;
+            }
+
+            var values = Ranked(Reflect.Members(cursor, address), query);
+            var methods = Reflect.MethodCount(cursor) > 0 ? Ranked(Reflect.Methods(cursor, address), query) : new List<DebugNode>();
+            if (values.Count == 0 && methods.Count == 0)
+            {
+                panel.AddText("Không có member nào khớp.");
+                return;
+            }
+
+            var rows = new List<DebugNode>(values.Count + methods.Count + 2);
+            if (values.Count > 0 && methods.Count > 0) rows.Add(Node.Text($"Giá trị ({values.Count})", TextStyle.Note));
+            rows.AddRange(values);
+            if (methods.Count > 0 && values.Count > 0) rows.Add(Node.Text($"Method ({methods.Count})", TextStyle.Note));
+            rows.AddRange(methods);
+            panel.AddPaged(rows, child => Render(panel, child, (n, args) => RunInspect(panel, n, args)));
         }
 
         /// Resolve lại theo address mỗi lần dựng (method gọi lên đúng object đang ở đó, không phải bản
@@ -318,15 +397,26 @@ namespace Hlight.Debug.Hub
 
         private static void Filter(DebugHubPanel panel, IEnumerable<DebugNode> children, string query, string none)
         {
-            var matches = new List<DebugNode>();
-            foreach (var child in children)
-            {
-                // Nhãn khoá dictionary đã qua Escape: so trên chữ nhìn thấy.
-                if (child.Label == null || LogText.Unescape(child.Label).IndexOf(query, StringComparison.OrdinalIgnoreCase) < 0) continue;
-                matches.Add(child);
-            }
+            var matches = Ranked(children, query);
             if (matches.Count == 0) panel.AddText(none);
             else panel.AddPaged(matches, child => Render(panel, child, (n, values) => RunInspect(panel, n, values)));
+        }
+
+        /// Node khớp chữ gõ, khớp rõ nhất trước (SearchRank); cùng điểm thì giữ thứ tự gốc. Dòng chữ (tiêu đề lớp cha) không phải
+        /// member: không vào kết quả.
+        private static List<DebugNode> Ranked(IEnumerable<DebugNode> children, string query)
+        {
+            var tokens = SearchRank.Tokens(query);
+            var found = new List<(int Score, int Order, DebugNode Node)>();
+            foreach (var child in children)
+            {
+                if (child is TextNode || child.Label == null) continue;
+                // Nhãn khoá dictionary đã qua Escape: so trên chữ nhìn thấy.
+                var score = SearchRank.Score(LogText.Unescape(child.Label), tokens);
+                if (score != SearchRank.NONE) found.Add((score, found.Count, child));
+            }
+            found.Sort((a, b) => a.Score != b.Score ? b.Score.CompareTo(a.Score) : a.Order.CompareTo(b.Order));
+            return found.ConvertAll(item => item.Node);
         }
 
         /// Chạy một node do reflection sinh: không vào Gần đây (không có path để chạy lại).
@@ -352,13 +442,23 @@ namespace Hlight.Debug.Hub
 
         private static void RunInspectNow(DebugHubPanel panel, DebugNode node, string[] values)
         {
+            // Vạch trong dòng thời gian log như lệnh đã đăng ký (DebugRegistry.RunEntry): nút Log ở header nhảy tới đây, log của
+            // method nằm ngay dưới. Chỉ method của bộ Duyệt: ô của form (báo lỗi, message), Thông tin máy, Objects cũng chạy qua đây —
+            // gõ tiêu đề báo lỗi mà sinh vạch `› title …` là rác trong dòng thời gian và trong chính log gửi đi.
+            if (Reflect.IsMethodNode(node))
+                LogRecorder.Mark(values.Length == 0 ? node.Label : $"{node.Label} {string.Join(" ", values)}", user: true);
             var ok = DebugRegistry.Run(node, values, out var message);
+            // Method void không in gì: vẫn báo đã chạy — không thì ngoài cái nháy của row chẳng có gì cho biết lần bấm đã tới.
+            if (ok && node is ActionNode && node.ShowsResult && string.IsNullOrEmpty(message))
+                message = $"Đã chạy {LogText.Escape(node.Label)}";
             if (!ok || (node.ShowsResult && !string.IsNullOrEmpty(message))) panel.ShowReport(message, !ok);
             else panel.HideResult();
             if (!ok) return;
             if (node.Dismiss == DismissMode.HideHub) DebugHub.Visible = false;
             // Nửa màn: ClosePanel coi như Stay, như CommandsPage.RunNow.
             if (node.Dismiss == DismissMode.HideHub || (node.Dismiss == DismissMode.ClosePanel && !panel.SheetHalf)) panel.Close();
+            // Method vừa chạy có thể đổi giá trị đang hiện trên trang member (không Live): xin một nhịp vá lại, như CommandsPage.RunNow.
+            else if (node is ActionNode) panel.RefreshLater();
         }
 
         /// Chữ phụ căn phải: đủ để biết bên trong có gì mà không phải mở ra. Tên object là dữ liệu game, tên kiểu generic

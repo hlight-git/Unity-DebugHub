@@ -8,6 +8,7 @@
 .hub .chip {
     flex-direction: row; align-items: center; height: 76px; padding: 0 24px 0 22px; margin-right: 16px;
     border-radius: 38px; background-color: var(--hub-row);
+    border-width: 2px; border-color: rgba(0, 0, 0, 0);
 }
 .chip .icon { width: 40px; height: 40px; margin-right: 10px; color: var(--hub-icon); }
 .chip__label { font-size: 38px; color: var(--hub-icon); }
@@ -16,7 +17,8 @@
 .chip--error .icon, .chip--error .chip__label { color: var(--hub-bad); }
 .hub .chip--warning { background-color: var(--hub-warn-soft); }
 .hub .chip--error { background-color: var(--hub-bad-soft); }
-.hub .chip--off { background-color: rgba(0, 0, 0, 0); opacity: 0.45; }
+/* Tắt: nền trong nhưng còn viền, để vẫn đọc ra là nút bật / tắt (chỉ chữ mờ thì "Gộp", "Unity" trông như nhãn). */
+.hub .chip--off { background-color: rgba(0, 0, 0, 0); border-color: var(--hub-row); opacity: 0.6; }
 /* Báo lỗi: nút hành động (mở form), không phải bộ lọc — nền ngọc đặc như nút chính, không bao giờ "tắt". */
 .hub .chip--report { margin-right: 0; background-color: var(--hub-row-primary); }
 .chip--report .chip__label { color: var(--hub-on-color); }

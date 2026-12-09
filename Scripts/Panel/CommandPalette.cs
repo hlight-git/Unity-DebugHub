@@ -178,7 +178,7 @@ namespace Hlight.Debug.Hub
             string Using(bool on) => on ? "đang dùng" : null;
             return new List<HubCommand>
             {
-                new("Mở Log", () => panel.OpenTab(HubTab.Log)),
+                new("Mở Log", () => panel.OpenTab(HubTab.Log, toRoot: true)),
                 new("Mở Công cụ dev", OpenTools),
                 new("Mật độ Gọn (chuột)", () => DebugHub.Density = DebugHubDensity.Compact,
                     () => Using(DebugHub.Density == DebugHubDensity.Compact)),
@@ -198,10 +198,11 @@ namespace Hlight.Debug.Hub
             };
         }
 
-        /// Công cụ dev không còn là tab: mở tab Lệnh rồi đẩy trang Công cụ dev lên.
+        /// Công cụ dev không còn là tab: về gốc tab Lệnh rồi đẩy trang Công cụ dev lên. Về gốc trước: mỗi tab giữ chồng trang
+        /// riêng, đẩy lên trang sâu đang cất là gọi vài lần thì phải bấm ‹ vài lần mới về.
         private void OpenTools()
         {
-            panel.OpenTab(HubTab.Commands);
+            panel.OpenTab(HubTab.Commands, toRoot: true);
             panel.Push(AdvancedPage.Root());
         }
 

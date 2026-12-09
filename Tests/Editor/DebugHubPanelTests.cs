@@ -659,9 +659,10 @@ namespace Hlight.Debug.Hub.Tests
             Assert.AreEqual(0f, TestPanel.ScrollOf(panel).scrollOffset.y, 0.5f);
         }
 
-        /// Trang ngắn (như Commands) vẫn kéo được: lố biên thì giãn, đi ít hơn chuột — như ScrollRect Elastic.
+        /// Trang ngắn (như Commands) vẫn kéo được: lố biên thì giãn, đi ít hơn chuột — như ScrollRect Elastic. Lố đáy: kéo xuống ở
+        /// đầu danh sách là kéo ngăn (SheetPull), không giãn lố đầu.
         [Test]
-        public void MouseDrag_OnAShortPage_StretchesPastTheTop()
+        public void MouseDrag_OnAShortPage_StretchesPastTheBottom()
         {
             panel.ShowFromRoot(new DebugPage("short", p =>
             {
@@ -670,10 +671,10 @@ namespace Hlight.Debug.Hub.Tests
             TestPanel.Layout(panel);
             TestPanel.Layout(panel);
 
-            MouseDrag(TestPanel.Rows(panel)[0].button, -300f);
+            MouseDrag(TestPanel.Rows(panel)[0].button, 300f);
             var y = TestPanel.ScrollOf(panel).scrollOffset.y;
-            Assert.Less(y, -1f, "nội dung đi theo chuột");
-            Assert.Greater(y, -300f, "lố biên thì nặng tay hơn chuột");
+            Assert.Greater(y, 1f, "nội dung đi theo chuột");
+            Assert.Less(y, 300f, "lố biên thì nặng tay hơn chuột");
         }
 
         /// Thả tay: đà trôi tiếp rồi dừng; trôi lố đáy hay đang lố đầu thì lò xo kéo về đúng biên — như LateUpdate của

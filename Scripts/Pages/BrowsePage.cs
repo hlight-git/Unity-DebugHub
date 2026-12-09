@@ -67,8 +67,14 @@ namespace Hlight.Debug.Hub
         public static DebugPage Types(Assembly assembly)
         {
             var suggester = new Suggester<Type>(fragment => TypeFinder.Search(assembly, fragment));
+            // Chưa gõ gì: cả danh sách theo tên, phân trang — chọn assembly xong mà chỉ thấy "N type" thì phải đoán tên mới đi tiếp được.
             return new DebugPage(assembly.GetName().Name,
-                panel => panel.AddText($"{TypeFinder.TypesOf(assembly).Length} type. Bấm Tìm rồi gõ tên."),
+                panel =>
+                {
+                    var types = TypeFinder.Listed(assembly);
+                    if (types.Count == 0) { panel.AddText("Assembly này không có type nào mở được."); return; }
+                    panel.AddPaged(types, type => TypeRow(panel, type));
+                },
                 search: (panel, query) => Suggest(panel, suggester, query, "Không có type nào khớp.",
                     type => TypeRow(panel, type), TypeFinder.SEARCH_LIMIT));
         }
@@ -77,8 +83,15 @@ namespace Hlight.Debug.Hub
         /// cùng một namespace và bị cắt mất đúng phần khác nhau.
         private static void TypeRow(DebugHubPanel panel, Type type)
         {
-            panel.AddNavigation(type.Name, Instances(type), type.FullName);
+            panel.AddNavigation(type.Name, Open(type), type.FullName);
         }
+
+        /// Trang mở ra khi chọn một type. Có instance để chọn (UnityEngine.Object, không generic mở) thì qua trang Instances; không thì
+        /// trang đó chỉ có đúng một dòng "Member static" — vào thẳng trang member static, bớt một chạm.
+        internal static DebugPage Open(Type type) =>
+            typeof(Object).IsAssignableFrom(type) && !type.ContainsGenericParameters
+                ? Instances(type)
+                : At(type.FullName, type.Name);
 
         /// Assembly của engine/runtime — ẩn khỏi danh sách mặc định (vẫn tìm được bằng ô Tìm). Chỉ là
         /// cách sắp xếp chỗ nhìn, không lọc gì khỏi kết quả tìm.
@@ -132,6 +145,7 @@ namespace Hlight.Debug.Hub
         /// Mở lại, hoặc theo dõi rồi bấm Làm mới ở Objects, là có số mới.
         public static DebugPage At(string address, string title)
         {
+            var view = new NodeRenderer.MemberView();
             return new DebugPage(title, panel =>
             {
                 // Lỗi resolve chứa chính address (chữ gõ tay, tên object): qua Escape.
@@ -141,7 +155,7 @@ namespace Hlight.Debug.Hub
                     return;
                 }
 
-                NodeRenderer.RenderMembers(panel, cursor, address);
+                NodeRenderer.RenderMembers(panel, cursor, address, view);
                 NodeRenderer.AddWatchToggle(panel, address);
             },
             search: (panel, query) =>
@@ -175,7 +189,7 @@ namespace Hlight.Debug.Hub
                 return;
             }
             if (snapshot.Items.Count >= limit)
-                panel.AddText(Palette.Wrap($"Chỉ hiện {limit} kết quả đầu theo tên — gõ thêm để thu hẹp.", TextStyle.Note));
+                panel.AddText(Palette.Wrap($"Chỉ hiện {limit} kết quả khớp nhất — gõ thêm để thu hẹp.", TextStyle.Note));
             panel.AddPaged(snapshot.Items, row);
         }
     }

@@ -21,6 +21,9 @@ namespace Hlight.Debug.Hub
         /// Model của trang Log: sống suốt phiên, nên lọc / gộp / xoá giữ nguyên qua các lần mở.
         internal LogModel Log { get; set; } = new();
 
+        /// Chip Giá trị / Method chọn gần nhất ở trang member (NodeRenderer.MemberView): trang member mới mở theo nó. Theo phiên, không lưu.
+        internal NodeRenderer.MemberKind MemberKind { get; set; } = NodeRenderer.MemberKind.Values;
+
         /// Bỏ hết trạng thái (vào Play, kể cả khi tắt domain reload).
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         internal static void Reset() => Current = new HubState();

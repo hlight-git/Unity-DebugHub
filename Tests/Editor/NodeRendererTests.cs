@@ -173,7 +173,7 @@ namespace Hlight.Debug.Hub.Tests
             Render(Node.Value<Holder>("h", () => holder, null));
             TestPanel.ClickRowContaining(panel, "h");
 
-            var row = TestPanel.Rows(panel).First(r => r.label.text.StartsWith("Number"));
+            var row = TestPanel.Rows(panel).First(r => r.label != null && r.label.text.StartsWith("Number"));
             Assert.IsNotNull(row.input, "Number phải là ô nhập tại chỗ");
             TestPanel.Submit(row.input, "9");
 

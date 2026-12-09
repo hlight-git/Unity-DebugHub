@@ -769,7 +769,7 @@ namespace Hlight.Debug.Hub
             }
             if (CollapsedSections.Contains(CommandsPage.PINS_SECTION)) CollapsedSections.Set(CommandsPage.PINS_SECTION, false);
             // Như phím mở panel: hub đang ẩn (Alt+N lúc `hub.hide`) thì hiện lại trước.
-            panel.OpenTab(HubTab.Commands);
+            panel.OpenTab(HubTab.Commands, toRoot: true);
         }
 
         private void Run(PinChip chip, string[] values)

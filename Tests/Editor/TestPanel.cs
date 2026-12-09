@@ -26,6 +26,8 @@ namespace Hlight.Debug.Hub.Tests
             roots[panel] = instance;
             // Panel dựng cho test chạy theo luật Toàn màn (lệnh đóng panel, phím dòng); test của ngăn kéo tự Unload để lấy mặc định.
             HubSheet.Assume(DebugHubSheet.Full);
+            // Chip Giá trị / Method nhớ theo phiên: test trước chọn Method thì trang member của test sau mở ở Method.
+            HubState.Current.MemberKind = NodeRenderer.MemberKind.Values;
             return panel;
         }
 
@@ -168,6 +170,22 @@ namespace Hlight.Debug.Hub.Tests
             if (row.Chips == null) return labels;
             for (var i = 0; i < row.Chips.Count; i++) labels.Add(Plain(row.Chips.Chips[i].text));
             return labels;
+        }
+
+        /// Bấm chip có chữ chứa <paramref name="fragment"/> ở bất kỳ row nào (hàng chip Giá trị / Method của trang member, bộ ghim).
+        public static void PickChip(DebugHubPanel panel, string fragment)
+        {
+            foreach (var row in Rows(panel))
+            {
+                if (row.Chips == null) continue;
+                for (var i = 0; i < row.Chips.Count; i++)
+                {
+                    if (!Plain(row.Chips.Chips[i].text).Contains(fragment)) continue;
+                    Click(row.Chips.Chips[i]);
+                    return;
+                }
+            }
+            Assert.Fail($"không thấy chip nào chứa \"{fragment}\"");
         }
 
         /// Dòng kết quả đang hiện (object bật và element hiện) hay không.

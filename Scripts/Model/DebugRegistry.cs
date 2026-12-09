@@ -430,8 +430,9 @@ namespace Hlight.Debug.Hub
 
         /// Một đường chạy duy nhất cho node đã đăng ký — panel, Gần đây và Execute đều qua đây nên luật ghi vào
         /// Gần đây chỉ có một bản: ActionNode chạy xong là ghi (kể cả 0 tham số), ValueNode chỉ ghi khi gán, đọc
-        /// thì không (xem <see cref="Record"/>).
-        internal static bool RunEntry(Entry entry, string[] values, out string message)
+        /// thì không (xem <see cref="Record"/>). <paramref name="user"/>: người dùng bấm trong hub (CommandsPage.RunNow), không phải
+        /// `DebugHub.Execute` từ code — vạch của nó là đích nút Log (LogRecorder.LastMark).
+        internal static bool RunEntry(Entry entry, string[] values, out string message, bool user = false)
         {
             // Trang Params/Xác nhận giữ entry qua lần đóng panel; owner bị Destroy (đổi scene) trong lúc
             // đó thì delegate trỏ vào object đã chết — ném MissingReference, hoặc tệ hơn, ghi vào state
@@ -450,7 +451,7 @@ namespace Hlight.Debug.Hub
             // Vạch trong trang log: log nào in ra sau thao tác nào. Cùng luật với Record bên dưới — đọc một
             // ValueNode không phải thao tác.
             if (entry.Node is ActionNode || values.Length > 0)
-                LogRecorder.Mark(values.Length == 0 ? entry.Path : $"{entry.Path} {string.Join(" ", values)}");
+                LogRecorder.Mark(values.Length == 0 ? entry.Path : $"{entry.Path} {string.Join(" ", values)}", user);
             var ok = Run(entry.Node, values, out message);
             if (ok && (entry.Node is ActionNode || values.Length > 0)) Record(entry, values);
             return ok;

@@ -38,6 +38,13 @@ namespace Hlight.Debug.Hub
         internal static long CountOf(LogGroup group) { lock (Gate) return unityCounts[(int)group]; }
         internal static long LastSeq { get { lock (Gate) return nextSeq - 1; } }
 
+        /// Seq của vạch mới nhất do **người dùng** chạy trong hub (<see cref="Mark"/> với user); 0 = chưa có. Nút Log ở header trang sâu
+        /// nhảy tới đây: log của lần chạy vừa rồi nằm ngay dưới vạch. Vạch của `DebugHub.Execute` từ code game (automation, vòng lặp)
+        /// vẫn vào dòng thời gian nhưng không giành chỗ này — không thì nút Log nhảy tới lệnh người dùng chưa từng bấm.
+        internal static long LastMark { get { lock (Gate) return lastMark; } }
+
+        private static long lastMark;
+
         /// Seq của entry cũ nhất còn giữ; ring rỗng thì là seq kế tiếp.
         internal static long OldestSeq { get { lock (Gate) return count > 0 ? ring[head].Seq : nextSeq; } }
 
@@ -101,6 +108,7 @@ namespace Hlight.Debug.Hub
                 head = count = 0;
                 bytes = 0;
                 nextSeq = 1;
+                lastMark = 0;
                 dropped = 0;
                 held = null;
                 offsetUntil = 0;
@@ -172,14 +180,16 @@ namespace Hlight.Debug.Hub
             }
         }
 
-        /// Vạch command trong dòng thời gian. Không ghi thì không đánh dấu: không ai đọc.
-        internal static long Mark(string line)
+        /// Vạch command trong dòng thời gian. Không ghi thì không đánh dấu: không ai đọc. <paramref name="user"/>: lần chạy do người
+        /// dùng bấm trong hub (row, chip ghim, phím, bảng lệnh) — chỉ vạch đó là đích của nút Log (<see cref="LastMark"/>).
+        internal static long Mark(string line, bool user = false)
         {
             lock (Gate)
             {
                 if (!Recording) return 0;
                 var entry = new LogEntry(nextSeq++, Now(), LogType.Log, line, null, LogKind.Command, LogSource.Unity);
                 Append(entry);
+                if (user) lastMark = entry.Seq;
                 return entry.Seq;
             }
         }

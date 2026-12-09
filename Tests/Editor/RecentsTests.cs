@@ -251,5 +251,60 @@ namespace Hlight.Debug.Hub.Tests
             Assert.AreEqual(3, got);
             Assert.IsNull(panel.ArmedRow);
         }
+
+        /// Chạy lệnh xong trang Lệnh xin một nhịp làm mới (giá trị đang hiện đổi theo). Nhịp đó không được đảo thứ tự Gần đây:
+        /// bấm lại đúng chỗ cũ phải chạy lại đúng lệnh cũ, không phải lệnh vừa trôi vào chỗ đó. Lần điều hướng sau mới xếp lại.
+        [Test]
+        public void RefreshAfterARun_KeepsRecentOrder_UntilTheNextNavigation()
+        {
+            var ranA = 0;
+            var ranB = 0;
+            Track(DebugHub.Add(null, "recent.alpha", "d", () => ranA++).Stays());
+            Track(DebugHub.Add(null, "recent.bravo", "d", () => ranB++).Stays());
+            DebugHub.Execute("recent.alpha", out _);
+            DebugHub.Execute("recent.bravo", out _);
+            ranA = ranB = 0;
+
+            panel = TestPanel.Build();
+            panel.Show(CommandsPage.Root());
+            List<string> RecentLabels() => TestPanel.SectionRows(panel, "Gần đây").ConvertAll(row => TestPanel.Plain(row.label.text));
+            StringAssert.StartsWith("bravo", RecentLabels()[0]);
+
+            TestPanel.ClickRowInSection(panel, "Gần đây", "alpha");
+            Assert.AreEqual(1, ranA);
+            Assert.IsTrue(panel.TickLive(1000f), "lệnh xin một nhịp làm mới");
+            var labels = RecentLabels();
+            StringAssert.StartsWith("bravo", labels[0], "làm mới không đảo thứ tự");
+            StringAssert.StartsWith("alpha", labels[1]);
+
+            TestPanel.ClickRowInSection(panel, "Gần đây", "alpha");
+            Assert.AreEqual(2, ranA, "chỗ cũ vẫn là lệnh cũ");
+            Assert.AreEqual(0, ranB);
+
+            panel.ShowFromRoot(CommandsPage.Root());
+            StringAssert.StartsWith("alpha", RecentLabels()[0], "điều hướng thì xếp lại: mới nhất lên đầu");
+        }
+
+        /// Lệnh chưa có trong Gần đây chạy lúc panel mở: nhịp làm mới không chèn dòng mới lên đầu trang (đẩy mọi row bên dưới
+        /// xuống dưới ngón tay).
+        [Test]
+        public void RefreshAfterARun_DoesNotInsertANewRecentRow()
+        {
+            Track(DebugHub.Add(null, "recent.alpha", "d", () => { }).Stays());
+            Track(DebugHub.Add(null, "recent.bravo", "d", () => { }).Stays());
+            DebugHub.Execute("recent.alpha", out _);
+
+            panel = TestPanel.Build();
+            panel.Show(CommandsPage.Root());
+            Assert.AreEqual(1, TestPanel.SectionRows(panel, "Gần đây").Count);
+
+            DebugHub.Execute("recent.bravo", out _);
+            panel.RefreshLater();
+            Assert.IsTrue(panel.TickLive(1000f));
+            Assert.AreEqual(1, TestPanel.SectionRows(panel, "Gần đây").Count, "làm mới không thêm dòng");
+
+            panel.ShowFromRoot(CommandsPage.Root());
+            Assert.AreEqual(2, TestPanel.SectionRows(panel, "Gần đây").Count);
+        }
     }
 }

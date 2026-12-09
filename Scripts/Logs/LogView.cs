@@ -37,6 +37,9 @@ namespace Hlight.Debug.Hub
         private Label emptyLabel;
         private Button emptyReset;
         private bool pendingBottom;
+
+        /// Vạch command chờ nhảy tới (model.RevealSeq lúc mở), xử lý ở Tick sau khi kéo log mới về; 0 = không.
+        private long pendingReveal;
         private int newRows;
         private int seenVersion = -1;
         private int shownNewRows = -1;
@@ -145,7 +148,14 @@ namespace Hlight.Debug.Hub
                 seenVersion = shownNewRows = shownEmpty = reportCheckedAt = -1;
                 for (var i = 0; i < shownCounts.Length; i++) shownCounts[i] = -1;
             }
-            if (model.Follow) pendingBottom = true;
+            if (model.RevealSeq > 0)
+            {
+                pendingReveal = model.RevealSeq;
+                model.RevealSeq = 0;
+                model.Follow = false;
+                pendingBottom = false;
+            }
+            else if (model.Follow) pendingBottom = true;
         }
 
         internal void Close()
@@ -182,11 +192,16 @@ namespace Hlight.Debug.Hub
                 }
             }
 
+            // Nhảy tới vạch: các hàng có sẵn (lần mở đầu kéo cả trăm hàng một lúc, phần lớn ở trên vạch) không phải "log mới".
+            var revealed = pendingReveal > 0;
+            if (revealed) Reveal();
+
             if (pendingBottom || (changed && model.Follow))
             {
                 ScrollToBottom();
                 pendingBottom = false;
             }
+            else if (revealed) newRows = 0;
             else if (appended > 0) newRows += appended;
             if (model.Follow) newRows = 0;
 
@@ -199,6 +214,24 @@ namespace Hlight.Debug.Hub
             var count = model.RowCount;
             if (items.Count > count) items.RemoveRange(count, items.Count - count);
             while (items.Count < count) items.Add(null);
+        }
+
+        /// Vạch command của lần chạy vừa rồi lên gần đầu khung (chừa một hàng phía trên), viền mint: log nó in ra nằm ngay dưới.
+        /// Vạch không còn (bộ ghi đã bỏ, hoặc chưa ghi) thì về đáy như thường.
+        private void Reveal()
+        {
+            var seq = pendingReveal;
+            pendingReveal = 0;
+            var index = model.IndexOfSeq(seq);
+            if (index < 0)
+            {
+                pendingBottom = true;
+                return;
+            }
+            model.SelectedSeq = seq;
+            model.Follow = false;
+            ScrollTo(Mathf.Max(0, index - 1) * ROW_HEIGHT);
+            list.RefreshItems();
         }
 
         private void ScrollToBottom()

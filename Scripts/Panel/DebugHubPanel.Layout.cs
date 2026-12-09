@@ -29,6 +29,13 @@ namespace Hlight.Debug.Hub
         private Label searchKeyHint;
         private Label title;
         private Label logBadge;
+
+        /// Nút Log ở header trang sâu của tab Lệnh (tab chỉ hiện ở gốc): sang Log một chạm, chồng trang Lệnh giữ nguyên. Chấm đếm như tab.
+        private Button logJump;
+        private Label logJumpBadge;
+
+        /// Vạch command đã nhảy tới bằng nút Log: bấm lại lần nữa (không chạy gì mới) thì về chỗ đang đọc, không kéo lại.
+        private long revealedMark;
         private TextField searchInput;
         private ScrollView scroll;
         /// Dựng trong Build, không ở field initializer: Unity cấm tạo VisualElement trong constructor của MonoBehaviour.
@@ -59,7 +66,8 @@ namespace Hlight.Debug.Hub
             // Phím của ô nhập trong window (ô tìm, ô của row): DebugHubPanel.Keys.
             WireFieldKeys(window);
             sheet.Add(window);
-            window.Add(BuildHeader());
+            var header = BuildHeader();
+            window.Add(header);
 
             scroll = new ScrollView(ScrollViewMode.Vertical) { name = "Scroll View" };
             scroll.horizontalScrollerVisibility = ScrollerVisibility.Hidden;
@@ -67,6 +75,7 @@ namespace Hlight.Debug.Hub
             scroll.AddToClassList("hub-scroll");
             window.Add(scroll);
             logView.Build(this, window, scroll);
+            drawer.PullFrom(window, header, () => VisibleScroll);
             footer = new DebugHubBar();
             footer.Root.Show(false);
             window.Add(footer.Root);
@@ -103,6 +112,10 @@ namespace Hlight.Debug.Hub
 
             var tools = new VisualElement { name = "Buttons" };
             tools.AddToClassList("hub-header__tools");
+            tools.Add(logJump = Ui.NewIconButton("LogJump", DebugHubIcon.Symbol.Log, JumpToLog));
+            logJump.Add(logJumpBadge = Ui.NewLabel("hub-badge"));
+            logJumpBadge.name = "Badge";
+            logJumpBadge.pickingMode = PickingMode.Ignore;
             tools.Add(searchButton = Ui.NewIconButton("Search", DebugHubIcon.Symbol.Search, ToggleSearch));
             // Nút nấc (gốc tab): cửa sổ nửa dưới, sáng ngọc khi Nửa màn — bấm đổi Nửa ↔ Toàn như bấm tay nắm.
             tools.Add(keepButton = Ui.NewIconButton("Detent", DebugHubIcon.Symbol.Keep, ToggleDetent));
@@ -204,22 +217,43 @@ namespace Hlight.Debug.Hub
         /// Tab đang mở; null khi đang ở trang sâu hơn gốc.
         internal HubTab? CurrentTab => TabsShown ? nav.Top.Page.Tab : null;
 
-        /// Vị trí cuộn (px từ đầu) của từng tab lúc rời nó: quay lại tab Lệnh là về đúng chỗ đang đọc. Trang log tự lo vị trí của nó
-        /// (bám log mới).
-        private readonly float[] tabScroll = new float[HubTabs.Names.Length];
-
-        /// Đổi tab = thay gốc stack (tab chỉ hiện ở gốc nên không có gì phía trên để mất).
-        internal void ShowTab(HubTab tab)
+        /// Đổi tab. Mỗi tab giữ chồng trang riêng (PageNavigator.Switch): về một tab là về đúng trang, đúng chỗ cuộn lúc rời nó — kể cả
+        /// trang sâu (đang gọi method ở Duyệt, sang Log xem rồi bấm Lệnh là về lại method đó). <paramref name="toRoot"/>: về gốc tab, bỏ các
+        /// tầng phía trên (dock ghim mở danh sách ghim ở gốc Lệnh).
+        internal void ShowTab(HubTab tab, bool toRoot = false)
         {
             if (nav.Depth == 0 || !IsOpen) return;
-            if (nav.Depth == 1 && nav.Top.Page.Tab == tab) return;
-            if (TabsShown && !nav.Top.Page.IsLog)
-                tabScroll[(int)nav.Top.Page.Tab.Value] = VisibleScroll.scrollOffset.y;
-            nav.Reset();
-            var page = HubTabs.PageOf(tab);
-            nav.Push(page, page.IsLog ? 0f : tabScroll[(int)tab]);
+            if (nav.RootTab == tab)
+            {
+                if (nav.Depth == 1 || !toRoot) return;
+                SavePageState();
+                nav.PopToRoot();
+            }
+            else
+            {
+                SavePageState();
+                if (!nav.Switch(tab)) nav.Push(HubTabs.PageOf(tab));
+                else if (toRoot) nav.PopToRoot();
+            }
             Rebuild();
             RestoreScroll(nav.Top.Scroll);
+        }
+
+        /// Nút Log hiện ở trang sâu của tab Lệnh (không ở gốc tab — đã có tab Log —, không ở chồng không thuộc tab nào: đổi tab sẽ bỏ nó).
+        internal bool LogJumpShown => !TabsShown && nav.Depth > 1 && nav.RootTab == HubTab.Commands;
+
+        /// Sang tab Log. Có lệnh / method vừa chạy (vạch mới chưa nhảy tới) thì mở ở gốc Log, cuộn tới vạch đó: log nó in ra nằm ngay
+        /// dưới. Bấm tab Lệnh là về đúng trang này.
+        internal void JumpToLog()
+        {
+            var mark = LogRecorder.LastMark;
+            var fresh = mark > revealedMark;
+            if (fresh)
+            {
+                LogModel.Shared.RevealSeq = mark;
+                revealedMark = mark;
+            }
+            ShowTab(HubTab.Log, toRoot: fresh);
         }
 
         private void PaintTabs(HubTab current)
@@ -241,7 +275,8 @@ namespace Hlight.Debug.Hub
             if (!force && unseen == badgeShown) return;
             badgeShown = unseen;
             logBadge.Show(unseen > 0);
-            if (unseen > 0) logBadge.text = LogText.Badge(unseen);
+            logJumpBadge.Show(unseen > 0);
+            if (unseen > 0) logBadge.text = logJumpBadge.text = LogText.Badge(unseen);
         }
 
         #endregion

@@ -85,7 +85,7 @@ namespace Hlight.Debug.Hub
             // Xoay máy, ẩn / hiện status bar, đổi cỡ Game view: xếp lại ngăn (qua ngưỡng lưới thì OnWindowSized dựng lại trang).
             drawer.KeepPlaced();
             // Rẻ mỗi frame lúc panel mở: so một số nguyên, chỉ gán chữ khi đổi.
-            if (TabsShown) RefreshLogBadge(false);
+            if (TabsShown || LogJumpShown) RefreshLogBadge(false);
             if (nav.Pending != null)
             {
                 if (Time.unscaledTime >= nav.PendingDue) Query = nav.Pending;
@@ -252,6 +252,27 @@ namespace Hlight.Debug.Hub
         internal void Refresh()
         {
             if (nav.Depth == 0 || !IsOpen) return;
+            Refreshing = true;
+            try
+            {
+                RefreshNow();
+            }
+            finally
+            {
+                Refreshing = false;
+            }
+        }
+
+        /// Đang làm mới trang đang xem (nhịp Live, RefreshLater sau một lệnh, sao, bộ ghim) chứ không dựng do điều hướng. Trang
+        /// đọc cờ này để giữ đứng yên thứ người dùng đang nhắm ngón tay vào: thứ tự Gần đây (<see cref="RecentShown"/>) chỉ đổi
+        /// ở lần điều hướng sau, không thì row dưới ngón tay thành lệnh khác giữa hai lần bấm.
+        internal bool Refreshing { get; private set; }
+
+        /// Các mục Gần đây trang Lệnh đã hiện ở lần dựng do điều hướng gần nhất (CommandsPage). Của panel, không tĩnh.
+        internal List<Recents.Item> RecentShown { get; set; }
+
+        private void RefreshNow()
+        {
             if (TryPatch())
             {
                 keepAnchor = null;
@@ -385,6 +406,7 @@ namespace Hlight.Debug.Hub
             tabStrip.Show(tabbed);
             if (tabbed) PaintTabs(page.Tab.Value);
             backButton.Show(nav.Depth > 1);
+            logJump.Show(LogJumpShown);
             // Trang Lệnh có ô tìm riêng dưới tab: kính lúp chỉ hiện lúc đang tìm, để đóng ô tìm.
             searchButton.Show(page.Searchable && (!page.CommandBar || searching));
             searchButton.EnableInClassList("hub-tool--on", searching);

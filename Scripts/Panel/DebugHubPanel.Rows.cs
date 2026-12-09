@@ -50,6 +50,16 @@ namespace Hlight.Debug.Hub
             if (end < items.Count) AddButton("Trang tiếp ›", () => ChangePage(pageSize));
         }
 
+        /// Dựng lại trang trên cùng từ đầu: trang 1 của danh sách dài, cuộn về đầu. Đổi bộ lọc của chính trang (chip Giá trị / Method):
+        /// danh sách khác hẳn, giữ trang và chỗ cuộn cũ là đứng giữa một danh sách lạ.
+        internal void RebuildFromTop()
+        {
+            if (nav.Depth == 0 || !IsOpen) return;
+            nav.Top.Offset = 0;
+            Rebuild();
+            RestoreScroll(0f);
+        }
+
         private void ChangePage(int delta)
         {
             nav.Top.Offset = Mathf.Max(0, nav.Top.Offset + delta);

@@ -17,7 +17,8 @@ namespace Hlight.Debug.Hub
 
     /// Ngăn kéo (xem <see cref="HubSheet"/>): window neo vào một cạnh của vùng an toàn, rộng hết cạnh đó, sâu theo nấc — Nửa màn hoặc
     /// Toàn màn. Không còn nền tối: Nửa màn chạm ra ngoài xuyên xuống game, Toàn màn thì chẳng còn "ngoài". Tay nắm là một dải ở mép
-    /// phía game: kéo để đổi nấc (kéo về sát cạnh = đóng, còn dock ghim cạnh bong bóng), bấm để đổi Nửa ↔ Toàn.
+    /// phía game: kéo để đổi nấc (kéo về sát cạnh = đóng, còn dock ghim cạnh bong bóng), bấm để đổi Nửa ↔ Toàn. Kéo header, hoặc kéo
+    /// xuống khi danh sách đang ở đầu, cũng là kéo ngăn (<see cref="SheetPull"/>).
     ///
     /// Cỡ theo nấc đặt bằng phần trăm của vùng an toàn (Yoga tự tính, không phải đo cỡ màn hình ở đây); lúc kéo thì đặt số đơn vị
     /// panel. Vùng an toàn là element "Safe" có lề theo <see cref="HubScreen.SafeArea"/> tính bằng phần trăm màn hình: đúng cả khi
@@ -55,6 +56,7 @@ namespace Hlight.Debug.Hub
         private readonly VisualElement safe;
         private readonly VisualElement sheet;
         private readonly SheetGrip grip;
+        private SheetPull pull;
 
         /// Tay nắm (test, bàn phím).
         internal VisualElement Handle { get; }
@@ -99,6 +101,14 @@ namespace Hlight.Debug.Hub
             // Không nhận chạm trong lúc trượt ra: bấm vào row đang đi mất là chạy lệnh mà không thấy gì. Chặn ở pha trickle-down của
             // ngăn (SetEnabled(false) thì theme làm mờ cả ngăn).
             sheet.RegisterCallback<PointerDownEvent>(BlockWhileClosing, TrickleDown.TrickleDown);
+        }
+
+        /// Kéo ngăn từ header và từ đầu danh sách, không chỉ từ tay nắm (xem <see cref="SheetPull"/>). <paramref name="content"/>: danh
+        /// sách đang hiện (trang hoặc log).
+        internal void PullFrom(VisualElement window, VisualElement header, System.Func<ScrollView> content)
+        {
+            pull = new SheetPull(this, header, content);
+            window.AddManipulator(pull);
         }
 
         /// Đang ở Nửa màn: cờ lưu theo máy, hoặc Esc vừa hạ Toàn → Nửa cho lần mở này (không ghi đè lựa chọn đã lưu; đóng là quên).
@@ -198,6 +208,7 @@ namespace Hlight.Debug.Hub
         {
             dragExtent = null;
             grip.Forget();
+            pull?.Forget();
         }
 
         #endregion

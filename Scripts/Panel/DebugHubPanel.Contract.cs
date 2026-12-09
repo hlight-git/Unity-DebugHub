@@ -51,15 +51,15 @@ namespace Hlight.Debug.Hub
         /// DebugHub gắn: hub đang ẩn (`hub.hide`) thì hiện lại trước khi mở panel bằng phím / bảng lệnh.
         internal Action Revealing { get; set; }
 
-        /// Mở panel (nếu đang đóng) ở gốc tab <paramref name="tab"/>.
-        internal void OpenTab(HubTab tab)
+        /// Mở panel (nếu đang đóng) ở tab <paramref name="tab"/>: về trang đang xem của tab đó, hoặc gốc tab khi <paramref name="toRoot"/>.
+        internal void OpenTab(HubTab tab, bool toRoot = false)
         {
             if (!IsOpen)
             {
                 Revealing?.Invoke();
                 Show(CommandsPage.Root());
             }
-            ShowTab(tab);
+            ShowTab(tab, toRoot);
         }
 
         /// Mở panel (nếu đang đóng) rồi đẩy <paramref name="page"/> lên.

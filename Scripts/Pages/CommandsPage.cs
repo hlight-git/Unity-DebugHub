@@ -231,11 +231,11 @@ namespace Hlight.Debug.Hub
         /// Các mục của trang Lệnh, đúng thứ tự hiện: Đã ghim, Gần đây (khi có), rồi các nhóm — nhóm có sao lên đầu.
         /// <paramref name="half"/>: ngăn Nửa màn — Đã ghim rỗng (chưa ghim, game không đặt bộ ghim) bị bỏ: ở đó nó chỉ là một dòng
         /// "0" trong khoảng bốn dòng nhìn thấy; Toàn màn vẫn có, mở ra là lời chỉ cách ghim.
-        internal static List<Section> Sections(bool half = false)
+        internal static List<Section> Sections(bool half = false, List<(Recents.Item Item, DebugRegistry.Entry Entry)> recents = null)
         {
             var sections = new List<Section>();
             if (!half || Pins.Count > 0 || Pins.SetNames.Count > 0) sections.Add(PinsSection());
-            var recent = RecentSection();
+            var recent = RecentSection(recents ?? RecentRows(null));
             if (recent != null) sections.Add(recent);
 
             var groups = Groups();
@@ -284,7 +284,7 @@ namespace Hlight.Debug.Hub
         {
             // Editor: nhắc người viết cheat (nhóm quá dài, nhãn dài, lệnh chỉ khác số), một lần mỗi phiên bản registry.
             RegistryLint.Check();
-            var sections = Sections(panel.SheetHalf);
+            var sections = Sections(panel.SheetHalf, RecentRows(panel));
             foreach (var section in sections) AddSection(panel, section);
             if (!sections.Exists(section => section.Group)) panel.AddText("Chưa có command nào.");
         }
@@ -377,15 +377,35 @@ namespace Hlight.Debug.Hub
 
         /// Gần đây: chỉ mục mà lệnh đang đăng ký (mục còn lại ẩn, không xoá — vào lại scene là có lại), tối đa
         /// <see cref="RECENT_ON_PAGE"/> dòng. Chưa chạy gì thì không có mục (null): trang chủ không tốn một tiêu đề cho chỗ trống.
-        private static Section RecentSection()
+        private static Section RecentSection(List<(Recents.Item Item, DebugRegistry.Entry Entry)> recents)
         {
-            var recents = Recents.Available();
             if (recents.Count == 0) return null;
-            if (recents.Count > RECENT_ON_PAGE) recents = recents.GetRange(0, RECENT_ON_PAGE);
             return new Section(RECENT_SECTION, "Gần đây", recents.Count, null, panel =>
             {
                 foreach (var (item, entry) in recents) AddRecent(panel, item, entry);
             });
+        }
+
+        /// Dòng Gần đây sẽ hiện. Dựng do điều hướng (mở panel, đổi trang / tab, tìm): đọc Recents rồi nhớ vào panel. Làm mới tại
+        /// chỗ (<see cref="DebugHubPanel.Refreshing"/>: RefreshLater sau một lệnh, sao, bộ ghim): giữ đúng các mục và thứ tự đã
+        /// nhớ — lệnh vừa chạy lên đầu Gần đây thì dòng dưới ngón tay đổi lệnh, hoặc mục mới chèn vào đẩy mọi row bên dưới xuống.
+        /// Mục mà lệnh vừa thôi đăng ký (đổi scene) vẫn bị bỏ: dòng đó không còn chạy được.
+        private static List<(Recents.Item Item, DebugRegistry.Entry Entry)> RecentRows(DebugHubPanel panel)
+        {
+            if (panel != null && panel.Refreshing && panel.RecentShown != null)
+            {
+                var kept = new List<(Recents.Item, DebugRegistry.Entry)>(panel.RecentShown.Count);
+                foreach (var item in panel.RecentShown)
+                {
+                    if (DebugRegistry.Find(item.Path, item.Values().Length, out var entry)) kept.Add((item, entry));
+                }
+                return kept;
+            }
+
+            var recents = Recents.Available();
+            if (recents.Count > RECENT_ON_PAGE) recents = recents.GetRange(0, RECENT_ON_PAGE);
+            if (panel != null) panel.RecentShown = recents.ConvertAll(row => row.Item);
+            return recents;
         }
 
         /// Icon chạy lại + `tên đối số` (value: `tên = giá trị`), dòng phụ là nhóm của lệnh. Chạy lại qua đúng luồng của
@@ -551,7 +571,7 @@ namespace Hlight.Debug.Hub
 
         internal static void RunNow(DebugHubPanel panel, DebugRegistry.Entry entry, string[] values)
         {
-            var ok = DebugRegistry.RunEntry(entry, values, out var message);
+            var ok = DebugRegistry.RunEntry(entry, values, out var message, user: true);
 
             // Lỗi thì luôn hiện. Chạy được thì im (row / chip đã loé), trừ khi `.Reports()` hoặc người dùng bật "Tất cả" — và phải có
             // in gì: "> view.fps true" hay log của luồng load level nổi lên màn hình chỉ là rác. Xem ResultLine.
@@ -576,6 +596,11 @@ namespace Hlight.Debug.Hub
                     panel.Close();
                     break;
             }
+
+            // Lệnh vừa chạy có thể đổi giá trị đang hiện ("+100 Coin" đổi dòng "Coin") trên trang không Live: xin một nhịp vá lại. Nhịp
+            // sau, không ngay: đang ở giữa handler của row (ô đối số, Enter), dựng lại lúc này là tháo row đang xử lý; nhịp Live cũng
+            // tự bỏ khi người dùng đang gõ / đang giữ tay. Chỉ lệnh hành động: gán giá trị thì row tự cập nhật rồi.
+            if (entry.Node is ActionNode) panel.RefreshLater();
         }
 
         #region Label

@@ -76,6 +76,9 @@ namespace Hlight.Debug.Hub
         /// Hàng có viền mint: log vừa xem chi tiết, hoặc vạch command vừa nhảy tới.
         public long SelectedSeq;
 
+        /// Vạch command cần nhảy tới ở lần mở trang log kế tiếp (nút Log ở header trang sâu); 0 = không. View đọc một lần rồi xoá.
+        public long RevealSeq;
+
         /// Số log Unity đã thấy theo loại (chỉ số LogGroup). Log mới chưa xem = LogRecorder.CountOf - Seen: ô đếm trên
         /// entry và chấm đỏ nút Log. View đặt mỗi frame khi trang log đang mở.
         public readonly long[] Seen = new long[3];

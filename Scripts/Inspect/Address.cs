@@ -15,11 +15,16 @@ namespace Hlight.Debug.Hub
         public readonly object Value;
         public readonly Action<object> Write;
 
-        public Cursor(Type declared, object value, Action<object> write)
+        /// Đứng tại chính một type (address chỉ là `TypeName`): Value = null vì không có instance, member hiện là member static. Khác
+        /// một field / property đang null — cũng Value = null nhưng là "chưa có object".
+        public readonly bool Static;
+
+        public Cursor(Type declared, object value, Action<object> write, bool isStatic = false)
         {
             Declared = declared;
             Value = value;
             Write = write;
+            Static = isStatic;
         }
 
         public bool CanWrite => Write != null;
@@ -322,7 +327,7 @@ namespace Hlight.Debug.Hub
                 return false;
             }
             // Root là type: Value = null, nên step đầu tiên đọc member **static** của nó.
-            cursor = new Cursor(type, null, null);
+            cursor = new Cursor(type, null, null, isStatic: true);
             staticRoot = true;
             return true;
         }

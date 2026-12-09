@@ -11,15 +11,15 @@ Thêm package vào `Packages/` (embedded) hoặc qua git URL. Không cần clone
 ## Thiết lập
 
 1. Kéo `Prefabs/DebugHub.prefab` vào scene đầu tiên. Prefab không có Canvas, CanvasScaler hay EventSystem: toàn bộ UI nằm trong một `UIDocument` do component `HubDocument` (object gốc) điều khiển, dựng bằng code lúc hub hiện lần đầu. Scene có hay không có EventSystem đều được — UI Toolkit tự đọc input khi không có.
-2. Chọn object `DebugHub` trong scene → component **DebugHub** → gõ vào ô **Password mới** → **Đặt** → lưu scene. Chỉ hash của password được lưu (PBKDF2-SHA256 có salt, `HubPassword`); chọn password dài vì hash của password ngắn vẫn dò được. Chưa đặt thì hub không mở được (có log lỗi lúc chạy). Scene của bản cũ còn password dạng chữ: mở component là đổi sang hash (lưu scene để giữ); build luôn đổi trong bản copy nên chữ không vào build.
+2. Chọn object `DebugHub` trong scene → component **DebugHub** → gõ vào ô **Password mới** → **Đặt** → lưu scene. Chỉ hash của password được lưu (PBKDF2-SHA256 có salt, `HubPassword`); hash nằm trong build nên password ngắn vẫn dò offline được — Inspector không cho đặt password dưới 12 ký tự (`HubPassword.MIN_LENGTH`) hoặc lặp quá ít ký tự khác nhau. Password từng nằm dạng chữ trong scene / build cũ thì coi như đã lộ: đặt password mới. Chưa đặt thì hub không mở được (có log lỗi lúc chạy). Scene của bản cũ còn password dạng chữ: mở component là đổi sang hash (lưu scene để giữ); build luôn đổi trong bản copy nên chữ không vào build.
 
-Người dùng mở hub bằng trigger (vẽ 4 góc, phím tắt…) → gõ password vào **ô password** (ô thật hiện giữa màn: viền ngọc, chữ che bằng `•`, không chữ gợi ý; gõ sai thì ô đóng và chỉ rung, không hiện chữ nào) → máy nhớ trạng thái đã mở khoá (PlayerPrefs `DebugHub.Unlock`): chữ ký HMAC theo **máy** (`SystemInfo.deviceUniqueIdentifier`) và **version** (`Application.version`). Chép sang máy khác hay sửa tay không mở được; **cài version mới là phải mở khoá lại**, để bản sau đã vá lỗ hổng không bị mở bằng trạng thái của bản trước. Khoá ký nằm trong build: chịu dịch ngược vẫn tính ra được, đây là nâng rào chứ không phải bí mật thật.
+Người dùng mở hub bằng trigger (vẽ 4 góc, phím tắt…) → gõ password vào **ô password** (ô thật hiện giữa màn: viền ngọc, chữ che bằng `•`, không chữ gợi ý; gõ sai thì máy rung, viền ô đỏ ~0,4 s rồi ô đóng, không hiện chữ nào) → máy nhớ trạng thái đã mở khoá (PlayerPrefs `DebugHub.Unlock`): chữ ký HMAC theo **máy** (`SystemInfo.deviceUniqueIdentifier`) và **version** (`Application.version`). Chép sang máy khác hay sửa tay không mở được; **cài version mới là phải mở khoá lại**, để bản sau đã vá lỗ hổng không bị mở bằng trạng thái của bản trước. Khoá ký nằm trong build: chịu dịch ngược vẫn tính ra được, đây là nâng rào chứ không phải bí mật thật.
 
 ### Hub lưu gì ở đâu
 
 Mọi trạng thái của hub (cờ mở khoá, ghim, Gần đây, đối số lần trước, cài đặt, mục theo dõi…) nằm trong **một** key PlayerPrefs, `DebugHub.State`, dạng JSON (`HubStore`). Chỗ nào trong README ghi "PlayerPrefs `DebugHub.X`" là mục `DebugHub.X` trong JSON đó, không phải key riêng. Máy chạy bản ≤ 4.0 có các key riêng thì lần đọc đầu chuyển hết vào `DebugHub.State` rồi xoá chúng.
 
-- `PlayerPrefs.DeleteAll()` của game (nút "xoá save") vẫn xoá cả `DebugHub.State`: máy bị khoá lại, mất ghim và cài đặt. Muốn giữ thì xoá theo key của game thay vì `DeleteAll`.
+- `PlayerPrefs.DeleteAll()` của game (nút "xoá save") xoá cả key `DebugHub.State` trên đĩa, nhưng hub giữ bản trong RAM và ghi lại cả bản đó ở lần ghi kế tiếp (chạy một lệnh, đổi cài đặt): trong cùng phiên, máy **vẫn mở khoá**, ghim và cài đặt còn nguyên — kể cả khi chính lệnh "xoá save" chạy từ hub. Chỉ khi app tắt trước lần ghi kế tiếp thì lần mở sau mới mất hết (máy khoá lại). Muốn chắc chắn giữ thì xoá theo key của game thay vì `DeleteAll`.
 - JSON hỏng (sửa tay) thì hub bắt đầu lại từ trống, có cảnh báo, không làm sập game.
 - `prefs.get` / `prefs.set` vẫn đọc / ghi PlayerPrefs **của game**, không đụng `DebugHub.State`.
 
@@ -27,7 +27,7 @@ Mọi trạng thái của hub (cờ mở khoá, ghim, Gần đây, đối số l
 
 Thêm Scripting Define `DEBUG_HUB_DISABLE` vào Player Settings / Build Profile của build không muốn có hub (thường là bản store). Không thêm thì hub như bình thường.
 
-- Lúc build, object DebugHub bị gỡ khỏi scene (`HubBuildProcessor`): password hash và trang tự mở khoá không nằm trong build.
+- Lúc build, object DebugHub bị gỡ khỏi **scene trong Build Settings / Build Profile** (`HubBuildProcessor`): password hash và trang tự mở khoá không nằm trong build. Prefab DebugHub nằm trong scene Addressables / AssetBundle, hoặc được `Instantiate` lúc chạy, **không** được gỡ: hash và url vẫn vào bundle (hub vẫn tự huỷ lúc `Awake`, nên không mở được — chỉ là dữ liệu còn nằm đó). Đặt hub trong scene đầu tiên của build.
 - Không ghi log, không hỏi nguồn cài, không gửi request mạng, không đổi handler os_log (iOS), không thêm `NSLocalNetworkUsageDescription`.
 - Code cheat của game không cần `#if`: `DebugHub.Add`, `AddValue`, `AddFolder`, `GroupSummary`, `PinSet`… vẫn compile và trả node nhưng không đăng ký; `DebugHub.Execute` trả false.
 - Define theo nền tảng / Build Profile đang chọn nên Play trong Editor ở profile đó cũng không có hub (object tự huỷ).
@@ -47,7 +47,7 @@ Mở khoá bằng password, hoặc tự động khi máy tới được một **
 
 Mỗi trang:
 
-- **Url**: trang chỉ mở được trong mạng công ty, ví dụ `http://10.10.0.204/`. Không theo redirect, chờ tối đa 2 s.
+- **Url**: trang chỉ mở được trong mạng công ty, ví dụ `http://10.10.0.204/`. Không theo redirect, chờ tối đa 2 s. **Host phải ở mạng riêng**: IP gõ thẳng, hoặc mọi IP mà tên miền phân giải ra, thuộc 10.x, 172.16–31.x, 192.168.x hoặc IPv6 fc00::/7. Trang ở IP công khai (kể cả server công ty có chặn IP ngoài, ví dụ trang đăng nhập GitLab) bị **bỏ qua, không gửi request**: trang đó mở được từ Internet thì mọi máy người chơi có mạng đều tự mở khoá. Loopback, link-local và 100.64/10 (CGNAT của nhà mạng) cũng không tính. Inspector báo đỏ và log build cảnh báo trang không đạt; Editor / Development build log cảnh báo lúc bỏ qua.
 - **Must Contain**: chuỗi bắt buộc có trong trang, ví dụ `<title>Zego Dashboard</title>` (dùng tiêu đề, không dùng ETag/hash — đổi mỗi lần deploy).
 
 Thêm trang của server khác để dự phòng: một server đổi IP hay sập thì bản đã phát hành vẫn tự mở khoá.
@@ -264,7 +264,7 @@ Một panel duy nhất điều hướng theo stack, dạng ngăn kéo neo cạnh
 - **Thứ tự vẽ so với game**: `PanelSettings.sortingOrder` = `HubDocument.sortingOrder` (mặc định 30000). Lớn hơn `sortingOrder` của Canvas Overlay của game thì hub nằm trên và nhận chạm trước; hạ xuống dưới một Canvas nào đó nếu muốn Canvas ấy che hub.
 
 - Entry bubble (như chat head Messenger): thả tay là bubble trôi theo đà rồi dính mép trái/phải gần điểm dừng — điểm dừng = chỗ nhấc tay + vận tốc × `momentum` (mặc định 0.18s, chỉnh ở Inspector). Thả nhẹ về mép gần, hất mạnh sang mép kia; dừng tay rồi mới nhấc thì không trôi. Kéo vào nút X ở đáy là bị hút vào, thả ra để ẩn hub. Bấm bubble mở panel (tab Lệnh, hoặc trang đang xem lúc đóng).
-- Header ở gốc: hai tab **Lệnh / Log**, rồi nút nấc, `…` và `×`. Đổi tab = thay gốc stack; tab Lệnh nhớ chỗ đang cuộn. Mở sâu hơn gốc (trang thư mục, nhập tham số, member…) thì header là `‹` + tiêu đề như cũ, kính lúp khi trang tìm được. Tiêu đề tự co tới 80% cỡ chữ khi hẹp chỗ.
+- Header ở gốc: hai tab **Lệnh / Log**, rồi nút nấc, `…` và `×`. Mỗi tab giữ chồng trang riêng: đang ở sâu trong Lệnh (Công cụ dev › Duyệt › một type), sang Log rồi bấm **Lệnh** là về đúng trang đó, đúng chỗ cuộn. Mở sâu hơn gốc (trang thư mục, nhập tham số, member…) thì header là `‹` + tiêu đề như cũ, kính lúp khi trang tìm được; ở chồng của tab Lệnh có thêm nút **Log** (icon log + chấm đếm như tab) để sang Log một chạm. Vừa chạy lệnh / method thì nút này mở gốc Log ở đúng vạch `› lệnh` của lần chạy đó (viền ngọc, chừa một hàng phía trên): log nó in ra nằm ngay dưới. Chỉ tính lần chạy do người dùng bấm trong hub (row, chip ghim, phím, bảng lệnh, method của bộ Duyệt); `DebugHub.Execute` từ code game vẫn để vạch trong log nhưng không thành đích của nút này. Tiêu đề tự co tới 80% cỡ chữ khi hẹp chỗ.
 - Tab **Log**: trang log (xem **Trang Log**), trên tab là số lỗi + cảnh báo Unity chưa xem.
 - **Công cụ dev** (`…` › Công cụ dev, bảng lệnh **Mở Công cụ dev**; không còn là tab): Objects, Duyệt (xem **Advanced**), **Thông tin máy** (xem dưới), Báo lỗi / Gửi message (khi có kênh, xem **Báo lỗi và message**), Trợ giúp.
 - Tab **Log** có chip **Báo lỗi** cuối thanh lọc khi project có kênh báo lỗi: mở form `hub.report` chồng lên trang log.
@@ -284,6 +284,9 @@ Panel là một **ngăn kéo neo vào một cạnh** của vùng an toàn, rộn
 
 - **Cạnh**: màn dọc neo **Dưới** (ngón cái với tới, HUD của game ở trên vẫn thấy), màn ngang neo **Phải**. **Đổi phía** (`…` › Đổi phía, lệnh `hub.flip`, bảng lệnh **Đổi phía ngăn kéo**, code `DebugHub.SheetFlipped`): dọc lên **Trên** (khi cần thấy UI ở đáy game), ngang sang **Trái**. Nhớ **riêng cho từng hướng** (PlayerPrefs `DebugHub.SheetFlipPortrait` / `DebugHub.SheetFlipLandscape`): xoay máy là về đúng cạnh đã chọn cho hướng đó. Không có cạnh bên ở màn dọc (nửa bề ngang điện thoại không đủ một row) và không có Trên / Dưới ở màn ngang (nửa chiều cao chỉ vài row).
 - **Tay nắm**: dải ở phía game của ngăn (cùng nền, có viên ở giữa). **Kéo** (quá touch slop 8 dp — tối thiểu 12 đơn vị — dọc trục của cạnh mới tính là kéo, không thì là bấm) để đổi nấc: thả về nấc gần điểm chiếu `độ sâu lúc thả + vận tốc × 0,2 s` nhất — hất nhẹ về mép là đóng, hất ra phía game là Toàn màn; điểm chiếu nông hơn 60% Nửa màn là đóng. Mở / đóng / đổi nấc có chuyển động (~0,2 s): trượt vào từ mép, trượt ra rồi mới đóng (×, Esc, thả về mép), độ sâu chạy lò xo tới nấc mới. **Bấm** để đổi Nửa ↔ Toàn. Nút cửa sổ-nửa-dưới ở header cạnh `…` (gốc tab, sáng ngọc khi Nửa màn) cũng đổi Nửa ↔ Toàn.
+- **Kéo ngoài tay nắm** (`SheetPull`), cùng ngưỡng và cách thả như tay nắm:
+  - **Header** (tiêu đề, tab, nút, dòng address — kể cả bắt đầu trên một nút; trừ ô nhập): kéo dọc trục của cạnh là kéo ngăn, mọi cạnh, chuột lẫn chạm. Chạm / bấm vẫn là bấm; kéo ngang trên dải tab không kéo ngăn.
+  - **Danh sách** (ngăn neo Dưới): đang ở đầu mà kéo xuống thì ngăn đi xuống (Toàn → Nửa, Nửa → đóng) thay vì giãn lố đầu danh sách. Kéo lên luôn là cuộn, cả ở Nửa màn — Nửa màn là để vừa chơi vừa cuộn; muốn lên Toàn màn thì kéo header. Phần tự kéo (slider, row số đang tua — class `hub-drag`) không bị giành.
 - Nấc khác: `…` › **Nửa màn** (công tắc), lệnh `hub.half` (bool), bảng lệnh **Nửa màn** / **Toàn màn** (mở panel ở tab Lệnh nếu đang đóng), code `DebugHub.Sheet = DebugHubSheet.Full`. Lưu PlayerPrefs `DebugHub.Sheet` (`Half` / `Full`); đổi nấc lúc panel mở thì dựng lại trang đang xem (giữ stack, vị trí cuộn), chỉ đổi phía thì xếp lại chỗ.
 - `Esc` ở gốc tab (không tìm): Toàn → Nửa → đóng. Hạ Toàn → Nửa bằng `Esc` chỉ cho lần mở này (không ghi `DebugHub.Sheet`). `×`, `` ` `` / `F1` đóng ngay.
 - Cỡ ngăn không co theo nội dung: đổi trang không làm panel nhảy. Ngăn không có trần bề ngang / chiều cao riêng: window rộng hết cạnh.
@@ -318,7 +321,7 @@ Trang chủ ngắn: nhiều lệnh mấy cũng chỉ là một danh sách tên n
 - Dòng y hệt đã có thì dời lên đầu; value chỉ một mục mỗi path (gán lần sau thay giá trị cũ).
 - Lưu PlayerPrefs `DebugHub.Recents` (path và đối số tách riêng, ghi ngay). Lệnh đang không đăng ký (owner đã huỷ, scene khác) thì mục **ẩn**, không xoá: vào lại là có lại. Số trên tiêu đề chỉ đếm mục đang hiện.
 - Chuyển từ bản cũ: lần đầu đọc, `DebugHub.LastCommand` (nút repeat) thành mục đầu rồi bị xoá, cùng cờ `DebugHub.RepeatButton`.
-- Danh sách không tự dựng lại sau mỗi lần chạy khi panel đang mở (row bên dưới không nhảy chỗ dưới ngón tay); cập nhật ở lần mở / làm mới kế tiếp.
+- Chạy lệnh lúc panel đang mở: trang Lệnh vá lại giá trị đang hiện ở nhịp kế tiếp, nhưng **số dòng và thứ tự Gần đây đứng yên** (row dưới ngón tay không đổi lệnh, mục mới không chèn lên đẩy cả trang xuống); Gần đây xếp lại ở lần mở panel / đổi trang / đổi tab kế tiếp. Mục mà lệnh vừa thôi đăng ký (đổi scene) thì vẫn bị bỏ ngay.
 
 ### Ghim
 
@@ -655,7 +658,9 @@ Mọi field + property, public lẫn private, instance lẫn static, đi hết c
 - Lọc vì không dùng được: `[Obsolete]`, backing field của auto-property, field `m_*` của **UnityEngine/.NET** (con trỏ C++, `Int32.m_value`). Field `m_*` của game vẫn hiện.
 - **Không đọc** các getter chỉ cần đọc là tạo bản sao asset: `Renderer.material(s)`, `MeshFilter.mesh`, `Collider.material`, `TMP_Text.fontMaterial(s)` — row hiện lỗi, dùng bản `shared`.
 - Collection thuần (mảng, `List`, `Dictionary`, `HashSet`…) mở ra là danh sách phần tử (100 phần tử đầu). Thứ chỉ implement `IEnumerable` (`Transform`, `Animation`, class tự viết) mở ra trang member, phần tử nằm ở row **Phần tử** riêng.
-- Method ở row **Method N** cuối trang: đủ overload, nhãn kèm kiểu tham số. Method trả `Task`/`ValueTask`/`UniTask` có switch **Chờ kết quả** (log kết quả khi xong, bỏ cuộc sau 60 s).
+- Có cả giá trị lẫn method thì đầu trang là hàng chip **Giá trị N · Method N**; chỉ có một loại thì hiện thẳng loại đó. Chip nhớ theo trang (lùi về vẫn đúng chip), trang member mới mở theo lần chọn gần nhất trong phiên. Method: đủ overload, nhãn kèm kiểu tham số. Method trả `Task`/`ValueTask`/`UniTask` có switch **Chờ kết quả** (log kết quả khi xong, bỏ cuộc sau 60 s).
+- Gọi method luôn hiện dòng kết quả (giá trị trả về + log nó in; void không in gì thì "Đã chạy …"), không cần cài đặt **Tất cả**; xong thì trang vá lại giá trị ở nhịp kế tiếp.
+- Ô tìm của trang tìm cả giá trị lẫn method (không theo chip), hai nhóm, khớp rõ nhất trước (xem **Duyệt**).
 - Dựng trang resolve address **một lần**, không phải một lần cho mỗi row. Trang member vẫn không Live (~1 ms mỗi row UI): mở lại, hoặc theo dõi rồi bấm **Làm mới giá trị** ở Objects.
 - Cuối trang có nút hai chiều (**+ Theo dõi ở Objects** / **Bỏ theo dõi**) khi address theo dõi được.
 
@@ -674,8 +679,9 @@ Mọi field + property, public lẫn private, instance lẫn static, đi hết c
 ### Duyệt
 
 - **Assembly**: `Mọi assembly` ở đầu (tìm type không cần biết assembly), `Assembly-CSharp` đứng trước, assembly của Unity/.NET ẩn (gõ là thấy).
-- **Type**: tìm ở thread nền, bỏ type do compiler sinh, sắp theo tên rồi mới cắt ở 200 (100 với Mọi assembly) — bị cắt thì có dòng báo.
-- **Instance**: `Member static` luôn có; `UnityEngine.Object` thì thêm instance đang sống, chia trang.
+- **Type**: chưa gõ gì thì liệt kê mọi type theo tên, chia trang. Tìm ở thread nền, bỏ type do compiler sinh, giữ 200 kết quả tốt nhất (100 với Mọi assembly) — bị cắt thì có dòng báo.
+- **Xếp hạng tìm** (`SearchRank`, chung cho assembly, type, member): mọi từ gõ phải khớp, không phân biệt hoa thường; trùng cả tên › đầu tên › đầu một từ trong tên (`coin` trong `AddCoin`, `max_coin`) › chữ đầu các từ (`ws` → `WalletService`) › có trong tên › chỉ có trong namespace. Cùng điểm thì tên ngắn trước. Chữ có dấu `.` so với full name (`UnityEngine.App`).
+- **Instance**: type là `UnityEngine.Object` thì có `Member static` và các instance đang sống, chia trang; type khác vào thẳng trang member static. Trang member static (không có instance) chỉ liệt kê field / property / method static của chính type, không có method của `object`.
 
 ## SDK và plugin
 
@@ -695,6 +701,7 @@ Debugger của SDK khác (vd `sdk.zego`) do game tự đăng ký.
 - **Log trước khi mở khoá**: phiên mở khoá lần đầu trên máy không phải bản nội bộ chỉ có log từ lúc mở khoá.
 - **Project tắt log Unity** (ví dụ `PRODUCTION` của com.hlight.logging) thì hub không có log để hiện, kể cả dòng kết quả của command — hub không còn bật tạm logger. Báo lỗi / message: `Logs` rỗng; "Đang gửi…", "Đang gửi lần trước…" và kết quả về ngay không hiện (đi qua log của lệnh) — bấm Gửi lúc kênh đang bận thì panel chỉ đóng. Kết quả về sau và lỗi ngay vẫn hiện.
 - **Dấu hiệu mạng công ty** phụ thuộc trang/IP của văn phòng: đổi thì sửa Inspector, theo build kế tiếp.
+- **Màn ngang, mật độ Thoáng: dòng thấp hơn mức chạm khuyến nghị.** Cỡ hub có trần H / 1440 để điện thoại ngang thấy ~7–8 dòng; với màn 2400×1080 mỗi dòng cao ~33–36 dp (khuyến nghị 44 pt / 48 dp). Game chơi màn dọc không bị; game ngang / tablet thấy khó bấm thì tăng cỡ chữ (A+, `HubScale`) — chưa có sàn theo dp.
 - **Nơi gọi** ở build IL2CPP release chỉ có tên method (không số dòng) trừ khi bật IL2CPP Stacktrace Information có số dòng.
 - **Gọi method tuỳ ý qua trang Method có thể làm hỏng state game** — bản chất công cụ.
 - **Ngưỡng trigger chưa đo trên máy thật**: vẽ nguệch ngoạc và 4 góc tính theo tỉ lệ màn hình, lắc theo g (`shakeThreshold` là bình phương độ lớn: prefab đặt 20 ≈ 4,5 g, mặc định trong code 50 ≈ 7 g). Chỉnh trong Inspector sau khi thử trên điện thoại.
@@ -705,7 +712,7 @@ Debugger của SDK khác (vd `sdk.zego`) do game tự đăng ký.
 - **`Send` không có timeout** thì kênh đó kẹt "Đang gửi…" tới khi tắt app. Hub cố ý không cắt: hết giờ mà request vẫn thành công thì QA gửi lại thành issue trùng.
 - **Form báo lỗi / message chỉ có ô một dòng.**
 - **Chưa qua máy thật** (checklist QA ở `Documentation~/plans/2026-12-02-uitk-mainline.md` mục 7.7): bàn phím ảo (nút Xong / Huỷ thật, chữ gõ không nền chọn), chuột phải thật trong Editor, phím thật qua Input System, font hệ điều hành trên Android / iOS, kéo ngăn kéo / bong bóng bằng ngón, ảnh báo lỗi trên máy, logcat / os_log, số đo hiệu năng trên Development build.
-- **GC của trang Live**: 23 row cùng đổi dữ liệu mỗi nhịp tốn ~2,6 KB/nhịp (phần còn lại là chuỗi của giá trị mới), ~0,7 KB khi dữ liệu đứng yên; đo trong Editor, chưa đo trên máy thật.
+- **GC của trang Live**: 23 row cùng đổi dữ liệu mỗi nhịp tốn ~1,45 KB/nhịp (phần còn lại là chuỗi của giá trị mới), ~0,73 KB khi dữ liệu đứng yên; đo trong Editor, chưa đo trên máy thật.
 
 ## Test
 

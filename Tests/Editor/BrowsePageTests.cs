@@ -177,12 +177,12 @@ namespace Hlight.Debug.Hub.Tests
             Assert.IsFalse(TestPanel.TabStripOf(panel).Shown(), "gốc không phải tab: header có tiêu đề");
         }
 
-        /// Root static có Value null — trang Method vẫn phải liệt kê được, không ra chữ "null".
+        /// Root static có Value null — chip Method vẫn phải liệt kê được method, không ra chữ "null".
         [Test]
         public void At_StaticRoot_OpensItsMethodPage()
         {
             panel.ShowFromRoot(BrowsePage.At("Hlight.Debug.Hub.DebugRegistry", "DebugRegistry"));
-            TestPanel.ClickRowContaining(panel, "Method");
+            TestPanel.PickChip(panel, "Method");
 
             // Method `DebugRegistry.Run` — không phải nút chạy.
             Assert.IsTrue(TestPanel.LabelsOf(panel).Exists(l => l.Contains("Run")));

@@ -942,3 +942,66 @@ SoftKeyboardTests.PasswordField_DoneTriesTheUnlock,Tests/Editor/SoftKeyboardTest
 SoftKeyboardTests.TextFromTheSoftKeyboard_IsNotSelected,Tests/Editor/SoftKeyboardTests.cs,uitk-mainline (sau P6),1,,ui,P6,giữ,,,"Sau P6 (vá ô password bị bôi): test mới — SelectAll của UI Toolkit (selectIndex = int.MaxValue) ôm chữ mới; có bàn phím ảo thì con trỏ về cuối, không vùng chọn"
 SoftKeyboardTests.PasswordField_ShowsEmpty_WithoutSelection_EveryTime,Tests/Editor/SoftKeyboardTests.cs,uitk-mainline (sau P6),1,,ui,P6,giữ,,,"Sau P6 (vá ô password bị bôi): test mới — selectAllOnFocus / OnMouseUp tắt; mỗi lần hiện ô trống, vùng chọn 0, chữ bàn phím ảo không bôi"
 HubDocumentTests.ScreenUnit_GeometricMean_CappedByMinCanvasHeight,Tests/Editor/HubDocumentTests.cs,uitk-mainline (sau P6),7,,logic,P3d,giữ,,,"Sau P6: test mới — trung bình nhân, trần H/1440 (dọc, iPad, ngang)"
+AutoUnlockTests.IsPrivate_OnlyPrivateRanges,Tests/Editor/AutoUnlockTests.cs,uitk-mainline (review 12-09),19,,logic,P6,giữ,,,"Review 12-09: test mới — tự mở khoá chỉ nhận dải mạng riêng (loopback, link-local, CGNAT, IP công khai bị loại)"
+AutoUnlockTests.ProblemOf_RejectsAnyPublicAddress,Tests/Editor/AutoUnlockTests.cs,uitk-mainline (review 12-09),1,,logic,P6,giữ,,,Review 12-09: test mới — một địa chỉ công khai trong số địa chỉ của tên miền là đủ để bỏ trang
+AutoUnlockTests.PublicIpPage_SendsNothing_AndNeverMatches,Tests/Editor/AutoUnlockTests.cs,uitk-mainline (review 12-09),1,,logic,P6,giữ,,,"Review 12-09: test mới — trang IP công khai: không gửi request, không khớp"
+AutoUnlockTests.TryHost_ReadsIpLiteralsAndNames_OnlyHttp,Tests/Editor/AutoUnlockTests.cs,uitk-mainline (review 12-09),1,,logic,P6,giữ,,,"Review 12-09: test mới — tách host / IP gõ thẳng, chỉ http(s)"
+BrowseUxTests.DeepCommandsPage_SurvivesATripToTheLogTab,Tests/Editor/BrowseUxTests.cs,uitk-mainline (sau P6),1,,ui,P6,giữ,,,Sau P6 (07–08/12): test mới
+BrowseUxTests.InspectMethod_AsksForARefreshOnTheNextTick,Tests/Editor/BrowseUxTests.cs,uitk-mainline (sau P6),1,,ui,P6,giữ,,,Sau P6 (07–08/12): test mới
+BrowseUxTests.InspectMethod_ShowsItsResult_WithoutTheAllSetting,Tests/Editor/BrowseUxTests.cs,uitk-mainline (sau P6),1,,ui,P6,giữ,,,Sau P6 (07–08/12): test mới
+BrowseUxTests.InspectMethod_WithNothingToShow_StillSaysItRan,Tests/Editor/BrowseUxTests.cs,uitk-mainline (sau P6),1,,ui,P6,giữ,,,Sau P6 (07–08/12): test mới
+BrowseUxTests.LogButton_AfterARun_RevealsThatRun_AndCommandsComesBack,Tests/Editor/BrowseUxTests.cs,uitk-mainline (sau P6),1,,ui,P6,giữ,,,Sau P6 (07–08/12): test mới
+BrowseUxTests.LogButton_DoesNotCountOldRowsAsNew,Tests/Editor/BrowseUxTests.cs,uitk-mainline (sau P6),1,,ui,P6,giữ,,,Sau P6 (07–08/12): test mới
+BrowseUxTests.LogButton_ShowsOnlyOnDeepCommandsPages,Tests/Editor/BrowseUxTests.cs,uitk-mainline (sau P6),1,,ui,P6,giữ,,,Sau P6 (07–08/12): test mới
+BrowseUxTests.MemberPage_ChipsSwitchBetweenValuesAndMethods,Tests/Editor/BrowseUxTests.cs,uitk-mainline (sau P6),1,,ui,P6,giữ,,,Sau P6 (07–08/12): test mới
+BrowseUxTests.MemberPage_NextPageOpensAtTheLastChosenChip,Tests/Editor/BrowseUxTests.cs,uitk-mainline (sau P6),1,,ui,P6,giữ,,,Sau P6 (07–08/12): test mới
+BrowseUxTests.MemberSearch_FindsMethodsToo,Tests/Editor/BrowseUxTests.cs,uitk-mainline (sau P6),1,,ui,P6,giữ,,,Sau P6 (07–08/12): test mới
+BrowseUxTests.OpenTab_ToRoot_DropsTheDeepPages,Tests/Editor/BrowseUxTests.cs,uitk-mainline (sau P6),1,,ui,P6,giữ,,,Sau P6 (07–08/12): test mới
+BrowseUxTests.PlainType_OpensItsStaticMembersDirectly,Tests/Editor/BrowseUxTests.cs,uitk-mainline (sau P6),1,,ui,P6,giữ,,,Sau P6 (07–08/12): test mới
+BrowseUxTests.Rank_DottedQuery_MatchesTheFullName,Tests/Editor/BrowseUxTests.cs,uitk-mainline (sau P6),1,,logic,P6,giữ,,,Sau P6 (07–08/12): test mới
+BrowseUxTests.Rank_EveryWordMustMatch_InAnyOrder,Tests/Editor/BrowseUxTests.cs,uitk-mainline (sau P6),1,,logic,P6,giữ,,,Sau P6 (07–08/12): test mới
+BrowseUxTests.Rank_ExactBeatsPrefixBeatsWordBeatsInitialsBeatsContainsBeatsNamespace,Tests/Editor/BrowseUxTests.cs,uitk-mainline (sau P6),1,,logic,P6,giữ,,,Sau P6 (07–08/12): test mới
+BrowseUxTests.Rank_WordStarts_FollowCaseUnderscoresAndAcronyms,Tests/Editor/BrowseUxTests.cs,uitk-mainline (sau P6),1,,logic,P6,giữ,,,Sau P6 (07–08/12): test mới
+BrowseUxTests.SearchAll_PutsTheClosestNameFirst,Tests/Editor/BrowseUxTests.cs,uitk-mainline (sau P6),1,,ui,P6,giữ,,,Sau P6 (07–08/12): test mới
+BrowseUxTests.StaticMemberPage_ListsOnlyStaticMembers,Tests/Editor/BrowseUxTests.cs,uitk-mainline (sau P6),1,,ui,P6,giữ,,,Sau P6 (07–08/12): test mới
+BrowseUxTests.Types_ListEveryTypeWithoutTyping,Tests/Editor/BrowseUxTests.cs,uitk-mainline (sau P6),1,,ui,P6,giữ,,,Sau P6 (07–08/12): test mới
+BrowseUxTests.UnityObjectType_StillOffersInstances,Tests/Editor/BrowseUxTests.cs,uitk-mainline (sau P6),1,,ui,P6,giữ,,,Sau P6 (07–08/12): test mới
+CommandPaletteTests.OpenToolsAndLog_StartFromTheTabRoot,Tests/Editor/CommandPaletteTests.cs,uitk-mainline (review 12-09),1,,ui,P6,giữ,,,"Review 12-09: test mới — Mở Công cụ dev / Mở Log về gốc tab, không chất tầng"
+DebugHubPanelTests.MouseDrag_OnAShortPage_StretchesPastTheBottom,Tests/Editor/DebugHubPanelTests.cs,uitk-mainline (sau P6),1,,ui,P6,giữ,,,Sau P6 (07–08/12): test mới
+HubStateTests.ReloadPrefs_EveryStoreRereadsHubStore_TheLogModelStays,Tests/Editor/HubStateTests.cs,uitk-mainline (sau P6),1,,logic,P6,giữ,,,Sau P6 (07–08/12): test mới
+HubStateTests.Reset_GivesAFreshLogModel,Tests/Editor/HubStateTests.cs,uitk-mainline (sau P6),1,,logic,P6,giữ,,,Sau P6 (07–08/12): test mới
+LivePatchTests.LivePageThatNeverPatches_WarnsOnce,Tests/Editor/LivePatchTests.cs,uitk-mainline (sau P6),1,,ui,P6,giữ,,,Sau P6 (07–08/12): test mới
+LivePatchTests.LivePageThatPatchesBetweenMisses_DoesNotWarn,Tests/Editor/LivePatchTests.cs,uitk-mainline (sau P6),1,,ui,P6,giữ,,,Sau P6 (07–08/12): test mới
+LivePatchTests.PartLeftOut_FallsBackToARebuild_AndNamesThePart,Tests/Editor/LivePatchTests.cs,uitk-mainline (sau P6),1,,ui,P6,giữ,,,Sau P6 (07–08/12): test mới
+LogModelTests.Eviction_InPlace_MatchesAFreshModel,Tests/Editor/LogModelTests.cs,uitk-mainline (sau P6),2,,logic,P6,giữ,,,Sau P6 (07–08/12): test mới
+LogModelTests.Eviction_ReportsTheRowsTrimmedFromTheTop,Tests/Editor/LogModelTests.cs,uitk-mainline (sau P6),1,,logic,P6,giữ,,,Sau P6 (07–08/12): test mới
+LogViewTests.Eviction_WhileScrolledUp_KeepsTheReadRowsInPlace,Tests/Editor/LogViewTests.cs,uitk-mainline (sau P6),1,,ui,P6,giữ,,,Sau P6 (07–08/12): test mới
+NetworkUnlockTests.WrongPasswordFlash_DoesNotCloseABoxOpenedAgain,Tests/Editor/NetworkUnlockTests.cs,uitk-mainline (review 12-09),1,,ui,P6,giữ,,,Review 12-09: test mới — viền đỏ khi sai không đóng ô mở lại cho lượt mới
+OsLogTests.Read_KeepsANewEntryAtTheSameTimestamp_ButNotTheOneAlreadyRead,Tests/Editor/OsLogTests.cs,uitk-mainline (review 12-09),1,,logic,P6,giữ,,,"Review 12-09: test mới — os_log: entry cùng mốc giờ vẫn về, không nhận lại entry đã đọc"
+PageNavigatorTests.Pop_RestoresTheQueryAndScrollSavedOnThatLevel,Tests/Editor/PageNavigatorTests.cs,uitk-mainline (sau P6),1,,logic,P6,giữ,,,Sau P6 (07–08/12): test mới
+PageNavigatorTests.PopOfTheLastLevel_ReportsClosed_AndResumeStartsAtTheRoot,Tests/Editor/PageNavigatorTests.cs,uitk-mainline (sau P6),1,,logic,P6,giữ,,,Sau P6 (07–08/12): test mới
+PageNavigatorTests.Replace_SwapsTheTopWithoutGrowing,Tests/Editor/PageNavigatorTests.cs,uitk-mainline (sau P6),1,,logic,P6,giữ,,,Sau P6 (07–08/12): test mới
+PageNavigatorTests.Resume_WithAStack_KeepsWhereItWas,Tests/Editor/PageNavigatorTests.cs,uitk-mainline (sau P6),1,,logic,P6,giữ,,,Sau P6 (07–08/12): test mới
+PageNavigatorTests.Save_KeepsTextStillBeingTyped_OverTheAppliedQuery,Tests/Editor/PageNavigatorTests.cs,uitk-mainline (sau P6),1,,logic,P6,giữ,,,Sau P6 (07–08/12): test mới
+RecentsTests.RefreshAfterARun_DoesNotInsertANewRecentRow,Tests/Editor/RecentsTests.cs,uitk-mainline (review 12-09),1,,ui,P6,giữ,,,Review 12-09: test mới — nhịp làm mới sau lệnh không chèn dòng Gần đây mới
+RecentsTests.RefreshAfterARun_KeepsRecentOrder_UntilTheNextNavigation,Tests/Editor/RecentsTests.cs,uitk-mainline (review 12-09),1,,ui,P6,giữ,,,Review 12-09: test mới — nhịp làm mới sau lệnh không đảo thứ tự Gần đây (row dưới ngón tay không đổi lệnh)
+ReflectTests.Members_OnAStaticRoot_ListOnlyStaticMembers,Tests/Editor/ReflectTests.cs,uitk-mainline (sau P6),1,,logic,P6,giữ,,,Sau P6 (07–08/12): test mới
+RowChromeTests.Hover_LightsRowsInCompact_AndIsOffInComfy,Tests/Editor/RowChromeTests.cs,uitk-mainline (sau P6),1,,ui,P6,giữ,,,Sau P6 (07–08/12): test mới
+RowChromeTests.RunningARow_FlashesIt,Tests/Editor/RowChromeTests.cs,uitk-mainline (sau P6),1,,ui,P6,giữ,,,Sau P6 (07–08/12): test mới
+SheetPullTests.ContentPullDown_AtTheTop_LowersTheSheet,Tests/Editor/SheetPullTests.cs,uitk-mainline (sau P6),1,,ui,P6,giữ,,,Sau P6 (07–08/12): test mới
+SheetPullTests.ContentPullDown_WhenScrolled_Scrolls,Tests/Editor/SheetPullTests.cs,uitk-mainline (sau P6),1,,ui,P6,giữ,,,Sau P6 (07–08/12): test mới
+SheetPullTests.ContentPullUp_DoesNotPull,Tests/Editor/SheetPullTests.cs,uitk-mainline (sau P6),1,,ui,P6,giữ,,,Sau P6 (07–08/12): test mới
+SheetPullTests.HeaderDrag_Across_DoesNotPull,Tests/Editor/SheetPullTests.cs,uitk-mainline (sau P6),1,,ui,P6,giữ,,,Sau P6 (07–08/12): test mới
+SheetPullTests.HeaderDrag_FromTheTitle_LowersTheSheet,Tests/Editor/SheetPullTests.cs,uitk-mainline (sau P6),1,,ui,P6,giữ,,,Sau P6 (07–08/12): test mới
+SheetPullTests.HeaderDrag_StartingOnATab_PullsTheSheet_WithoutSwitchingTab,Tests/Editor/SheetPullTests.cs,uitk-mainline (sau P6),1,,ui,P6,giữ,,,Sau P6 (07–08/12): test mới
+SheetPullTests.HeaderTap_StillClicksTheTab,Tests/Editor/SheetPullTests.cs,uitk-mainline (sau P6),1,,ui,P6,giữ,,,Sau P6 (07–08/12): test mới
+SheetTests.Animated_CloseButton_SlidesOut_ThenCloses,Tests/Editor/SheetTests.cs,uitk-mainline (sau P6),1,,ui,P6,giữ,,,Sau P6 (07–08/12): test mới
+SheetTests.Animated_DetentChange_RunsTheDepth_ButSwitchesTheStateAtOnce,Tests/Editor/SheetTests.cs,uitk-mainline (sau P6),1,,ui,P6,giữ,,,Sau P6 (07–08/12): test mới
+SheetTests.Animated_DragToTheEdge_SlidesOutFromWhereItWasReleased,Tests/Editor/SheetTests.cs,uitk-mainline (sau P6),1,,ui,P6,giữ,,,Sau P6 (07–08/12): test mới
+SheetTests.Animated_Open_SlidesInFromTheEdge,Tests/Editor/SheetTests.cs,uitk-mainline (sau P6),1,,ui,P6,giữ,,,Sau P6 (07–08/12): test mới
+SheetTests.Animated_ReopenWhileClosing_TurnsBack,Tests/Editor/SheetTests.cs,uitk-mainline (sau P6),1,,ui,P6,giữ,,,Sau P6 (07–08/12): test mới
+SheetTests.Fling_AwayFromTheEdge_GoesFull,Tests/Editor/SheetTests.cs,uitk-mainline (sau P6),1,,ui,P6,giữ,,,Sau P6 (07–08/12): test mới
+SheetTests.Fling_FromFull_LowersToHalf,Tests/Editor/SheetTests.cs,uitk-mainline (sau P6),1,,ui,P6,giữ,,,Sau P6 (07–08/12): test mới
+SheetTests.Fling_TowardTheEdge_Closes,Tests/Editor/SheetTests.cs,uitk-mainline (sau P6),1,,ui,P6,giữ,,,Sau P6 (07–08/12): test mới
+SheetTests.Half_HidesAnEmptyPinsSection_FullKeepsIt,Tests/Editor/SheetTests.cs,uitk-mainline (sau P6),1,,ui,P6,giữ,,,Sau P6 (07–08/12): test mới
+SheetTests.VelocityTracker_IsZero_AfterTheFingerStops,Tests/Editor/SheetTests.cs,uitk-mainline (sau P6),1,,ui,P6,giữ,,,Sau P6 (07–08/12): test mới
