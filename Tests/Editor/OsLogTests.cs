@@ -43,6 +43,25 @@ namespace Hlight.Debug.Hub.Tests
             Assert.AreEqual("new", got[0].Message);
         }
 
+        /// Entry cùng mốc giờ với entry cuối lượt trước nhưng tới sau lượt đó (cùng micro-giây): vẫn nhận, không nhận lại entry đã đọc.
+        [Test]
+        public void Read_KeepsANewEntryAtTheSameTimestamp_ButNotTheOneAlreadyRead()
+        {
+            var seen = new System.Collections.Generic.HashSet<string>();
+            var last = OsLog.Read(Record(100, 'I', 'A', "X", "first"), true, Collect, after: 0, seen);
+            Assert.AreEqual(100, last);
+            Assert.AreEqual(1, got.Count);
+
+            last = OsLog.Read(Record(100, 'I', 'A', "X", "first") + Record(100, 'I', 'A', "X", "second"), true, Collect, last, seen);
+            Assert.AreEqual(2, got.Count, "entry mới cùng mốc vẫn về");
+            Assert.AreEqual("second", got[1].Message);
+
+            OsLog.Read(Record(100, 'I', 'A', "X", "first") + Record(100, 'I', 'A', "X", "second") + Record(101, 'I', 'A', "X", "third"),
+                true, Collect, last, seen);
+            Assert.AreEqual(3, got.Count, "không nhận lại entry đã đọc");
+            Assert.AreEqual("third", got[2].Message);
+        }
+
         /// Log Unity (nguồn U, subsystem riêng của hub): trước khi callback gắn thì lấy, tách dòng đầu; sau đó bỏ.
         [Test]
         public void Read_UnityLogs_KeptBeforeTheCallback_SkippedAfter()

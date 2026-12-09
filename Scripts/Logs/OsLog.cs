@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Globalization;
 using UnityEngine;
 #if UNITY_IOS && !UNITY_EDITOR
@@ -24,7 +25,11 @@ namespace Hlight.Debug.Hub
         /// Một lượt của plugin: `giây unix ␟ mức ␟ nguồn ␟ sender ␟ nội dung ␞` mỗi entry, hoặc `!lý do` khi không mở được
         /// store. Sender (AppLovinSDK, CFNetwork, UnityFramework…) là tag. Trả về giờ của entry mới nhất để lượt sau đọc
         /// tiếp từ đó.
-        internal static double Read(string batch, bool skipUnity, NativeLogEmit emit, double after)
+        ///
+        /// <paramref name="seenAtAfter"/>: các entry đúng mốc <paramref name="after"/> đã đọc ở lượt trước. Có thì entry cùng mốc mà chưa
+        /// đọc (tới sau lượt trước, cùng micro-giây) vẫn được nhận; lượt này cập nhật nó thành các entry ở mốc mới nhất. null = mọi
+        /// entry ≤ after đều bỏ (lượt đầu).
+        internal static double Read(string batch, bool skipUnity, NativeLogEmit emit, double after, HashSet<string> seenAtAfter = null)
         {
             if (string.IsNullOrEmpty(batch)) return after;
             if (Failed(batch))
@@ -34,13 +39,20 @@ namespace Hlight.Debug.Hub
             }
 
             var last = after;
+            var atLast = seenAtAfter == null ? null : new List<string>();
             foreach (var record in batch.Split(RECORD))
             {
                 var fields = record.Split(new[] { FIELD }, 5);
                 if (fields.Length < 5 || fields[1].Length == 0 || fields[2].Length == 0 ||
                     !double.TryParse(fields[0], NumberStyles.Float, CultureInfo.InvariantCulture, out var seconds)) continue;
-                if (seconds <= after) continue;
-                last = Math.Max(last, seconds);
+                if (seconds < after) continue;
+                if (seconds == after && (seenAtAfter == null || seenAtAfter.Contains(record))) continue;
+                if (seconds > last)
+                {
+                    last = seconds;
+                    atLast?.Clear();
+                }
+                if (seconds == last) atLast?.Add(record);
 
                 // Log Unity: callback đã gắn thì đi đường đó (message + stack chuẩn hơn), không thì lấy và tách dòng đầu.
                 var unity = fields[2][0] == UNITY;
@@ -56,6 +68,11 @@ namespace Hlight.Debug.Hub
                 }
                 var time = DateTimeOffset.FromUnixTimeMilliseconds((long)Math.Round(seconds * 1000)).LocalDateTime;
                 emit(time, TypeOf(fields[1][0]), unity ? null : fields[3], message, stack);
+            }
+            if (seenAtAfter != null)
+            {
+                if (last > after) seenAtAfter.Clear();
+                foreach (var record in atLast) seenAtAfter.Add(record);
             }
             return last;
         }
@@ -90,10 +107,11 @@ namespace Hlight.Debug.Hub
             try
             {
                 var batch = DebugHub_ReadLog(0);
-                var last = Read(batch, false, LogRecorder.ReceiveNative, 0);
+                var seen = new HashSet<string>();
+                var last = Read(batch, false, LogRecorder.ReceiveNative, 0, seen);
                 // Store hỏng thì lượt nào cũng hỏng: Read đã báo một lần, không đọc tiếp.
                 if (Failed(batch)) return;
-                new Thread(() => Poll(last)) { IsBackground = true, Name = "DebugHub oslog" }.Start();
+                new Thread(() => Poll(last, seen)) { IsBackground = true, Name = "DebugHub oslog" }.Start();
             }
             catch (Exception e)
             {
@@ -101,7 +119,7 @@ namespace Hlight.Debug.Hub
             }
         }
 
-        private static void Poll(double after)
+        private static void Poll(double after, HashSet<string> seen)
         {
             try
             {
@@ -109,7 +127,7 @@ namespace Hlight.Debug.Hub
                 {
                     Thread.Sleep(POLL_MS);
                     var batch = DebugHub_ReadLog(after);
-                    after = Read(batch, true, LogRecorder.ReceiveNative, after);
+                    after = Read(batch, true, LogRecorder.ReceiveNative, after, seen);
                     if (Failed(batch)) return;
                 }
             }

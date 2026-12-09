@@ -74,7 +74,8 @@ extern "C" char* DebugHub_ReadLog(double after)
                 if (![entry isKindOfClass:[OSLogEntryLog class]]) continue;
                 OSLogEntryLog* log = (OSLogEntryLog*)entry;
                 NSTimeInterval seconds = log.date.timeIntervalSince1970;
-                if (seconds <= after) continue;
+                // < chứ không <=: entry cùng mốc `after` mà lượt trước chưa thấy vẫn về; OsLog.Read bỏ entry cùng mốc đã đọc.
+                if (seconds < after) continue;
 
                 char level = 'I';
                 switch (log.level)
