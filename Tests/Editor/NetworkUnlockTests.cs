@@ -89,7 +89,8 @@ namespace Hlight.Debug.Hub.Tests
             Assert.IsFalse(hub.MigrateLegacyPassword(), "không còn gì để đổi");
         }
 
-        /// Enter với password sai: ô đóng, không hiện gì (chưa mở khoá: chỉ rung, không có chữ cho người lạ đọc); rời ô lần nữa (ẩn ô bắn FocusOut) cũng không.
+        /// Enter với password sai: viền ô đỏ một nhịp rồi ô đóng, không có chữ nào (chưa mở khoá: không xác nhận cho người lạ đây là
+        /// cửa có mật khẩu); rời ô lần nữa (ẩn ô bắn FocusOut) cũng không chốt lần hai.
         [Test]
         public void WrongPassword_ClosesTheBox_WithoutShowingAnything()
         {
@@ -103,9 +104,35 @@ namespace Hlight.Debug.Hub.Tests
                 enter.target = input;
                 input.SendEvent(enter);
             }
-            Assert.IsFalse(input.Shown());
+            Assert.IsTrue(input.ClassListContains(DebugHub.WRONG_CLASS), "viền đỏ một nhịp");
+            Assert.AreEqual(string.Empty, input.value, "chữ đã gõ bị xoá ngay");
             Assert.IsFalse((bool)Get("askingPassword"));
+            hub.FinishWrongFlash();
+            Assert.IsFalse(input.Shown(), "hết nhịp thì ô đóng");
+            Assert.IsFalse(input.ClassListContains(DebugHub.WRONG_CLASS));
             Assert.IsTrue(string.IsNullOrEmpty(panel.LastResult), "không hiện dòng kết quả khi chưa mở khoá");
+        }
+
+        /// Ô mở lại cho lượt gõ mới trong lúc viền đỏ của lượt trước còn chờ: lượt cũ không đóng ô mới.
+        [Test]
+        public void WrongPasswordFlash_DoesNotCloseABoxOpenedAgain()
+        {
+            hub.SetPassword("right");
+            var input = hub.PasswordField;
+            input.Show(true);
+            Set("askingPassword", true);
+            input.value = "sai";
+            using (var enter = UnityEngine.UIElements.KeyDownEvent.GetPooled('\n', KeyCode.Return, EventModifiers.None))
+            {
+                enter.target = input;
+                input.SendEvent(enter);
+            }
+            var stale = (int)Get("wrongFlash");
+            hub.ShowPassword();
+            Set("askingPassword", true);
+            hub.FinishWrongFlash(stale);
+            Assert.IsTrue(input.Shown(), "lượt viền đỏ cũ không đóng ô mới");
+            Assert.IsFalse(input.ClassListContains(DebugHub.WRONG_CLASS));
         }
     }
 }

@@ -41,6 +41,11 @@
     border-top-color: var(--hub-password-border); border-right-color: var(--hub-password-border);
     border-bottom-color: var(--hub-password-border); border-left-color: var(--hub-password-border);
 }
+/* Gõ sai: viền đỏ ~0,4 s rồi ô đóng (DebugHub.WRONG_FLASH_MS). Không chữ nào. */
+.hub .hub-password--wrong .unity-base-text-field__input {
+    border-top-color: var(--hub-danger); border-right-color: var(--hub-danger);
+    border-bottom-color: var(--hub-danger); border-left-color: var(--hub-danger);
+}
 
 /* ---- Bảng lệnh (CommandPalette) ----
    Lớp Palette của HubDocument, trên panel. Nền tối nhận chạm (bấm ra ngoài là đóng); hộp gần đỉnh vùng an toàn, rộng như window

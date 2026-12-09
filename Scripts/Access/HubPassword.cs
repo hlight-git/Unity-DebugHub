@@ -16,6 +16,20 @@ namespace Hlight.Debug.Hub
         /// ponytail: ~vài chục ms trên điện thoại tầm trung (IL2CPP), chỉ tính khi gõ password. Tăng khi đo thấy rẻ.
         internal const int ITERATIONS = 20000;
 
+        /// Password ngắn hơn chừng này thì Inspector không cho đặt: hash nằm trong build, bóc ra là dò offline được, và 20 000 vòng
+        /// PBKDF2 chỉ làm chậm chứ không chặn được password ngắn hay theo mẫu (tên + năm).
+        internal const int MIN_LENGTH = 12;
+
+        /// Vì sao không nên dùng password này; null = dùng được. Chỉ là sàn tối thiểu, không đo độ mạnh thật.
+        internal static string Weakness(string password)
+        {
+            if (string.IsNullOrEmpty(password)) return null;
+            if (password.Length < MIN_LENGTH) return $"Password cần ít nhất {MIN_LENGTH} ký tự (đang {password.Length}).";
+            var distinct = new System.Collections.Generic.HashSet<char>(password).Count;
+            if (distinct < 5) return "Password lặp quá ít ký tự khác nhau.";
+            return null;
+        }
+
         private const int SALT_BYTES = 16;
         private const int HASH_BYTES = 32;
 

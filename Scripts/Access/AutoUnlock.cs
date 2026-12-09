@@ -1,6 +1,9 @@
 using System;
 using System.Collections;
 using System.Collections.Generic;
+using System.Net;
+using System.Net.Sockets;
+using System.Threading.Tasks;
 using UnityEngine;
 using UnityEngine.Networking;
 
@@ -16,16 +19,24 @@ namespace Hlight.Debug.Hub
     /// Trang chứ không IP công khai: server là của công ty, còn IP nhà mạng có thể đổi giữa hai lần phát hành.
     /// Giả được trang (dựng máy cùng IP trả đúng chuỗi trên Wi-Fi riêng) là mở được: an toàn ngang password, không hơn. Bản
     /// store không muốn có cửa này thì bật `DEBUG_HUB_DISABLE`.
+    ///
+    /// **Chỉ mạng riêng.** Host của trang (IP gõ thẳng, hoặc mọi IP mà tên miền phân giải ra) phải nằm trong dải riêng: 10/8,
+    /// 172.16/12, 192.168/16, IPv6 fc00::/7. Trang ở IP công khai bị bỏ qua, không gửi request: nó mở được từ Internet thì mọi máy
+    /// người chơi có mạng đều tự mở khoá — đã xảy ra với một cấu hình trỏ vào trang đăng nhập GitLab công khai. Không có ngoại lệ:
+    /// server công khai có chặn IP ngoài hay không thì package không kiểm được. Loopback (127/8, ::1), link-local và 100.64/10 (CGNAT
+    /// của nhà mạng) cũng không tính: loopback là chính cái máy (ai cũng dựng server trên máy mình được), CGNAT là mạng chung của
+    /// khách nhà mạng. Inspector và lúc build cảnh báo trang không đạt (<see cref="ProblemOf"/>).
     [Serializable]
     public class AutoUnlock
     {
-        /// Server trong LAN trả lời trong vài chục ms; quá chừng này coi như không ở công ty.
+        /// Server trong LAN trả lời trong vài chục ms; quá chừng này coi như không ở công ty. Dùng cho cả lượt phân giải tên và
+        /// lượt request.
         private const int TIMEOUT_SECONDS = 2;
 
         [Serializable]
         public struct Page
         {
-            [Tooltip("Trang chỉ mở được trong mạng công ty, ví dụ http://10.10.0.204/. http:// cần Player Settings → Allow downloads over HTTP = Always.")]
+            [Tooltip("Trang chỉ mở được trong mạng công ty, ví dụ http://10.10.0.204/. Host phải ở mạng riêng (10.x, 172.16–31.x, 192.168.x): IP công khai bị bỏ qua. http:// cần Player Settings → Allow downloads over HTTP = Always.")]
             public string url;
 
             [Tooltip("Chuỗi bắt buộc có trong trang, ví dụ <title>Zego Dashboard</title>. Dùng tiêu đề, đừng dùng ETag/hash: hai thứ đó đổi mỗi lần deploy.")]
@@ -35,6 +46,14 @@ namespace Hlight.Debug.Hub
         /// Nhiều trang để dự phòng: một server đổi IP hay sập giữa hai lần phát hành thì trang khác vẫn mở khoá.
         [Tooltip("Khớp một trang là đủ. Thêm trang của server khác để dự phòng.")]
         [SerializeField] private Page[] pages = Array.Empty<Page>();
+
+        public AutoUnlock() { }
+
+        /// Test.
+        internal AutoUnlock(params Page[] pages) => this.pages = pages ?? Array.Empty<Page>();
+
+        /// Inspector, bộ build: soát cấu hình.
+        internal IReadOnlyList<Page> Pages => pages;
 
         internal bool Configured
         {
@@ -58,15 +77,47 @@ namespace Hlight.Debug.Hub
             _ => false,
         };
 
-        private static bool Usable(Page page) => !string.IsNullOrWhiteSpace(page.url) && !string.IsNullOrEmpty(page.mustContain);
+        internal static bool Usable(Page page) => !string.IsNullOrWhiteSpace(page.url) && !string.IsNullOrEmpty(page.mustContain);
 
-        /// Gửi mọi trang song song; trang đầu tiên khớp thì gọi onMatch đúng một lần rồi dừng.
+        /// Một trang đang kiểm: chờ phân giải tên (khi host là tên miền), rồi request.
+        private sealed class Probe
+        {
+            internal Page Page;
+            internal IPAddress[] Addresses;
+            internal Task<IPAddress[]> Lookup;
+            internal float LookupDeadline;
+            internal UnityWebRequest Request;
+        }
+
+        /// Gửi mọi trang song song; trang đầu tiên khớp thì gọi onMatch đúng một lần rồi dừng. Trang mà host không nằm trong mạng
+        /// riêng bị bỏ, không gửi gì (xem doc của lớp).
         public IEnumerator Check(Action onMatch)
         {
-            var pending = new List<(UnityWebRequest Request, string MustContain)>();
+            var pending = new List<Probe>();
             foreach (var page in pages)
             {
-                if (Usable(page)) pending.Add((Send(page.url), page.mustContain));
+                if (!Usable(page)) continue;
+                if (!TryHost(page.url, out var host, out var literal))
+                {
+                    Warn(page.url, "url không phải http(s):// tuyệt đối");
+                    continue;
+                }
+                var probe = new Probe { Page = page };
+                if (literal != null) probe.Addresses = new[] { literal };
+                else
+                {
+                    try
+                    {
+                        probe.Lookup = Dns.GetHostAddressesAsync(host);
+                        probe.LookupDeadline = Time.realtimeSinceStartup + TIMEOUT_SECONDS;
+                    }
+                    catch (Exception)
+                    {
+                        // Nền tảng không phân giải được tên (WebGL): không biết host ở đâu thì không gửi.
+                        continue;
+                    }
+                }
+                if (Advance(probe)) pending.Add(probe);
             }
 
             try
@@ -75,13 +126,20 @@ namespace Hlight.Debug.Hub
                 {
                     for (var i = pending.Count - 1; i >= 0; i--)
                     {
-                        var (request, mustContain) = pending[i];
+                        var probe = pending[i];
+                        if (probe.Request == null)
+                        {
+                            if (!Advance(probe)) pending.RemoveAt(i);
+                            continue;
+                        }
+                        var request = probe.Request;
                         if (!request.isDone) continue;
                         pending.RemoveAt(i);
 
                         var body = request.result == UnityWebRequest.Result.Success ? request.downloadHandler.text : null;
-                        var matched = PageMatches(request.result, request.responseCode, body, mustContain);
+                        var matched = PageMatches(request.result, request.responseCode, body, probe.Page.mustContain);
                         request.Dispose();
+                        probe.Request = null;
                         if (!matched) continue;
                         onMatch();
                         yield break;
@@ -91,8 +149,34 @@ namespace Hlight.Debug.Hub
             }
             finally
             {
-                foreach (var (request, _) in pending) request.Dispose();
+                foreach (var probe in pending) probe.Request?.Dispose();
             }
+        }
+
+        /// Đi tiếp một trang chưa có request: có địa chỉ (IP gõ thẳng, hoặc lượt phân giải đã xong) thì kiểm mạng riêng rồi gửi.
+        /// false = bỏ trang này (host không ở mạng riêng, phân giải hỏng / quá giờ).
+        private static bool Advance(Probe probe)
+        {
+            if (probe.Addresses == null)
+            {
+                var lookup = probe.Lookup;
+                if (!lookup.IsCompleted) return Time.realtimeSinceStartup < probe.LookupDeadline;
+                if (lookup.IsFaulted || lookup.IsCanceled)
+                {
+                    // Đọc Exception để task hỏng không thành "unobserved" lúc GC.
+                    _ = lookup.Exception;
+                    return false;
+                }
+                probe.Addresses = lookup.Result;
+            }
+            var problem = ProblemOf(probe.Addresses);
+            if (problem != null)
+            {
+                Warn(probe.Page.url, problem);
+                return false;
+            }
+            probe.Request = Send(probe.Page.url);
+            return true;
         }
 
         private static UnityWebRequest Send(string url)
@@ -108,5 +192,59 @@ namespace Hlight.Debug.Hub
         internal static bool PageMatches(UnityWebRequest.Result result, long code, string body, string mustContain) =>
             result == UnityWebRequest.Result.Success && code == 200 && !string.IsNullOrEmpty(mustContain) &&
             body != null && body.Contains(mustContain);
+
+        /// Host của url http(s) tuyệt đối; <paramref name="literal"/> là IP khi host gõ thẳng IP (không cần phân giải).
+        internal static bool TryHost(string url, out string host, out IPAddress literal)
+        {
+            host = null;
+            literal = null;
+            if (!Uri.TryCreate(url?.Trim(), UriKind.Absolute, out var uri)) return false;
+            if (uri.Scheme != Uri.UriSchemeHttp && uri.Scheme != Uri.UriSchemeHttps) return false;
+            host = uri.DnsSafeHost;
+            if (string.IsNullOrEmpty(host)) return false;
+            if (IPAddress.TryParse(host, out var address)) literal = address;
+            return true;
+        }
+
+        /// Vì sao các địa chỉ này không dùng được để tự mở khoá; null = mọi địa chỉ đều trong mạng riêng.
+        internal static string ProblemOf(IPAddress[] addresses)
+        {
+            if (addresses == null || addresses.Length == 0) return "tên miền không phân giải ra địa chỉ nào";
+            foreach (var address in addresses)
+            {
+                if (!IsPrivate(address))
+                    return $"host ở {address}, không thuộc mạng riêng (10.x, 172.16–31.x, 192.168.x, fc00::/7): mở được từ Internet thì " +
+                        "mọi máy có mạng đều tự mở khoá, nên trang bị bỏ qua";
+            }
+            return null;
+        }
+
+        /// IPv4 10/8, 172.16/12, 192.168/16; IPv6 fc00::/7 (ULA). IPv4 bọc trong IPv6 (::ffff:a.b.c.d) xét như IPv4.
+        internal static bool IsPrivate(IPAddress address)
+        {
+            if (address == null) return false;
+            if (address.IsIPv4MappedToIPv6) address = address.MapToIPv4();
+            var bytes = address.GetAddressBytes();
+            return address.AddressFamily switch
+            {
+                AddressFamily.InterNetwork => bytes[0] == 10 || (bytes[0] == 172 && (bytes[1] & 0xF0) == 16) ||
+                                              (bytes[0] == 192 && bytes[1] == 168),
+                AddressFamily.InterNetworkV6 => (bytes[0] & 0xFE) == 0xFC,
+                _ => false,
+            };
+        }
+
+        /// Cấu hình sai chỉ nói ở Editor / Development build, mỗi url một lần mỗi phiên: bản phát hành không kể cho ai biết hub kiểm
+        /// trang nào.
+        private static readonly HashSet<string> warned = new();
+
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        private static void ResetStatics() => warned.Clear();
+
+        private static void Warn(string url, string problem)
+        {
+            if (!(Application.isEditor || UnityEngine.Debug.isDebugBuild) || !warned.Add(url ?? string.Empty)) return;
+            UnityEngine.Debug.LogWarning($"[DebugHub] Tự mở khoá: bỏ qua trang {url} — {problem}.");
+        }
     }
 }

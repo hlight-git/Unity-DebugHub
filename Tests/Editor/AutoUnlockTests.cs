@@ -45,5 +45,71 @@ namespace Hlight.Debug.Hub.Tests
             Assert.IsFalse(unlock.Check(() => matched = true).MoveNext());
             Assert.IsFalse(matched);
         }
+
+        /// Chỉ dải mạng riêng mới là "trong công ty": IP công khai, loopback (chính cái máy), link-local, CGNAT của nhà mạng thì không.
+        [TestCase("10.10.0.204", true)]
+        [TestCase("10.0.0.1", true)]
+        [TestCase("172.16.0.1", true)]
+        [TestCase("172.31.255.254", true)]
+        [TestCase("192.168.1.10", true)]
+        [TestCase("fd12:3456::1", true)]
+        [TestCase("::ffff:192.168.1.10", true)]
+        [TestCase("34.21.246.195", false)]
+        [TestCase("8.8.8.8", false)]
+        [TestCase("172.15.0.1", false)]
+        [TestCase("172.32.0.1", false)]
+        [TestCase("192.169.0.1", false)]
+        [TestCase("127.0.0.1", false)]
+        [TestCase("::1", false)]
+        [TestCase("169.254.10.1", false)]
+        [TestCase("100.64.0.1", false)]
+        [TestCase("fe80::1", false)]
+        [TestCase("2001:4860:4860::8888", false)]
+        [TestCase("::ffff:8.8.8.8", false)]
+        public void IsPrivate_OnlyPrivateRanges(string ip, bool expected)
+        {
+            Assert.AreEqual(expected, AutoUnlock.IsPrivate(System.Net.IPAddress.Parse(ip)), ip);
+        }
+
+        /// Một địa chỉ công khai trong số địa chỉ của tên miền là đủ để bỏ trang; không phân giải ra gì cũng bỏ.
+        [Test]
+        public void ProblemOf_RejectsAnyPublicAddress()
+        {
+            var lan = System.Net.IPAddress.Parse("10.10.0.204");
+            var wan = System.Net.IPAddress.Parse("34.21.246.195");
+            Assert.IsNull(AutoUnlock.ProblemOf(new[] { lan }));
+            StringAssert.Contains("34.21.246.195", AutoUnlock.ProblemOf(new[] { lan, wan }));
+            Assert.IsNotNull(AutoUnlock.ProblemOf(new System.Net.IPAddress[0]));
+            Assert.IsNotNull(AutoUnlock.ProblemOf(null));
+        }
+
+        [Test]
+        public void TryHost_ReadsIpLiteralsAndNames_OnlyHttp()
+        {
+            Assert.IsTrue(AutoUnlock.TryHost("http://10.10.0.204/", out var host, out var literal));
+            Assert.AreEqual("10.10.0.204", host);
+            Assert.IsNotNull(literal);
+
+            Assert.IsTrue(AutoUnlock.TryHost(" https://gitlab.example.com/users/sign_in ", out host, out literal));
+            Assert.AreEqual("gitlab.example.com", host);
+            Assert.IsNull(literal, "tên miền: phải phân giải");
+
+            Assert.IsTrue(AutoUnlock.TryHost("http://[fd12::1]:8080/", out _, out literal));
+            Assert.IsNotNull(literal);
+
+            Assert.IsFalse(AutoUnlock.TryHost("ftp://10.0.0.1/", out _, out _));
+            Assert.IsFalse(AutoUnlock.TryHost("10.0.0.1", out _, out _), "thiếu scheme");
+        }
+
+        /// Trang gõ thẳng IP công khai: không gửi request nào, lượt kiểm xong ngay, không bao giờ khớp.
+        [Test]
+        public void PublicIpPage_SendsNothing_AndNeverMatches()
+        {
+            var unlock = new AutoUnlock(new AutoUnlock.Page { url = "https://34.21.246.195/users/sign_in", mustContain = "Sign in" });
+            var matched = false;
+            Assert.IsTrue(unlock.Configured);
+            Assert.IsFalse(unlock.Check(() => matched = true).MoveNext(), "bỏ ngay, không chờ request");
+            Assert.IsFalse(matched);
+        }
     }
 }

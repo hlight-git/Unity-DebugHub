@@ -38,6 +38,9 @@ namespace Hlight.Debug.Hub
         [SerializeField] private HubDocument document;
         [Tooltip("Trang nội bộ của công ty: tới được một trang và trang chứa đúng chuỗi = coi như đã gõ đúng password. Android/PC kiểm lúc mở app (mở khoá ngầm, lắc để hiện bong bóng); iOS/macOS chỉ kiểm khi ô password mở.")]
         [SerializeField] private AutoUnlock autoUnlock = new();
+
+        /// Inspector và bộ build soát cấu hình (trang ở IP công khai bị bỏ qua lúc chạy).
+        internal AutoUnlock AutoUnlockSettings => autoUnlock;
         [Tooltip("Kênh báo lỗi của project: class con của BugReporter đặt trên chính object này. Trống = không có hub.report.")]
         [SerializeField] private BugReporter reporter;
         [Tooltip("Kênh message của project: class con của MessageSender đặt trên chính object này. Trống = không có hub.message.")]
@@ -53,6 +56,14 @@ namespace Hlight.Debug.Hub
         private bool unlocked;
         private bool askingPassword;
         private TextField passwordField;
+
+        /// Gõ sai: viền ô đỏ chừng này rồi ô mới đóng — người trong team thấy được là sai (máy không rung, Editor, tablet), mà không
+        /// có chữ nào cho người lạ đọc.
+        internal const long WRONG_FLASH_MS = 400;
+        internal const string WRONG_CLASS = "hub-password--wrong";
+
+        /// Lượt viền đỏ đang chờ đóng ô; hiện ô lần nữa thì lượt cũ hết hiệu lực (không đóng ô mới mở).
+        private int wrongFlash;
         private bool checkingNetwork;
         private readonly long[] countsShown = { -1, -1, -1 };
         private Func<bool> triggerPerformed;
@@ -433,10 +444,28 @@ namespace Hlight.Debug.Hub
                 return;
             }
             askingPassword = false;
-            HidePassword();
-            // Chưa mở khoá thì không hiện gì: chữ báo sai là xác nhận cho người lạ rằng đây là cửa có mật khẩu.
-            // Chỉ rung — người trong team biết mình gõ sai, người lạ không có gì để đọc.
-            if (!string.IsNullOrEmpty(input)) VibrateWrongPassword();
+            if (string.IsNullOrEmpty(input))
+            {
+                HidePassword();
+                return;
+            }
+            // Chưa mở khoá thì không hiện chữ nào: chữ báo sai là xác nhận cho người lạ rằng đây là cửa có mật khẩu. Rung, và viền
+            // ô đỏ một nhịp trước khi đóng — người trong team biết mình gõ sai (cả khi máy không rung), người lạ không có gì để đọc.
+            VibrateWrongPassword();
+            var field = PasswordField;
+            field.Blur();
+            field.value = string.Empty;
+            field.AddToClassList(WRONG_CLASS);
+            var flash = ++wrongFlash;
+            field.schedule.Execute(() => FinishWrongFlash(flash)).StartingIn(WRONG_FLASH_MS);
+        }
+
+        /// Hết nhịp viền đỏ: đóng ô (trừ khi ô đã được mở lại cho lượt gõ mới). Test gọi tay — EditMode không chạy scheduler.
+        internal void FinishWrongFlash(int flash = -1)
+        {
+            if (flash >= 0 && flash != wrongFlash) return;
+            PasswordField.RemoveFromClassList(WRONG_CLASS);
+            if (!askingPassword) HidePassword();
         }
 
         private static void VibrateWrongPassword()
@@ -452,6 +481,8 @@ namespace Hlight.Debug.Hub
         /// selectIndex = int.MaxValue: chữ gõ lần sau sẽ hiện như bị bôi).
         internal void ShowPassword()
         {
+            wrongFlash++;
+            PasswordField.RemoveFromClassList(WRONG_CLASS);
             PasswordField.value = string.Empty;
             PasswordField.SelectRange(0, 0);
             PasswordField.Show(true);
