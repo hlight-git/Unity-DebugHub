@@ -1005,3 +1005,6 @@ SheetTests.Fling_FromFull_LowersToHalf,Tests/Editor/SheetTests.cs,uitk-mainline 
 SheetTests.Fling_TowardTheEdge_Closes,Tests/Editor/SheetTests.cs,uitk-mainline (sau P6),1,,ui,P6,giữ,,,Sau P6 (07–08/12): test mới
 SheetTests.Half_HidesAnEmptyPinsSection_FullKeepsIt,Tests/Editor/SheetTests.cs,uitk-mainline (sau P6),1,,ui,P6,giữ,,,Sau P6 (07–08/12): test mới
 SheetTests.VelocityTracker_IsZero_AfterTheFingerStops,Tests/Editor/SheetTests.cs,uitk-mainline (sau P6),1,,ui,P6,giữ,,,Sau P6 (07–08/12): test mới
+AutoUnlockTests.TrustsPublicHost_OnlyTickedHttpsPages,Tests/Editor/AutoUnlockTests.cs,uitk-mainline (review 12-09),1,,logic,P6,giữ,,,"Review 12-09: test mới — ngoại lệ Ip Allowlisted chỉ tính khi tick và url https"
+AutoUnlockTests.ProblemOfPage_AllowsPublicHostOnlyWhenTickedOverHttps,Tests/Editor/AutoUnlockTests.cs,uitk-mainline (review 12-09),1,,logic,P6,giữ,,,"Review 12-09: test mới — IP công khai qua được khi tick + https; tick + http nói rõ phải dùng https"
+AutoUnlockTests.IpAllowlistedHttpsPage_IsRequested_HttpIsNot,Tests/Editor/AutoUnlockTests.cs,uitk-mainline (review 12-09),1,,logic,P6,giữ,,,"Review 12-09: test mới — trang tick + https được gửi request dù IP công khai; http thì không"

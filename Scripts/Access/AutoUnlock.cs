@@ -22,10 +22,14 @@ namespace Hlight.Debug.Hub
     ///
     /// **Chỉ mạng riêng.** Host của trang (IP gõ thẳng, hoặc mọi IP mà tên miền phân giải ra) phải nằm trong dải riêng: 10/8,
     /// 172.16/12, 192.168/16, IPv6 fc00::/7. Trang ở IP công khai bị bỏ qua, không gửi request: nó mở được từ Internet thì mọi máy
-    /// người chơi có mạng đều tự mở khoá — đã xảy ra với một cấu hình trỏ vào trang đăng nhập GitLab công khai. Không có ngoại lệ:
-    /// server công khai có chặn IP ngoài hay không thì package không kiểm được. Loopback (127/8, ::1), link-local và 100.64/10 (CGNAT
-    /// của nhà mạng) cũng không tính: loopback là chính cái máy (ai cũng dựng server trên máy mình được), CGNAT là mạng chung của
-    /// khách nhà mạng. Inspector và lúc build cảnh báo trang không đạt (<see cref="ProblemOf"/>).
+    /// người chơi có mạng đều tự mở khoá — đã xảy ra với một cấu hình trỏ vào trang đăng nhập GitLab công khai. Loopback (127/8,
+    /// ::1), link-local và 100.64/10 (CGNAT của nhà mạng) cũng không tính: loopback là chính cái máy (ai cũng dựng server trên máy
+    /// mình được), CGNAT là mạng chung của khách nhà mạng. Inspector và lúc build cảnh báo trang không đạt (<see cref="ProblemOf(Page, IPAddress[])"/>).
+    ///
+    /// **Ngoại lệ duy nhất:** <see cref="Page.ipAllowlisted"/> — server có IP công khai nhưng tự chặn mọi IP ngoài công ty (ví dụ
+    /// GitLab chỉ mở cho mạng công ty). Package không kiểm được server có chặn thật hay không, nên đây là lời cam kết của người cấu
+    /// hình; Inspector luôn nhắc thử từ 4G. Chỉ nhận với https://: chứng chỉ của tên miền là thứ chứng minh đúng server — trang
+    /// http:// thì Wi-Fi nào cũng giả được bằng DNS riêng.
     [Serializable]
     public class AutoUnlock
     {
@@ -41,6 +45,9 @@ namespace Hlight.Debug.Hub
 
             [Tooltip("Chuỗi bắt buộc có trong trang, ví dụ <title>Zego Dashboard</title>. Dùng tiêu đề, đừng dùng ETag/hash: hai thứ đó đổi mỗi lần deploy.")]
             public string mustContain;
+
+            [Tooltip("Server công khai, đã chặn IP ngoài: host có IP công khai nhưng server chỉ trả lời máy trong mạng công ty (ví dụ GitLab công ty). Chỉ tính với https://. PHẢI thử trước: điện thoại tắt Wi-Fi, dùng 4G, không VPN — mở được url này là mọi máy người chơi đều tự mở khoá hub.")]
+            public bool ipAllowlisted;
         }
 
         /// Nhiều trang để dự phòng: một server đổi IP hay sập giữa hai lần phát hành thì trang khác vẫn mở khoá.
@@ -79,6 +86,10 @@ namespace Hlight.Debug.Hub
 
         internal static bool Usable(Page page) => !string.IsNullOrWhiteSpace(page.url) && !string.IsNullOrEmpty(page.mustContain);
 
+        /// Trang được tick <see cref="Page.ipAllowlisted"/> và là https:// — không xét IP của host (xem doc của lớp).
+        internal static bool TrustsPublicHost(Page page) =>
+            page.ipAllowlisted && Uri.TryCreate(page.url?.Trim(), UriKind.Absolute, out var uri) && uri.Scheme == Uri.UriSchemeHttps;
+
         /// Một trang đang kiểm: chờ phân giải tên (khi host là tên miền), rồi request.
         private sealed class Probe
         {
@@ -103,6 +114,13 @@ namespace Hlight.Debug.Hub
                     continue;
                 }
                 var probe = new Probe { Page = page };
+                if (TrustsPublicHost(page))
+                {
+                    // Server tự chặn IP ngoài: không cần biết host ở đâu, chứng chỉ https là thứ xác nhận server.
+                    probe.Request = Send(page.url);
+                    pending.Add(probe);
+                    continue;
+                }
                 if (literal != null) probe.Addresses = new[] { literal };
                 else
                 {
@@ -169,7 +187,7 @@ namespace Hlight.Debug.Hub
                 }
                 probe.Addresses = lookup.Result;
             }
-            var problem = ProblemOf(probe.Addresses);
+            var problem = ProblemOf(probe.Page, probe.Addresses);
             if (problem != null)
             {
                 Warn(probe.Page.url, problem);
@@ -206,6 +224,16 @@ namespace Hlight.Debug.Hub
             return true;
         }
 
+        /// Vì sao trang này, với host ở các địa chỉ này, không dùng được để tự mở khoá; null = dùng được.
+        internal static string ProblemOf(Page page, IPAddress[] addresses)
+        {
+            if (TrustsPublicHost(page)) return null;
+            var problem = ProblemOf(addresses);
+            if (problem != null && page.ipAllowlisted)
+                problem += "; ô \"Ip Allowlisted\" (server công khai, đã chặn IP ngoài) chỉ có tác dụng với https://";
+            return problem;
+        }
+
         /// Vì sao các địa chỉ này không dùng được để tự mở khoá; null = mọi địa chỉ đều trong mạng riêng.
         internal static string ProblemOf(IPAddress[] addresses)
         {
@@ -214,7 +242,8 @@ namespace Hlight.Debug.Hub
             {
                 if (!IsPrivate(address))
                     return $"host ở {address}, không thuộc mạng riêng (10.x, 172.16–31.x, 192.168.x, fc00::/7): mở được từ Internet thì " +
-                        "mọi máy có mạng đều tự mở khoá, nên trang bị bỏ qua";
+                        "mọi máy có mạng đều tự mở khoá, nên trang bị bỏ qua (server công khai đã chặn IP ngoài công ty: dùng https:// " +
+                        "và tick \"Ip Allowlisted\")";
             }
             return null;
         }

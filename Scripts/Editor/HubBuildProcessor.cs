@@ -8,7 +8,8 @@ namespace Hlight.Debug.Hub.Editor
     /// Chạy trên bản copy của từng scene khi build (không đụng scene trong project):
     /// - `DEBUG_HUB_DISABLE` bật: gỡ object DebugHub — password hash, trang tự mở khoá, prefab của hub không vào build;
     /// - không bật: password chữ của bản cũ đổi thành hash trước khi ghi vào build; trang tự mở khoá mà host không ở mạng riêng
-    ///   thì cảnh báo trong log build (lúc chạy trang đó bị bỏ qua — <see cref="AutoUnlock"/>).
+    ///   thì cảnh báo trong log build (lúc chạy trang đó bị bỏ qua — <see cref="AutoUnlock"/>); trang tick Ip Allowlisted
+    ///   thì nhắc thử từ 4G.
     internal class HubBuildProcessor : IProcessSceneWithReport
     {
         public int callbackOrder => 0;
@@ -52,13 +53,19 @@ namespace Hlight.Debug.Hub.Editor
                 if (!AutoUnlock.Usable(page)) continue;
                 string problem;
                 if (!AutoUnlock.TryHost(page.url, out var host, out var literal)) problem = "url không phải http(s):// tuyệt đối";
-                else if (literal != null) problem = AutoUnlock.ProblemOf(new[] { literal });
+                else if (AutoUnlock.TrustsPublicHost(page))
+                {
+                    UnityEngine.Debug.Log($"[DebugHub] Scene {scene.name}: trang tự mở khoá {page.url} tick Ip Allowlisted — chỉ an toàn " +
+                        "khi server chặn mọi IP ngoài công ty. Đã thử từ 4G (tắt Wi-Fi, không VPN) chưa?");
+                    continue;
+                }
+                else if (literal != null) problem = AutoUnlock.ProblemOf(page, new[] { literal });
                 else
                 {
                     try
                     {
                         var lookup = System.Net.Dns.GetHostAddressesAsync(host);
-                        problem = lookup.Wait(2000) && lookup.Result is { Length: > 0 } addresses ? AutoUnlock.ProblemOf(addresses) : null;
+                        problem = lookup.Wait(2000) && lookup.Result is { Length: > 0 } addresses ? AutoUnlock.ProblemOf(page, addresses) : null;
                     }
                     catch (System.Exception)
                     {

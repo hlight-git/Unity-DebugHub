@@ -47,8 +47,9 @@ Mở khoá bằng password, hoặc tự động khi máy tới được một **
 
 Mỗi trang:
 
-- **Url**: trang chỉ mở được trong mạng công ty, ví dụ `http://10.10.0.204/`. Không theo redirect, chờ tối đa 2 s. **Host phải ở mạng riêng**: IP gõ thẳng, hoặc mọi IP mà tên miền phân giải ra, thuộc 10.x, 172.16–31.x, 192.168.x hoặc IPv6 fc00::/7. Trang ở IP công khai (kể cả server công ty có chặn IP ngoài, ví dụ trang đăng nhập GitLab) bị **bỏ qua, không gửi request**: trang đó mở được từ Internet thì mọi máy người chơi có mạng đều tự mở khoá. Loopback, link-local và 100.64/10 (CGNAT của nhà mạng) cũng không tính. Inspector báo đỏ và log build cảnh báo trang không đạt; Editor / Development build log cảnh báo lúc bỏ qua.
+- **Url**: trang chỉ mở được trong mạng công ty, ví dụ `http://10.10.0.204/`. Không theo redirect, chờ tối đa 2 s. **Host phải ở mạng riêng**: IP gõ thẳng, hoặc mọi IP mà tên miền phân giải ra, thuộc 10.x, 172.16–31.x, 192.168.x hoặc IPv6 fc00::/7. Trang ở IP công khai bị **bỏ qua, không gửi request**: trang đó mở được từ Internet thì mọi máy người chơi có mạng đều tự mở khoá (ngoại lệ: **Ip Allowlisted** bên dưới). Loopback, link-local và 100.64/10 (CGNAT của nhà mạng) cũng không tính. Inspector báo đỏ và log build cảnh báo trang không đạt; Editor / Development build log cảnh báo lúc bỏ qua.
 - **Must Contain**: chuỗi bắt buộc có trong trang, ví dụ `<title>Zego Dashboard</title>` (dùng tiêu đề, không dùng ETag/hash — đổi mỗi lần deploy).
+- **Ip Allowlisted** (tắt sẵn): server có IP công khai nhưng **tự chặn mọi IP ngoài công ty** — ví dụ GitLab công ty chỉ mở cho mạng công ty. Tick thì trang được kiểm dù host ở IP công khai. Chỉ có tác dụng với `https://`: chứng chỉ của tên miền là thứ xác nhận đúng server (trang `http://` thì Wi-Fi nào cũng giả được bằng DNS riêng). Package không kiểm được server có chặn thật hay không — **thử trước mỗi lần phát hành**: điện thoại tắt Wi-Fi, dùng 4G, không VPN, mở url; mở được là mọi máy người chơi đều tự mở khoá hub. Inspector luôn hiện cảnh báo này cho trang được tick, log build nhắc lại.
 
 Thêm trang của server khác để dự phòng: một server đổi IP hay sập thì bản đã phát hành vẫn tự mở khoá.
 

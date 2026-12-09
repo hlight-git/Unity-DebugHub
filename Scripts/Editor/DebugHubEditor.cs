@@ -10,7 +10,8 @@ namespace Hlight.Debug.Hub.Editor
 {
     /// Inspector của DebugHub: password gõ vào là lưu thành hash (<see cref="HubPassword"/>), không bao giờ hiện lại. Mở
     /// component có password chữ của bản cũ thì đổi sang hash ngay (lưu scene / prefab để giữ). Soát cấu hình tự mở khoá: trang
-    /// mà host không ở mạng riêng bị bỏ qua lúc chạy (<see cref="AutoUnlock"/>) — nói ngay ở đây thay vì để người ta tưởng nó chạy.
+    /// mà host không ở mạng riêng bị bỏ qua lúc chạy (<see cref="AutoUnlock"/>) — nói ngay ở đây thay vì để người ta tưởng nó chạy;
+    /// trang tick "Ip Allowlisted" thì luôn nhắc thử từ 4G.
     [CustomEditor(typeof(DebugHub))]
     internal class DebugHubEditor : UnityEditor.Editor
     {
@@ -61,11 +62,17 @@ namespace Hlight.Debug.Hub.Editor
         {
             if (settings == null) return;
             var problems = new StringBuilder();
+            var trusted = new StringBuilder();
             var waiting = false;
             foreach (var page in settings.Pages)
             {
                 if (!AutoUnlock.Usable(page)) continue;
-                var problem = ProblemOf(page.url, out var pending);
+                if (AutoUnlock.TrustsPublicHost(page))
+                {
+                    trusted.Append("• ").Append(page.url).Append('\n');
+                    continue;
+                }
+                var problem = ProblemOf(page, out var pending);
                 waiting |= pending;
                 if (problem != null) problems.Append("• ").Append(page.url).Append(": ").Append(problem).Append('\n');
             }
@@ -74,17 +81,24 @@ namespace Hlight.Debug.Hub.Editor
                 EditorGUILayout.HelpBox("Tự mở khoá sẽ bỏ qua:\n" + problems.ToString().TrimEnd() +
                     "\nDùng trang chỉ có trong mạng công ty (IP 10.x / 172.16–31.x / 192.168.x).", MessageType.Error);
             }
+            if (trusted.Length > 0)
+            {
+                EditorGUILayout.HelpBox("Trang ở server công khai, tin là đã chặn IP ngoài (Ip Allowlisted):\n" + trusted.ToString().TrimEnd() +
+                    "\nPackage không kiểm được điều này. Thử trước mỗi lần phát hành: điện thoại tắt Wi-Fi, dùng 4G, không VPN, mở " +
+                    "url — mở được là mọi máy người chơi đều tự mở khoá hub.", MessageType.Warning);
+            }
             // Còn tên miền đang phân giải: vẽ lại khi có kết quả.
             if (waiting) Repaint();
         }
 
-        /// Vấn đề của một url theo Editor (máy đang ở mạng nào thì phân giải theo mạng đó); null khi ổn hoặc chưa biết.
+        /// Vấn đề của một trang theo Editor (máy đang ở mạng nào thì phân giải theo mạng đó); null khi ổn hoặc chưa biết.
         /// Tên miền không phân giải được ở máy này (ngoài công ty, DNS nội bộ) thì im: lúc chạy máy trong công ty có thể phân giải được.
-        internal static string ProblemOf(string url, out bool pending)
+        internal static string ProblemOf(AutoUnlock.Page page, out bool pending)
         {
             pending = false;
-            if (!AutoUnlock.TryHost(url, out var host, out var literal)) return "url không phải http(s):// tuyệt đối";
-            if (literal != null) return AutoUnlock.ProblemOf(new[] { literal });
+            if (!AutoUnlock.TryHost(page.url, out var host, out var literal)) return "url không phải http(s):// tuyệt đối";
+            if (AutoUnlock.TrustsPublicHost(page)) return null;
+            if (literal != null) return AutoUnlock.ProblemOf(page, new[] { literal });
             if (!lookups.TryGetValue(host, out var lookup))
             {
                 try { lookup = Dns.GetHostAddressesAsync(host); }
@@ -102,7 +116,7 @@ namespace Hlight.Debug.Hub.Editor
                 return null;
             }
             var result = lookup.Result;
-            return result == null || result.Length == 0 ? null : AutoUnlock.ProblemOf(result);
+            return result == null || result.Length == 0 ? null : AutoUnlock.ProblemOf(page, result);
         }
 
         private static void MarkChanged(DebugHub hub)

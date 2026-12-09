@@ -111,5 +111,46 @@ namespace Hlight.Debug.Hub.Tests
             Assert.IsFalse(unlock.Check(() => matched = true).MoveNext(), "bỏ ngay, không chờ request");
             Assert.IsFalse(matched);
         }
+
+        /// Ngoại lệ "Ip Allowlisted": chỉ tính với https://, và chỉ khi được tick.
+        [Test]
+        public void TrustsPublicHost_OnlyTickedHttpsPages()
+        {
+            Assert.IsTrue(AutoUnlock.TrustsPublicHost(new AutoUnlock.Page { url = " https://gitlab.example.com/users/sign_in ", ipAllowlisted = true }));
+            Assert.IsFalse(AutoUnlock.TrustsPublicHost(new AutoUnlock.Page { url = "https://gitlab.example.com/", ipAllowlisted = false }));
+            Assert.IsFalse(AutoUnlock.TrustsPublicHost(new AutoUnlock.Page { url = "http://gitlab.example.com/", ipAllowlisted = true }), "http giả được bằng DNS riêng");
+            Assert.IsFalse(AutoUnlock.TrustsPublicHost(new AutoUnlock.Page { url = "gitlab.example.com", ipAllowlisted = true }));
+        }
+
+        [Test]
+        public void ProblemOfPage_AllowsPublicHostOnlyWhenTickedOverHttps()
+        {
+            var wan = new[] { System.Net.IPAddress.Parse("203.0.113.5") };
+            Assert.IsNull(AutoUnlock.ProblemOf(new AutoUnlock.Page { url = "https://203.0.113.5/", ipAllowlisted = true }, wan));
+            Assert.IsNotNull(AutoUnlock.ProblemOf(new AutoUnlock.Page { url = "https://203.0.113.5/" }, wan));
+            StringAssert.Contains("https://", AutoUnlock.ProblemOf(new AutoUnlock.Page { url = "http://203.0.113.5/", ipAllowlisted = true }, wan),
+                "tick mà dùng http: nói rõ vì sao ô tick không có tác dụng");
+            Assert.IsNull(AutoUnlock.ProblemOf(new AutoUnlock.Page { url = "http://10.0.0.1/" }, new[] { System.Net.IPAddress.Parse("10.0.0.1") }));
+        }
+
+        /// Trang tick "Ip Allowlisted" qua https: gửi request dù IP công khai (lượt kiểm còn chờ). Cùng trang qua http: không gửi.
+        [Test]
+        public void IpAllowlistedHttpsPage_IsRequested_HttpIsNot()
+        {
+            const string url = "https://203.0.113.5/users/sign_in";   // TEST-NET-3: không có server thật
+            var https = new AutoUnlock(new AutoUnlock.Page { url = url, mustContain = "Sign in", ipAllowlisted = true });
+            var check = https.Check(() => { });
+            try
+            {
+                Assert.IsTrue(check.MoveNext(), "đang chờ request");
+            }
+            finally
+            {
+                ((System.IDisposable)check).Dispose();
+            }
+
+            var http = new AutoUnlock(new AutoUnlock.Page { url = "http://203.0.113.5/users/sign_in", mustContain = "Sign in", ipAllowlisted = true });
+            Assert.IsFalse(http.Check(() => { }).MoveNext(), "http + IP công khai: bỏ ngay");
+        }
     }
 }
