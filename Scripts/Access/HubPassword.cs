@@ -18,7 +18,7 @@ namespace Hlight.Debug.Hub
 
         /// Password ngắn hơn chừng này thì Inspector không cho đặt: hash nằm trong build, bóc ra là dò offline được, và 20 000 vòng
         /// PBKDF2 chỉ làm chậm chứ không chặn được password ngắn hay theo mẫu (tên + năm).
-        internal const int MIN_LENGTH = 12;
+        internal const int MIN_LENGTH = 10;
 
         /// Vì sao không nên dùng password này; null = dùng được. Chỉ là sàn tối thiểu, không đo độ mạnh thật.
         internal static string Weakness(string password)

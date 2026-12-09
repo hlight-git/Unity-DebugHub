@@ -39,7 +39,7 @@ Chung cho cả hai nhánh 4.0.0:
 - **Font**: chữ của hub không còn qua TMP; `HubFont` bỏ. Font game (TMP mặc định, phải là Dynamic) chỉ còn là fallback / font khi tắt `systemFont`.
 - **Thứ tự vẽ**: một `UIDocument` bảy lớp (dưới lên trên: ô FPS / log nổi, dock, bong bóng, ô password, panel, bảng lệnh, dòng kết quả) thay cho các Canvas riêng (sorting order 32766 của dock / ô FPS). Ảnh chụp báo lỗi ẩn gốc `UIDocument` một frame (`HubCanvases`).
 - **Ô password hiện ra** (viền ngọc, chữ che `•`) thay cho ô vô hình của bản uGUI; sai thì rung, viền đỏ ~0,4 s rồi ô đóng, không chữ.
-- **Password tối thiểu**: Inspector không cho đặt password dưới 12 ký tự hoặc lặp quá ít ký tự khác nhau (`HubPassword.MIN_LENGTH`, `Weakness`): hash nằm trong build, password ngắn dò offline được.
+- **Password tối thiểu**: Inspector không cho đặt password dưới 10 ký tự hoặc lặp quá ít ký tự khác nhau (`HubPassword.MIN_LENGTH`, `Weakness`): hash nằm trong build, password ngắn dò offline được.
 - **Luật bỏ nhịp trang Live** = hợp hai luật: row lên cò / giữ −/+ (bản uGUI) **và** đang gõ trong ô / đang giữ pointer trong nội dung (bản UI Toolkit). Mọi loại row (kể cả row mới của bản uGUI) vá tại chỗ: trang Live 23 row đủ loại tốn 18,1 → 2,6 KB rác mỗi nhịp khi mọi row đổi dữ liệu, 0,7 KB khi dữ liệu đứng yên (đo trong Editor).
 - Máy chưa mở khoá không dựng UI nào (gốc `UIDocument` rỗng, không bàn phím / dock / mật độ / ghim, `HubStore` chỉ đọc cờ mở khoá).
 - Tên token và class: `--hub-toast` và `--hub-repeat*` (chỉ có ở nhánh thử `redesign`, chưa từng phát hành) đã gỡ — dòng kết quả dùng `--hub-result` và `--hub-toast-text`. `Arming.Tint` bỏ (màu lên cò là `--hub-armed`).
