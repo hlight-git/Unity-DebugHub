@@ -13,6 +13,9 @@ namespace Hlight.Debug.Hub
     /// ngắn lại theo chỗ còn tới mép vùng an toàn. Chip dài quá, bên trong không còn đủ <see cref="MIN_WIDTH"/> thì khay sang hàng kế bên
     /// chip, về phía cột mọc ra (xa bong bóng), thẳng mép với dock — đè tạm lên chip hàng đó.
     ///
+    /// **Không xô dưới tay**: lúc khay mở, ô số của chip giữ sẵn bề ngang của số rộng nhất trong khoảng (PinDock.ReserveValueWidth) nên
+    /// chip không co giãn theo số; đang kéo thì khay không đặt lại chỗ.
+    ///
     /// **Đóng** khi: chạm lại chip; chạm chip khác (khay chuyển sang chip đó nếu cũng là slider); dock rảnh <see cref="PinDock.IDLE_SECONDS"/>
     /// giây như lúc dock mờ (giống thanh âm lượng của điện thoại — đang giữ thanh thì không tính là rảnh); dock ẩn, dựng lại hay thu gọn.
     /// Không bắt chạm ra ngoài: chạm vào game vẫn đi thẳng xuống game.
@@ -40,8 +43,9 @@ namespace Hlight.Debug.Hub
 
         internal Slider Slider => slider;
 
-        /// Giá trị trên thanh đổi (kéo, chạm rãnh): dock ghi số lên chip theo tay.
-        internal Action<PinChip, float> Previewed;
+        /// Giá trị trên thanh đổi (kéo, chạm rãnh): dock ghi chữ này lên chip. Slider live: bản đọc của game sau khi `set` (đúng số game
+        /// giữ, vd. đã làm tròn); không live: số trên thanh.
+        internal Action<PinChip, string> Previewed;
 
         /// <paramref name="wake"/>: chạm vào khay là dock thôi đếm rảnh.
         internal SliderTray(VisualElement layer, Action wake)
@@ -59,12 +63,19 @@ namespace Hlight.Debug.Hub
                 Set = value => widget?.Write(value),
                 Preview = value =>
                 {
-                    if (Chip != null) Previewed?.Invoke(Chip, value);
+                    if (Chip != null) Previewed?.Invoke(Chip, PreviewText(value));
                 },
             };
             root.Add(slider);
             root.Show(false);
             layer.Add(root);
+        }
+
+        private string PreviewText(float value)
+        {
+            if (widget == null || !widget.Live) return ProgressWidget.Number(value);
+            try { return widget.Readout(); }
+            catch (Exception) { return ProgressWidget.Number(value); }
         }
 
         internal void Open(PinChip chip, SliderWidget slid)

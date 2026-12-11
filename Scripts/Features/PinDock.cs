@@ -786,7 +786,24 @@ namespace Hlight.Debug.Hub
             if (same) return;
             tray.Open(chip, slid);
             chip.Root.AddToClassList("hub-chip--active");
+            ReserveValueWidth(chip, slid);
             PlaceTray();
+        }
+
+        /// Khay nằm sát chip: chip đổi bề ngang theo số (9 → 10 → 100) thì khay xô đi, tay lệch khỏi núm. Lúc khay mở, ô số của chip giữ đủ
+        /// chỗ cho số rộng nhất của khoảng (min, max, số đang hiện) nên chip đứng yên; đóng khay thì trả lại.
+        private static void ReserveValueWidth(PinChip chip, SliderWidget slid)
+        {
+            var label = chip.Value;
+            if (label == null) return;
+            var widest = 0f;
+            foreach (var text in new[] { ProgressWidget.Number(slid.Min), ProgressWidget.Number(slid.Max), label.text })
+            {
+                var size = label.MeasureTextSize(text ?? string.Empty, 0f, VisualElement.MeasureMode.Undefined, 0f,
+                    VisualElement.MeasureMode.Undefined);
+                if (!float.IsNaN(size.x)) widest = Mathf.Max(widest, size.x);
+            }
+            if (widest > 0f) label.style.minWidth = Mathf.Ceil(widest);
         }
 
         private void CloseTray()
@@ -795,6 +812,7 @@ namespace Hlight.Debug.Hub
             var chip = tray.Chip;
             tray.Close();
             chip.Root?.RemoveFromClassList("hub-chip--active");
+            if (chip.Value != null) chip.Value.style.minWidth = StyleKeyword.Null;
             // Slider không live vừa `set` lúc đóng (cú kéo dở): đọc lại ngay thay vì đợi nhịp.
             chip.Shown = null;
             Refresh(chip);
@@ -809,7 +827,8 @@ namespace Hlight.Debug.Hub
                 CloseTray();
                 return;
             }
-            PlaceTray();
+            // Đang kéo: khay đứng yên dưới tay, dù chip hay dock có xê dịch.
+            if (!tray.Dragging) PlaceTray();
         }
 
         private void PlaceTray()
@@ -825,11 +844,10 @@ namespace Hlight.Debug.Hub
             tray.Place(rect, new Rect(up.x, size.y - up.yMax, up.width, up.height), placement.Right, placement.Up);
         }
 
-        /// Kéo khay: số trên chip chạy theo tay (cả khi slider chỉ `set` lúc thả).
-        private static void PreviewChip(PinChip chip, float value)
+        /// Kéo khay: số trên chip chạy theo tay (cả khi slider chỉ `set` lúc thả). <paramref name="text"/>: SliderTray đã chọn chữ.
+        private static void PreviewChip(PinChip chip, string text)
         {
             if (chip.Value == null) return;
-            var text = ProgressWidget.Number(value);
             chip.Shown = text;
             chip.Value.text = text;
             chip.Value.Show(true);

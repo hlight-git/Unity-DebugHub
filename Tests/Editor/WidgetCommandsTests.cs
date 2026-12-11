@@ -207,6 +207,16 @@ namespace Hlight.Debug.Hub.Tests
             now += PinDock.REFRESH_SECONDS;
             dock.Tick(now);
             Assert.AreEqual("62", TestPanel.Plain(chip.Value.text), "nhịp 4 Hz không đè số đang kéo");
+            var chipWidth = chip.Root.worldBound.width;
+            var trayAt = dock.Tray.Root.worldBound;
+            slider.value = 100f;   // số rộng hơn (3 chữ số)
+            dock.Tick(now);
+            TestPanel.Layout(panel);
+            dock.Tick(now);
+            TestPanel.Layout(panel);
+            Assert.AreEqual(chipWidth, chip.Root.worldBound.width, 0.5f, "chip giữ sẵn chỗ cho số rộng nhất: không giãn");
+            Assert.AreEqual(trayAt, dock.Tray.Root.worldBound, "đang kéo: khay đứng yên dưới tay");
+            slider.value = 62f;
             TestPanel.Mouse(dragger, EventType.MouseUp, dragger.worldBound.center);
             CollectionAssert.AreEqual(new[] { 62f }, sets, "thả tay: set một lần");
 

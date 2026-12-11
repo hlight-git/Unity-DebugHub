@@ -26,8 +26,9 @@ namespace Hlight.Debug.Hub
             this.slider = slider;
             slider.RegisterValueChangedCallback(e =>
             {
-                Preview?.Invoke(e.newValue);
+                // Live: `set` trước, để chỗ hiện số đọc được giá trị game vừa nhận.
                 if (Dragging && Live != null && Live()) Apply(e.newValue);
+                Preview?.Invoke(e.newValue);
             });
             // Chỉ nút chính: Dragger của Slider chỉ nhận nút trái, nhấn nút phải / giữa không có cú kéo nào để thả — cờ bật thì Commit
             // sau đó `set` với giá trị chưa ai kéo.
