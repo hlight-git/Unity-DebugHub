@@ -56,17 +56,6 @@ namespace Hlight.Debug.Hub
         /// từ getter, không cần Create (chip không dựng element của widget). null = widget không có dạng chữ gọn (thanh nhiều hàng,
         /// UI tự dựng): chip chỉ có tên, chạm là mở panel ở mục Đã ghim — nơi widget hiện đủ. Chỉ widget dựng sẵn có bản này.
         internal virtual string Readout() => null;
-
-        /// Chip ghim của widget là chip số −/+ (thay vì ô đọc). Chỉ widget dựng sẵn ghi được (Slider) có.
-        internal virtual bool CanStep => false;
-
-        /// Áp <paramref name="units"/> bước (âm = giảm) qua setter của widget, trả bản đọc gọn sau khi áp. false khi không đổi
-        /// gì (chạm biên). Getter / setter ném thì ném ra cho người gọi.
-        internal virtual bool TryStep(int units, out string shown)
-        {
-            shown = null;
-            return false;
-        }
     }
 
     /// Node.Custom: widget từ hai lambda, cho UI dùng một chỗ.

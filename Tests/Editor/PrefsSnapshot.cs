@@ -68,6 +68,7 @@ namespace Hlight.Debug.Hub.Tests
         /// inline, bộ ghim, hai cờ của dock ghim, chế độ dòng kết quả, nấc và phía của ngăn kéo.
         public static PrefsSnapshot CommandPage() => new PrefsSnapshot(Recents.KEY, Recents.LEGACY_KEY,
             CollapsedSections.KEY, "DebugHub.CommandCategoryFavorites", LastArgs.KEY, Pins.KEY, Pins.SET_KEY, PinDock.ENABLED_KEY,
-            PinDock.COLLAPSED_KEY, ResultLine.KEY, OpenGroup.KEY, HubSheet.KEY, HubSheet.FLIP_PORTRAIT_KEY, HubSheet.FLIP_LANDSCAPE_KEY).Clear();
+            PinDock.COLLAPSED_KEY, ResultLine.KEY, OpenGroup.KEY, HubSheet.KEY, HubSheet.FLIP_PORTRAIT_KEY, HubSheet.FLIP_LANDSCAPE_KEY,
+            HubSheet.HEIGHT_KEY, HubSheet.WIDTH_KEY).Clear();
     }
 }

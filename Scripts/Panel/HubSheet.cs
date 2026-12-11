@@ -6,8 +6,8 @@ namespace Hlight.Debug.Hub
     /// Nấc của ngăn kéo khi panel mở. Nấc thấp nhất (dock ghim cạnh bong bóng) là lúc panel đóng.
     public enum DebugHubSheet
     {
-        /// Nửa màn (dọc: 52% chiều cao; ngang: ~46% bề ngang): không nền tối, chạm ra ngoài xuyên xuống game, lệnh không đóng panel —
-        /// vừa chỉnh vừa chơi.
+        /// Không hết màn — độ sâu do người dùng kéo, nhớ theo máy (mặc định dọc 52% chiều cao, ngang ~46% bề ngang): không nền tối,
+        /// chạm ra ngoài xuyên xuống game, lệnh không đóng panel — vừa chỉnh vừa chơi.
         Half,
 
         /// Toàn vùng an toàn: duyệt nhiều lệnh, đọc log. Lệnh đóng panel như mặc định của nó.
@@ -33,12 +33,19 @@ namespace Hlight.Debug.Hub
         internal const string KEY = "DebugHub.Sheet";
         internal const string FLIP_PORTRAIT_KEY = "DebugHub.SheetFlipPortrait";
         internal const string FLIP_LANDSCAPE_KEY = "DebugHub.SheetFlipLandscape";
+        internal const string HEIGHT_KEY = "DebugHub.SheetHeight";
+        internal const string WIDTH_KEY = "DebugHub.SheetWidth";
 
-        /// Nửa màn khi neo Dưới / Trên: phần chiều cao vùng an toàn.
+        /// Nửa màn khi neo Dưới / Trên, lúc chưa kéo lần nào: phần chiều cao vùng an toàn.
         internal const float HALF_HEIGHT = 0.52f;
 
-        /// Nửa màn khi neo Phải / Trái: phần bề ngang vùng an toàn, nhưng không hẹp hơn <see cref="MIN_SIDE_WIDTH"/>.
+        /// Nửa màn khi neo Phải / Trái, lúc chưa kéo lần nào: phần bề ngang vùng an toàn, nhưng không hẹp hơn <see cref="MIN_SIDE_WIDTH"/>.
         internal const float HALF_WIDTH = 0.46f;
+
+        /// Độ sâu kéo được của Nửa màn, phần của vùng an toàn dọc trục kéo. Thả nông hơn <see cref="MIN_FRACTION"/> (tính cả đà hất) là
+        /// đóng; sâu hơn <see cref="FULL_SNAP"/> là Toàn màn (khỏi phải kéo chính xác tới mép); ở giữa thì ngăn đứng đúng chỗ thả.
+        internal const float MIN_FRACTION = 0.25f;
+        internal const float FULL_SNAP = 0.94f;
 
         /// Bề ngang tối thiểu của ngăn cạnh bên, đơn vị canvas (cùng thước với nhãn row 54): đủ một row nhãn + điều khiển.
         internal const float MIN_SIDE_WIDTH = 1000f;
@@ -49,6 +56,8 @@ namespace Hlight.Debug.Hub
             internal DebugHubSheet? detent;
             internal bool? flipPortrait;
             internal bool? flipLandscape;
+            internal float? height;
+            internal float? width;
         }
 
         private static State S => HubState.Current.Saved.sheet;
@@ -73,6 +82,26 @@ namespace Hlight.Debug.Hub
         }
 
         internal static bool Half => Detent == DebugHubSheet.Half;
+
+        /// Độ sâu của Nửa màn theo trục kéo (<paramref name="spans"/>: neo Dưới / Trên — phần chiều cao; ngược lại phần bề ngang), lần
+        /// thả gần nhất, kẹp trong [<see cref="MIN_FRACTION"/>, <see cref="FULL_SNAP"/>).
+        internal static float Fraction(bool spans)
+        {
+            var value = spans
+                ? S.height ??= HubStore.GetFloat(HEIGHT_KEY, HALF_HEIGHT)
+                : S.width ??= HubStore.GetFloat(WIDTH_KEY, HALF_WIDTH);
+            return float.IsNaN(value) ? (spans ? HALF_HEIGHT : HALF_WIDTH) : Mathf.Clamp(value, MIN_FRACTION, FULL_SNAP);
+        }
+
+        internal static void SetFraction(bool spans, float value)
+        {
+            value = Mathf.Clamp(value, MIN_FRACTION, FULL_SNAP);
+            if (Mathf.Approximately(Fraction(spans), value)) return;
+            if (spans) S.height = value;
+            else S.width = value;
+            HubStore.SetFloat(spans ? HEIGHT_KEY : WIDTH_KEY, value);
+            HubPrefs.Save();
+        }
 
         /// Đã đổi phía cho hướng này chưa (dọc: lên Trên; ngang: sang Trái).
         internal static bool Flipped(bool landscape)
@@ -115,6 +144,8 @@ namespace Hlight.Debug.Hub
             S.detent = value;
             S.flipPortrait = flipped;
             S.flipLandscape = flipped;
+            S.height = HALF_HEIGHT;
+            S.width = HALF_WIDTH;
         }
 
         /// Quên bản đã đọc: lần hỏi kế tiếp đọc lại PlayerPrefs. Cho test.
@@ -123,6 +154,8 @@ namespace Hlight.Debug.Hub
             S.detent = null;
             S.flipPortrait = null;
             S.flipLandscape = null;
+            S.height = null;
+            S.width = null;
         }
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]

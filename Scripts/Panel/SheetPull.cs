@@ -184,7 +184,7 @@ namespace Hlight.Debug.Hub
 
         /// Hệ điều hành huỷ chạm (kéo thanh thông báo, cuộc gọi đến, app mất focus): không có PointerUp. Chưa qua ngưỡng mà không quên
         /// thì cú bấm cũ còn treo — ngón sau cùng id (touch id 0 được dùng lại) tính độ lệch từ điểm bấm cũ và có thể giành kéo ngăn.
-        /// Đang kéo thì thả về nấc gần nhất, không hất.
+        /// Đang kéo thì thả như nhấc tay (SheetController.EndDrag), không hất.
         private void OnCancel(PointerCancelEvent e)
         {
             if (e.pointerId != pointerId) return;

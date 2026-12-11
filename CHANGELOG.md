@@ -2,8 +2,9 @@
 
 ## Chưa phát hành
 
-- `SliderWidget` / `Node.Slider` thêm `step` và `live` (constructor và overload mới, cách gọi cũ giữ nguyên): `live: true` thì `set` liên tục trong lúc kéo thay vì một lần khi thả tay.
-- Slider ghim lên dock là chip số `[−] số [+]` (giữ để lặp như ô số) thay vì ô đọc: bước `step`, mặc định 1% của [min, max], bám lưới bước, kẹp biên.
+- `SliderWidget` / `Node.Slider` thêm `live` (constructor và overload mới, cách gọi cũ giữ nguyên): `live: true` thì `set` liên tục trong lúc kéo thay vì một lần khi thả tay.
+- Slider ghim lên dock: chip vẫn là ô đọc, chạm chip mở **khay slider** dùng chung của dock cạnh chip (cùng hàng, phía trong màn), chạm lại / dock rảnh 3 s là đóng. Thay cho chip −/+ của bản trước (bỏ tham số `step`).
+- Ngăn kéo: thả tay nắm ở đâu thì Nửa màn đứng ở đó (25–94% vùng an toàn, có tính đà hất) và nhớ độ sâu theo máy, thay vì chỉ hai nấc 52% / 100%. Nông hơn 25% là đóng, sâu hơn 94% là Toàn màn.
 
 ## 5.0.0
 

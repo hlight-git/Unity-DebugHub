@@ -158,61 +158,110 @@ namespace Hlight.Debug.Hub.Tests
                 "widget hiện đủ ở Đã ghim");
         }
 
-        /// Slider ghim lên dock là chip số: −/+ ghi qua setter của widget theo bước (mặc định 1% khoảng), bám lưới bước, kẹp biên; giữ thì
-        /// lặp như chip số; nhịp 4 Hz đọc lại giá trị game đổi; chạm chip chỉ báo giá trị.
+        /// Slider ghim lên dock: chip là ô đọc như cũ; chạm chip mở khay slider dùng chung sát chip (phía trong màn, cùng hàng, cao bằng
+        /// chip), chạm lại thì đóng. Kéo khay: số trên chip chạy theo tay, `set` theo `live` của slider.
         [Test]
-        public void SliderChip_StepsThroughTheWidgetSetter()
+        public void SliderChip_IsAReadout_TapOpensTheSharedTray_BesideIt()
         {
-            var speed = 37.4f;
-            Track(DebugHub.AddWidget(null, "wcmd.Speed", "tốc độ", () => new SliderWidget(() => speed, v => speed = v, 0f, 100f)));
+            var speed = 37f;
+            var sets = new List<float>();
+            Track(DebugHub.AddWidget(null, "wcmd.Speed", "tốc độ",
+                () => new SliderWidget(() => speed, v => { sets.Add(v); speed = v; }, 0f, 100f)));
             Pins.Add("wcmd.Speed", string.Empty);
             Dock();
+            // Lớp dock chưa có cỡ lúc dựng: nhịp sau layout mới xếp dock cạnh bong bóng, thêm một lượt layout để chip đứng yên.
+            TestPanel.Layout(panel);
+            dock.Tick(now);
+            TestPanel.Layout(panel);
             var chip = dock.Chips[0];
-            Assert.AreEqual(PinKind.Number, chip.Kind);
-            Assert.IsNotNull(chip.Steps);
-            Assert.AreEqual("37.4", TestPanel.Plain(chip.Value.text));
+            Assert.AreEqual(PinKind.Readout, chip.Kind);
+            Assert.AreEqual("37", TestPanel.Plain(chip.Value.text));
+            Assert.IsFalse(dock.Tray.Root.Shown());
 
-            chip.Steps.StepBy(1);
-            Assert.AreEqual(38f, speed, 1e-4f, "bước 1% rồi bám lưới bước");
-            Assert.AreEqual("38", TestPanel.Plain(chip.Value.text));
-            chip.Steps.StepBy(-3);
-            Assert.AreEqual(35f, speed, 1e-4f);
-            chip.Steps.StepBy(500);
-            Assert.AreEqual(100f, speed, 1e-4f, "kẹp max");
+            GUIUtility.systemCopyBuffer = "x";
+            dock.Activate(chip);
+            // Mỗi frame dock đặt lại khay theo chip; ở đây layout chạy tay nên cho thêm một nhịp sau layout.
+            TestPanel.Layout(panel);
+            dock.Tick(now);
+            TestPanel.Layout(panel);
+            Assert.AreSame(chip, dock.Tray.Chip);
+            Assert.IsTrue(dock.Tray.Root.Shown());
+            Assert.IsTrue(chip.Root.ClassListContains("hub-chip--active"));
+            Assert.AreEqual(37f, dock.Tray.Slider.value);
+            Assert.IsEmpty(sets, "mở khay không ghi gì");
+            Assert.AreEqual("x", GUIUtility.systemCopyBuffer, "chạm chip slider không copy");
 
-            TestPanel.MouseButton(chip.Steps.Minus, EventType.MouseDown, 0);
-            for (var i = 0; i < 10; i++)
-            {
-                now += 0.1f;
-                dock.Tick(now);
-            }
-            TestPanel.MouseButton(chip.Steps.Minus, EventType.MouseUp, 0);
-            Assert.Less(speed, 98f, "giữ − thì lặp");
+            var tray = dock.Tray.Root.worldBound;
+            var at = chip.Root.worldBound;
+            Assert.AreEqual(at.center.y, tray.center.y, 1f, "cùng hàng với chip");
+            Assert.AreEqual(at.height, tray.height, 1f, "cao bằng chip");
+            if (dock.LastPlacement.Right) Assert.LessOrEqual(tray.xMax, at.xMin, "dock bám phải: khay bên trái chip");
+            else Assert.GreaterOrEqual(tray.xMin, at.xMax, "dock bám trái: khay bên phải chip");
 
-            speed = 12f;
+            var slider = dock.Tray.Slider;
+            var dragger = slider.Q(className: BaseSlider<float>.draggerUssClassName);
+            TestPanel.Mouse(dragger, EventType.MouseDown, dragger.worldBound.center);
+            slider.value = 62f;
+            Assert.AreEqual("62", TestPanel.Plain(chip.Value.text), "số trên chip theo tay");
+            Assert.IsEmpty(sets, "slider không live: chưa thả chưa set");
             now += PinDock.REFRESH_SECONDS;
             dock.Tick(now);
-            Assert.AreEqual("12", TestPanel.Plain(chip.Value.text), "chip đọc lại giá trị game đổi");
+            Assert.AreEqual("62", TestPanel.Plain(chip.Value.text), "nhịp 4 Hz không đè số đang kéo");
+            TestPanel.Mouse(dragger, EventType.MouseUp, dragger.worldBound.center);
+            CollectionAssert.AreEqual(new[] { 62f }, sets, "thả tay: set một lần");
 
             dock.Activate(chip);
-            Assert.AreEqual(12f, speed, "chạm chip không đổi giá trị");
-            Assert.IsFalse(panel.IsOpen);
+            Assert.IsNull(dock.Tray.Chip, "chạm lại chip: đóng");
+            Assert.IsFalse(dock.Tray.Root.Shown());
+            Assert.IsFalse(chip.Root.ClassListContains("hub-chip--active"));
         }
 
+        /// Khay đóng khi dock rảnh như lúc dock mờ (thanh âm lượng của điện thoại); đang giữ thanh thì không tính rảnh. Live: set ngay khi kéo.
         [Test]
-        public void SliderChip_UsesTheGivenStep_AndStopsAtTheEdges()
+        public void SliderTray_ClosesWhenTheDockIdles_NotWhileHeld_AndLiveSetsAsYouDrag()
         {
-            var level = 0f;
-            Track(DebugHub.AddWidget(null, "wcmd.Level", "mức", () => new SliderWidget(() => level, v => level = v, 0f, 1f, 0.25f)));
+            var level = 0.2f;
+            Track(DebugHub.AddWidget(null, "wcmd.Level", "mức", () => new SliderWidget(() => level, v => level = v, 0f, 1f, true)));
             Pins.Add("wcmd.Level", string.Empty);
             Dock();
-            var chip = dock.Chips[0];
+            TestPanel.Layout(panel);
+            dock.Activate(dock.Chips[0]);
+            dock.Tick(now);
+            TestPanel.Layout(panel);
 
-            chip.Steps.StepBy(-1);
-            Assert.AreEqual(0f, level, "đã ở min: không đổi");
-            chip.Steps.StepBy(1);
-            Assert.AreEqual(0.25f, level, 1e-4f);
-            Assert.AreEqual("0.25", TestPanel.Plain(chip.Value.text));
+            var slider = dock.Tray.Slider;
+            var dragger = slider.Q(className: BaseSlider<float>.draggerUssClassName);
+            TestPanel.Mouse(dragger, EventType.MouseDown, dragger.worldBound.center);
+            slider.value = 0.7f;
+            Assert.AreEqual(0.7f, level, 1e-4f, "live: set ngay khi kéo");
+            now += PinDock.IDLE_SECONDS + 1f;
+            dock.Tick(now);
+            Assert.IsTrue(dock.Tray.IsOpen, "đang giữ thanh: không rảnh");
+            TestPanel.Mouse(dragger, EventType.MouseUp, dragger.worldBound.center);
+
+            now += PinDock.IDLE_SECONDS + 0.1f;
+            dock.Tick(now);
+            Assert.IsFalse(dock.Tray.IsOpen, "rảnh như lúc dock mờ: đóng");
+        }
+
+        /// Chip dài, bên trong không còn đủ chỗ: khay sang hàng kế bên, về phía cột mọc ra, thẳng mép dock.
+        [Test]
+        public void SliderTray_Fit_GoesBesideTheChip_OrToTheNextRowWhenThereIsNoRoom()
+        {
+            var area = new Rect(0f, 0f, 1080f, 1920f);
+            var chip = new Rect(1072f - 400f, 1000f, 400f, 112f);
+            var beside = SliderTray.Fit(chip, area, true, true);
+            Assert.AreEqual(chip.xMin - SliderTray.GAP, beside.xMax, 0.01f);
+            Assert.AreEqual(SliderTray.MAX_WIDTH, beside.width, 0.01f);
+            Assert.AreEqual(chip.y, beside.y, 0.01f);
+
+            var wide = new Rect(1072f - 800f, 1000f, 800f, 112f);
+            var above = SliderTray.Fit(wide, area, true, true);
+            Assert.AreEqual(wide.yMin - SliderTray.GAP - wide.height, above.y, 0.01f, "mọc lên: hàng trên");
+            Assert.AreEqual(wide.xMax, above.xMax, 0.01f, "thẳng mép dock");
+            var below = SliderTray.Fit(new Rect(8f, 300f, 800f, 112f), area, false, false);
+            Assert.AreEqual(300f + 112f + SliderTray.GAP, below.y, 0.01f, "mọc xuống: hàng dưới");
+            Assert.AreEqual(8f, below.x, 0.01f);
         }
 
         /// Bảng lệnh tìm thấy widget: chữ phụ là bản đọc gọn, Enter copy nó. Widget không có bản gọn: Enter chỉ báo, bảng vẫn mở.

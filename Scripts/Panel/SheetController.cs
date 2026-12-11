@@ -15,9 +15,10 @@ namespace Hlight.Debug.Hub
         void CloseFromSheet();
     }
 
-    /// Ngăn kéo (xem <see cref="HubSheet"/>): window neo vào một cạnh của vùng an toàn, rộng hết cạnh đó, sâu theo nấc — Nửa màn hoặc
-    /// Toàn màn. Không còn nền tối: Nửa màn chạm ra ngoài xuyên xuống game, Toàn màn thì chẳng còn "ngoài". Tay nắm là một dải ở mép
-    /// phía game: kéo để đổi nấc (kéo về sát cạnh = đóng, còn dock ghim cạnh bong bóng), bấm để đổi Nửa ↔ Toàn. Kéo header, hoặc kéo
+    /// Ngăn kéo (xem <see cref="HubSheet"/>): window neo vào một cạnh của vùng an toàn, rộng hết cạnh đó, sâu theo nấc — Nửa màn (độ sâu
+    /// người dùng kéo tới, nhớ theo máy: <see cref="HubSheet.Fraction"/>) hoặc Toàn màn. Không còn nền tối: Nửa màn chạm ra ngoài xuyên xuống game, Toàn màn thì chẳng còn "ngoài". Tay nắm là một dải ở mép
+    /// phía game: kéo để đổi độ sâu — thả ở đâu đứng ở đó (kéo về sát cạnh = đóng, còn dock ghim cạnh bong bóng; gần hết màn = Toàn màn),
+    /// bấm để đổi Nửa ↔ Toàn. Kéo header, hoặc kéo
     /// xuống khi danh sách đang ở đầu, cũng là kéo ngăn (<see cref="SheetPull"/>).
     ///
     /// Cỡ theo nấc đặt bằng phần trăm của vùng an toàn (Yoga tự tính, không phải đo cỡ màn hình ở đây); lúc kéo thì đặt số đơn vị
@@ -35,9 +36,6 @@ namespace Hlight.Debug.Hub
     {
         /// Dải tay nắm, đơn vị panel: dày chừng này ở phía game của window.
         internal const float HANDLE_THICKNESS = 64f;
-
-        /// Thả tay khi ngăn còn nông hơn chừng này phần của Nửa màn thì đóng.
-        private const float CLOSE_FRACTION = 0.6f;
 
         /// Tần số góc của lò xo cản tới hạn (rad/s): ~95% quãng đường trong 4.7 / ω ≈ 0.22 s.
         internal const float SPRING = 21f;
@@ -234,9 +232,9 @@ namespace Hlight.Debug.Hub
         /// Độ sâu đầy đủ của ngăn ở nấc <paramref name="half"/> (gồm dải tay nắm), dọc trục kéo, đơn vị panel.
         private static float ExtentOf(Rect area, SheetEdge edge, bool half)
         {
-            if (HubSheet.Spans(edge)) return half ? area.height * HubSheet.HALF_HEIGHT : area.height;
+            if (HubSheet.Spans(edge)) return half ? area.height * HubSheet.Fraction(true) : area.height;
             if (!half) return area.width;
-            return Mathf.Min(area.width, Mathf.Max(area.width * HubSheet.HALF_WIDTH, HubSheet.MIN_SIDE_WIDTH));
+            return Mathf.Min(area.width, Mathf.Max(area.width * HubSheet.Fraction(false), HubSheet.MIN_SIDE_WIDTH));
         }
 
         /// Hướng màn để chọn cạnh: theo vùng an toàn đã layout, chưa có thì theo vùng an toàn của màn hình (cùng tỉ lệ).
@@ -273,12 +271,12 @@ namespace Hlight.Debug.Hub
             StyleLength max = StyleKeyword.None;
             if (dragExtent.HasValue) depth = dragExtent.Value;
             else if (motionExtent.HasValue) depth = motionExtent.Value;
-            else if (spans) depth = Length.Percent(half ? HubSheet.HALF_HEIGHT * 100f : 100f);
+            else if (spans) depth = Length.Percent(half ? HubSheet.Fraction(true) * 100f : 100f);
             else if (!half) depth = Length.Percent(100f);
             else
             {
-                // Nửa màn cạnh bên: 46% bề ngang nhưng không hẹp hơn một row nhãn + điều khiển, và không quá cả vùng.
-                depth = Length.Percent(HubSheet.HALF_WIDTH * 100f);
+                // Nửa màn cạnh bên: bề ngang đã kéo (mặc định 46%) nhưng không hẹp hơn một row nhãn + điều khiển, và không quá cả vùng.
+                depth = Length.Percent(HubSheet.Fraction(false) * 100f);
                 min = HubSheet.MIN_SIDE_WIDTH;
                 max = Length.Percent(100f);
             }
@@ -375,7 +373,8 @@ namespace Hlight.Debug.Hub
         }
 
         /// Thả: chiếu điểm dừng = độ sâu lúc thả + vận tốc × <see cref="PROJECTION"/> (hất nhanh là đi tiếp theo đà, như bong bóng).
-        /// Điểm chiếu nông hơn <see cref="CLOSE_FRACTION"/> Nửa màn thì đóng (về dock ghim), còn lại về nấc gần nó nhất.
+        /// Điểm chiếu nông hơn <see cref="HubSheet.MIN_FRACTION"/> cả vùng thì đóng (về dock ghim), sâu hơn <see cref="HubSheet.FULL_SNAP"/>
+        /// thì Toàn màn, ở giữa thì Nửa màn **đứng đúng điểm đó** và nhớ độ sâu này cho các lần mở sau.
         /// <paramref name="velocity"/>: vận tốc con trỏ lúc nhấc tay, toạ độ panel (y xuống), đơn vị panel / giây.
         internal void EndDrag(Vector2 velocity = default)
         {
@@ -384,19 +383,20 @@ namespace Hlight.Debug.Hub
             dragExtent = null;
             var area = DockArea();
             var edge = EdgeNow();
-            var half = ExtentOf(area, edge, true);
             var full = ExtentOf(area, edge, false);
             // Cú hất cực mạnh chiếu không quá một lần cả vùng (đơn vị panel tuỳ cỡ màn, nên kẹp theo vùng chứ không theo số cố định).
             var grow = Mathf.Clamp(GrowOf(edge, velocity), -full / PROJECTION, full / PROJECTION);
             var projected = extent + grow * PROJECTION;
-            if (projected < half * CLOSE_FRACTION)
+            var fraction = full > 0f ? projected / full : 1f;
+            if (fraction < HubSheet.MIN_FRACTION)
             {
                 // Trượt ra từ chỗ đang đứng: giữ độ sâu lúc thả (dragExtent) tới khi đóng hẳn — Closed quên nó.
                 if (Animates) dragExtent = extent;
                 Dismiss();
                 return;
             }
-            var target = Mathf.Abs(projected - half) <= Mathf.Abs(projected - full) ? DebugHubSheet.Half : DebugHubSheet.Full;
+            var target = fraction >= HubSheet.FULL_SNAP ? DebugHubSheet.Full : DebugHubSheet.Half;
+            if (target == DebugHubSheet.Half) HubSheet.SetFraction(HubSheet.Spans(edge), fraction);
             // Thả về đúng nấc đang có (kể cả nấc hạ tạm bằng Esc): chỉ chạy về chỗ.
             if ((target == DebugHubSheet.Half) == Half)
             {
@@ -536,7 +536,7 @@ namespace Hlight.Debug.Hub
     }
 
     /// Tay nắm của ngăn kéo: bấm = đổi Nửa ↔ Toàn, kéo (quá <see cref="THRESHOLD"/> đơn vị panel dọc trục của cạnh) = đổi độ sâu, thả
-    /// về nấc gần nhất. Giữ pointer suốt cú kéo; mất pointer giữa chừng (panel đóng, element rời cây) thì thả như nhấc tay.
+    /// ở đâu đứng ở đó (xem <see cref="SheetController.EndDrag"/>). Giữ pointer suốt cú kéo; mất pointer giữa chừng (panel đóng, element rời cây) thì thả như nhấc tay.
     internal sealed class SheetGrip : PointerManipulator
     {
         /// Như ngưỡng kéo của EventSystem: run tay khi bấm không thành kéo.

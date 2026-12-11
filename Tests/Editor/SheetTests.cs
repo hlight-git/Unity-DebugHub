@@ -73,7 +73,7 @@ namespace Hlight.Debug.Hub.Tests
             Assert.AreEqual(edge, panel.DockedEdge);
             if (HubSheet.Spans(edge))
             {
-                var depth = (half ? area.height * HubSheet.HALF_HEIGHT : area.height) - T;
+                var depth = (half ? area.height * HubSheet.Fraction(true) : area.height) - T;
                 Assert.AreEqual(area.width, rect.width, 1f, "rộng hết vùng an toàn");
                 Assert.AreEqual(area.xMin, rect.xMin, 1f);
                 Assert.AreEqual(depth, rect.height, 1f, half ? "Nửa màn" : "Toàn màn");
@@ -83,7 +83,7 @@ namespace Hlight.Debug.Hub.Tests
             else
             {
                 var depth = (half
-                    ? Mathf.Min(area.width, Mathf.Max(area.width * HubSheet.HALF_WIDTH, HubSheet.MIN_SIDE_WIDTH))
+                    ? Mathf.Min(area.width, Mathf.Max(area.width * HubSheet.Fraction(false), HubSheet.MIN_SIDE_WIDTH))
                     : area.width) - T;
                 Assert.AreEqual(area.height, rect.height, 1f, "cao hết vùng an toàn");
                 Assert.AreEqual(depth, rect.width, 1f, half ? "Nửa màn" : "Toàn màn");
@@ -238,9 +238,9 @@ namespace Hlight.Debug.Hub.Tests
             Assert.AreEqual(DebugHubSheet.Half, HubSheet.Detent);
         }
 
-        /// Kéo tay nắm bằng pointer thật: vượt ngưỡng mới là kéo (không đổi nấc như bấm), thả về nấc gần nhất.
+        /// Kéo tay nắm bằng pointer thật: vượt ngưỡng mới là kéo (không đổi nấc như bấm), thả ở đâu ngăn đứng ở đó.
         [Test]
-        public void HandleDrag_ByPointer_FollowsTheFinger_AndSnaps()
+        public void HandleDrag_ByPointer_FollowsTheFinger_AndStaysWhereReleased()
         {
             panel.Show(CommandsPage.Root());
             var edge = panel.DockedEdge;
@@ -251,15 +251,21 @@ namespace Hlight.Debug.Hub.Tests
             var at = TestPanel.Press(panel.Sheet.Handle, Inward(edge) * span * 0.3f);
             Assert.AreNotEqual(before, WindowRect().size, "ngăn đi theo tay");
             Assert.AreEqual(DebugHubSheet.Half, HubSheet.Detent, "chưa thả: chưa đổi nấc");
+            var dragged = HubSheet.Spans(edge) ? WindowRect().height : WindowRect().width;
+            // Dừng tay rồi mới nhấc (quá cửa sổ vận tốc): không có đà, điểm chiếu là đúng chỗ tay.
+            System.Threading.Thread.Sleep((int)(VelocityTracker.WINDOW * 1000f) + 50);
             TestPanel.Mouse(panel.Sheet.Handle, EventType.MouseUp, at);
 
-            Assert.AreEqual(DebugHubSheet.Full, HubSheet.Detent, "thả gần Toàn màn");
-            AssertSheet(edge, false);
+            Assert.AreEqual(DebugHubSheet.Half, HubSheet.Detent, "chưa tới gần mép: vẫn là Nửa màn");
+            var released = HubSheet.Spans(edge) ? WindowRect().height : WindowRect().width;
+            Assert.AreEqual(dragged, released, 2f, "đứng đúng chỗ thả, không nhảy về 52%");
+            AssertSheet(edge, true);
         }
 
-        /// Kéo về phía game qua giữa Nửa và Toàn: thả là Toàn; kéo ngược về sát cạnh: thả là đóng (còn dock ghim).
+        /// Kéo gần hết vùng: thả là Toàn; kéo ngược về giữa: Nửa màn đứng đúng chỗ đó và nhớ cho lần mở sau; về sát cạnh: đóng (còn dock
+        /// ghim).
         [Test]
-        public void Drag_SnapsToTheNearestDetent_OrCloses()
+        public void Drag_StaysWhereReleased_SnapsFullNearTheEnd_OrCloses()
         {
             panel.Show(CommandsPage.Root());
             var edge = panel.DockedEdge;
@@ -267,9 +273,9 @@ namespace Hlight.Debug.Hub.Tests
             var span = HubSheet.Spans(edge) ? area.height : area.width;
 
             panel.Sheet.BeginDrag();
-            panel.Sheet.Drag(Inward(edge) * span * 0.4f);
+            panel.Sheet.Drag(Inward(edge) * span * 0.45f);
             panel.Sheet.EndDrag();
-            Assert.AreEqual(DebugHubSheet.Full, HubSheet.Detent);
+            Assert.AreEqual(DebugHubSheet.Full, HubSheet.Detent, "quá FULL_SNAP: Toàn màn");
             AssertSheet(edge, false);
 
             panel.Sheet.BeginDrag();
@@ -277,6 +283,13 @@ namespace Hlight.Debug.Hub.Tests
             panel.Sheet.EndDrag();
             Assert.AreEqual(DebugHubSheet.Half, HubSheet.Detent, "về Nửa màn");
             Assert.IsTrue(panel.IsOpen);
+            if (HubSheet.Spans(edge))
+            {
+                Assert.AreEqual(0.4f, HubSheet.Fraction(true), 0.01f, "đứng ở 40%, không nhảy về 52%");
+                AssertSheet(edge, true);
+                HubSheet.Unload();
+                Assert.AreEqual(0.4f, HubSheet.Fraction(true), 0.01f, "nhớ qua lần mở sau (HubStore)");
+            }
 
             panel.Sheet.BeginDrag();
             panel.Sheet.Drag(-Inward(edge) * span);
@@ -744,8 +757,8 @@ namespace Hlight.Debug.Hub.Tests
             panel.Show(CommandsPage.Root());
             var edge = panel.DockedEdge;
 
-            // Đà chiếu đủ quá giữa Nửa và Toàn (cỡ vùng của panel test khác nhau theo máy).
-            var speed = Span(edge) * 0.4f / SheetController.PROJECTION;
+            // Đà chiếu đủ quá FULL_SNAP từ Nửa màn (cỡ vùng của panel test khác nhau theo máy).
+            var speed = Span(edge) * 0.5f / SheetController.PROJECTION;
 
             panel.Sheet.BeginDrag();
             panel.Sheet.Drag(Inward(edge) * 40f);
@@ -763,8 +776,8 @@ namespace Hlight.Debug.Hub.Tests
             panel.Show(CommandsPage.Root());
             var edge = panel.DockedEdge;
             var area = Area();
-            var half = HubSheet.Spans(edge) ? area.height * HubSheet.HALF_HEIGHT
-                : Mathf.Min(area.width, Mathf.Max(area.width * HubSheet.HALF_WIDTH, HubSheet.MIN_SIDE_WIDTH));
+            var half = HubSheet.Spans(edge) ? area.height * HubSheet.Fraction(true)
+                : Mathf.Min(area.width, Mathf.Max(area.width * HubSheet.Fraction(false), HubSheet.MIN_SIDE_WIDTH));
             var speed = (Span(edge) - half) / SheetController.PROJECTION;
 
             panel.Sheet.BeginDrag();

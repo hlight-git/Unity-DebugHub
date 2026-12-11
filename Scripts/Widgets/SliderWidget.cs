@@ -11,40 +11,39 @@ namespace Hlight.Debug.Hub
     /// Live không đè giá trị lúc đang kéo / đang gõ. Gắn class hub-drag: kéo-cuộn bằng chuột không giành cú kéo của nó. Chỉ
     /// float; giá trị nguyên thì làm tròn trong `set`.
     ///
-    /// Ghim lên dock là chip số −/+ (giữ để lặp như chip số thường): mỗi bước <c>step</c>, mặc định 1% của [min, max].
+    /// Ghim lên dock: chip là ô đọc (số), chạm chip mở khay slider dùng chung của dock cạnh chip (SliderTray) — cùng `live`.
     public sealed class SliderWidget : DebugWidget
     {
         private Func<float> get;
         private Action<float> set;
         private float min;
         private float max;
-        private float step;
         private bool live;
         private Slider slider;
+        private SliderDrag drag;
         private Button number;
         private TextField field;
-        private bool dragging;
-        private float committed;
 
         public SliderWidget(Func<float> get, Action<float> set, float min, float max)
-            : this(get, set, min, max, 0f, false)
+            : this(get, set, min, max, false)
         {
         }
 
-        /// <param name="step">Bước của −/+ trên chip ghim; ≤ 0 = 1% của [min, max].</param>
         /// <param name="live">true: `set` liên tục trong lúc kéo thay vì một lần khi thả tay.</param>
-        public SliderWidget(Func<float> get, Action<float> set, float min, float max, float step, bool live = false)
+        public SliderWidget(Func<float> get, Action<float> set, float min, float max, bool live)
         {
             this.get = get;
             this.set = set;
             this.min = min;
             this.max = max;
-            this.step = step;
             this.live = live;
         }
 
-        /// Bước của −/+ trên chip ghim, đã thay mặc định.
-        internal float Step => step > 0f ? step : (max - min) / 100f;
+        internal float Min => min;
+        internal float Max => max;
+        internal bool Live => live;
+        internal float Read() => get();
+        internal void Write(float value) => set(value);
 
         public override WidgetLayout Layout => WidgetLayout.Block;
 
@@ -56,18 +55,12 @@ namespace Hlight.Debug.Hub
             slider = new Slider(min, max);
             slider.AddToClassList("widget-slider__slider");
             slider.AddToClassList("hub-drag");
-            slider.RegisterValueChangedCallback(e =>
+            drag = new SliderDrag(slider)
             {
-                number.text = ProgressWidget.Number(e.newValue);
-                if (live && dragging) Apply(e.newValue);
-            });
-            // Chỉ nút chính: Dragger của Slider chỉ nhận nút trái, nhấn nút phải / giữa không có cú kéo nào để thả — cờ bật
-            // thì Commit sau đó `set` với giá trị chưa ai kéo.
-            slider.RegisterCallback<PointerDownEvent>(e => { if (e.button == 0) dragging = true; }, TrickleDown.TrickleDown);
-            // Dragger của Slider giữ pointer: PointerUp chỉ tới đúng drag container, tổ tiên không thấy. Capture-out thì
-            // nổi lên — đủ cho lúc mất pointer giữa chừng (vuốt back của Android).
-            slider.Q(className: BaseSlider<float>.dragContainerUssClassName).RegisterCallback<PointerUpEvent>(_ => Commit());
-            slider.RegisterCallback<PointerCaptureOutEvent>(_ => Commit());
+                Live = () => live,
+                Set = value => set(value),
+                Preview = value => number.text = ProgressWidget.Number(value),
+            };
             root.Add(slider);
 
             number = Ui.NewButton("Number", "widget-slider__number", Edit);
@@ -91,7 +84,6 @@ namespace Hlight.Debug.Hub
             set = other.set;
             min = other.min;
             max = other.max;
-            step = other.step;
             live = other.live;
             if (!Mathf.Approximately(slider.lowValue, min)) slider.lowValue = min;
             if (!Mathf.Approximately(slider.highValue, max)) slider.highValue = max;
@@ -102,50 +94,17 @@ namespace Hlight.Debug.Hub
 
         public override void Update()
         {
-            if (dragging || field.Shown()) return;
-            committed = get();
-            slider.SetValueWithoutNotify(committed);
-            number.text = ProgressWidget.Number(committed);
-        }
-
-        private void Commit()
-        {
-            if (!dragging) return;
-            dragging = false;
-            Apply(slider.value);
-        }
-
-        /// `set` khi khác giá trị đã gửi gần nhất: kéo live gửi theo từng lần đổi, thả tay sau đó không gửi lại.
-        private void Apply(float value)
-        {
-            if (Mathf.Approximately(value, committed)) return;
-            committed = value;
-            set(value);
-        }
-
-        internal override bool CanStep => true;
-
-        /// −/+ của chip ghim: từ giá trị đang có (game có thể đã đổi nó), <paramref name="units"/> bước rồi bám lưới bước tính từ
-        /// min (bấm từ 37,4 lên được 38, không 38,4), kẹp [min, max]. false khi không đổi (chạm biên, khoảng rỗng).
-        internal override bool TryStep(int units, out string shown)
-        {
-            shown = null;
-            var unit = Step;
-            if (!(unit > 0f) || float.IsInfinity(unit)) return false;
-            var current = get();
-            var next = Mathf.Clamp(current + units * unit, min, max);
-            next = Mathf.Clamp(min + Mathf.Round((next - min) / unit) * unit, min, max);
-            if (Mathf.Approximately(next, current)) return false;
-            set(next);
-            shown = Readout();
-            return true;
+            if (drag.Dragging || field.Shown()) return;
+            var value = get();
+            drag.Show(value);
+            number.text = ProgressWidget.Number(value);
         }
 
         private void Edit()
         {
             number.Show(false);
             field.Show(true);
-            field.SetValueWithoutNotify(ProgressWidget.Number(committed));
+            field.SetValueWithoutNotify(ProgressWidget.Number(drag.Committed));
             field.Focus();
         }
 
@@ -161,9 +120,7 @@ namespace Hlight.Debug.Hub
             value = Mathf.Clamp(value, min, max);
             slider.SetValueWithoutNotify(value);
             number.text = ProgressWidget.Number(value);
-            if (Mathf.Approximately(value, committed)) return;
-            committed = value;
-            set(value);
+            drag.Apply(value);
         }
     }
 }

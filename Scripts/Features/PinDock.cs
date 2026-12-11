@@ -215,6 +215,7 @@ namespace Hlight.Debug.Hub
         private Label headerLabel;
         private DebugHubIcon headerChevron;
         private ScrollView list;
+        private SliderTray tray;
 
         private readonly List<PinChip> chips = new();
         private readonly StepRecord steps = new();
@@ -257,6 +258,9 @@ namespace Hlight.Debug.Hub
 
         /// Cột chip (vùng cuộn).
         internal ScrollView List => list;
+
+        /// Khay slider dùng chung của các chip slider.
+        internal SliderTray Tray => tray;
 
         /// Độ rõ hiện tại của dock (1 = rõ, <see cref="IDLE_ALPHA"/> = mờ khi rảnh).
         internal float Alpha => fade;
@@ -308,6 +312,7 @@ namespace Hlight.Debug.Hub
             DebugRegistry.Added -= OnRegistryChanged;
             DebugRegistry.Removed -= OnRegistryChanged;
             Pins.Changed -= MarkDirty;
+            tray?.Release();
             foreach (var chip in chips) ReleaseWidget(chip);
             steps.Flush();
             dock?.RemoveFromHierarchy();
@@ -339,6 +344,7 @@ namespace Hlight.Debug.Hub
                 }
                 else
                 {
+                    CloseTray();
                     arming.Disarm();
                     steps.Flush();
                     holding?.EndHold();
@@ -359,6 +365,7 @@ namespace Hlight.Debug.Hub
             if (builtCollapsed != Collapsed || builtDensity != HubDensity.Current) dirty = true;
             if (dirty) Rebuild();
             else if (relayout || BubbleMoved()) Layout();
+            TrayTick(now);
 
             if (now < nextRefresh) return;
             nextRefresh = now + REFRESH_SECONDS;
@@ -391,7 +398,7 @@ namespace Hlight.Debug.Hub
         /// tính là rảnh.
         private void FadeTick(float now)
         {
-            if (arming.Armed != null) lastTouched = now;
+            if (arming.Armed != null || tray.Dragging) lastTouched = now;
             var idle = now - lastTouched >= IDLE_SECONDS;
             if (idle && fade > IDLE_ALPHA)
                 SetAlpha(Mathf.MoveTowards(fade, IDLE_ALPHA, Mathf.Max(0f, now - fadedAt) / FADE_SECONDS * (1f - IDLE_ALPHA)));
@@ -450,6 +457,16 @@ namespace Hlight.Debug.Hub
 
             dock.Show(false);
             layer.Add(dock);
+            // Sau dock trong cùng lớp: khay vẽ trên chip (khi phải sang hàng kế bên chip).
+            tray = new SliderTray(layer, Wake) { Previewed = PreviewChip };
+        }
+
+        /// Vùng an toàn trong lớp dock cỡ <paramref name="size"/>, hệ y lên (gốc dưới-trái) như Place.
+        private static Rect SafeIn(Vector2 size)
+        {
+            var safe = HubScreen.SafeArea;
+            float sw = Mathf.Max(1f, HubScreen.Width), sh = Mathf.Max(1f, HubScreen.Height);
+            return Rect.MinMaxRect(safe.xMin / sw * size.x, safe.yMin / sh * size.y, safe.xMax / sw * size.x, safe.yMax / sh * size.y);
         }
 
         private void KeepNearBubble() => list.ScrollClamped(placement.Up ? list.MaxScroll() : 0f);
@@ -459,6 +476,7 @@ namespace Hlight.Debug.Hub
         internal void Rebuild()
         {
             dirty = false;
+            CloseTray();
             builtVersion = DebugRegistry.Version;
             builtCollapsed = Collapsed;
             builtDensity = HubDensity.Current;
@@ -522,8 +540,6 @@ namespace Hlight.Debug.Hub
                     // Factory do game viết: ném / null thì chip vẫn có tên (chữ `?` như getter ném), không làm hỏng cả dock.
                     try { chip.Widget = widget.Widget?.Invoke(); }
                     catch (Exception) { chip.Widget = null; }
-                    // Widget ghi được (Slider): chip số −/+ như ô số, không phải ô đọc.
-                    if (chip.Widget != null && chip.Widget.CanStep) chip.Kind = PinKind.Number;
                 }
             }
             else chip.Kind = pin.HasArguments ? PinKind.Preset : PinKind.Run;
@@ -597,10 +613,7 @@ namespace Hlight.Debug.Hub
             }
             placedLayer = size;
             // Vùng an toàn theo phần trăm màn (như phần tử "Safe" của ngăn kéo): không phụ thuộc hệ số cỡ. Safe area gốc dưới-trái, y lên.
-            var safe = HubScreen.SafeArea;
-            float sw = Mathf.Max(1f, HubScreen.Width), sh = Mathf.Max(1f, HubScreen.Height);
-            var area = Rect.MinMaxRect(safe.xMin / sw * size.x, safe.yMin / sh * size.y, safe.xMax / sw * size.x,
-                safe.yMax / sh * size.y);
+            var area = SafeIn(size);
             Rect up;
             if (TryBubbleBounds(out var bounds))
             {
@@ -648,7 +661,13 @@ namespace Hlight.Debug.Hub
 
         private void RefreshValues()
         {
-            foreach (var chip in chips) Refresh(chip);
+            foreach (var chip in chips)
+            {
+                // Đang kéo khay: số trên chip là của tay (PreviewChip), giá trị game có thể chưa đổi (slider không live).
+                if (tray.Dragging && tray.Chip == chip) continue;
+                Refresh(chip);
+            }
+            tray.Refresh();
         }
 
         /// Đọc lại giá trị của một chip sống. Getter ném thì hiện `?` (lỗi đầy đủ xem ở row trong panel). Chữ chỉ gán khi đổi.
@@ -680,7 +699,7 @@ namespace Hlight.Debug.Hub
             if (chip.Value != null) chip.Value.text = LogText.Escape(text);
         }
 
-        /// Chip của một widget: bản đọc gọn (Status: chữ, Progress: `3 / 5`, Slider: số giữa −/+). Widget không có bản gọn thì chỉ tên.
+        /// Chip của một widget: bản đọc gọn (Status: chữ, Progress: `3 / 5`, Slider: số). Widget không có bản gọn thì chỉ tên.
         private static void RefreshWidget(PinChip chip)
         {
             string text;
@@ -688,12 +707,6 @@ namespace Hlight.Debug.Hub
             catch (Exception) { text = "?"; }
             if (text == chip.Shown || chip.Value == null) return;
             chip.Shown = text;
-            if (chip.Steps != null)
-            {
-                // Đang giữ −/+: chữ là của bước vừa áp, không đè.
-                if (!chip.Steps.Holding) chip.Steps.SetValueText(text);
-                return;
-            }
             chip.Value.text = LogText.Escape(text);
             chip.Value.Show(text.Length > 0);
         }
@@ -745,16 +758,15 @@ namespace Hlight.Debug.Hub
                     if (Pins.TryNextOption((ValueNode)node, out var next)) Run(chip, new[] { DebugValues.Literal(next) });
                     return;
                 case PinKind.Number:
-                {
-                    var text = node is ValueNode value ? ReadText(value) : WidgetText(chip);
-                    panel.ShowResult($"{chip.Name}: {LogText.Escape(text)}", false);
+                    panel.ShowResult($"{chip.Name}: {LogText.Escape(ReadText((ValueNode)node))}", false);
                     return;
-                }
                 default:
                 {
                     if (node is WidgetNode)
                     {
-                        ActivateWidget(chip);
+                        // Slider: chạm chip mở / đóng khay slider dùng chung (chỉ khi thấy chip: Alt+N lúc thu gọn / ẩn thì như ô đọc).
+                        if (chip.Widget is SliderWidget slid && chip.Root != null && shown) ToggleTray(chip, slid);
+                        else ActivateWidget(chip);
                         return;
                     }
                     var text = ReadText((ValueNode)node);
@@ -764,6 +776,66 @@ namespace Hlight.Debug.Hub
                 }
             }
         }
+
+        #region Khay slider
+
+        private void ToggleTray(PinChip chip, SliderWidget slid)
+        {
+            var same = tray.Chip == chip;
+            CloseTray();
+            if (same) return;
+            tray.Open(chip, slid);
+            chip.Root.AddToClassList("hub-chip--active");
+            PlaceTray();
+        }
+
+        private void CloseTray()
+        {
+            if (tray == null || !tray.IsOpen) return;
+            var chip = tray.Chip;
+            tray.Close();
+            chip.Root?.RemoveFromClassList("hub-chip--active");
+            // Slider không live vừa `set` lúc đóng (cú kéo dở): đọc lại ngay thay vì đợi nhịp.
+            chip.Shown = null;
+            Refresh(chip);
+        }
+
+        /// Mỗi frame khi khay mở: đóng khi dock rảnh (như lúc mờ), bám theo chip (cột cuộn, dock dời theo bong bóng).
+        private void TrayTick(float now)
+        {
+            if (!tray.IsOpen) return;
+            if (now - lastTouched >= IDLE_SECONDS || tray.Chip.Root == null || tray.Chip.Root.panel == null)
+            {
+                CloseTray();
+                return;
+            }
+            PlaceTray();
+        }
+
+        private void PlaceTray()
+        {
+            var chip = tray.Chip?.Root;
+            if (chip == null || float.IsNaN(chip.worldBound.x) || chip.worldBound.width <= 0f) return;
+            var size = layer.layout.size;
+            if (float.IsNaN(size.x) || size.x < 1f) return;
+            var origin = layer.worldBound.position;
+            var rect = chip.worldBound;
+            rect.position -= origin;
+            var up = SafeIn(size);
+            tray.Place(rect, new Rect(up.x, size.y - up.yMax, up.width, up.height), placement.Right, placement.Up);
+        }
+
+        /// Kéo khay: số trên chip chạy theo tay (cả khi slider chỉ `set` lúc thả).
+        private static void PreviewChip(PinChip chip, float value)
+        {
+            if (chip.Value == null) return;
+            var text = ProgressWidget.Number(value);
+            chip.Shown = text;
+            chip.Value.text = text;
+            chip.Value.Show(true);
+        }
+
+        #endregion
 
         /// Chạm chip của một widget: có bản đọc gọn thì copy như ô đọc; không có (biểu đồ, UI tự dựng) thì mở panel ở trang Lệnh với
         /// mục Đã ghim mở — nơi widget hiện đủ.
@@ -801,13 +873,7 @@ namespace Hlight.Debug.Hub
         private void Step(PinChip chip, int units)
         {
             Wake();
-            if (chip.Dead) return;
-            if (chip.Entry.Node is WidgetNode)
-            {
-                StepWidget(chip, units);
-                return;
-            }
-            if (chip.Entry.Node is not ValueNode node) return;
+            if (chip.Dead || chip.Entry.Node is not ValueNode node) return;
             if (!NumberStep.Apply(node, units, out var shownText, out var error))
             {
                 if (error != null) panel.ShowResult($"{chip.Name}: {error}", true);
@@ -816,31 +882,6 @@ namespace Hlight.Debug.Hub
             chip.Shown = shownText;
             chip.Steps.SetValueText(shownText);
             steps.Note(node, DebugHubPanel.Clock());
-        }
-
-        /// −/+ trên chip của widget ghi được (Slider): đi qua setter của widget, không qua DebugRegistry — không ghi Gần đây (widget
-        /// không có dòng lệnh để chạy lại). Getter / setter ném thì báo ở dòng kết quả như bước của ô số.
-        private void StepWidget(PinChip chip, int units)
-        {
-            if (chip.Widget == null) return;
-            string shownText;
-            try
-            {
-                if (!chip.Widget.TryStep(units, out shownText)) return;
-            }
-            catch (Exception exception)
-            {
-                panel.ShowResult($"{chip.Name}: {LogText.Escape(exception.Unwrap().Message)}", true);
-                return;
-            }
-            chip.Shown = shownText;
-            chip.Steps.SetValueText(shownText);
-        }
-
-        private static string WidgetText(PinChip chip)
-        {
-            try { return chip.Widget?.Readout() ?? string.Empty; }
-            catch (Exception) { return string.Empty; }
         }
 
         private static string ReadText(ValueNode node)

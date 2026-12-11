@@ -216,7 +216,7 @@ Node.Status("Remote", () => ready ? Status.Good("đã nhận") : Status.Warn("ch
 Node.Progress("Khay", () => (used, capacity))
 Node.Bars("Cỡ quả", () => sizeCounts)            // IReadOnlyList<(string label, float value)>, tối đa 12 hàng
 Node.Slider("Tốc độ", () => speed, v => speed = v, 0f, 3f)   // set khi thả tay; chạm số để gõ
-Node.Slider("Sáng", () => light, v => light = v, 0f, 1f, 0.05f, live: true)   // bước −/+ khi ghim; set liên tục lúc kéo
+Node.Slider("Sáng", () => light, v => light = v, 0f, 1f, live: true)   // set liên tục lúc kéo
 ```
 
 `Slider` mặc định chỉ `set` khi thả tay (một lần cho cả cú kéo) — hợp với setter tốn kém. Setter rẻ (gán một biến) mà cần thấy kết quả ngay khi kéo thì `live: true`.
@@ -258,7 +258,7 @@ Luật:
 
 **Widget trong cây Lệnh.** `AddWidget` đi qua `NodeRenderer` như mọi node nên có mặt ở mọi chỗ của trang Lệnh: nhóm thu gọn (thu thì không dựng widget nào), khối Nâng cao (`.Advanced()`), Đã ghim, kết quả tìm, trang thư mục. Lưới 2 cột của Gọn không ghép widget (Inline lẫn Block) và widget cắt mạch ghép của hai lệnh hẹp hai bên nó.
 
-**Ghim widget.** Widget đăng ký bằng `AddWidget` (có path) ghim được như ô đọc (xem **Ghim**): ở **Đã ghim** là cả widget (tay nắm, số 1–9 như mọi ghim); chip trên dock là **bản đọc gọn** của widget — `Status` = chữ, `Progress` = `3 / 10` — đọc 4 lần/giây như ô đọc, bấm là copy. Riêng `Slider` ghi được nên chip là **chip số** `[−] số [+]` như ô số (giữ để lặp), mỗi bước là `step` của slider (mặc định 1% khoảng), bám lưới bước và kẹp [min, max]; bấm chip chỉ báo giá trị. Widget **không có bản gọn** (`Bars`, `Node.Custom`, lớp con của project) vẫn ghim được nhưng chip chỉ có tên; bấm chip mở panel ở tab Lệnh với Đã ghim mở, widget hiện đủ ở đó. Bản đọc gọn hiện chỉ có ở các widget dựng sẵn (hook `DebugWidget.Readout()` là `internal`; chưa mở cho project tự thêm chữ cho chip). Widget dựng bằng `Node.Section` / `AddFolder` không có path nên không ghim.
+**Ghim widget.** Widget đăng ký bằng `AddWidget` (có path) ghim được như ô đọc (xem **Ghim**): ở **Đã ghim** là cả widget (tay nắm, số 1–9 như mọi ghim); chip trên dock là **bản đọc gọn** của widget — `Status` = chữ, `Progress` = `3 / 10` — đọc 4 lần/giây như ô đọc, bấm là copy. Riêng `Slider`: chip vẫn là ô đọc (tên + số), nhưng **chạm chip mở khay slider** của dock — một thanh kéo dùng chung cho mọi chip slider, nằm cùng hàng với chip, phía trong màn (dock bám trái thì khay bên phải chip), cao bằng chip, dài tối đa 640 đơn vị theo chỗ còn tới mép; chip dài quá thì khay sang hàng kế bên, về phía cột mọc ra. Khay chỉ có thanh kéo: số là của chip, chạy theo tay; `set` theo `live` của slider. Chip đang mở khay có nền ngọc. Đóng khi chạm lại chip, chạm chip khác, dock rảnh 3 s (như lúc dock mờ; đang giữ thanh thì không tính), dock ẩn / thu gọn. Không bắt chạm ra ngoài: chạm vào game vẫn tới game. Widget **không có bản gọn** (`Bars`, `Node.Custom`, lớp con của project) vẫn ghim được nhưng chip chỉ có tên; bấm chip mở panel ở tab Lệnh với Đã ghim mở, widget hiện đủ ở đó. Bản đọc gọn hiện chỉ có ở các widget dựng sẵn (hook `DebugWidget.Readout()` là `internal`; chưa mở cho project tự thêm chữ cho chip). Widget dựng bằng `Node.Section` / `AddFolder` không có path nên không ghim.
 
 ## Panel
 
@@ -283,11 +283,11 @@ Panel là một **ngăn kéo neo vào một cạnh** của vùng an toàn, rộn
 | Nấc | Khi nào | Luật |
 |---|---|---|
 | **Dock** | panel đóng: bong bóng + dock ghim cạnh nó (xem **Ghim**) | chạm game bình thường |
-| **Nửa màn** (mặc định) | vừa chỉnh vừa chơi | dọc: 52% chiều cao; ngang: 46% bề ngang (không hẹp hơn 1000 đơn vị panel). Chạm ra ngoài xuyên xuống game, **lệnh chạy xong không đóng panel**, phím dòng chờ người dùng (dưới đây) |
+| **Nửa màn** (mặc định) | vừa chỉnh vừa chơi | độ sâu kéo tới lần gần nhất (25–94% vùng an toàn, nhớ theo máy, riêng dọc / ngang); chưa kéo lần nào thì dọc 52% chiều cao, ngang 46% bề ngang (không hẹp hơn 1000 đơn vị panel). Chạm ra ngoài xuyên xuống game, **lệnh chạy xong không đóng panel**, phím dòng chờ người dùng (dưới đây) |
 | **Toàn màn** | duyệt nhiều lệnh, đọc log | hết vùng an toàn; lệnh `DismissMode.ClosePanel` đóng panel như mặc định; phím dòng ăn ngay |
 
 - **Cạnh**: màn dọc neo **Dưới** (ngón cái với tới, HUD của game ở trên vẫn thấy), màn ngang neo **Phải**. **Đổi phía** (`…` › Đổi phía, lệnh `hub.flip`, bảng lệnh **Đổi phía ngăn kéo**, code `DebugHub.SheetFlipped`): dọc lên **Trên** (khi cần thấy UI ở đáy game), ngang sang **Trái**. Nhớ **riêng cho từng hướng** (PlayerPrefs `DebugHub.SheetFlipPortrait` / `DebugHub.SheetFlipLandscape`): xoay máy là về đúng cạnh đã chọn cho hướng đó. Không có cạnh bên ở màn dọc (nửa bề ngang điện thoại không đủ một row) và không có Trên / Dưới ở màn ngang (nửa chiều cao chỉ vài row).
-- **Tay nắm**: dải ở phía game của ngăn (cùng nền, có viên ở giữa). **Kéo** (quá touch slop 8 dp — tối thiểu 12 đơn vị — dọc trục của cạnh mới tính là kéo, không thì là bấm) để đổi nấc: thả về nấc gần điểm chiếu `độ sâu lúc thả + vận tốc × 0,2 s` nhất — hất nhẹ về mép là đóng, hất ra phía game là Toàn màn; điểm chiếu nông hơn 60% Nửa màn là đóng. Mở / đóng / đổi nấc có chuyển động (~0,2 s): trượt vào từ mép, trượt ra rồi mới đóng (×, Esc, thả về mép), độ sâu chạy lò xo tới nấc mới. **Bấm** để đổi Nửa ↔ Toàn. Nút cửa sổ-nửa-dưới ở header cạnh `…` (gốc tab, sáng ngọc khi Nửa màn) cũng đổi Nửa ↔ Toàn.
+- **Tay nắm**: dải ở phía game của ngăn (cùng nền, có viên ở giữa). **Kéo** (quá touch slop 8 dp — tối thiểu 12 đơn vị — dọc trục của cạnh mới tính là kéo, không thì là bấm) để đổi độ sâu: ngăn **đứng ở điểm chiếu** `độ sâu lúc thả + vận tốc × 0,2 s` — thả chậm là đứng đúng chỗ tay, hất thì đi thêm theo đà. Điểm chiếu nông hơn 25% vùng là đóng, sâu hơn 94% là Toàn màn (khỏi kéo chính xác tới mép), ở giữa là Nửa màn ở đúng độ sâu đó và nhớ cho các lần mở sau (`DebugHub.SheetHeight` / `DebugHub.SheetWidth` trong HubStore). Mở / đóng / đổi nấc có chuyển động (~0,2 s): trượt vào từ mép, trượt ra rồi mới đóng (×, Esc, thả về mép), độ sâu chạy lò xo tới nấc mới. **Bấm** để đổi Nửa ↔ Toàn. Nút cửa sổ-nửa-dưới ở header cạnh `…` (gốc tab, sáng ngọc khi Nửa màn) cũng đổi Nửa ↔ Toàn.
 - **Kéo ngoài tay nắm** (`SheetPull`), cùng ngưỡng và cách thả như tay nắm:
   - **Header** (tiêu đề, tab, nút, dòng address — kể cả bắt đầu trên một nút; trừ ô nhập): kéo dọc trục của cạnh là kéo ngăn, mọi cạnh, chuột lẫn chạm. Chạm / bấm vẫn là bấm; kéo ngang trên dải tab không kéo ngăn.
   - **Danh sách** (ngăn neo Dưới): đang ở đầu mà kéo xuống thì ngăn đi xuống (Toàn → Nửa, Nửa → đóng) thay vì giãn lố đầu danh sách. Kéo lên luôn là cuộn, cả ở Nửa màn — Nửa màn là để vừa chơi vừa cuộn; muốn lên Toàn màn thì kéo header. Phần tự kéo (slider, row số đang tua — class `hub-drag`) không bị giành.
@@ -338,7 +338,7 @@ Biến bất kỳ dòng lệnh nào thành nút trên màn game (dock cạnh bon
 | `ValueNode` bool / số / enum, `Node.Choice` | điều khiển sống: công tắc, `− giá trị +`, bấm là lựa chọn kế tiếp | `scale − 1 +` |
 | `ValueNode` chỉ đọc (hoặc kiểu không sửa được trên chip) | ô đọc, bấm là copy | `level 12` |
 | `ValueNode` + giá trị cố định (Ghim preset, dòng Gần đây) | nút gán | `coin = 50000` |
-| `WidgetNode` (`DebugHub.AddWidget`, có path) | ô đọc: chip là **bản đọc gọn** của widget (Status = chữ, Progress = `3 / 10`), đọc 4 Hz, bấm là copy; Slider là chip số `−/+` (bước `step`). Widget không có bản gọn (Bars, `Node.Custom`, lớp con của project) vẫn ghim được nhưng chip chỉ có tên và bấm là mở panel ở tab Lệnh với Đã ghim mở | `Remote: đã nhận` |
+| `WidgetNode` (`DebugHub.AddWidget`, có path) | ô đọc: chip là **bản đọc gọn** của widget (Status = chữ, Progress = `3 / 10`), đọc 4 Hz, bấm là copy; Slider thì chạm mở khay slider cạnh chip. Widget không có bản gọn (Bars, `Node.Custom`, lớp con của project) vẫn ghim được nhưng chip chỉ có tên và bấm là mở panel ở tab Lệnh với Đã ghim mở | `Remote: đã nhận` |
 
 **Ghim ở đâu**
 

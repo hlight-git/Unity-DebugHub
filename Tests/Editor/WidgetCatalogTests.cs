@@ -230,7 +230,7 @@ namespace Hlight.Debug.Hub.Tests
         {
             var value = 1f;
             var sets = new List<float>();
-            panel.Show(Live(Node.Slider("Tốc độ", () => value, v => { sets.Add(v); value = v; }, 0f, 3f, 0f, live: true)));
+            panel.Show(Live(Node.Slider("Tốc độ", () => value, v => { sets.Add(v); value = v; }, 0f, 3f, live: true)));
             TestPanel.Layout(panel);
             TestPanel.Layout(panel);
             var slider = TestPanel.Rows(panel)[0].Q<Slider>();
