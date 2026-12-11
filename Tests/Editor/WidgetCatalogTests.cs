@@ -224,6 +224,29 @@ namespace Hlight.Debug.Hub.Tests
             CollectionAssert.AreEqual(new[] { 2f, 3f }, sets, "gõ số: kẹp vào [min, max]");
         }
 
+        /// live: `set` theo từng lần đổi trong lúc kéo; thả tay không gửi lại giá trị đã gửi.
+        [Test]
+        public void Slider_Live_SetsWhileDragging_NotAgainOnRelease()
+        {
+            var value = 1f;
+            var sets = new List<float>();
+            panel.Show(Live(Node.Slider("Tốc độ", () => value, v => { sets.Add(v); value = v; }, 0f, 3f, 0f, live: true)));
+            TestPanel.Layout(panel);
+            TestPanel.Layout(panel);
+            var slider = TestPanel.Rows(panel)[0].Q<Slider>();
+            var dragger = slider.Q(className: BaseSlider<float>.draggerUssClassName);
+
+            TestPanel.Mouse(dragger, EventType.MouseDown, dragger.worldBound.center);
+            slider.value = 2f;
+            slider.value = 2.5f;
+            CollectionAssert.AreEqual(new[] { 2f, 2.5f }, sets, "đang kéo: set mỗi lần đổi");
+            TestPanel.Mouse(dragger, EventType.MouseUp, dragger.worldBound.center);
+            CollectionAssert.AreEqual(new[] { 2f, 2.5f }, sets, "thả tay: không gửi lại");
+
+            slider.value = 0.5f;   // không kéo (Live vá / code đổi): không set
+            CollectionAssert.AreEqual(new[] { 2f, 2.5f }, sets);
+        }
+
         [Test]
         public void Slider_TypedNonFiniteNumbers_AreRejected()
         {

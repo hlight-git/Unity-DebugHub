@@ -522,6 +522,8 @@ namespace Hlight.Debug.Hub
                     // Factory do game viết: ném / null thì chip vẫn có tên (chữ `?` như getter ném), không làm hỏng cả dock.
                     try { chip.Widget = widget.Widget?.Invoke(); }
                     catch (Exception) { chip.Widget = null; }
+                    // Widget ghi được (Slider): chip số −/+ như ô số, không phải ô đọc.
+                    if (chip.Widget != null && chip.Widget.CanStep) chip.Kind = PinKind.Number;
                 }
             }
             else chip.Kind = pin.HasArguments ? PinKind.Preset : PinKind.Run;
@@ -678,7 +680,7 @@ namespace Hlight.Debug.Hub
             if (chip.Value != null) chip.Value.text = LogText.Escape(text);
         }
 
-        /// Chip của một widget: bản đọc gọn (Status: chữ, Progress: `3 / 5`, Slider: số). Widget không có bản gọn thì chỉ tên.
+        /// Chip của một widget: bản đọc gọn (Status: chữ, Progress: `3 / 5`, Slider: số giữa −/+). Widget không có bản gọn thì chỉ tên.
         private static void RefreshWidget(PinChip chip)
         {
             string text;
@@ -686,6 +688,12 @@ namespace Hlight.Debug.Hub
             catch (Exception) { text = "?"; }
             if (text == chip.Shown || chip.Value == null) return;
             chip.Shown = text;
+            if (chip.Steps != null)
+            {
+                // Đang giữ −/+: chữ là của bước vừa áp, không đè.
+                if (!chip.Steps.Holding) chip.Steps.SetValueText(text);
+                return;
+            }
             chip.Value.text = LogText.Escape(text);
             chip.Value.Show(text.Length > 0);
         }
@@ -737,8 +745,11 @@ namespace Hlight.Debug.Hub
                     if (Pins.TryNextOption((ValueNode)node, out var next)) Run(chip, new[] { DebugValues.Literal(next) });
                     return;
                 case PinKind.Number:
-                    panel.ShowResult($"{chip.Name}: {LogText.Escape(ReadText((ValueNode)node))}", false);
+                {
+                    var text = node is ValueNode value ? ReadText(value) : WidgetText(chip);
+                    panel.ShowResult($"{chip.Name}: {LogText.Escape(text)}", false);
                     return;
+                }
                 default:
                 {
                     if (node is WidgetNode)
@@ -790,7 +801,13 @@ namespace Hlight.Debug.Hub
         private void Step(PinChip chip, int units)
         {
             Wake();
-            if (chip.Dead || chip.Entry.Node is not ValueNode node) return;
+            if (chip.Dead) return;
+            if (chip.Entry.Node is WidgetNode)
+            {
+                StepWidget(chip, units);
+                return;
+            }
+            if (chip.Entry.Node is not ValueNode node) return;
             if (!NumberStep.Apply(node, units, out var shownText, out var error))
             {
                 if (error != null) panel.ShowResult($"{chip.Name}: {error}", true);
@@ -799,6 +816,31 @@ namespace Hlight.Debug.Hub
             chip.Shown = shownText;
             chip.Steps.SetValueText(shownText);
             steps.Note(node, DebugHubPanel.Clock());
+        }
+
+        /// −/+ trên chip của widget ghi được (Slider): đi qua setter của widget, không qua DebugRegistry — không ghi Gần đây (widget
+        /// không có dòng lệnh để chạy lại). Getter / setter ném thì báo ở dòng kết quả như bước của ô số.
+        private void StepWidget(PinChip chip, int units)
+        {
+            if (chip.Widget == null) return;
+            string shownText;
+            try
+            {
+                if (!chip.Widget.TryStep(units, out shownText)) return;
+            }
+            catch (Exception exception)
+            {
+                panel.ShowResult($"{chip.Name}: {LogText.Escape(exception.Unwrap().Message)}", true);
+                return;
+            }
+            chip.Shown = shownText;
+            chip.Steps.SetValueText(shownText);
+        }
+
+        private static string WidgetText(PinChip chip)
+        {
+            try { return chip.Widget?.Readout() ?? string.Empty; }
+            catch (Exception) { return string.Empty; }
         }
 
         private static string ReadText(ValueNode node)

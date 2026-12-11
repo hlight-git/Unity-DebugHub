@@ -158,6 +158,63 @@ namespace Hlight.Debug.Hub.Tests
                 "widget hiện đủ ở Đã ghim");
         }
 
+        /// Slider ghim lên dock là chip số: −/+ ghi qua setter của widget theo bước (mặc định 1% khoảng), bám lưới bước, kẹp biên; giữ thì
+        /// lặp như chip số; nhịp 4 Hz đọc lại giá trị game đổi; chạm chip chỉ báo giá trị.
+        [Test]
+        public void SliderChip_StepsThroughTheWidgetSetter()
+        {
+            var speed = 37.4f;
+            Track(DebugHub.AddWidget(null, "wcmd.Speed", "tốc độ", () => new SliderWidget(() => speed, v => speed = v, 0f, 100f)));
+            Pins.Add("wcmd.Speed", string.Empty);
+            Dock();
+            var chip = dock.Chips[0];
+            Assert.AreEqual(PinKind.Number, chip.Kind);
+            Assert.IsNotNull(chip.Steps);
+            Assert.AreEqual("37.4", TestPanel.Plain(chip.Value.text));
+
+            chip.Steps.StepBy(1);
+            Assert.AreEqual(38f, speed, 1e-4f, "bước 1% rồi bám lưới bước");
+            Assert.AreEqual("38", TestPanel.Plain(chip.Value.text));
+            chip.Steps.StepBy(-3);
+            Assert.AreEqual(35f, speed, 1e-4f);
+            chip.Steps.StepBy(500);
+            Assert.AreEqual(100f, speed, 1e-4f, "kẹp max");
+
+            TestPanel.MouseButton(chip.Steps.Minus, EventType.MouseDown, 0);
+            for (var i = 0; i < 10; i++)
+            {
+                now += 0.1f;
+                dock.Tick(now);
+            }
+            TestPanel.MouseButton(chip.Steps.Minus, EventType.MouseUp, 0);
+            Assert.Less(speed, 98f, "giữ − thì lặp");
+
+            speed = 12f;
+            now += PinDock.REFRESH_SECONDS;
+            dock.Tick(now);
+            Assert.AreEqual("12", TestPanel.Plain(chip.Value.text), "chip đọc lại giá trị game đổi");
+
+            dock.Activate(chip);
+            Assert.AreEqual(12f, speed, "chạm chip không đổi giá trị");
+            Assert.IsFalse(panel.IsOpen);
+        }
+
+        [Test]
+        public void SliderChip_UsesTheGivenStep_AndStopsAtTheEdges()
+        {
+            var level = 0f;
+            Track(DebugHub.AddWidget(null, "wcmd.Level", "mức", () => new SliderWidget(() => level, v => level = v, 0f, 1f, 0.25f)));
+            Pins.Add("wcmd.Level", string.Empty);
+            Dock();
+            var chip = dock.Chips[0];
+
+            chip.Steps.StepBy(-1);
+            Assert.AreEqual(0f, level, "đã ở min: không đổi");
+            chip.Steps.StepBy(1);
+            Assert.AreEqual(0.25f, level, 1e-4f);
+            Assert.AreEqual("0.25", TestPanel.Plain(chip.Value.text));
+        }
+
         /// Bảng lệnh tìm thấy widget: chữ phụ là bản đọc gọn, Enter copy nó. Widget không có bản gọn: Enter chỉ báo, bảng vẫn mở.
         [Test]
         public void Palette_FindsWidgets_ShowsTheReadout_EnterCopiesIt()

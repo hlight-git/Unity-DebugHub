@@ -1,5 +1,10 @@
 # Changelog
 
+## Chưa phát hành
+
+- `SliderWidget` / `Node.Slider` thêm `step` và `live` (constructor và overload mới, cách gọi cũ giữ nguyên): `live: true` thì `set` liên tục trong lúc kéo thay vì một lần khi thả tay.
+- Slider ghim lên dock là chip số `[−] số [+]` (giữ để lặp như ô số) thay vì ô đọc: bước `step`, mặc định 1% của [min, max], bám lưới bước, kẹp biên.
+
 ## 5.0.0
 
 Gộp hai nhánh cùng tự gọi mình là "4.0.0" thành một bản chạy trên **UI Toolkit**: nền là nhánh UI Toolkit (widget, vá row tại chỗ, Theme Override), cộng toàn bộ hành vi của nhánh uGUI (ghim + dock, bảng lệnh, bàn phím, ngăn kéo Nửa / Toàn màn, mật độ Gọn / Thoáng, Gần đây, `HubStore`, password hash, `DEBUG_HUB_DISABLE`…). Hành vi chuẩn là [README](README.md). Chi tiết lịch sử của từng nhánh còn ở hai mục **4.0.0** bên dưới; hướng dẫn chuyển ở cuối mục này.

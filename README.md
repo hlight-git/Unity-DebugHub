@@ -216,7 +216,10 @@ Node.Status("Remote", () => ready ? Status.Good("đã nhận") : Status.Warn("ch
 Node.Progress("Khay", () => (used, capacity))
 Node.Bars("Cỡ quả", () => sizeCounts)            // IReadOnlyList<(string label, float value)>, tối đa 12 hàng
 Node.Slider("Tốc độ", () => speed, v => speed = v, 0f, 3f)   // set khi thả tay; chạm số để gõ
+Node.Slider("Sáng", () => light, v => light = v, 0f, 1f, 0.05f, live: true)   // bước −/+ khi ghim; set liên tục lúc kéo
 ```
+
+`Slider` mặc định chỉ `set` khi thả tay (một lần cho cả cú kéo) — hợp với setter tốn kém. Setter rẻ (gán một biến) mà cần thấy kết quả ngay khi kéo thì `live: true`.
 
 Đặt thẳng trong cây Lệnh: `DebugHub.AddWidget(this, "remote.status", "…", () => new StatusWidget(() => …))`.
 
@@ -255,7 +258,7 @@ Luật:
 
 **Widget trong cây Lệnh.** `AddWidget` đi qua `NodeRenderer` như mọi node nên có mặt ở mọi chỗ của trang Lệnh: nhóm thu gọn (thu thì không dựng widget nào), khối Nâng cao (`.Advanced()`), Đã ghim, kết quả tìm, trang thư mục. Lưới 2 cột của Gọn không ghép widget (Inline lẫn Block) và widget cắt mạch ghép của hai lệnh hẹp hai bên nó.
 
-**Ghim widget.** Widget đăng ký bằng `AddWidget` (có path) ghim được như ô đọc (xem **Ghim**): ở **Đã ghim** là cả widget (tay nắm, số 1–9 như mọi ghim); chip trên dock là **bản đọc gọn** của widget — `Status` = chữ, `Progress` = `3 / 10`, `Slider` = số — đọc 4 lần/giây như ô đọc, bấm là copy. Widget **không có bản gọn** (`Bars`, `Node.Custom`, lớp con của project) vẫn ghim được nhưng chip chỉ có tên; bấm chip mở panel ở tab Lệnh với Đã ghim mở, widget hiện đủ ở đó. Bản đọc gọn hiện chỉ có ở các widget dựng sẵn (hook `DebugWidget.Readout()` là `internal`; chưa mở cho project tự thêm chữ cho chip). Widget dựng bằng `Node.Section` / `AddFolder` không có path nên không ghim.
+**Ghim widget.** Widget đăng ký bằng `AddWidget` (có path) ghim được như ô đọc (xem **Ghim**): ở **Đã ghim** là cả widget (tay nắm, số 1–9 như mọi ghim); chip trên dock là **bản đọc gọn** của widget — `Status` = chữ, `Progress` = `3 / 10` — đọc 4 lần/giây như ô đọc, bấm là copy. Riêng `Slider` ghi được nên chip là **chip số** `[−] số [+]` như ô số (giữ để lặp), mỗi bước là `step` của slider (mặc định 1% khoảng), bám lưới bước và kẹp [min, max]; bấm chip chỉ báo giá trị. Widget **không có bản gọn** (`Bars`, `Node.Custom`, lớp con của project) vẫn ghim được nhưng chip chỉ có tên; bấm chip mở panel ở tab Lệnh với Đã ghim mở, widget hiện đủ ở đó. Bản đọc gọn hiện chỉ có ở các widget dựng sẵn (hook `DebugWidget.Readout()` là `internal`; chưa mở cho project tự thêm chữ cho chip). Widget dựng bằng `Node.Section` / `AddFolder` không có path nên không ghim.
 
 ## Panel
 
@@ -335,7 +338,7 @@ Biến bất kỳ dòng lệnh nào thành nút trên màn game (dock cạnh bon
 | `ValueNode` bool / số / enum, `Node.Choice` | điều khiển sống: công tắc, `− giá trị +`, bấm là lựa chọn kế tiếp | `scale − 1 +` |
 | `ValueNode` chỉ đọc (hoặc kiểu không sửa được trên chip) | ô đọc, bấm là copy | `level 12` |
 | `ValueNode` + giá trị cố định (Ghim preset, dòng Gần đây) | nút gán | `coin = 50000` |
-| `WidgetNode` (`DebugHub.AddWidget`, có path) | ô đọc: chip là **bản đọc gọn** của widget (Status = chữ, Progress = `3 / 10`, Slider = số), đọc 4 Hz, bấm là copy. Widget không có bản gọn (Bars, `Node.Custom`, lớp con của project) vẫn ghim được nhưng chip chỉ có tên và bấm là mở panel ở tab Lệnh với Đã ghim mở | `Remote: đã nhận` |
+| `WidgetNode` (`DebugHub.AddWidget`, có path) | ô đọc: chip là **bản đọc gọn** của widget (Status = chữ, Progress = `3 / 10`), đọc 4 Hz, bấm là copy; Slider là chip số `−/+` (bước `step`). Widget không có bản gọn (Bars, `Node.Custom`, lớp con của project) vẫn ghim được nhưng chip chỉ có tên và bấm là mở panel ở tab Lệnh với Đã ghim mở | `Remote: đã nhận` |
 
 **Ghim ở đâu**
 

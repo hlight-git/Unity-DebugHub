@@ -29,9 +29,15 @@ namespace Hlight.Debug.Hub
             string description = null) =>
             Widget(label, () => new BarsWidget(get), description);
 
-        /// Bậc 1: thanh kéo trong [min, max]; `set` khi thả tay, chạm số để gõ.
+        /// Bậc 1: thanh kéo trong [min, max]; `set` khi thả tay, chạm số để gõ. Ghim lên dock là chip −/+ (bước 1% khoảng).
         public static WidgetNode Slider(string label, Func<float> get, Action<float> set, float min, float max,
             string description = null) =>
             Widget(label, () => new SliderWidget(get, set, min, max), description);
+
+        /// Bậc 1: thanh kéo trong [min, max]. <paramref name="step"/>: bước −/+ khi ghim lên dock (≤ 0 = 1% khoảng);
+        /// <paramref name="live"/>: `set` liên tục trong lúc kéo (setter rẻ) thay vì một lần khi thả tay.
+        public static WidgetNode Slider(string label, Func<float> get, Action<float> set, float min, float max, float step,
+            bool live = false, string description = null) =>
+            Widget(label, () => new SliderWidget(get, set, min, max, step, live), description);
     }
 }
