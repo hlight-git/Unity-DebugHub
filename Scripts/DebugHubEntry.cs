@@ -3,21 +3,19 @@ using UnityEngine.UIElements;
 
 namespace Hlight.Debug.Hub
 {
-    /// Nút nổi mở hub: một ô đếm log mới chưa xem — Log / Cảnh báo / Lỗi — như nút nổi của IngameDebugConsole.
+    /// Nút nổi mở hub: một dòng đếm log mới chưa xem `log/cảnh báo/lỗi` (vd. `6/0/0`), mỗi số một màu (mờ / vàng / đỏ), không
+    /// icon — gọn hơn ba hàng icon + số của bản cũ, ít che màn chơi.
     public class DebugHubEntry : UnityEngine.MonoBehaviour
     {
         /// Số 0 mờ đi để số khác 0 nổi lên; vẫn hiện để ô không đổi hình.
         private const float ZERO_ALPHA = 0.45f;
 
         private static readonly string[] Names = { "Log", "Warning", "Error" };
-        private static readonly DebugHubIcon.Symbol[] Icons =
-            { DebugHubIcon.Symbol.Info, DebugHubIcon.Symbol.Warning, DebugHubIcon.Symbol.Error };
 
         [UnityEngine.SerializeField] private HubDocument document;
         [UnityEngine.SerializeField] private FloatingBubble floatingBubble;
 
         private VisualElement view;
-        private readonly VisualElement[] groups = new VisualElement[3];
         private readonly Label[] labels = new Label[3];
 
         public event Action Clicked;
@@ -65,13 +63,13 @@ namespace Hlight.Debug.Hub
         internal float CountOpacity(LogGroup group)
         {
             Build();
-            return groups[(int)group].style.opacity.value;
+            return labels[(int)group].style.opacity.value;
         }
 
         private void SetCount(LogGroup group, long value)
         {
             labels[(int)group].text = LogText.Badge(value);
-            groups[(int)group].style.opacity = value > 0 ? 1f : ZERO_ALPHA;
+            labels[(int)group].style.opacity = value > 0 ? 1f : ZERO_ALPHA;
         }
 
         /// Dựng lười chứ không ở Awake: object lưu tắt trong prefab, EditMode test không gọi Awake.
@@ -82,13 +80,13 @@ namespace Hlight.Debug.Hub
             view.AddToClassList("hub-entry");
             for (var i = 0; i < Names.Length; i++)
             {
-                var group = groups[i] = new VisualElement { name = Names[i] };
-                group.AddToClassList("hub-entry__count");
-                group.AddToClassList("hub-entry__count--" + Names[i].ToLowerInvariant());
-                group.Add(new DebugHubIcon(Icons[i]));
-                group.Add(labels[i] = Ui.NewLabel("hub-entry__label", "0"));
-                group.style.opacity = ZERO_ALPHA;
-                view.Add(group);
+                // Gạch chéo giữa hai số: màu trung tính, luôn rõ (số 0 mờ, gạch thì không).
+                if (i > 0) view.Add(Ui.NewLabel("hub-entry__slash", "/"));
+                var label = labels[i] = Ui.NewLabel("hub-entry__label", "0");
+                label.name = Names[i];
+                label.AddToClassList("hub-entry__label--" + Names[i].ToLowerInvariant());
+                label.style.opacity = ZERO_ALPHA;
+                view.Add(label);
             }
             view.Show(false);
             document.Layer(HubLayer.Bubble).Add(view);

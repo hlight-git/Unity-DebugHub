@@ -212,10 +212,10 @@ namespace Hlight.Debug.Hub.Tests
             Assert.Greater(Chip(0).Root.worldBound.yMin, Chip(1).Root.worldBound.yMax - 1f, "ghim 1 ngay trên header, ghim 2 trên nữa");
         }
 
-        /// Nút ở đầu dock: đang mở = icon ghim + mũi tên (nhãn ẩn); bấm thu gọn còn "N ghim" + mũi tên đảo chiều; nhớ qua phiên. Ghim thêm
-        /// một lệnh từ panel thì dock mở ra. Mũi tên chỉ về phía danh sách mở ra khi thu gọn, ngược lại khi đang mở.
+        /// Nút ở đầu dock: icon ghim + số ghim ở cả hai trạng thái (không chữ "ghim", không mũi tên); bấm thu gọn / mở, nhớ qua phiên.
+        /// Ghim thêm một lệnh từ panel thì dock mở ra.
         [Test]
-        public void Toggle_ShowsLabelOnlyWhenCollapsed_FlipsTheChevron_AndIsRemembered()
+        public void Toggle_ShowsOnlyThePinCount_AndIsRemembered()
         {
             Track(DebugHub.Add(null, "pindock.a", "d", () => { }));
             Track(DebugHub.Add(null, "pindock.b", "d", () => { }));
@@ -223,11 +223,9 @@ namespace Hlight.Debug.Hub.Tests
             Pins.Add("pindock.b", string.Empty);
             Dock();
             dock.Tick(now);
-            var opensUp = dock.LastPlacement.Up;
-            var towardsList = opensUp ? DebugHubIcon.Symbol.ChevronUp : DebugHubIcon.Symbol.ChevronDown;
-            var towardsBubble = opensUp ? DebugHubIcon.Symbol.ChevronDown : DebugHubIcon.Symbol.ChevronUp;
-            Assert.IsFalse(dock.HeaderLabel.Shown(), "đang mở: chỉ icon ghim + mũi tên");
-            Assert.AreEqual(towardsBubble, dock.HeaderChevron.symbol, "đang mở: mũi tên chỉ về phía thu lại");
+            Assert.IsTrue(dock.HeaderLabel.Shown());
+            Assert.AreEqual("2", dock.HeaderLabel.text, "đang mở: icon ghim + số ghim");
+            Assert.IsNull(dock.Header.Q<DebugHubIcon>("Chevron"), "không còn mũi tên");
             Assert.IsNotNull(Chip(0).Root);
 
             TestPanel.Click(dock.Header);
@@ -235,8 +233,7 @@ namespace Hlight.Debug.Hub.Tests
             Assert.IsTrue(PinDock.Collapsed);
             Assert.AreEqual(1, HubStore.GetInt(PinDock.COLLAPSED_KEY));
             Assert.IsTrue(dock.HeaderLabel.Shown());
-            Assert.AreEqual("2 ghim", dock.HeaderLabel.text);
-            Assert.AreEqual(towardsList, dock.HeaderChevron.symbol, "thu gọn: mũi tên chỉ về phía danh sách sẽ mở ra");
+            Assert.AreEqual("2", dock.HeaderLabel.text, "thu gọn: vẫn chỉ số ghim, không chữ");
             Assert.IsNull(Chip(0).Root, "thu gọn: không có chip nào");
             Assert.IsFalse(dock.List.Shown());
             PinDock.Unload();

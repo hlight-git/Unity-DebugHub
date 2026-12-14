@@ -72,8 +72,8 @@ namespace Hlight.Debug.Hub
     }
 
     /// Dock ghim trên màn game: cột chip cạnh bong bóng, cùng mép với bong bóng; bong bóng ở nửa dưới thì mọc lên, nửa trên thì
-    /// mọc xuống. Cao tối đa tới mép vùng an toàn, quá thì cuộn. Đầu dock là nút bật/tắt: icon ghim + mũi tên (chỉ về phía danh sách mở ra
-    /// khi đang thu gọn, ngược lại khi đang mở) — bấm để thu gọn còn "N ghim" (nhớ qua phiên). Ghim số 1 luôn nằm sát bong bóng.
+    /// mọc xuống. Cao tối đa tới mép vùng an toàn, quá thì cuộn. Đầu dock là nút bật/tắt: icon ghim + số ghim (không chữ, không mũi tên;
+    /// danh sách hiện hay không đã nói trạng thái) — bấm để thu gọn / mở (nhớ qua phiên). Ghim số 1 luôn nằm sát bong bóng.
     ///
     /// **Mờ khi rảnh**: <see cref="IDLE_SECONDS"/> giây không ai chạm (rê chuột / chạm vào header hay chip, bấm chip, chạy ghim bằng
     /// phím, chip đang lên cò) thì cả dock mờ còn <see cref="IDLE_ALPHA"/> (opacity của element gốc dock — chữ, icon, nền cùng nhạt);
@@ -143,7 +143,7 @@ namespace Hlight.Debug.Hub
             }
         }
 
-        /// Dock thu gọn còn chip "N ghim". Lưu `DebugHub.PinDockCollapsed`. Ghim thêm một lệnh thì mở ra.
+        /// Dock thu gọn còn nút icon ghim + số ghim. Lưu `DebugHub.PinDockCollapsed`. Ghim thêm một lệnh thì mở ra.
         internal static bool Collapsed
         {
             get => S.savedCollapsed ??= HubStore.GetInt(COLLAPSED_KEY, 0) == 1;
@@ -213,7 +213,6 @@ namespace Hlight.Debug.Hub
         private VisualElement dock;
         private Button header;
         private Label headerLabel;
-        private DebugHubIcon headerChevron;
         private ScrollView list;
         private SliderTray tray;
 
@@ -248,13 +247,10 @@ namespace Hlight.Debug.Hub
         /// Element gốc của dock (lớp Dock của HubDocument). Test / bộ chụp đọc.
         internal VisualElement Root => dock;
 
-        /// Nút bật/tắt ở đầu dock: icon ghim, "N ghim" (chỉ khi thu gọn), mũi tên.
+        /// Nút bật/tắt ở đầu dock: icon ghim + số ghim.
         internal Button Header => header;
 
         internal Label HeaderLabel => headerLabel;
-
-        /// Mũi tên của nút bật/tắt: hướng về phía danh sách mở ra khi đang thu gọn, ngược lại khi đang mở.
-        internal DebugHubIcon HeaderChevron => headerChevron;
 
         /// Cột chip (vùng cuộn).
         internal ScrollView List => list;
@@ -427,7 +423,7 @@ namespace Hlight.Debug.Hub
             dock.RegisterCallback<PointerDownEvent>(_ => Wake(), TrickleDown.TrickleDown);
             dock.RegisterCallback<PointerOverEvent>(_ => Wake());
 
-            // Header = nút bật/tắt: icon ghim + (khi thu gọn) "N ghim" + mũi tên. Màu ngọc, nền ngả ngọc, để thấy ngay là bấm được.
+            // Header = nút bật/tắt: icon ghim + số ghim. Màu ngọc, nền ngả ngọc, để thấy ngay là bấm được.
             header = Ui.NewButton("Header", "hub-dock__header", () =>
             {
                 Wake();
@@ -435,10 +431,8 @@ namespace Hlight.Debug.Hub
                 Rebuild();
             });
             header.Add(new DebugHubIcon(DebugHubIcon.Symbol.Pin));
-            headerLabel = Ui.NewLabel("hub-dock__count", "Ghim");
+            headerLabel = Ui.NewLabel("hub-dock__count", "0");
             header.Add(headerLabel);
-            headerChevron = new DebugHubIcon(DebugHubIcon.Symbol.ChevronDown) { name = "Chevron" };
-            header.Add(headerChevron);
             dock.Add(header);
 
             list = new ScrollView(ScrollViewMode.Vertical) { name = "List" };
@@ -509,22 +503,11 @@ namespace Hlight.Debug.Hub
             Layout();
         }
 
-        /// Nút bật/tắt theo trạng thái: thu gọn = icon + "N ghim" + mũi tên (chỉ về phía danh sách sẽ mở ra); đang mở = icon + mũi tên
-        /// gọn (chỉ ngược lại, về phía bong bóng), nhãn ẩn.
+        /// Nút bật/tắt: icon ghim + số ghim ở cả hai trạng thái (chỉ số, không chữ "ghim").
         private void PaintHeader(int pinCount)
         {
-            headerLabel.text = builtCollapsed ? $"{pinCount} ghim" : "Ghim";
-            headerLabel.Show(builtCollapsed);
+            headerLabel.text = pinCount.ToString();
             header.EnableInClassList("hub-dock__header--collapsed", builtCollapsed);
-            PaintChevron();
-        }
-
-        /// Mũi tên: dock mọc lên thì danh sách mở lên trên. Thu gọn → chỉ hướng mở; đang mở → chỉ hướng thu (về bong bóng).
-        private void PaintChevron()
-        {
-            var opensUp = placement.Up;
-            var towardsList = builtCollapsed;
-            headerChevron.symbol = opensUp == towardsList ? DebugHubIcon.Symbol.ChevronUp : DebugHubIcon.Symbol.ChevronDown;
         }
 
         private static PinChip Resolve(Pins.Pin pin, int index)
@@ -626,7 +609,6 @@ namespace Hlight.Debug.Hub
                 up = new Rect(area.xMax - 1f, area.center.y, 1f, 1f);
             }
             placement = Place(area, up);
-            PaintChevron();
 
             var style = dock.style;
             if (placement.Right)
