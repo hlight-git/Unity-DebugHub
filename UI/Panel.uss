@@ -25,22 +25,28 @@
 /* Lề trái 10 và khoảng 18 tới tiêu đề nằm ở nút back: trang gốc ẩn back thì "Commands" 58 px lấy lại cả hai, khỏi bị
    cắt `…` (uGUI tự co chữ). */
 .hub .hub-header__back {
-    width: 132px; height: 132px; margin: 0 18px 0 10px; border-radius: var(--hub-radius); font-size: 68px;
+    width: 132px; height: 132px; margin: 0 18px 0 10px; flex-shrink: 0; border-radius: var(--hub-radius); font-size: 68px;
     background-color: var(--hub-row); color: var(--hub-nav-icon);
 }
+/* Chỉ tiêu đề co (cắt `…`): back, các nút và × giữ đủ 132. Để mặc định (flex-shrink 1 của UI Toolkit) thì tên dài như
+   `segment_config_0` bóp cả nút theo tỉ lệ, kính lúp dồn sát ×. min-width 0: tiêu đề co được tới hết chỗ. */
 .hub .hub-header__title {
-    flex-grow: 1; flex-shrink: 1; font-size: 58px; -unity-font-style: bold;
+    flex-grow: 1; flex-shrink: 1; min-width: 0; font-size: 58px; -unity-font-style: bold;
     color: var(--hub-text-strong); white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
     -unity-text-align: middle-left;
 }
-.hub-header__tools { flex-direction: row; align-items: center; }
+.hub-header__tools { flex-direction: row; align-items: center; flex-shrink: 0; }
+.hub-header__tools > .hub-tool { flex-shrink: 0; }
 .hub .hub-tool {
     width: 132px; height: 116px; border-radius: var(--hub-radius); font-size: 60px; color: var(--hub-icon);
     justify-content: center; align-items: center;
 }
 .hub-tool .icon { width: 72px; height: 72px; }
 .hub-tool--on .icon { color: var(--hub-accent); }
-.hub .hub-header__close { width: 132px; height: 132px; font-size: 60px; color: var(--hub-nav-icon); }
+/* Khe 24 trước ×: bấm hụt nút cạnh (kính lúp, …) không đóng cả hub. */
+.hub .hub-header__close {
+    width: 132px; height: 132px; margin-left: 24px; flex-shrink: 0; font-size: 60px; color: var(--hub-nav-icon);
+}
 .hub .hub-badge {
     position: absolute; top: 12px; right: 4px; width: 48px; height: 48px; border-radius: 24px;
     background-color: var(--hub-danger); font-size: 28px; color: var(--hub-on-color); -unity-text-align: middle-center;

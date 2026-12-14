@@ -79,7 +79,7 @@ namespace Hlight.Debug.Hub.Tests
             Assert.IsTrue(before.SetEquals(after),
                 $"không tạo / gỡ element: +{after.Except(before).Count()} −{before.Except(after).Count()}");
 
-            StringAssert.Contains("t3", rows.First(row => row.kind == "copy").detail.text, "ô đọc theo dữ liệu mới");
+            StringAssert.Contains("t3", rows.First(row => row.kind == "value").detail.text, "ô đọc theo dữ liệu mới");
             Assert.AreEqual("13", rows.First(row => row.kind == "stepper").Inline.Shown, "stepper theo dữ liệu mới");
             Assert.AreEqual("v3", rows.First(row => row.kind == "input").input.value, "ô nhập không focus theo dữ liệu mới");
             Assert.AreEqual("đếm 3", TestPanel.Plain(
@@ -171,7 +171,7 @@ namespace Hlight.Debug.Hub.Tests
             /// Loại row (DebugHubRow.kind) trang phải có.
             internal static readonly string[] Kinds =
             {
-                "section", "advanced", "recent", "deadpin", "chiprow", "text", "button", "action", "nav", "choice", "copy", "toggle",
+                "section", "advanced", "recent", "deadpin", "chiprow", "text", "button", "action", "nav", "choice", "value", "toggle",
                 "input", "stepper", "segments", "args", "widget", "widget-block",
             };
 
@@ -259,7 +259,7 @@ namespace Hlight.Debug.Hub.Tests
                 ("action.confirm", page => Render(page, "Wipe")),
                 ("nav", page => page.AddNavigation("Thư mục", target, null, TickText(""))),
                 ("choice", page => page.AddChoice("Chọn", ManyOptions, ManyOptions[tick % ManyOptions.Length], _ => { })),
-                ("copy", page => Render(page, "Read")),
+                ("value", page => Render(page, "Read")),
                 ("toggle", page => Render(page, "On")),
                 ("stepper+presets", page => Render(page, "Level")),
                 ("input", page => Render(page, "Name")),

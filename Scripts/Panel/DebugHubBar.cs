@@ -38,6 +38,9 @@ namespace Hlight.Debug.Hub
             // Không có log kế bên thì nút mờ đi chứ không biến mất: nút chính giữ nguyên chỗ, ngón tay khỏi hụt.
             previous.SetEnabled(previousAction != null);
             next.SetEnabled(nextAction != null);
+            // Trang không có Trước / Sau (xem đủ giá trị: chỉ Copy): chữ null thì ẩn hẳn nút phụ.
+            previous.Show(previousText != null);
+            next.Show(nextText != null);
         }
 
         /// Bỏ hành động khi footer tắt: nút giữ closure của trang (model, item) nếu để nguyên.

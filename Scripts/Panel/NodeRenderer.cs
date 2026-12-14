@@ -96,7 +96,7 @@ namespace Hlight.Debug.Hub
             {
                 // Vẫn dựng row có nút … : một field object đang null chính là chỗ hay cần `Gán`
                 // nhất, và địa chỉ của nó watch được như thường.
-                panel.AddCopyRow(label, "null", secondary);
+                panel.AddValueRow(label, "null", secondary);
                 panel.AttachActions(node, null, run);
                 return;
             }
@@ -108,7 +108,7 @@ namespace Hlight.Debug.Hub
                 if (node.Set == null)
                 {
                     var text = runners.Text(current);
-                    panel.AddCopyRow(label, text, secondary);
+                    panel.AddValueRow(label, text, secondary);
                 }
                 else if (IsSegmentEnum(node.Declared, out var names))
                 {

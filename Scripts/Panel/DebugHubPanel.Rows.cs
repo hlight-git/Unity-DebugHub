@@ -206,9 +206,16 @@ namespace Hlight.Debug.Hub
 
         /// Dòng lỗi của **một mục**, không phải của cả trang: có nền row như mọi dòng khác, chỉ khác màu chữ. Nhãn và lời
         /// lỗi là dữ liệu: qua Escape.
-        internal void AddError(string label, string message) =>
-            Clickable("error", null, label, $"<color={Palette.BAD}>{LogText.Escape(label)}</color>", LogText.Escape(message),
-                null, out _);
+        /// Lời lỗi dài (getter ném kèm cả giá trị, như ConfigValue của Firebase) bị cắt `…` trong row: bấm mở trang xem đủ
+        /// (<see cref="ValueDetailPage"/>, có Copy).
+        internal void AddError(string label, string message)
+        {
+            var row = Clickable("error", null, label, $"<color={Palette.BAD}>{LogText.Escape(label)}</color>",
+                LogText.Escape(message), null, out _);
+            row.copyLabel = label;
+            row.copyValue = message;
+            row.onClick = row.copyClick ??= DetailHandler(row, true);
+        }
 
         internal Label AddText(string content)
         {
@@ -247,6 +254,25 @@ namespace Hlight.Debug.Hub
             GUIUtility.systemCopyBuffer = row.copyValue;
             ShowResult($"đã copy {row.copyLabel}", false);
         };
+
+        /// Row giá trị chỉ đọc (member ở trang duyệt / Objects): như <see cref="AddCopyRow"/> — nhãn trên, giá trị dưới một dòng cắt
+        /// `…` — nhưng bấm là mở trang xem đủ giá trị (<see cref="ValueDetailPage"/>, Copy ở footer), vì giá trị dài (JSON của remote
+        /// config, đường dẫn) không đọc được trong một dòng. Dòng mẫu cú pháp (Trợ giúp) vẫn dùng AddCopyRow: bấm là copy.
+        internal void AddValueRow(string label, string value, string description = null)
+        {
+            var row = Acquire("value", null, label, out var fresh);
+            if (fresh) BuildClickable(row);
+            SetLabel(row, label, description);
+            row.copyLabel = label;
+            row.onClick = row.copyClick ??= DetailHandler(row, false);
+            if (fresh) Detail(row, LogText.Escape(value), false);
+            else if (!string.Equals(row.copyValue, value)) row.detail.text = LogText.Escape(value);
+            row.copyValue = value;
+        }
+
+        // Đọc nhãn / giá trị của lượt dựng mới nhất lúc bấm (hàm tạo một lần mỗi row, như CopyHandler).
+        private Action DetailHandler(DebugHubRow row, bool error) => () =>
+            Push(ValueDetailPage.For(row.copyLabel, row.copyValue, error));
 
         /// Ô màu cho row Color vừa dựng (bậc 0): cạnh ô nhập nếu sửa được, trước cột chữ nếu chỉ đọc. Không phải widget:
         /// sửa màu vẫn đi đúng luồng chạy của node (Confirm, dòng kết quả) qua ô nhập. Project Register<Color> thì không
