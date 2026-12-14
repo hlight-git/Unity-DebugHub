@@ -182,7 +182,7 @@ namespace Hlight.Debug.Hub.Tests
         }
 
         /// Đặt trên màn thật (toạ độ panel, y xuống): bong bóng nửa dưới bên phải → đáy dock ngay trên đỉnh bong bóng, mép phải thẳng
-        /// mép phải bong bóng, header (sát bong bóng) ở đáy dock, ghim 1 ngay trên header.
+        /// mép phải bong bóng, ghim 1 sát bong bóng; header liền bên trái bong bóng (một viên thuốc), gỡ nối khi dock ẩn.
         [Test]
         public void Layout_SitsAboveTheBubble_WithPinOneNextToIt()
         {
@@ -194,10 +194,12 @@ namespace Hlight.Debug.Hub.Tests
             bubble.Show(true);
             TestPanel.Layout(bubble);
             var size = bubble.parent.layout.size;
-            // Bong bóng ở 3/4 chiều cao, sát mép phải (translate như FloatingBubble đặt).
-            bubble.style.translate = new Translate(size.x - bubble.layout.width - 40f, size.y * 0.75f);
             Dock();
             dock.Tick(now);
+            TestPanel.Layout(bubble);
+            // Bong bóng ở 3/4 chiều cao, sát mép phải (translate như FloatingBubble đặt). Gán sau lần dựng đầu: nối header đổi bề rộng
+            // bong bóng, và FloatingBubble đặt lại bong bóng về chỗ đã lưu mỗi khi nó đổi cỡ.
+            bubble.style.translate = new Translate(size.x - bubble.layout.width - 40f, size.y * 0.75f);
             TestPanel.Layout(bubble);
             dock.Tick(now + 0.01f);
             TestPanel.Layout(bubble);
@@ -208,8 +210,18 @@ namespace Hlight.Debug.Hub.Tests
             var box = dock.Root.worldBound;
             Assert.AreEqual(top - PinDock.GAP, box.yMax, 1f, "đáy dock cách đỉnh bong bóng GAP");
             Assert.AreEqual(bubble.worldBound.xMax, box.xMax, 1f, "cùng mép phải với bong bóng");
-            Assert.Greater(dock.Header.worldBound.yMin, Chip(0).Root.worldBound.yMax - 1f, "header ở đáy, sát bong bóng");
-            Assert.Greater(Chip(0).Root.worldBound.yMin, Chip(1).Root.worldBound.yMax - 1f, "ghim 1 ngay trên header, ghim 2 trên nữa");
+            var head = dock.Header.worldBound;
+            var face = bubble.worldBound;
+            Assert.AreEqual(face.xMin, head.xMax, 1f, "header liền cạnh trong (phía giữa màn) của bong bóng");
+            Assert.AreEqual(face.yMin, head.yMin, 1f, "cùng đỉnh");
+            Assert.AreEqual(face.height, head.height, 1f, "cao bằng bong bóng: một viên thuốc");
+            Assert.IsTrue(bubble.ClassListContains("hub-entry--pin-before"), "cạnh bong bóng chạm header thành vuông");
+            Assert.AreEqual(top - PinDock.GAP - 6f, Chip(0).Root.worldBound.yMax, 1f, "ghim 1 sát bong bóng (GAP + lề 6 của chip)");
+            Assert.Greater(Chip(0).Root.worldBound.yMin, Chip(1).Root.worldBound.yMax - 1f, "ghim 2 trên ghim 1");
+
+            dragging = true;
+            dock.Tick(now + 0.02f);
+            Assert.IsFalse(bubble.ClassListContains("hub-entry--pin-before"), "dock ẩn: bong bóng lại tròn đủ hai đầu");
         }
 
         /// Nút ở đầu dock: icon ghim + số ghim ở cả hai trạng thái (không chữ "ghim", không mũi tên); bấm thu gọn / mở, nhớ qua phiên.

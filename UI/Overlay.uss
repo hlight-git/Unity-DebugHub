@@ -105,20 +105,29 @@
 }
 
 /* ---- Dock ghim (PinDock) ----
-   Cột chip cạnh bong bóng. Gốc dock absolute, panel đặt left/right + top/bottom; mọc lên thì đảo cột (header sát bong bóng, ghim 1
-   ngay trên nó). Chip rộng theo chữ (Yoga), cùng mép với bong bóng. Gọn thu chiều cao / đệm / −/+ / header 10% (COMPACT_TIGHTEN). */
+   Cột chip cạnh bong bóng. Gốc dock absolute, panel đặt left/right + top/bottom; mọc lên thì đảo cột (ghim 1 sát bong bóng). Chip
+   rộng theo chữ (Yoga), cùng mép với bong bóng. Gọn thu chiều cao / đệm / −/+ 10% (COMPACT_TIGHTEN).
+   Header (icon ghim + số) không nằm trong cột: absolute, PinDock đặt sát cạnh trong của bong bóng, cao bằng bong bóng — hai cái liền
+   thành một viên thuốc, vạch mảnh ngăn hai chỗ bấm. Cạnh chạm nhau vuông (bong bóng nhận lớp hub-entry--pin-after / --pin-before). */
 .hub-dock { position: absolute; flex-direction: column; align-items: flex-start; }
 .hub-dock--up { flex-direction: column-reverse; }
 .hub-dock--right { align-items: flex-end; }
 .hub .hub-dock__header {
-    height: 76px; flex-direction: row; align-items: center; padding: 0 14px 0 18px;
-    background-color: var(--hub-dock-header); border-radius: 20px;
+    position: absolute; height: 88px; flex-direction: row; align-items: center; padding: 0 34px 0 26px;
+    background-color: var(--hub-entry); border-radius: 0 44px 44px 0;
+    border-left-width: 3px; border-left-color: var(--hub-divider);
 }
-.hub .hub-dock__header--collapsed { padding: 0 18px 0 22px; }
+.hub .hub-dock--right .hub-dock__header {
+    padding: 0 26px 0 34px; border-radius: 44px 0 0 44px;
+    border-left-width: 0; border-right-width: 3px; border-right-color: var(--hub-divider);
+}
+/* Thu gọn: icon + số nhạt đi một chút — danh sách đã ẩn, nút vẫn rõ là bấm được. */
+.hub .hub-dock__header--collapsed { opacity: 0.75; }
+.hub .hub-entry--pin-after { border-top-right-radius: 0; border-bottom-right-radius: 0; padding-right: 30px; }
+.hub .hub-entry--pin-before { border-top-left-radius: 0; border-bottom-left-radius: 0; padding-left: 30px; }
 .hub-dock__header .icon { width: 44px; height: 44px; color: var(--hub-accent); }
-.hub .hub-dock__count { margin: 0 8px; font-size: 38px; color: var(--hub-dock-text); -unity-text-align: middle-center; }
-.hub-dock__list { flex-shrink: 1; margin-top: 12px; }
-.hub-dock--up > .hub-dock__list { margin-top: 0; margin-bottom: 12px; }
+.hub .hub-dock__count { margin: 0 0 0 10px; font-size: 40px; -unity-font-style: bold; color: var(--hub-dock-text); -unity-text-align: middle-center; }
+.hub-dock__list { flex-shrink: 1; }
 .hub-dock__list .unity-scroll-view__content-container { flex-direction: column; align-items: flex-start; }
 .hub-dock--up .hub-dock__list .unity-scroll-view__content-container { flex-direction: column-reverse; }
 .hub-dock--right .hub-dock__list .unity-scroll-view__content-container { align-items: flex-end; }
@@ -164,6 +173,5 @@
 }
 .dock-switch--on > .dock-switch__knob { left: 50px; }
 .hub-chip .row__flash { border-radius: 20px; }
-.hub-dock--compact .hub-dock__header { height: 68px; }
 .hub .hub-dock--compact .hub-chip { height: 101px; padding: 0 27px; }
 .hub-dock--compact .hub-chip .inline__button { width: 79px; height: 79px; }

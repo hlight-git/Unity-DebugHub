@@ -72,8 +72,9 @@ namespace Hlight.Debug.Hub
     }
 
     /// Dock ghim trên màn game: cột chip cạnh bong bóng, cùng mép với bong bóng; bong bóng ở nửa dưới thì mọc lên, nửa trên thì
-    /// mọc xuống. Cao tối đa tới mép vùng an toàn, quá thì cuộn. Đầu dock là nút bật/tắt: icon ghim + số ghim (không chữ, không mũi tên;
-    /// danh sách hiện hay không đã nói trạng thái) — bấm để thu gọn / mở (nhớ qua phiên). Ghim số 1 luôn nằm sát bong bóng.
+    /// mọc xuống. Cao tối đa tới mép vùng an toàn, quá thì cuộn. Ghim số 1 luôn nằm sát bong bóng. Nút bật/tắt (icon ghim + số ghim, không
+    /// chữ, không mũi tên) không nằm trong cột mà gắn liền cạnh trong của bong bóng (phía giữa màn), cao bằng bong bóng: hai cái thành
+    /// một viên thuốc, vạch mảnh ngăn hai chỗ bấm — bấm để thu gọn / mở (nhớ qua phiên).
     ///
     /// **Mờ khi rảnh**: <see cref="IDLE_SECONDS"/> giây không ai chạm (rê chuột / chạm vào header hay chip, bấm chip, chạy ghim bằng
     /// phím, chip đang lên cò) thì cả dock mờ còn <see cref="IDLE_ALPHA"/> (opacity của element gốc dock — chữ, icon, nền cùng nhạt);
@@ -100,8 +101,6 @@ namespace Hlight.Debug.Hub
 
         /// Mép ngoài của dock cách mép vùng an toàn chừng này, dù bong bóng có lấn ra ngoài mép (FloatingBubble cho lấn 18).
         internal const float EDGE = 8f;
-        private const float SPACING = 12f;
-        private const float HEADER_HEIGHT = 76f;
         private const float CHIP_HEIGHT = 112f;
         private const float DEAD_ALPHA = 0.42f;
 
@@ -267,8 +266,6 @@ namespace Hlight.Debug.Hub
         /// Chiều cao một chip theo mật độ lúc dựng (Gọn thu <see cref="COMPACT_TIGHTEN"/>), đơn vị panel.
         internal float ChipHeight => Tight(CHIP_HEIGHT);
 
-        private float HeaderHeight => Tight(HEADER_HEIGHT);
-
         private float Tight(float value) => builtDensity == DebugHubDensity.Compact ? value * COMPACT_TIGHTEN : value;
 
         /// Chip đang lên cò (`.Confirms()`), null khi không có.
@@ -311,6 +308,7 @@ namespace Hlight.Debug.Hub
             tray?.Release();
             foreach (var chip in chips) ReleaseWidget(chip);
             steps.Flush();
+            if (dock != null) JoinBubble(false);
             dock?.RemoveFromHierarchy();
         }
 
@@ -340,6 +338,7 @@ namespace Hlight.Debug.Hub
                 }
                 else
                 {
+                    JoinBubble(false);
                     CloseTray();
                     arming.Disarm();
                     steps.Flush();
@@ -423,7 +422,8 @@ namespace Hlight.Debug.Hub
             dock.RegisterCallback<PointerDownEvent>(_ => Wake(), TrickleDown.TrickleDown);
             dock.RegisterCallback<PointerOverEvent>(_ => Wake());
 
-            // Header = nút bật/tắt: icon ghim + số ghim. Màu ngọc, nền ngả ngọc, để thấy ngay là bấm được.
+            // Header = nút bật/tắt: icon ghim + số ghim. Absolute, Layout đặt sát cạnh trong của bong bóng (không chiếm chỗ trong cột).
+            // Gốc dock không cắt (overflow mặc định) nên header nằm ngoài khung dock vẫn nhận chạm.
             header = Ui.NewButton("Header", "hub-dock__header", () =>
             {
                 Wake();
@@ -609,6 +609,7 @@ namespace Hlight.Debug.Hub
                 up = new Rect(area.xMax - 1f, area.center.y, 1f, 1f);
             }
             placement = Place(area, up);
+            var hasBubble = placedBubble.width > 0f;
 
             var style = dock.style;
             if (placement.Right)
@@ -633,8 +634,58 @@ namespace Hlight.Debug.Hub
             }
             dock.EnableInClassList("hub-dock--up", placement.Up);
             dock.EnableInClassList("hub-dock--right", placement.Right);
-            list.style.maxHeight = Mathf.Max(ChipHeight, placement.MaxHeight - HeaderHeight - SPACING);
+            PlaceHeader(size, hasBubble);
+            list.style.maxHeight = Mathf.Max(ChipHeight, placement.MaxHeight);
             KeepNearBubble();
+        }
+
+        /// Header liền cạnh trong của bong bóng (bong bóng bên trái thì header bên phải nó, và ngược lại), cùng đỉnh, cao bằng bong
+        /// bóng. Toạ độ của header là tương đối với gốc dock, nên tính từ chỗ bong bóng trừ chỗ gốc dock vừa đặt. Không có bong bóng
+        /// (dock về giữa mép phải) thì header nằm ở đầu cột như một chip.
+        private void PlaceHeader(Vector2 size, bool hasBubble)
+        {
+            var hs = header.style;
+            if (!hasBubble)
+            {
+                hs.position = Position.Relative;
+                hs.left = hs.right = hs.top = hs.bottom = StyleKeyword.Null;
+                hs.height = StyleKeyword.Null;
+                JoinBubble(false);
+                return;
+            }
+            var b = placedBubble;
+            hs.position = Position.Absolute;
+            hs.height = b.height;
+            if (placement.Right)
+            {
+                hs.right = placement.Anchor.x - b.xMin;
+                hs.left = StyleKeyword.Auto;
+            }
+            else
+            {
+                hs.left = b.xMax - placement.Anchor.x;
+                hs.right = StyleKeyword.Auto;
+            }
+            if (placement.Up)
+            {
+                hs.bottom = size.y - b.yMax - placement.Anchor.y;
+                hs.top = StyleKeyword.Auto;
+            }
+            else
+            {
+                hs.top = b.yMin - (size.y - placement.Anchor.y);
+                hs.bottom = StyleKeyword.Auto;
+            }
+            JoinBubble(true);
+        }
+
+        /// Cạnh bong bóng chạm header thành vuông (USS hub-entry--pin-after / --pin-before) khi header đang gắn; gỡ khi dock ẩn.
+        private void JoinBubble(bool joined)
+        {
+            var view = bubble?.Invoke();
+            if (view == null) return;
+            view.EnableInClassList("hub-entry--pin-after", joined && !placement.Right);
+            view.EnableInClassList("hub-entry--pin-before", joined && placement.Right);
         }
 
         #endregion
