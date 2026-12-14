@@ -294,9 +294,10 @@ namespace Hlight.Debug.Hub.Tests
             Assert.AreEqual(PinDock.IDLE_ALPHA, dock.Alpha, 0.001f, "không mờ thêm");
         }
 
-        /// Mờ khi rảnh áp lên cả dock (opacity của gốc dock: chữ, icon, nền cùng nhạt); chạm lại là rõ hẳn.
+        /// Mờ khi rảnh áp lên cột chip (chữ, icon, nền cùng nhạt), không lên nút ghim liền bong bóng (viên thuốc không lệch màu); chạm
+        /// lại là rõ hẳn.
         [Test]
-        public void IdleFade_AppliesToTheWholeDock_AndWakingRestoresIt()
+        public void IdleFade_AppliesToTheChipColumn_NotThePinToggle_AndWakingRestoresIt()
         {
             OnePin();
 
@@ -305,6 +306,8 @@ namespace Hlight.Debug.Hub.Tests
             dock.Tick(now + 1f);
             Assert.AreEqual(PinDock.IDLE_ALPHA, dock.Alpha, 0.001f);
             Assert.AreEqual(PinDock.IDLE_ALPHA, dock.AppliedAlpha, 0.001f);
+            Assert.AreEqual(StyleKeyword.Null, dock.Root.style.opacity.keyword, "gốc dock (chứa nút ghim) không mờ");
+            Assert.AreEqual(StyleKeyword.Null, dock.Header.style.opacity.keyword, "nút ghim không mờ");
 
             dock.Wake();
             Assert.AreEqual(1f, dock.AppliedAlpha);

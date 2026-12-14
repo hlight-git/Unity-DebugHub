@@ -121,8 +121,8 @@
     padding: 0 26px 0 34px; border-radius: 44px 0 0 44px;
     border-left-width: 0; border-right-width: 3px; border-right-color: var(--hub-divider);
 }
-/* Thu gọn: icon + số nhạt đi một chút — danh sách đã ẩn, nút vẫn rõ là bấm được. */
-.hub .hub-dock__header--collapsed { opacity: 0.75; }
+/* Thu gọn: icon + số nhạt đi một chút (nền giữ nguyên để viên thuốc không lệch màu) — danh sách đã ẩn, nút vẫn rõ là bấm được. */
+.hub .hub-dock__header--collapsed > * { opacity: 0.6; }
 .hub .hub-entry--pin-after { border-top-right-radius: 0; border-bottom-right-radius: 0; padding-right: 30px; }
 .hub .hub-entry--pin-before { border-top-left-radius: 0; border-bottom-left-radius: 0; padding-left: 30px; }
 .hub-dock__header .icon { width: 44px; height: 44px; color: var(--hub-accent); }

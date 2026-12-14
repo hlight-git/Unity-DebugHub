@@ -77,7 +77,8 @@ namespace Hlight.Debug.Hub
     /// một viên thuốc, vạch mảnh ngăn hai chỗ bấm — bấm để thu gọn / mở (nhớ qua phiên).
     ///
     /// **Mờ khi rảnh**: <see cref="IDLE_SECONDS"/> giây không ai chạm (rê chuột / chạm vào header hay chip, bấm chip, chạy ghim bằng
-    /// phím, chip đang lên cò) thì cả dock mờ còn <see cref="IDLE_ALPHA"/> (opacity của element gốc dock — chữ, icon, nền cùng nhạt);
+    /// phím, chip đang lên cò) thì cột chip mờ còn <see cref="IDLE_ALPHA"/> (opacity của cột — chữ, icon, nền cùng nhạt). Nút ghim
+    /// không mờ theo: nó liền với bong bóng thành một viên thuốc, mờ riêng nửa đó thì viên thuốc lệch màu;
     /// chạm lại là rõ ngay. Mờ không chặn chạm. Dùng giờ thật (time scale 0 vẫn mờ), và chỉ tính khi đang hiện.
     ///
     /// Bản UI Toolkit: một lớp riêng (<see cref="HubLayer.Dock"/>) trong cùng UIDocument của hub — không UIDocument / PanelSettings thứ
@@ -260,8 +261,8 @@ namespace Hlight.Debug.Hub
         /// Độ rõ hiện tại của dock (1 = rõ, <see cref="IDLE_ALPHA"/> = mờ khi rảnh).
         internal float Alpha => fade;
 
-        /// Opacity đang áp lên element gốc dock: chữ, icon và nền cùng theo.
-        internal float AppliedAlpha => dock.style.opacity.keyword == StyleKeyword.Undefined ? dock.style.opacity.value : 1f;
+        /// Opacity đang áp lên cột chip: chữ, icon và nền cùng theo (nút ghim liền bong bóng thì không).
+        internal float AppliedAlpha => list.style.opacity.keyword == StyleKeyword.Undefined ? list.style.opacity.value : 1f;
 
         /// Chiều cao một chip theo mật độ lúc dựng (Gọn thu <see cref="COMPACT_TIGHTEN"/>), đơn vị panel.
         internal float ChipHeight => Tight(CHIP_HEIGHT);
@@ -405,7 +406,7 @@ namespace Hlight.Debug.Hub
         {
             if (Mathf.Approximately(fade, alpha)) return;
             fade = alpha;
-            dock.style.opacity = alpha >= 1f ? new StyleFloat(StyleKeyword.Null) : new StyleFloat(alpha);
+            list.style.opacity = alpha >= 1f ? new StyleFloat(StyleKeyword.Null) : new StyleFloat(alpha);
         }
 
         #endregion
