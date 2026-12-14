@@ -14,15 +14,15 @@
 .hub .hub-toast--faded { opacity: 0; }
 
 /* ---- Bubble ---- */
-/* Một dòng `log/cảnh báo/lỗi`, rộng theo chữ (Yoga). Cao 88: vẫn đủ chỗ đặt ngón để kéo / chạm. */
+/* Một dòng `log/cảnh báo/lỗi` trong viên thuốc (bo bằng nửa chiều cao), rộng theo chữ (Yoga). Cao 88: đủ chỗ đặt ngón để kéo / chạm. */
 .hub-entry {
-    position: absolute; left: 0; top: 0; height: 88px; padding: 0 22px; flex-direction: row; align-items: center;
-    background-color: var(--hub-entry); border-radius: 10px;
+    position: absolute; left: 0; top: 0; height: 88px; padding: 0 40px; flex-direction: row; align-items: center;
+    background-color: var(--hub-entry); border-radius: 44px;
 }
 .hub .hub-entry__label { font-size: 40px; -unity-font-style: bold; -unity-text-align: middle-center; color: var(--hub-dim); }
 .hub .hub-entry__label--warning { color: var(--hub-warn); }
 .hub .hub-entry__label--error { color: var(--hub-bad); }
-.hub .hub-entry__slash { margin: 0 6px; font-size: 40px; -unity-text-align: middle-center; color: var(--hub-muted); }
+.hub .hub-entry__slash { margin: 0 12px; font-size: 40px; -unity-text-align: middle-center; color: var(--hub-muted); }
 
 .hub-dismiss {
     position: absolute; left: 0; top: 0; width: 170px; height: 170px; border-radius: 85px;
