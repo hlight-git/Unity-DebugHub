@@ -42,9 +42,13 @@ namespace Hlight.Debug.Hub
         /// Nửa màn khi neo Phải / Trái, lúc chưa kéo lần nào: phần bề ngang vùng an toàn, nhưng không hẹp hơn <see cref="MIN_SIDE_WIDTH"/>.
         internal const float HALF_WIDTH = 0.46f;
 
-        /// Độ sâu kéo được của Nửa màn, phần của vùng an toàn dọc trục kéo. Thả nông hơn <see cref="MIN_FRACTION"/> (tính cả đà hất) là
-        /// đóng; sâu hơn <see cref="FULL_SNAP"/> là Toàn màn (khỏi phải kéo chính xác tới mép); ở giữa thì ngăn đứng đúng chỗ thả.
-        internal const float MIN_FRACTION = 0.25f;
+        /// Độ sâu kéo được của Nửa màn, phần của vùng an toàn dọc trục kéo. Thả nông hơn <see cref="CLOSE_FRACTION"/> (tính cả đà hất)
+        /// là đóng; nông hơn <see cref="MIN_FRACTION"/> nhưng chưa tới đó thì ngăn đứng ở MIN_FRACTION; sâu hơn <see cref="FULL_SNAP"/>
+        /// là Toàn màn (khỏi phải kéo chính xác tới mép); ở giữa thì ngăn đứng đúng chỗ thả.
+        /// MIN_FRACTION: ngăn thấp nhất còn tay nắm, thanh tab và ô tìm (đổi trang, tìm lệnh; hàng đầu chỉ ló mép) trên điện thoại dọc,
+        /// để vừa chỉnh vừa thấy gần hết màn chơi. Ngưỡng đóng tách riêng và thấp hơn: kéo xuống thấp hết cỡ không vô tình đóng panel.
+        internal const float MIN_FRACTION = 0.18f;
+        internal const float CLOSE_FRACTION = 0.1f;
         internal const float FULL_SNAP = 0.94f;
 
         /// Bề ngang tối thiểu của ngăn cạnh bên, đơn vị canvas (cùng thước với nhãn row 54): đủ một row nhãn + điều khiển.

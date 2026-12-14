@@ -373,8 +373,9 @@ namespace Hlight.Debug.Hub
         }
 
         /// Thả: chiếu điểm dừng = độ sâu lúc thả + vận tốc × <see cref="PROJECTION"/> (hất nhanh là đi tiếp theo đà, như bong bóng).
-        /// Điểm chiếu nông hơn <see cref="HubSheet.MIN_FRACTION"/> cả vùng thì đóng (về dock ghim), sâu hơn <see cref="HubSheet.FULL_SNAP"/>
-        /// thì Toàn màn, ở giữa thì Nửa màn **đứng đúng điểm đó** và nhớ độ sâu này cho các lần mở sau.
+        /// Điểm chiếu nông hơn <see cref="HubSheet.CLOSE_FRACTION"/> cả vùng thì đóng (về dock ghim), sâu hơn <see cref="HubSheet.FULL_SNAP"/>
+        /// thì Toàn màn, ở giữa thì Nửa màn **đứng đúng điểm đó** (không nông hơn <see cref="HubSheet.MIN_FRACTION"/>) và nhớ độ sâu này
+        /// cho các lần mở sau.
         /// <paramref name="velocity"/>: vận tốc con trỏ lúc nhấc tay, toạ độ panel (y xuống), đơn vị panel / giây.
         internal void EndDrag(Vector2 velocity = default)
         {
@@ -388,7 +389,7 @@ namespace Hlight.Debug.Hub
             var grow = Mathf.Clamp(GrowOf(edge, velocity), -full / PROJECTION, full / PROJECTION);
             var projected = extent + grow * PROJECTION;
             var fraction = full > 0f ? projected / full : 1f;
-            if (fraction < HubSheet.MIN_FRACTION)
+            if (fraction < HubSheet.CLOSE_FRACTION)
             {
                 // Trượt ra từ chỗ đang đứng: giữ độ sâu lúc thả (dragExtent) tới khi đóng hẳn — Closed quên nó.
                 if (Animates) dragExtent = extent;

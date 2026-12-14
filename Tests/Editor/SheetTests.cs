@@ -740,7 +740,7 @@ namespace Hlight.Debug.Hub.Tests
             panel.Show(CommandsPage.Root());
             var edge = panel.DockedEdge;
 
-            var speed = Span(edge) * 0.4f / SheetController.PROJECTION;
+            var speed = Span(edge) * 0.5f / SheetController.PROJECTION;
 
             panel.Sheet.BeginDrag();
             panel.Sheet.Drag(-Inward(edge) * 40f);
@@ -748,6 +748,27 @@ namespace Hlight.Debug.Hub.Tests
 
             Assert.IsFalse(panel.IsOpen);
             Assert.AreEqual(DebugHubSheet.Half, HubSheet.Detent);
+        }
+
+        /// Kéo xuống thấp hơn mức thấp nhất nhưng chưa tới ngưỡng đóng: ngăn ở lại, đứng ở MIN_FRACTION (không đóng nhầm khi chỉ muốn
+        /// hạ thấp hết cỡ để thấy màn chơi).
+        [Test]
+        public void Drag_BelowTheLowestDepth_ButAboveCloseLine_StaysAtTheLowest()
+        {
+            panel.Show(CommandsPage.Root());
+            var edge = panel.DockedEdge;
+            if (!HubSheet.Spans(edge)) Assert.Ignore("ngăn cạnh bên có bề ngang tối thiểu riêng");
+            var span = Span(edge);
+            var target = (HubSheet.MIN_FRACTION + HubSheet.CLOSE_FRACTION) * 0.5f;
+
+            panel.Sheet.BeginDrag();
+            panel.Sheet.Drag(-Inward(edge) * span * (HubSheet.Fraction(true) - target));
+            panel.Sheet.EndDrag();
+
+            Assert.IsTrue(panel.IsOpen, "chưa tới ngưỡng đóng: không đóng");
+            Assert.AreEqual(DebugHubSheet.Half, HubSheet.Detent);
+            Assert.AreEqual(HubSheet.MIN_FRACTION, HubSheet.Fraction(true), 0.001f, "đứng ở mức thấp nhất");
+            Assert.Less(HubSheet.MIN_FRACTION, 0.25f, "thấp hơn mức cũ (25%)");
         }
 
         /// Hất ra phía game: lên Toàn màn dù chỉ dịch một chút.
@@ -903,7 +924,8 @@ namespace Hlight.Debug.Hub.Tests
                 var edge = panel.DockedEdge;
 
                 panel.Sheet.BeginDrag();
-                panel.Sheet.Drag(-Inward(edge) * Span(edge) * 0.4f);
+                // Từ 52% xuống còn 7%: dưới ngưỡng đóng (CLOSE_FRACTION 10%).
+                panel.Sheet.Drag(-Inward(edge) * Span(edge) * 0.45f);
                 var released = Depth();
                 panel.Sheet.EndDrag();
 
